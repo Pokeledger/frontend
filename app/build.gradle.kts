@@ -25,6 +25,13 @@ fun setting(name: String): String = localProperties.getProperty(name)
 // One switch per feature: true serves the feature from its simulated API (data/<feature>/mock).
 fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").toBoolean().toString()
 
+fun quoted(value: String): String = "\"$value\""
+
+// The release network security config refuses cleartext traffic: a release URL must be HTTPS.
+fun releaseUrl(name: String): String = setting(name).also {
+    require(it.startsWith("https://")) { "$name must start with https:// (found $it)" }
+}
+
 android {
     namespace = "ca.cstjean.pokeledger"
     compileSdk = 37
@@ -37,10 +44,6 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
-        buildConfigField("String", "AUTH_BASE_URL", "\"${setting("pokeledger.authBaseUrl")}\"")
-        buildConfigField("String", "CORE_BASE_URL", "\"${setting("pokeledger.coreBaseUrl")}\"")
     }
 
     androidResources {
@@ -50,12 +53,25 @@ android {
         localeFilters += listOf("fr")
     }
 
+    // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
     buildTypes {
         debug {
+            buildConfigField("String", "AUTH_BASE_URL", quoted(setting("pokeledger.authBaseUrl")))
+            buildConfigField("String", "CORE_BASE_URL", quoted(setting("pokeledger.coreBaseUrl")))
             buildConfigField("boolean", "MOCK_AUTH", mockSwitch("auth"))
         }
         release {
-            // A release build always talks to the real services.
+            // A release build always talks to the real services, over HTTPS.
+            buildConfigField(
+                "String",
+                "AUTH_BASE_URL",
+                quoted(releaseUrl("pokeledger.release.authBaseUrl"))
+            )
+            buildConfigField(
+                "String",
+                "CORE_BASE_URL",
+                quoted(releaseUrl("pokeledger.release.coreBaseUrl"))
+            )
             buildConfigField("boolean", "MOCK_AUTH", "false")
             isMinifyEnabled = false
             proguardFiles(

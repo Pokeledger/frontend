@@ -75,6 +75,35 @@ class RegisterViewModelTest {
     }
 
     @Test
+    fun changingThePassword_clearsTheMismatchOnTheConfirmation() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.onPasswordConfirmationChange("Pikachu26")
+        viewModel.submit()
+        assertEquals(
+            FieldError.MISMATCH,
+            viewModel.state.value.fieldErrors[RegistrationField.PASSWORD_CONFIRMATION]
+        )
+
+        viewModel.onPasswordChange("Pikachu26")
+
+        assertTrue(viewModel.state.value.fieldErrors.isEmpty())
+    }
+
+    @Test
+    fun changingThePassword_keepsOtherConfirmationErrors() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.submit()
+
+        viewModel.onPasswordChange("Pikachu25")
+
+        assertEquals(
+            FieldError.REQUIRED,
+            viewModel.state.value.fieldErrors[RegistrationField.PASSWORD_CONFIRMATION]
+        )
+    }
+
+    @Test
     fun validForm_showsLoadingAndIgnoresRepeatedSubmits() = runTest(dispatcher) {
         val viewModel = viewModel()
         viewModel.fillValidForm()

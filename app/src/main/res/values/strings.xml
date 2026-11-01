@@ -30,7 +30,7 @@
     <string name="register_error_username_characters">Utilisez seulement des lettres, des chiffres ou des traits de soulignement (_).</string>
     <string name="register_error_username_taken">Ce nom d\'utilisateur est déjà pris. Essayez-en un autre.</string>
     <string name="register_error_password_too_short">Le mot de passe doit contenir au moins %1$d caractères.</string>
-    <string name="register_error_password_too_long">Le mot de passe doit contenir au plus %2$d caractères.</string>
+    <string name="register_error_password_too_long">Le mot de passe est trop long : %2$d caractères au maximum, moins s\'il contient des accents ou des émojis.</string>
     <string name="register_error_password_letter">Le mot de passe doit contenir au moins une lettre.</string>
     <string name="register_error_password_digit">Le mot de passe doit contenir au moins un chiffre.</string>
     <string name="register_error_password_mismatch">Les mots de passe ne correspondent pas.</string>

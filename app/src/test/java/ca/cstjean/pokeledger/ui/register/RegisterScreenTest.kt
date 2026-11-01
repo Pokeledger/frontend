@@ -213,7 +213,8 @@ class RegisterScreenTest {
             "Ce nom d'utilisateur est déjà pris. Essayez-en un autre."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Le mot de passe doit contenir au plus 72 caractères."
+            "Le mot de passe est trop long : 72 caractères au maximum, moins s'il contient des " +
+                "accents ou des émojis."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."

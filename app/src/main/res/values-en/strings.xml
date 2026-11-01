@@ -29,7 +29,7 @@
     <string name="register_error_username_characters">Use only letters, digits or underscores (_).</string>
     <string name="register_error_username_taken">This username is already taken. Try another one.</string>
     <string name="register_error_password_too_short">The password must be at least %1$d characters.</string>
-    <string name="register_error_password_too_long">The password must be %2$d characters or fewer.</string>
+    <string name="register_error_password_too_long">The password is too long: %2$d characters at most, fewer if it contains accents or emoji.</string>
     <string name="register_error_password_letter">The password must contain at least one letter.</string>
     <string name="register_error_password_digit">The password must contain at least one digit.</string>
     <string name="register_error_password_mismatch">The passwords do not match.</string>

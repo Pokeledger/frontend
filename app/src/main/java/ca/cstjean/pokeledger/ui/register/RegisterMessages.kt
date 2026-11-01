@@ -45,5 +45,5 @@ internal fun lengthLimits(field: RegistrationField): Pair<Int, Int> = when (fiel
     USERNAME -> RegistrationRules.USERNAME_MIN_LENGTH to RegistrationRules.USERNAME_MAX_LENGTH
 
     PASSWORD, RegistrationField.PASSWORD_CONFIRMATION ->
-        RegistrationRules.PASSWORD_MIN_LENGTH to RegistrationRules.PASSWORD_MAX_LENGTH
+        RegistrationRules.PASSWORD_MIN_LENGTH to RegistrationRules.PASSWORD_MAX_BYTES
 }

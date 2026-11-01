@@ -31,9 +31,15 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 
 | Propriété | Défaut | Rôle |
 | --- | --- | --- |
-| `pokeledger.authBaseUrl` | `http://10.0.2.2:3001/` | URL du service Auth (`10.0.2.2` = machine hôte vue depuis l'émulateur) |
-| `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API (pas encore utilisée) |
-| `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé (builds debug seulement) |
+| `pokeledger.authBaseUrl` | `http://10.0.2.2:3001/` | URL du service Auth en debug (`10.0.2.2` = machine hôte vue depuis l'émulateur) |
+| `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API en debug (pas encore utilisée) |
+| `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.invalid/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
+| `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
+| `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
+
+Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`, donc un
+build release échoue proprement au lieu de joindre un mauvais hôte. Remplacez-les quand le backend sera
+en ligne.
 
 - Le HTTP en clair n'est autorisé qu'en debug et seulement vers `10.0.2.2`, `localhost` et `127.0.0.1`.
   La release exige HTTPS et utilise toujours les vrais services, quels que soient les interrupteurs.

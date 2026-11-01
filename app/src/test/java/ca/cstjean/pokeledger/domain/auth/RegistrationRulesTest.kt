@@ -97,7 +97,7 @@ class RegistrationRulesTest {
     @Test
     fun passwordLength_boundaries() {
         val min = "Abc12345".take(RegistrationRules.PASSWORD_MIN_LENGTH)
-        val max = "a1".repeat(RegistrationRules.PASSWORD_MAX_LENGTH / 2)
+        val max = "a1".repeat(RegistrationRules.PASSWORD_MAX_BYTES / 2)
         val tooShort = min.dropLast(1)
         assertTrue(errorsOf(valid.copy(password = min, passwordConfirmation = min)).isEmpty())
         assertTrue(errorsOf(valid.copy(password = max, passwordConfirmation = max)).isEmpty())
@@ -108,6 +108,24 @@ class RegistrationRulesTest {
         assertEquals(
             FieldError.TOO_LONG,
             errorsOf(valid.copy(password = max + "a"))[RegistrationField.PASSWORD]
+        )
+    }
+
+    @Test
+    fun passwordMaximum_isCountedInUtf8Bytes() {
+        // "é" takes 2 bytes: 1 + 35 × 2 = 71 bytes fits, 1 + 36 × 2 = 73 bytes does not.
+        val fits = "1" + "é".repeat(35)
+        val tooLong = "1" + "é".repeat(36)
+        assertTrue(errorsOf(valid.copy(password = fits, passwordConfirmation = fits)).isEmpty())
+        assertEquals(
+            FieldError.TOO_LONG,
+            errorsOf(valid.copy(password = tooLong))[RegistrationField.PASSWORD]
+        )
+        // An emoji takes 4 bytes: 2 + 18 × 4 = 74 bytes, although it is only 38 UTF-16 chars.
+        val emojis = "a1" + "🎴".repeat(18)
+        assertEquals(
+            FieldError.TOO_LONG,
+            errorsOf(valid.copy(password = emojis))[RegistrationField.PASSWORD]
         )
     }
 

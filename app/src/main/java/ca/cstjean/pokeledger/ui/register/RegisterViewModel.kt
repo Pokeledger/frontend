@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
+import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationRules
@@ -40,8 +41,11 @@ class RegisterViewModel @Inject constructor(
         edit(RegistrationField.USERNAME) { copy(username = value) }
     }
 
+    // A new password makes a "passwords do not match" error on the confirmation obsolete.
     fun onPasswordChange(value: String) = edit(RegistrationField.PASSWORD) {
-        copy(password = value)
+        val confirmation = RegistrationField.PASSWORD_CONFIRMATION
+        val stale = fieldErrors[confirmation] == FieldError.MISMATCH
+        copy(password = value, fieldErrors = if (stale) fieldErrors - confirmation else fieldErrors)
     }
 
     fun onPasswordConfirmationChange(value: String) =
@@ -94,7 +98,10 @@ class RegisterViewModel @Inject constructor(
 
     /** Applies an edit and clears the error of the edited field. */
     private fun edit(field: RegistrationField, change: RegisterUiState.() -> RegisterUiState) {
-        mutableState.update { it.change().copy(fieldErrors = it.fieldErrors - field) }
+        mutableState.update { state ->
+            val changed = state.change()
+            changed.copy(fieldErrors = changed.fieldErrors - field)
+        }
     }
 
     private companion object {

@@ -4,7 +4,6 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import javax.inject.Provider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ModulesTest {
@@ -21,11 +20,5 @@ class ModulesTest {
         val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json) })
 
         assertEquals(BuildConfig.MOCK_AUTH, api is MockAuthApi)
-    }
-
-    @Test
-    fun debugBuild_usesTheMockByDefault() {
-        // gradle.properties sets pokeledger.mock.auth=true until the Auth service is deployed.
-        assertTrue(BuildConfig.MOCK_AUTH)
     }
 }

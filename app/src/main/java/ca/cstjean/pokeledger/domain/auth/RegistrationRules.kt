@@ -9,7 +9,9 @@ object RegistrationRules {
     const val USERNAME_MIN_LENGTH = 3
     const val USERNAME_MAX_LENGTH = 20
     const val PASSWORD_MIN_LENGTH = 8
-    const val PASSWORD_MAX_LENGTH = 72
+
+    /** In UTF-8 bytes, the bcrypt limit: an accented letter counts for 2, an emoji for 4. */
+    const val PASSWORD_MAX_BYTES = 72
 
     private val emailPattern = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
     private val usernamePattern = Regex("^[A-Za-z0-9_]+$")
@@ -40,7 +42,7 @@ object RegistrationRules {
     private fun passwordError(password: String): FieldError? = when {
         password.isEmpty() -> FieldError.REQUIRED
         password.length < PASSWORD_MIN_LENGTH -> FieldError.TOO_SHORT
-        password.length > PASSWORD_MAX_LENGTH -> FieldError.TOO_LONG
+        password.encodeToByteArray().size > PASSWORD_MAX_BYTES -> FieldError.TOO_LONG
         password.none(Char::isLetter) -> FieldError.MISSING_LETTER
         password.none(Char::isDigit) -> FieldError.MISSING_DIGIT
         else -> null
