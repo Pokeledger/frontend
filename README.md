@@ -1,7 +1,32 @@
 # PokeLedger — Frontend Android
 
-Application Android de PokeLedger (Kotlin, Jetpack Compose). Ce dépôt ne contient pour l'instant qu'un
-projet de base sans fonctionnalité : un écran qui affiche le nom de l'application.
+Application Android de PokeLedger (Kotlin, Jetpack Compose). L'application ouvre un **mock du catalogue**
+basé uniquement sur `docs/Évoli.pdf` pour le visuel, en français et en anglais, en mode clair et sombre.
+
+Le parcours du récit **P2A26E1-13** permet de parcourir les extensions, charger les cartes par pages,
+filtrer par catégorie (Pokémon, Dresseur, Énergie, promos) et ouvrir une fiche. Le retour conserve les
+pages chargées, la catégorie, les filtres et le défilement de la liste. Les six cartes de la maquette sont
+complétées par trois exemples Dresseur/Énergie/promo. Les noms restent anglais; les autres données sont
+illustratives et ne valident pas la couverture de Cardex.
+
+La recherche par nom anglais et les filtres Rareté/Finition portent sur les **pages déjà chargées**;
+l'écran le précise et permet de charger la suite. Le choix « Tous » retire un filtre; dans le filtre
+Extension, il revient à la liste des extensions. Ces contrôles ne constituent pas la recherche serveur
+du récit P2A26E1-16.
+
+Le sélecteur **Scénario mock** permet de vérifier succès, vide, erreur, absence de connexion, accès
+refusé et données absentes. Les erreurs simulées échouent une fois par requête puis permettent de
+réessayer; une erreur de pagination conserve les pages précédentes. Une extension non prise en charge
+est signalée et désactivée. Les cartes affichent une miniature vectorielle illustrative locale dans la
+liste et la fiche, sans téléchargement ni reproduction des vraies cartes. Le scénario « Données absentes »
+affiche le remplacement textuel.
+
+**L'API réelle n'est pas intégrée** : son contrat backend n'est pas encore fourni.
+[`catalogue-contract.md`](catalogue-contract.md) décrit le contrat frontend injectable, les
+données de test et les preuves à joindre au récit. Aucun code backend n'est modifié.
+Ce mock ne contacte aucun serveur et ne constitue pas un mode hors ligne de l'application finale.
+Il n'inclut ni ajout à l'inventaire, ni scan, ni vue des extensions de collection. Les cercles de la barre
+inférieure sont décoratifs et ne naviguent vers aucune autre fonctionnalité.
 
 ## Prérequis
 
@@ -11,6 +36,10 @@ projet de base sans fonctionnalité : un écran qui affiche le nom de l'applicat
 | JDK | 21 (le JBR fourni avec Android Studio convient) |
 | Android SDK | Platform `android-37.0`, Build-Tools `37.0.0` |
 | Gradle | 9.8.2, via le wrapper (`./gradlew`) — ne pas installer Gradle séparément |
+
+Utiliser un **JDK 21 complet** contenant `bin/jlink`, et non un JRE (notamment celui de l'extension Java
+de VS Code). Dans les réglages de l'IDE, sélectionner ce JDK pour Gradle; les critères du daemon
+doivent également cibler Java 21.
 
 Configuration de l'application :
 
@@ -91,8 +120,9 @@ restrictions* l'option *Minimum number of successful builds* sur `develop` et `m
 ```
 app/
   src/main/java/ca/cstjean/pokeledger/
-    MainActivity.kt        Point d'entrée, écran placeholder
-    ui/theme/              Thème Material 3 (Évoli par défaut, à compléter avec RU23)
+    MainActivity.kt        Point d'entrée du catalogue
+    ui/catalogue/          Extensions, pagination, fiches, états et contrat mock injectable
+    ui/theme/              Thème Material 3 (palette de la maquette Évoli)
   src/main/res/            Ressources (values = anglais, values-fr = français)
   src/test/                Tests JVM / Robolectric
   src/androidTest/         Tests instrumentés

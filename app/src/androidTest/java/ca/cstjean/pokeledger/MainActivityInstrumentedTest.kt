@@ -15,7 +15,7 @@ class MainActivityInstrumentedTest {
     val activityRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun launch_showsAppName() {
-        activityRule.onNodeWithText("PokeLedger").assertIsDisplayed()
+    fun launch_showsCatalogue() {
+        activityRule.onNodeWithText("Catalogue").assertIsDisplayed()
     }
 }

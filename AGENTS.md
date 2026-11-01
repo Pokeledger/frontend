@@ -15,8 +15,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   l'API de catalogue Cardex.
 - Backlog Jira : `P2A26E1`. Les estimations Jira sont des **heures de codage**, pas des points.
 - Propriétaires de produit : Ariane De Guise (frontend), Malaika Chloe Nguedia Tcheugueu (backend).
-- Documents de référence (hors dépôt) : cahier des charges, dossier de démarrage, réponses du client à la
-  rencontre initiale.
+- Documents de référence : cahier des charges et dossier de démarrage dans `docs/`, réponses du client à
+  la rencontre initiale hors dépôt.
+- Le dossier `docs/` reste local et est ignoré par Git; le contrat frontend versionné est à la racine.
 
 ### Exigences qui touchent le frontend
 
@@ -33,8 +34,17 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
-Projet **placeholder** : un seul écran affiche « PokeLedger ». Aucune fonctionnalité, aucune dépendance
-réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les récits qui en ont besoin.
+**Mock du catalogue (P2A26E1-13)** : extensions paginées, cartes paginées, catégories, fiches et retour
+conservant le contexte, états chargement/vide/erreur/sans connexion/refus, ressources EN/FR et palettes
+de `docs/Évoli.pdf`. Recherche par nom et filtres rareté/finition limités aux pages chargées, explicitement
+signalés dans l'écran. Les six cartes de la maquette sont complétées par trois exemples de catégories;
+les données restent illustratives. Le contrat frontend injectable et les limites sont documentés dans
+`catalogue-contract.md`; l'API backend réelle n'est pas encore disponible ni intégrée.
+Les cartes affichent une miniature vectorielle générique locale dans la palette Évoli, également
+visible dans la fiche; le scénario de données absentes conserve un remplacement textuel.
+Pas d'ajout à l'inventaire, de scan ni de vue des extensions de collection; les cercles du bas sont
+décoratifs. Aucune dépendance réseau, caméra ou OCR. Les données locales servent uniquement au mock,
+pas à un mode hors ligne.
 
 ## Décisions techniques
 
@@ -73,6 +83,8 @@ réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les ré
 - detekt 1.23.8 est la dernière version stable (la 2.0 est en alpha). Il fonctionne avec Kotlin 2.4 et
   AGP 9.5 : vérifié en local, dans le conteneur CI et sur Bitbucket.
 - Les fonctions `@Composable` en PascalCase sont autorisées dans ktlint et detekt.
+- Les constantes Kotlin suivent `SCREAMING_SNAKE_CASE`. La cible JVM de detekt est explicitement 21,
+  comme celle de l'application; son moteur 1.23.8 doit aussi s'exécuter sous le JDK 21.
 
 ### Intégration continue (branche `ci/android-pipelines`)
 

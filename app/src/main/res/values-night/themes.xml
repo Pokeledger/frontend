@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark window background so dark mode does not flash white before Compose draws. -->
-    <style name="Theme.PokeLedger" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.PokeLedger" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1E1610</item>
+    </style>
 </resources>

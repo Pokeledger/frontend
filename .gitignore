@@ -64,3 +64,8 @@ captures/
 *.jks
 *.iml
 .env
+
+.fake
+
+# Local project specifications and visual mockups.
+/docs/

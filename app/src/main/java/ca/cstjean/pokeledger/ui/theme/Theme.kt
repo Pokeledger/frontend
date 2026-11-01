@@ -8,16 +8,32 @@ import androidx.compose.runtime.Composable
 
 private val LightColors =
     lightColorScheme(
-        primary = EeveeBrown,
-        secondary = EeveeCream,
-        onSecondary = EeveeBrownDeep
+        primary = EeveeAccent,
+        onPrimary = EeveeText,
+        secondary = EeveeField,
+        onSecondary = EeveeText,
+        background = EeveeBackground,
+        onBackground = EeveeText,
+        surface = EeveeBackground,
+        onSurface = EeveeText,
+        surfaceVariant = EeveePanel,
+        onSurfaceVariant = EeveeText,
+        outlineVariant = EeveePanel
     )
 
 private val DarkColors =
     darkColorScheme(
-        primary = EeveeBrownDark,
-        secondary = EeveeCreamDark,
-        onSecondary = EeveeCream
+        primary = EeveeAccentDark,
+        onPrimary = EeveeTextDark,
+        secondary = EeveeFieldDark,
+        onSecondary = EeveeTextDark,
+        background = EeveeBackgroundDark,
+        onBackground = EeveeTextDark,
+        surface = EeveeBackgroundDark,
+        onSurface = EeveeTextDark,
+        surfaceVariant = EeveePanelDark,
+        onSurfaceVariant = EeveeTextDark,
+        outlineVariant = EeveePanelDark
     )
 
 @Composable
