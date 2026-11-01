@@ -6,16 +6,22 @@ definitions:
 
   # Installs the Android SDK on a cache miss. Keep the packages in sync with compileSdk in app/build.gradle.kts.
   android-setup: &android-setup |
+    # The block runs as a single command: stop at the first failure (e.g. a checksum mismatch).
+    set -e
     export ANDROID_HOME=/opt/android-sdk
     if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ]; then
       apt-get update && apt-get install -y --no-install-recommends unzip
       mkdir -p "$ANDROID_HOME/cmdline-tools"
       curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+      echo "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8  /tmp/cmdline-tools.zip" | sha256sum -c -
       unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
       mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
       yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
       "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
     fi
+    # Reject a wrapper JAR that differs from the one Gradle publishes for the version in gradle-wrapper.properties.
+    GRADLE_VERSION=$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)
+    echo "$(curl -fsSL "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-wrapper.jar.sha256")  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
     # The 4 GB build container cannot hold the 4 GB heap set in gradle.properties plus the test JVMs.
     export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.workers.max=2"
 
@@ -38,12 +44,16 @@ definitions:
           - android-sdk
         script:
           - *android-setup
-          # Reports are generated before the verification so they are available when the 90 % threshold fails.
+          # Reports are generated before the verification so they exist when the 90 % threshold fails.
           - ./gradlew testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug --no-daemon
           - ./gradlew koverVerifyDebug --no-daemon
         artifacts:
-          - app/build/reports/tests/**
-          - app/build/reports/kover/**
+          - name: Rapports de tests et de couverture
+            type: scoped
+            capture-on: always
+            paths:
+              - app/build/reports/tests/**
+              - app/build/reports/kover/**
 
     - step: &static-analysis
         name: Analyse statique
@@ -55,9 +65,13 @@ definitions:
           - *android-setup
           - ./gradlew lintDebug ktlintCheck detekt --continue --no-daemon
         artifacts:
-          - app/build/reports/lint-results-debug.*
-          - app/build/reports/ktlint/**
-          - app/build/reports/detekt/**
+          - name: Rapports d'analyse statique
+            type: scoped
+            capture-on: always
+            paths:
+              - app/build/reports/lint-results-debug.*
+              - app/build/reports/ktlint/**
+              - app/build/reports/detekt/**
 
     - step: &claude-review
         name: Claude review
