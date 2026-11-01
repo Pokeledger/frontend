@@ -60,6 +60,22 @@ La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover)
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
 (`BuildConfig`, `ComposableSingletons`) et les fonctions `@Preview` sont exclues du calcul.
 
+## Intégration continue
+
+La CI est définie dans [`bitbucket-pipelines.yml`](bitbucket-pipelines.yml) (Bitbucket Pipelines, image
+`eclipse-temurin:21-jdk`, SDK Android installé puis mis en cache).
+
+| Étape | Commandes | Quand |
+| --- | --- | --- |
+| Build | `./gradlew assembleDebug` | Chaque PR, puis après fusion dans `develop` et `main` |
+| Tests et couverture | `./gradlew testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug` puis `./gradlew koverVerifyDebug` | Idem |
+| Analyse statique | `./gradlew lintDebug ktlintCheck detekt --continue` | Idem |
+| Claude review | Commentaire de revue automatique sur la PR | Chaque PR |
+
+Les rapports (tests, couverture, lint, ktlint, detekt) sont disponibles dans l'onglet *Artifacts* de chaque
+étape. Pour bloquer la fusion quand une étape échoue, activer dans Bitbucket *Repository settings > Branch
+restrictions* l'option *Minimum number of successful builds* sur `develop` et `main`.
+
 ## Standards de code
 
 - [Guide de style Kotlin pour Android (Google)](https://developer.android.com/kotlin/style-guide), vérifié par
