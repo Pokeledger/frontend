@@ -48,12 +48,13 @@ definitions:
           - ./gradlew testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug --no-daemon
           - ./gradlew koverVerifyDebug --no-daemon
         artifacts:
-          - name: Rapports de tests et de couverture
-            type: scoped
-            capture-on: always
-            paths:
-              - app/build/reports/tests/**
-              - app/build/reports/kover/**
+          upload:
+            - name: Rapports de tests et de couverture
+              type: scoped
+              capture-on: always
+              paths:
+                - app/build/reports/tests/**
+                - app/build/reports/kover/**
 
     - step: &static-analysis
         name: Analyse statique
@@ -65,13 +66,14 @@ definitions:
           - *android-setup
           - ./gradlew lintDebug ktlintCheck detekt --continue --no-daemon
         artifacts:
-          - name: Rapports d'analyse statique
-            type: scoped
-            capture-on: always
-            paths:
-              - app/build/reports/lint-results-debug.*
-              - app/build/reports/ktlint/**
-              - app/build/reports/detekt/**
+          upload:
+            - name: Rapports d'analyse statique
+              type: scoped
+              capture-on: always
+              paths:
+                - app/build/reports/lint-results-debug.*
+                - app/build/reports/ktlint/**
+                - app/build/reports/detekt/**
 
     - step: &claude-review
         name: Claude review
