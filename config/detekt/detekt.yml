@@ -1,0 +1,14 @@
+# Overrides on top of the default detekt configuration (buildUponDefaultConfig = true).
+naming:
+  FunctionNaming:
+    # Composable functions use PascalCase.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9]*'
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+  UnusedPrivateMember:
+    # Compose previews are only used by Android Studio.
+    ignoreAnnotated: ['Preview']
