@@ -36,6 +36,8 @@ fun serviceUrl(name: String, httpsOnly: Boolean): String = setting(name).also {
         "$name must start with ${schemes.joinToString(" or ")} (found $it)"
     }
     require(it.endsWith("/")) { "$name must end with / (found $it)" }
+    // URI leaves the host null when it is not a valid host name (e.g. with an underscore).
+    requireNotNull(URI(it).host) { "$name has no valid host name (found $it)" }
 }
 
 fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false)
@@ -115,21 +117,23 @@ android {
     }
 }
 
-// No release may target the placeholder servers (reserved .invalid domain): set the real URLs first.
-// Debug builds are not affected.
+// No release APK or bundle may target the placeholder servers (reserved .invalid domain): set the
+// real URLs first. Only the packaging tasks depend on this check, so lint, tests, `check` and
+// `build` on the release variant, and every debug task, are not affected.
 val checkReleaseUrls = tasks.register("checkReleaseUrls") {
     val urls = releaseUrls
     inputs.properties(urls)
     doLast {
         urls.forEach { (name, url) ->
-            check(!URI(url).host.endsWith(".invalid")) {
+            check(!URI(url).host.orEmpty().endsWith(".invalid")) {
                 "$name still points to the placeholder $url. Set the deployed server URL " +
                     "(gradle.properties or local.properties) before building a release."
             }
         }
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseUrls) }
+val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle")
+tasks.matching { it.name in releasePackagingTasks }.configureEach { dependsOn(checkReleaseUrls) }
 
 kover {
     reports {
