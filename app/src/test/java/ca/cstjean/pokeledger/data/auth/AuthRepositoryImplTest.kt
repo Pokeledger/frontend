@@ -1,12 +1,15 @@
 package ca.cstjean.pokeledger.data.auth
 
+import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationForm
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -17,8 +20,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
@@ -86,12 +91,13 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun validationFailure_mapsFieldErrors() = runTest {
+    fun validationFailure_keepsTheFirstErrorOfEachField() = runTest {
         enqueue(
             400,
             """{"statusCode":400,"code":"VALIDATION_FAILED","message":"Invalid fields.",""" +
                 """"errors":[{"field":"email","code":"INVALID_FORMAT"},""" +
                 """{"field":"username","code":"TOO_SHORT"},""" +
+                """{"field":"password","code":"TOO_SHORT"},""" +
                 """{"field":"password","code":"MISSING_DIGIT"},""" +
                 """{"field":"nickname","code":"REQUIRED"},""" +
                 """{"field":"username","code":"SOMETHING_NEW"}]}"""
@@ -101,10 +107,47 @@ class AuthRepositoryImplTest {
 
         val expected = mapOf(
             RegistrationField.EMAIL to FieldError.INVALID_FORMAT,
-            RegistrationField.USERNAME to FieldError.INVALID_FORMAT,
-            RegistrationField.PASSWORD to FieldError.MISSING_DIGIT
+            RegistrationField.USERNAME to FieldError.TOO_SHORT,
+            RegistrationField.PASSWORD to FieldError.TOO_SHORT
         )
         assertEquals(RegisterResult.Rejected(expected), result)
+    }
+
+    @Test
+    fun unknownCode_isKeptAsUnknown() = runTest {
+        enqueue(
+            400,
+            """{"statusCode":400,"code":"VALIDATION_FAILED",""" +
+                """"errors":[{"field":"email","code":"DISPOSABLE_DOMAIN"}]}"""
+        )
+
+        val result = repository().register(form)
+
+        assertEquals(
+            RegisterResult.Rejected(mapOf(RegistrationField.EMAIL to FieldError.UNKNOWN)),
+            result
+        )
+    }
+
+    @Test
+    fun unexpectedFailure_isServerError() = runTest {
+        val repository = AuthRepositoryImpl(ThrowingAuthApi(IllegalStateException("Boom")), json)
+
+        assertEquals(RegisterResult.ServerError, repository.register(form))
+    }
+
+    @Test
+    fun cancellation_isNotSwallowed() = runTest {
+        val repository = AuthRepositoryImpl(ThrowingAuthApi(CancellationException("Left")), json)
+
+        val thrown = runCatching { repository.register(form) }.exceptionOrNull()
+
+        assertTrue(thrown is CancellationException)
+    }
+
+    private class ThrowingAuthApi(private val failure: Exception) : AuthApi {
+        override suspend fun register(body: RegisterRequestDto): Response<AccountDto> =
+            throw failure
     }
 
     @Test
@@ -125,7 +168,7 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun clientOnlyCodeFromServer_isTreatedAsInvalid() = runTest {
+    fun clientOnlyCodeFromServer_isUnknown() = runTest {
         enqueue(
             400,
             """{"statusCode":400,"code":"VALIDATION_FAILED","errors":[{"field":"password","code":"MISMATCH"}]}"""
@@ -134,7 +177,7 @@ class AuthRepositoryImplTest {
         val result = repository().register(form)
 
         assertEquals(
-            RegisterResult.Rejected(mapOf(RegistrationField.PASSWORD to FieldError.INVALID_FORMAT)),
+            RegisterResult.Rejected(mapOf(RegistrationField.PASSWORD to FieldError.UNKNOWN)),
             result
         )
     }

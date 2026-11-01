@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -229,7 +230,10 @@ private fun PasswordFields(state: RegisterUiState, actions: RegisterActions) {
             trailing = {
                 TextButton(
                     onClick = actions.onTogglePasswordVisibility,
-                    enabled = !state.isSubmitting
+                    enabled = !state.isSubmitting,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.secondary
+                    )
                 ) {
                     Text(stringResource(toggleLabel))
                 }
@@ -294,7 +298,11 @@ private fun FormField(
         keyboardOptions = options.keyboard,
         keyboardActions = KeyboardActions(onDone = { options.onDone() }),
         shape = RoundedCornerShape(12.dp),
+        // Focus marks use the readable accent (secondary), not the button accent.
         colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = MaterialTheme.colorScheme.secondary,
+            focusedLabelColor = MaterialTheme.colorScheme.secondary,
+            cursorColor = MaterialTheme.colorScheme.secondary,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent
         ),

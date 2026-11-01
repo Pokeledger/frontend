@@ -29,6 +29,8 @@ fun PokeLedgerTheme(
     )
 }
 
+// primary fills buttons with the mock-up accent; secondary carries the readable accent for text and
+// focus marks (text buttons, focused field label, cursor and indicator).
 internal fun ThemePalette.toColorScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
@@ -36,8 +38,8 @@ internal fun ThemePalette.toColorScheme(dark: Boolean): ColorScheme {
         onPrimary = onAccent,
         primaryContainer = field,
         onPrimaryContainer = text,
-        secondary = accent,
-        onSecondary = onAccent,
+        secondary = accentText,
+        onSecondary = background,
         secondaryContainer = field,
         onSecondaryContainer = text,
         background = background,
@@ -51,7 +53,7 @@ internal fun ThemePalette.toColorScheme(dark: Boolean): ColorScheme {
         surfaceContainer = panel,
         surfaceContainerHigh = panel,
         surfaceContainerHighest = field,
-        outline = accent,
+        outline = accentText,
         outlineVariant = field,
         error = error,
         onError = background

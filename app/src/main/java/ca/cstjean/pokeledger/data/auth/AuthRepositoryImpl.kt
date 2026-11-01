@@ -14,6 +14,7 @@ import java.io.IOException
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_CONFLICT
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import retrofit2.Response
@@ -30,9 +31,14 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
         )
         return try {
             api.register(request).toResult()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: IOException) {
             RegisterResult.NetworkError
         } catch (_: SerializationException) {
+            RegisterResult.ServerError
+        } catch (@Suppress("TooGenericExceptionCaught") _: RuntimeException) {
+            // Any other failure of the HTTP stack is shown as a server error instead of crashing.
             RegisterResult.ServerError
         }
     }
@@ -49,10 +55,13 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
     // Retrofit always sets the error body of an unsuccessful response; an empty one fails to decode.
     private fun Response<AccountDto>.rejection(): RegisterResult {
         val error = json.decodeFromString<ApiErrorDto>(errorBody()?.string().orEmpty())
-        val fieldErrors = error.errors.mapNotNull { fieldError ->
-            val field = fieldOf(fieldError.field) ?: return@mapNotNull null
-            field to (errorOf(fieldError.code) ?: FieldError.INVALID_FORMAT)
-        }.toMap()
+        // Like the local validation, keep the first error of each field.
+        val fieldErrors = buildMap {
+            error.errors.forEach { fieldError ->
+                val field = fieldOf(fieldError.field) ?: return@forEach
+                if (field !in this) put(field, errorOf(fieldError.code))
+            }
+        }
         return if (fieldErrors.isEmpty()) {
             RegisterResult.ServerError
         } else {
@@ -67,8 +76,10 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
         else -> null
     }
 
-    private fun errorOf(code: String): FieldError? =
+    // MISMATCH only exists in the form; any code the app does not know becomes UNKNOWN.
+    private fun errorOf(code: String): FieldError =
         FieldError.entries.firstOrNull { it.name == code && it != FieldError.MISMATCH }
+            ?: FieldError.UNKNOWN
 
     private fun AccountDto.toAccount() = Account(id = id, email = email, username = username)
 }

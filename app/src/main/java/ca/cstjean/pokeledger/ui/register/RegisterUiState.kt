@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationForm
+import ca.cstjean.pokeledger.domain.auth.Secrets
 
 enum class RegisterFailure { NETWORK, SERVER }
 
@@ -25,4 +26,9 @@ data class RegisterUiState(
         password = password,
         passwordConfirmation = passwordConfirmation
     )
+
+    override fun toString() =
+        "RegisterUiState(email=$email, username=$username, password=${Secrets.MASK}, " +
+            "passwordConfirmation=${Secrets.MASK}, passwordVisible=$passwordVisible, " +
+            "fieldErrors=$fieldErrors, isSubmitting=$isSubmitting, failure=$failure, account=$account)"
 }

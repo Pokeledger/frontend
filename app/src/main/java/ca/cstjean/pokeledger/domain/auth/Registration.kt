@@ -1,12 +1,21 @@
 package ca.cstjean.pokeledger.domain.auth
 
+object Secrets {
+    /** Replaces secrets in toString(), so they never reach logs, crash reports or assertion messages. */
+    const val MASK = "***"
+}
+
 /** What the user typed in the sign-up form. Only [email] and [username] may outlive the screen. */
 data class RegistrationForm(
     val email: String,
     val username: String,
     val password: String,
     val passwordConfirmation: String
-)
+) {
+    override fun toString() =
+        "RegistrationForm(email=$email, username=$username, password=${Secrets.MASK}, " +
+            "passwordConfirmation=${Secrets.MASK})"
+}
 
 /** Account returned by the Auth service; it never contains a secret. */
 data class Account(val id: String, val email: String, val username: String)
@@ -23,7 +32,12 @@ enum class FieldError {
     MISSING_LETTER,
     MISSING_DIGIT,
     ALREADY_USED,
-    MISMATCH
+
+    /** Form only: the confirmation differs from the password. */
+    MISMATCH,
+
+    /** Code sent by the service that this version of the app does not know. */
+    UNKNOWN
 }
 
 sealed interface RegisterResult {
