@@ -207,6 +207,35 @@ class RegisterViewModelTest {
     }
 
     @Test
+    fun createdAccount_survivesProcessDeath() = runTest(dispatcher) {
+        val first = viewModel()
+        first.fillValidForm()
+        first.submit()
+        advanceUntilIdle()
+        repository.answer(RegisterResult.Success(account))
+        advanceUntilIdle()
+
+        val restored = viewModel()
+        restored.submit()
+        advanceUntilIdle()
+
+        assertEquals(account, restored.state.value.account)
+        assertEquals(1, repository.forms.size)
+        assertFalse(savedState.keys().any { it.contains("password") })
+    }
+
+    @Test
+    fun partialAccountState_isIgnored() = runTest(dispatcher) {
+        savedState["register_account_id"] = "6f1c"
+
+        assertNull(viewModel().state.value.account)
+
+        savedState["register_account_email"] = "ash@example.com"
+
+        assertNull(viewModel().state.value.account)
+    }
+
+    @Test
     fun togglePasswordVisibility() = runTest(dispatcher) {
         val viewModel = viewModel()
 

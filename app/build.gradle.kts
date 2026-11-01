@@ -118,8 +118,9 @@ android {
 }
 
 // No release APK or bundle may target the placeholder servers (reserved .invalid domain): set the
-// real URLs first. Only the packaging tasks depend on this check, so lint, tests, `check` and
-// `build` on the release variant, and every debug task, are not affected.
+// real URLs first. Only the release packaging tasks depend on this check: assembleRelease,
+// bundleRelease and `build` (which runs assemble) are blocked; lint, tests, `check`, the release
+// compilation and every debug task are not. The CI pipeline only runs debug tasks.
 val checkReleaseUrls = tasks.register("checkReleaseUrls") {
     val urls = releaseUrls
     inputs.properties(urls)

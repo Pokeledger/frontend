@@ -42,6 +42,11 @@ Content-Type: application/json
   silencieusement au-delà de 72 octets. Une lettre accentuée compte pour 2 octets, un émoji pour 4. Le
   serveur doit refuser (`TOO_LONG`) plutôt que tronquer. Si le backend retient argon2id, il garde quand
   même cette limite pour rester aligné avec l'application.
+- « Lettre » et « chiffre » sont pris au sens **Unicode**, pas seulement ASCII : une lettre est un
+  caractère de la catégorie `L` (`é`, `ß` ou `ж` comptent), un chiffre un caractère de la catégorie `Nd`
+  (`0`-`9`, mais aussi `٣`). En TypeScript : `/\p{L}/u` et `/\p{Nd}/u`. L'application utilise
+  `Char.isLetter()` et `Char.isDigit()`, qui suivent les mêmes catégories. Un serveur qui vérifierait
+  `[A-Za-z]` et `[0-9]` refuserait des mots de passe acceptés par l'application.
 - Le mot de passe est haché. Il n'apparaît jamais dans une réponse ni dans un journal.
 
 ## Réponse — succès `201 Created`

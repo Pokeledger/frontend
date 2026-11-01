@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.ui.register
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
@@ -22,11 +23,13 @@ class RegisterViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    // Only non-sensitive values survive process death; passwords stay in memory.
+    // Only non-sensitive values survive process death; passwords stay in memory. The created
+    // account survives too, so the user is not sent back to a form that would now be refused.
     private val mutableState = MutableStateFlow(
         RegisterUiState(
             email = savedStateHandle[KEY_EMAIL] ?: "",
-            username = savedStateHandle[KEY_USERNAME] ?: ""
+            username = savedStateHandle[KEY_USERNAME] ?: "",
+            account = restoredAccount()
         )
     )
     val state: StateFlow<RegisterUiState> = mutableState.asStateFlow()
@@ -70,7 +73,26 @@ class RegisterViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val result = repository.register(form)
+            if (result is RegisterResult.Success) saveAccount(result.account)
             mutableState.update { it.withResult(result) }
+        }
+    }
+
+    private fun saveAccount(account: Account) {
+        savedStateHandle[KEY_ACCOUNT_ID] = account.id
+        savedStateHandle[KEY_ACCOUNT_EMAIL] = account.email
+        savedStateHandle[KEY_ACCOUNT_USERNAME] = account.username
+    }
+
+    // Restored only when the three values were saved.
+    private fun restoredAccount(): Account? {
+        val id = savedStateHandle.get<String>(KEY_ACCOUNT_ID)
+        val email = savedStateHandle.get<String>(KEY_ACCOUNT_EMAIL)
+        val username = savedStateHandle.get<String>(KEY_ACCOUNT_USERNAME)
+        return if (id != null && email != null && username != null) {
+            Account(id = id, email = email, username = username)
+        } else {
+            null
         }
     }
 
@@ -107,5 +129,8 @@ class RegisterViewModel @Inject constructor(
     private companion object {
         const val KEY_EMAIL = "register_email"
         const val KEY_USERNAME = "register_username"
+        const val KEY_ACCOUNT_ID = "register_account_id"
+        const val KEY_ACCOUNT_EMAIL = "register_account_email"
+        const val KEY_ACCOUNT_USERNAME = "register_account_username"
     }
 }
