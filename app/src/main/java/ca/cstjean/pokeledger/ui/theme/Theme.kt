@@ -9,13 +9,15 @@ import androidx.compose.runtime.Composable
 private val LightColors =
     lightColorScheme(
         primary = EeveeBrown,
-        secondary = EeveeCream
+        secondary = EeveeCream,
+        onSecondary = EeveeBrownDeep
     )
 
 private val DarkColors =
     darkColorScheme(
         primary = EeveeBrownDark,
-        secondary = EeveeCreamDark
+        secondary = EeveeCreamDark,
+        onSecondary = EeveeCream
     )
 
 @Composable
