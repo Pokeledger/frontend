@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -27,10 +28,22 @@ fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").to
 
 fun quoted(value: String): String = "\"$value\""
 
-// The release network security config refuses cleartext traffic: a release URL must be HTTPS.
-fun releaseUrl(name: String): String = setting(name).also {
-    require(it.startsWith("https://")) { "$name must start with https:// (found $it)" }
+// Service URL, checked at build time: Retrofit refuses a base URL without a trailing slash at run
+// time, and the release network security config refuses cleartext traffic.
+fun serviceUrl(name: String, httpsOnly: Boolean): String = setting(name).also {
+    val schemes = if (httpsOnly) listOf("https://") else listOf("http://", "https://")
+    require(schemes.any(it::startsWith)) {
+        "$name must start with ${schemes.joinToString(" or ")} (found $it)"
+    }
+    require(it.endsWith("/")) { "$name must end with / (found $it)" }
 }
+
+fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false)
+
+fun releaseUrl(name: String) = serviceUrl(name, httpsOnly = true)
+
+val releaseUrls = listOf("pokeledger.release.authBaseUrl", "pokeledger.release.coreBaseUrl")
+    .associateWith(::releaseUrl)
 
 android {
     namespace = "ca.cstjean.pokeledger"
@@ -56,8 +69,8 @@ android {
     // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
     buildTypes {
         debug {
-            buildConfigField("String", "AUTH_BASE_URL", quoted(setting("pokeledger.authBaseUrl")))
-            buildConfigField("String", "CORE_BASE_URL", quoted(setting("pokeledger.coreBaseUrl")))
+            buildConfigField("String", "AUTH_BASE_URL", quoted(debugUrl("pokeledger.authBaseUrl")))
+            buildConfigField("String", "CORE_BASE_URL", quoted(debugUrl("pokeledger.coreBaseUrl")))
             buildConfigField("boolean", "MOCK_AUTH", mockSwitch("auth"))
         }
         release {
@@ -65,12 +78,12 @@ android {
             buildConfigField(
                 "String",
                 "AUTH_BASE_URL",
-                quoted(releaseUrl("pokeledger.release.authBaseUrl"))
+                quoted(releaseUrls.getValue("pokeledger.release.authBaseUrl"))
             )
             buildConfigField(
                 "String",
                 "CORE_BASE_URL",
-                quoted(releaseUrl("pokeledger.release.coreBaseUrl"))
+                quoted(releaseUrls.getValue("pokeledger.release.coreBaseUrl"))
             )
             buildConfigField("boolean", "MOCK_AUTH", "false")
             isMinifyEnabled = false
@@ -101,6 +114,22 @@ android {
         checkDependencies = true
     }
 }
+
+// No release may target the placeholder servers (reserved .invalid domain): set the real URLs first.
+// Debug builds are not affected.
+val checkReleaseUrls = tasks.register("checkReleaseUrls") {
+    val urls = releaseUrls
+    inputs.properties(urls)
+    doLast {
+        urls.forEach { (name, url) ->
+            check(!URI(url).host.endsWith(".invalid")) {
+                "$name still points to the placeholder $url. Set the deployed server URL " +
+                    "(gradle.properties or local.properties) before building a release."
+            }
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseUrls) }
 
 kover {
     reports {

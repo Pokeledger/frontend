@@ -37,9 +37,13 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
 | `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
 
-Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`, donc un
-build release échoue proprement au lieu de joindre un mauvais hôte. Remplacez-les quand le backend sera
-en ligne.
+Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
+seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app.
+
+Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`. La
+tâche `checkReleaseUrls`, exécutée avant toute construction release (`assembleRelease`, `bundleRelease`,
+etc.), refuse de construire tant qu'une de ces URL n'est pas remplacée par celle du serveur déployé. Les
+builds debug ne sont pas concernés.
 
 - Le HTTP en clair n'est autorisé qu'en debug et seulement vers `10.0.2.2`, `localhost` et `127.0.0.1`.
   La release exige HTTPS et utilise toujours les vrais services, quels que soient les interrupteurs.
