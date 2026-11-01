@@ -44,9 +44,10 @@ android {
     }
 
     androidResources {
-        // Interface languages required by EN01: French (values/, default) and English (values-en/).
-        // Libraries' other translations are dropped so their texts never mix with a third language.
-        localeFilters += listOf("en", "fr")
+        // French only for now (values/), whatever the phone language. The English translations stay in
+        // values-en/ and ship once the language choice task adds "en" back here.
+        // Libraries' other translations are dropped so their texts never mix with another language.
+        localeFilters += listOf("fr")
     }
 
     buildTypes {

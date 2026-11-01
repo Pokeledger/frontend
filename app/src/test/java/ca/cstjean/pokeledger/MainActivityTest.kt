@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator.
 @RunWith(AndroidJUnit4::class)
+// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "en")
 class MainActivityTest {
     @get:Rule
@@ -24,14 +25,14 @@ class MainActivityTest {
     @Test
     fun launch_showsSignUp() {
         activityRule.onNodeWithText("PokeLedger").assertIsDisplayed()
-        activityRule.onNodeWithText("Create an account").assertIsDisplayed()
+        activityRule.onNodeWithText("Créer un compte").assertIsDisplayed()
     }
 
     @Test
     fun emptySubmit_showsRequiredErrorsWithHilt() {
         activityRule.onNodeWithTag(RegisterTags.SUBMIT).performScrollTo().performClick()
 
-        activityRule.onAllNodesWithText("This field is required.").fetchSemanticsNodes().let {
+        activityRule.onAllNodesWithText("Ce champ est obligatoire.").fetchSemanticsNodes().let {
             check(it.size == 4) { "Expected 4 required errors, got ${it.size}" }
         }
     }

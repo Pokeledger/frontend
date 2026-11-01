@@ -51,7 +51,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Build | AGP 9.5 (Kotlin intégré, pas de plugin `kotlin-android`), Kotlin 2.4, Gradle 9.8.2 | Dernières versions stables en novembre 2026 |
 | JDK | 21 | LTS, fourni avec Android Studio |
 | Versions | Toutes dans `gradle/libs.versions.toml` | Builds reproductibles |
-| Langues | `values/` = français (langue par défaut), `values-en/` = anglais, `localeFilters` en/fr. Pas de sélecteur de langue dans l'app ni de `generateLocaleConfig` | Le français est la langue par défaut; Android affiche l'anglais si le téléphone est en anglais. Le choix de la langue dans l'app est une tâche distincte |
+| Langues | `values/` = français, seule langue livrée (`localeFilters` = fr). Les traductions anglaises sont tenues à jour dans `values-en/` mais exclues de l'APK. Pas de sélecteur de langue ni de `generateLocaleConfig` | L'app est en français quelle que soit la langue du téléphone. La tâche de choix de la langue ajoutera `"en"` à `localeFilters` et le sélecteur |
 | Backup | `allowBackup=false` et `data_extraction_rules.xml` excluant tout | Les données de session ne doivent pas quitter l'appareil (standards de sécurité) |
 | Thème de fenêtre | `values/` clair et `values-night/` sombre | Pas de flash blanc au lancement en mode sombre |
 | Architecture | Packages par couche (`domain/`, `data/`, `di/`, `ui/`), puis par fonctionnalité | Choix d'équipe (P2A26E1-65) |

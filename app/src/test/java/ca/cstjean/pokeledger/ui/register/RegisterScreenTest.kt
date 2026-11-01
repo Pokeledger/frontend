@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "en")
 class RegisterScreenTest {
     @get:Rule
@@ -52,13 +53,15 @@ class RegisterScreenTest {
     fun emptyForm_showsRequiredFieldsAndRules() {
         show(RegisterUiState())
 
-        composeRule.onNodeWithText("Create an account").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("All fields are required.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Créer un compte").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Tous les champs sont obligatoires.")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithText(
-            "3 to 20 characters: letters, digits or _"
+            "3 à 20 caractères : lettres, chiffres ou _"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "At least 8 characters, with a letter and a digit"
+            "Au moins 8 caractères, dont une lettre et un chiffre"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.SUBMIT).assertIsEnabled()
     }
@@ -76,17 +79,17 @@ class RegisterScreenTest {
             )
         )
 
-        val email = "This email is already used by another account."
+        val email = "Ce courriel est déjà utilisé par un autre compte."
         composeRule.onNodeWithText(email).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.EMAIL).assert(hasError(email))
         composeRule.onNodeWithText(
-            "The username must be at least 3 characters."
+            "Le nom d'utilisateur doit contenir au moins 3 caractères."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "The password must contain at least one digit."
+            "Le mot de passe doit contenir au moins un chiffre."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "The passwords do not match."
+            "Les mots de passe ne correspondent pas."
         ).performScrollTo().assertIsDisplayed()
     }
 
@@ -129,9 +132,9 @@ class RegisterScreenTest {
         }
 
         assertNotEquals("Pikachu25", shownPassword())
-        composeRule.onNodeWithText("Show").performScrollTo().performClick()
+        composeRule.onNodeWithText("Afficher").performScrollTo().performClick()
         assertEquals("Pikachu25", shownPassword())
-        composeRule.onNodeWithText("Hide").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Masquer").performScrollTo().assertIsDisplayed()
         assertEquals(1, toggles)
     }
 
@@ -143,7 +146,7 @@ class RegisterScreenTest {
     fun submitting_disablesTheFormAndShowsProgress() {
         show(RegisterUiState(email = "ash@example.com", isSubmitting = true), dark = true)
 
-        composeRule.onNodeWithText("Creating account…").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Création du compte…").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.SUBMIT).assertIsNotEnabled()
         composeRule.onNodeWithTag(RegisterTags.EMAIL).assertIsNotEnabled()
     }
@@ -160,7 +163,7 @@ class RegisterScreenTest {
 
         composeRule.onNodeWithTag(RegisterTags.FAILURE).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Unable to reach the server. Check your connection and try again."
+            "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ash@example.com").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ash_ketchum").performScrollTo().assertIsDisplayed()
@@ -171,7 +174,7 @@ class RegisterScreenTest {
         show(RegisterUiState(failure = RegisterFailure.SERVER))
 
         composeRule.onNodeWithText(
-            "Something went wrong on the server. Try again later."
+            "Une erreur est survenue sur le serveur. Réessayez plus tard."
         ).performScrollTo().assertIsDisplayed()
     }
 
@@ -181,9 +184,9 @@ class RegisterScreenTest {
         val continued = mutableListOf<Account>()
         show(RegisterUiState(account = account), RegisterActions(onContinue = { continued += it }))
 
-        composeRule.onNodeWithText("Account created").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Compte créé").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Welcome, ash_ketchum! Your account for ash@example.com is ready."
+            "Bienvenue, ash_ketchum! Votre compte associé à ash@example.com est prêt."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.SUBMIT).assertDoesNotExist()
         composeRule.onNodeWithTag(RegisterTags.CONTINUE).performScrollTo().performClick()
@@ -192,7 +195,7 @@ class RegisterScreenTest {
 
     @Test
     @Config(qualifiers = "fr")
-    fun french_showsTranslatedTextsAndErrors() {
+    fun frenchDevice_showsFrenchTextsAndErrors() {
         show(
             RegisterUiState(
                 fieldErrors = mapOf(

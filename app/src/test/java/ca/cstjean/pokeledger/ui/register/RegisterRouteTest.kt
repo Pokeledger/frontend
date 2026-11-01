@@ -24,6 +24,7 @@ import org.robolectric.annotation.Config
 
 /** The route wires every screen action to the ViewModel. */
 @RunWith(AndroidJUnit4::class)
+// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "en")
 class RegisterRouteTest {
     @get:Rule
@@ -45,10 +46,10 @@ class RegisterRouteTest {
         composeRule.onNodeWithTag(RegisterTags.USERNAME).performTextInput("ash_ketchum")
         composeRule.onNodeWithTag(RegisterTags.PASSWORD).performTextInput("Pikachu25")
         composeRule.onNodeWithTag(RegisterTags.PASSWORD_CONFIRMATION).performTextInput("Pikachu25")
-        composeRule.onNodeWithText("Show").performScrollTo().performClick()
+        composeRule.onNodeWithText("Afficher").performScrollTo().performClick()
         composeRule.onNodeWithTag(RegisterTags.SUBMIT).performScrollTo().performClick()
 
-        composeRule.onNodeWithText("Creating account…").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Création du compte…").performScrollTo().assertIsDisplayed()
         assertEquals("ash@example.com", repository.forms.single().email)
         assertNull(registered)
 

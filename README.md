@@ -124,7 +124,8 @@ restrictions* l'option *Minimum number of successful builds* sur `develop` et `m
 - Analyse statique : Android Lint et [detekt](https://detekt.dev/) (configuration dans
   [`config/detekt/detekt.yml`](config/detekt/detekt.yml)).
 - Code et identifiants en anglais. Tous les textes visibles vont dans les ressources :
-  `res/values/strings.xml` (français, langue par défaut) et `res/values-en/strings.xml` (anglais).
+  `res/values/strings.xml` (français) et `res/values-en/strings.xml` (anglais). Seul le français est livré
+  pour l'instant (`localeFilters`); les traductions anglaises doivent quand même rester complètes.
 - Aucun secret dans le code ni dans les commits.
 
 ## Structure
@@ -143,7 +144,7 @@ app/
     di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
     ui/register/              Écran, ViewModel et état de l'inscription
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
-  src/main/res/               Ressources (values = français par défaut, values-en = anglais)
+  src/main/res/               Ressources (values = français, values-en = anglais, pas encore livré)
   src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement
   src/test/                   Tests JVM / Robolectric
   src/androidTest/            Tests instrumentés
