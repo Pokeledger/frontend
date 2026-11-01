@@ -33,7 +33,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
-- **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, FR/EN. Le service
+- **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
+  anglaises prêtes dans `values-en/`, pas encore livrées). Le service
   Auth est simulé (`pokeledger.mock.auth=true`) tant que le backend n'est pas déployé.
 - Pas encore de connexion ni de session (P2A26E1-7) : après « Compte créé », le bouton « Continuer »
   appelle `onRegistered(email)`, qui ne fait rien pour l'instant. C'est la connexion qui le branchera.
