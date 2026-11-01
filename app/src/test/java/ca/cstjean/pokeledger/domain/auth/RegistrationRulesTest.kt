@@ -112,6 +112,17 @@ class RegistrationRulesTest {
     }
 
     @Test
+    fun lettersAndDigitsOutsideTheBasicPlane_count() {
+        // 𝐀 (U+1D400) and 𝟏 (U+1D7CF) are each a surrogate pair in UTF-16.
+        val onlyMathLetter = "12345678𝐀"
+        val onlyMathDigit = "abcdefgh𝟏"
+        val accentsAndArabicDigit = "Évoliçé٣"
+        listOf(onlyMathLetter, onlyMathDigit, accentsAndArabicDigit).forEach {
+            assertTrue(it, errorsOf(valid.copy(password = it, passwordConfirmation = it)).isEmpty())
+        }
+    }
+
+    @Test
     fun passwordMaximum_isCountedInUtf8Bytes() {
         // "é" takes 2 bytes: 1 + 35 × 2 = 71 bytes fits, 1 + 36 × 2 = 73 bytes does not.
         val fits = "1" + "é".repeat(35)

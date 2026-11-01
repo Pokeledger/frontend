@@ -39,12 +39,14 @@ object RegistrationRules {
         else -> null
     }
 
+    // Letters and digits are checked on code points, not UTF-16 chars, so the ones outside the
+    // basic plane (𝐀, 𝟏) count too, as with \p{L} and \p{Nd} on the server.
     private fun passwordError(password: String): FieldError? = when {
         password.isEmpty() -> FieldError.REQUIRED
         password.length < PASSWORD_MIN_LENGTH -> FieldError.TOO_SHORT
         password.encodeToByteArray().size > PASSWORD_MAX_BYTES -> FieldError.TOO_LONG
-        password.none(Char::isLetter) -> FieldError.MISSING_LETTER
-        password.none(Char::isDigit) -> FieldError.MISSING_DIGIT
+        password.codePoints().noneMatch(Character::isLetter) -> FieldError.MISSING_LETTER
+        password.codePoints().noneMatch(Character::isDigit) -> FieldError.MISSING_DIGIT
         else -> null
     }
 
