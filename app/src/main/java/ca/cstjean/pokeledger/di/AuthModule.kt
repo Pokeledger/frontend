@@ -17,20 +17,20 @@ import retrofit2.create
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class AuthModule {
-    @Binds
-    abstract fun authRepository(impl: AuthRepositoryImpl): AuthRepository
+object AuthModule {
+    /**
+     * Mock switch of the auth feature (`pokeledger.mock.auth`). To remove the mock, delete
+     * data/auth/mock, the `mock` parameter and the switch, and keep the Retrofit implementation.
+     */
+    @Provides
+    @Singleton
+    fun authApi(@AuthService retrofit: Provider<Retrofit>, mock: Provider<MockAuthApi>): AuthApi =
+        if (BuildConfig.MOCK_AUTH) mock.get() else retrofit.get().create()
+}
 
-    companion object {
-        /**
-         * Mock switch of the auth feature (`pokeledger.mock.auth`). To remove the mock, delete
-         * data/auth/mock, the `mock` parameter and the switch, and keep the Retrofit implementation.
-         */
-        @Provides
-        @Singleton
-        fun authApi(
-            @AuthService retrofit: Provider<Retrofit>,
-            mock: Provider<MockAuthApi>
-        ): AuthApi = if (BuildConfig.MOCK_AUTH) mock.get() else retrofit.get().create()
-    }
+@Module
+@InstallIn(SingletonComponent::class)
+interface AuthBindings {
+    @Binds
+    fun authRepository(impl: AuthRepositoryImpl): AuthRepository
 }

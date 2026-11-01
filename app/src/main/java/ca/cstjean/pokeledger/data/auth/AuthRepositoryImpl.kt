@@ -46,18 +46,17 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
         }
     }
 
+    // Retrofit always sets the error body of an unsuccessful response; an empty one fails to decode.
     private fun Response<AccountDto>.rejection(): RegisterResult {
-        val error = errorBody()?.string()?.let { json.decodeFromString<ApiErrorDto>(it) }
-        val fieldErrors = error?.errors.orEmpty().mapNotNull { fieldError ->
+        val error = json.decodeFromString<ApiErrorDto>(errorBody()?.string().orEmpty())
+        val fieldErrors = error.errors.mapNotNull { fieldError ->
             val field = fieldOf(fieldError.field) ?: return@mapNotNull null
             field to (errorOf(fieldError.code) ?: FieldError.INVALID_FORMAT)
         }.toMap()
         return if (fieldErrors.isEmpty()) {
             RegisterResult.ServerError
         } else {
-            RegisterResult.Rejected(
-                fieldErrors
-            )
+            RegisterResult.Rejected(fieldErrors)
         }
     }
 

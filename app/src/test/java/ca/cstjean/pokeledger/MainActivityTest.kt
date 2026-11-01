@@ -12,9 +12,11 @@ import ca.cstjean.pokeledger.ui.register.RegisterTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator.
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "en")
 class MainActivityTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()

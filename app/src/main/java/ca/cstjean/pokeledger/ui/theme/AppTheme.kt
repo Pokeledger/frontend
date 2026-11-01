@@ -6,26 +6,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 
 /** Visual themes. Eevee is the default; the other Eeveelutions (RU23) are added as new entries. */
 enum class AppTheme(val light: ThemePalette, val dark: ThemePalette) {
     EEVEE(light = EeveeLight, dark = EeveeDark)
 }
 
+// Thin wrapper around MaterialTheme: it recomposes with its caller instead of on its own.
 @Composable
+@NonRestartableComposable
 fun PokeLedgerTheme(
     appTheme: AppTheme = AppTheme.EEVEE,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val palette = if (darkTheme) appTheme.dark else appTheme.light
     MaterialTheme(
-        colorScheme = if (darkTheme) {
-            appTheme.dark.toColorScheme(
-                dark = true
-            )
-        } else {
-            appTheme.light.toColorScheme(dark = false)
-        },
+        colorScheme = palette.toColorScheme(dark = darkTheme),
         typography = Typography,
         content = content
     )

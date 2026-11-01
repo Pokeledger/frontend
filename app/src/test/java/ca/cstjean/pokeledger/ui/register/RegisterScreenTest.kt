@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "en")
 class RegisterScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -216,6 +217,17 @@ class RegisterScreenTest {
         )
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Créer le compte").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun unsupportedLanguage_fallsBackToFrench() {
+        show(RegisterUiState())
+
+        composeRule.onNodeWithText("Créer un compte").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Tous les champs sont obligatoires.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

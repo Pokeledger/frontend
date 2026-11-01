@@ -51,7 +51,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Build | AGP 9.5 (Kotlin intégré, pas de plugin `kotlin-android`), Kotlin 2.4, Gradle 9.8.2 | Dernières versions stables en novembre 2026 |
 | JDK | 21 | LTS, fourni avec Android Studio |
 | Versions | Toutes dans `gradle/libs.versions.toml` | Builds reproductibles |
-| Langues | `values/` = anglais (`unqualifiedResLocale=en`), `values-fr/` = français, `localeFilters` en/fr, `generateLocaleConfig` | EN01, et choix de la langue par application dans les réglages Android |
+| Langues | `values/` = français (langue par défaut), `values-en/` = anglais, `localeFilters` en/fr. Pas de sélecteur de langue dans l'app ni de `generateLocaleConfig` | Le français est la langue par défaut; Android affiche l'anglais si le téléphone est en anglais. Le choix de la langue dans l'app est une tâche distincte |
 | Backup | `allowBackup=false` et `data_extraction_rules.xml` excluant tout | Les données de session ne doivent pas quitter l'appareil (standards de sécurité) |
 | Thème de fenêtre | `values/` clair et `values-night/` sombre | Pas de flash blanc au lancement en mode sombre |
 | Architecture | Packages par couche (`domain/`, `data/`, `di/`, `ui/`), puis par fonctionnalité | Choix d'équipe (P2A26E1-65) |
@@ -76,7 +76,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   (vérifié).
 - Tests instrumentés dans `app/src/androidTest`, sur un appareil ou un émulateur. Ils ne tournent pas en CI.
 - Les règles de test Compose utilisent les API `junit4.v2` (les API v1 sont dépréciées).
-- Couverture **Kover** : 90 % des lignes au minimum, bloquant (`koverVerifyDebug`). Exclusions :
+- Couverture **Kover** : 90 % des lignes au minimum, bloquant (`koverVerifyDebug`); l'équipe vise le plus près
+  possible de 100 % (100 % des lignes à P2A26E1-65). Les branches restantes sont celles que le compilateur
+  Compose ajoute aux `@Composable` (masques `$changed`). Exclusions :
   `BuildConfig`, `ComposableSingletons*` et les fonctions `@Preview`.
 - **Android Lint** (`abortOnError`, `checkDependencies`), **ktlint** 1.8 (`ktlint_code_style = android_studio`,
   soit le guide de style Kotlin de Google) et **detekt** 1.23.8 (`config/detekt/detekt.yml`, construit sur la
