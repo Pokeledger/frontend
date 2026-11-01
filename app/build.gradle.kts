@@ -40,7 +40,18 @@ fun serviceUrl(name: String, httpsOnly: Boolean): String = setting(name).also {
     requireNotNull(URI(it).host) { "$name has no valid host name (found $it)" }
 }
 
-fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false)
+// Hosts allowed over cleartext HTTP in debug. Keep in sync with
+// app/src/debug/res/xml/network_security_config.xml, which enforces it at run time.
+val debugCleartextHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
+
+fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false).also {
+    val host = URI(it).host
+    require(!it.startsWith("http://") || host in debugCleartextHosts) {
+        "$name uses http:// toward $host, which Android refuses (only " +
+            "${debugCleartextHosts.joinToString()} allowed). On a phone, run " +
+            "`adb reverse tcp:<port> tcp:<port>` and use http://localhost:<port>/, or use https://."
+    }
+}
 
 fun releaseUrl(name: String) = serviceUrl(name, httpsOnly = true)
 

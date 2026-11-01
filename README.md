@@ -38,7 +38,10 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
-seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app.
+seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,
+une URL `http://` doit viser `10.0.2.2`, `localhost` ou `127.0.0.1`, les seuls hôtes vers lesquels Android
+autorise le HTTP en clair : une IP du réseau local (`http://192.168.x.x`) fait échouer le build. Sur un
+téléphone, utilisez `adb reverse` et `localhost`.
 
 Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`. La
 tâche `checkReleaseUrls` s'exécute avant l'empaquetage d'un APK ou d'un bundle release

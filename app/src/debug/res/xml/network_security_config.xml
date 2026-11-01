@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug only: cleartext HTTP toward the emulator host (10.0.2.2) and adb reverse (localhost). -->
+<!-- Debug only: cleartext HTTP toward the emulator host (10.0.2.2) and adb reverse (localhost).
+     Keep in sync with debugCleartextHosts in app/build.gradle.kts, which checks the URLs at build time. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
