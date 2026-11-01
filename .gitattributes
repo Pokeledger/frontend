@@ -1,0 +1,6 @@
+# Normalize text files; keep the line endings each platform's scripts require.
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary

@@ -51,6 +51,7 @@ réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les ré
 | Langues | `values/` = anglais (`unqualifiedResLocale=en`), `values-fr/` = français, `localeFilters` en/fr, `generateLocaleConfig` | EN01, et choix de la langue par application dans les réglages Android |
 | Backup | `allowBackup=false` et `data_extraction_rules.xml` excluant tout | Les données de session ne doivent pas quitter l'appareil (standards de sécurité) |
 | Thème de fenêtre | `values/` clair et `values-night/` sombre | Pas de flash blanc au lancement en mode sombre |
+| Fins de ligne | `.gitattributes` : `gradlew` en LF, `*.bat` en CRLF, le reste normalisé | Un clone Windows avec `core.autocrlf=true` ne doit pas casser `gradlew` lancé depuis WSL ni `gradlew.bat` |
 
 ### Tests et qualité
 
@@ -121,4 +122,5 @@ change.
 | #2 | R8 (`isMinifyEnabled`) désactivé en release | Reporté : un placeholder n'a rien à protéger, et R8 demande des règles ProGuard pour Retrofit, la sérialisation, etc. À activer avant la première release distribuée, au plus tard au sprint 5, et à vérifier sur le téléphone |
 | #2 | Le README de la base annonce une CI qui n'est pas dans la PR | Normal : PR empilées. La CI arrive avec la PR #3, fusionnée juste après |
 | #3 | Les étapes Gradle exécutent le code de la PR et ont accès aux variables sécurisées du dépôt (`BITBUCKET_REVIEW_TOKEN`, clé de la review Claude) | Risque accepté : seuls les membres de l'équipe, qui ont déjà l'accès en écriture, ouvrent des PR, et Bitbucket ne lance pas les pipelines des forks. Le jeton n'a que le droit de commenter les PR. À corriger (variables de déploiement réservées à l'étape de review, ou dépôt séparé) si des contributeurs externes arrivent ou si un secret plus sensible est ajouté |
+| #3 | Les caches `gradle` et `android-sdk` sont partagés entre les PR et les pipelines `develop`/`main`; une PR pourrait y déposer des binaires modifiés | Risque accepté, pour la même raison que les secrets : seuls les membres de l'équipe ouvrent des PR. Les retirer doublerait la durée des pipelines. Un cache Bitbucket n'est créé que s'il n'existe pas déjà, ce qui limite la fenêtre. En cas de doute, vider les caches dans *Pipelines > Caches*. À réévaluer avec les secrets si l'équipe s'élargit |
 | #3 | La clé `definitions.android-setup` ne serait pas acceptée par le schéma Bitbucket | Faux en pratique : le pipeline est validé et réussit sur Bitbucket |
