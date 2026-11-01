@@ -8,6 +8,8 @@ object RegistrationRules {
     const val EMAIL_MAX_LENGTH = 254
     const val USERNAME_MIN_LENGTH = 3
     const val USERNAME_MAX_LENGTH = 20
+
+    /** In Unicode code points (characters as the user sees them), like [...password].length in JS. */
     const val PASSWORD_MIN_LENGTH = 8
 
     /** In UTF-8 bytes, the bcrypt limit: an accented letter counts for 2, an emoji for 4. */
@@ -43,7 +45,7 @@ object RegistrationRules {
     // basic plane (𝐀, 𝟏) count too, as with \p{L} and \p{Nd} on the server.
     private fun passwordError(password: String): FieldError? = when {
         password.isEmpty() -> FieldError.REQUIRED
-        password.length < PASSWORD_MIN_LENGTH -> FieldError.TOO_SHORT
+        password.codePointCount(0, password.length) < PASSWORD_MIN_LENGTH -> FieldError.TOO_SHORT
         password.encodeToByteArray().size > PASSWORD_MAX_BYTES -> FieldError.TOO_LONG
         password.codePoints().noneMatch(Character::isLetter) -> FieldError.MISSING_LETTER
         password.codePoints().noneMatch(Character::isDigit) -> FieldError.MISSING_DIGIT

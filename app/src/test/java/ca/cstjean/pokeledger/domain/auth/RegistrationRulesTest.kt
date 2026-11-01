@@ -112,6 +112,21 @@ class RegistrationRulesTest {
     }
 
     @Test
+    fun passwordMinimum_isCountedInCodePoints() {
+        // 🎴 is 2 UTF-16 chars but 1 code point: "a1🎴🎴🎴" is 8 chars but only 5 code points.
+        val fiveCodePoints = "a1" + "🎴".repeat(3)
+        val eightCodePoints = "a1" + "🎴".repeat(6)
+        assertEquals(
+            FieldError.TOO_SHORT,
+            errorsOf(valid.copy(password = fiveCodePoints))[RegistrationField.PASSWORD]
+        )
+        assertTrue(
+            errorsOf(valid.copy(password = eightCodePoints, passwordConfirmation = eightCodePoints))
+                .isEmpty()
+        )
+    }
+
+    @Test
     fun lettersAndDigitsOutsideTheBasicPlane_count() {
         // 𝐀 (U+1D400) and 𝟏 (U+1D7CF) are each a surrogate pair in UTF-16.
         val onlyMathLetter = "12345678𝐀"

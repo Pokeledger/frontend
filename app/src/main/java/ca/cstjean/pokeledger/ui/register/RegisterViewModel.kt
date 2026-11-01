@@ -118,11 +118,11 @@ class RegisterViewModel @Inject constructor(
             )
         }
 
-    /** Applies an edit and clears the error of the edited field. */
+    /** Applies an edit, clears the error of the edited field and the network/server failure. */
     private fun edit(field: RegistrationField, change: RegisterUiState.() -> RegisterUiState) {
         mutableState.update { state ->
             val changed = state.change()
-            changed.copy(fieldErrors = changed.fieldErrors - field)
+            changed.copy(fieldErrors = changed.fieldErrors - field, failure = null)
         }
     }
 

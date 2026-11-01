@@ -174,6 +174,9 @@ class RegisterViewModelTest {
         assertEquals(RegisterFailure.NETWORK, viewModel.state.value.failure)
         assertEquals("Pikachu25", viewModel.state.value.password)
 
+        viewModel.onEmailChange("ash@example.org")
+        assertNull(viewModel.state.value.failure)
+
         viewModel.submit()
         advanceUntilIdle()
         assertNull(viewModel.state.value.failure)

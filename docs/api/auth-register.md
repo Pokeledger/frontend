@@ -27,7 +27,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | `email` | string | oui | Format courriel valide, 254 caractères maximum. |
 | `username` | string | oui | 3 à 20 caractères, `[A-Za-z0-9_]` seulement. |
-| `password` | string | oui | Au moins 8 caractères et au plus **72 octets en UTF-8**, avec au moins une lettre et un chiffre. |
+| `password` | string | oui | Au moins **8 points de code Unicode** et au plus **72 octets en UTF-8**, avec au moins une lettre et un chiffre. |
 
 - Aucun autre renseignement n'est demandé : pas de confirmation de courriel, pas de données personnelles
   supplémentaires. La confirmation du mot de passe n'existe que dans le formulaire Android et n'est pas
@@ -38,6 +38,9 @@ Content-Type: application/json
   - courriel : espaces retirés, conversion en minuscules, unique;
   - username : espaces retirés, casse conservée pour l'affichage, unicité **insensible à la casse**
     (`Ash` et `ash` désignent le même compte).
+- Le minimum se compte en **points de code**, soit les caractères tels que l'utilisateur les voit : un
+  émoji compte pour 1. En TypeScript : `[...password].length`, et non `password.length`, qui compte les
+  unités UTF-16 (un émoji y compte pour 2).
 - Le maximum se compte en **octets UTF-8**, pas en caractères : c'est la limite de bcrypt, qui tronque
   silencieusement au-delà de 72 octets. Une lettre accentuée compte pour 2 octets, un émoji pour 4. Le
   serveur doit refuser (`TOO_LONG`) plutôt que tronquer. Si le backend retient argon2id, il garde quand

@@ -24,7 +24,12 @@ fun setting(name: String): String = localProperties.getProperty(name)
     ?: error("Missing Gradle property $name")
 
 // One switch per feature: true serves the feature from its simulated API (data/<feature>/mock).
-fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").toBoolean().toString()
+// A typo (e.g. "ture") would otherwise silently turn the mock off.
+fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").also {
+    require(it == "true" || it == "false") {
+        "pokeledger.mock.$feature must be true or false (found $it)"
+    }
+}
 
 fun quoted(value: String): String = "\"$value\""
 
