@@ -33,8 +33,11 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
-Projet **placeholder** : un seul écran affiche « PokeLedger ». Aucune fonctionnalité, aucune dépendance
-réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les récits qui en ont besoin.
+- **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, FR/EN. Le service
+  Auth est simulé (`pokeledger.mock.auth=true`) tant que le backend n'est pas déployé.
+- Pas encore de connexion ni de session (P2A26E1-7) : après « Compte créé », le bouton « Continuer »
+  appelle `onRegistered(email)`, qui ne fait rien pour l'instant. C'est la connexion qui le branchera.
+- Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
 
 ## Décisions techniques
 
@@ -51,6 +54,14 @@ réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les ré
 | Langues | `values/` = anglais (`unqualifiedResLocale=en`), `values-fr/` = français, `localeFilters` en/fr, `generateLocaleConfig` | EN01, et choix de la langue par application dans les réglages Android |
 | Backup | `allowBackup=false` et `data_extraction_rules.xml` excluant tout | Les données de session ne doivent pas quitter l'appareil (standards de sécurité) |
 | Thème de fenêtre | `values/` clair et `values-night/` sombre | Pas de flash blanc au lancement en mode sombre |
+| Architecture | Packages par couche (`domain/`, `data/`, `di/`, `ui/`), puis par fonctionnalité | Choix d'équipe (P2A26E1-65) |
+| Services | Deux URL de base, `AUTH_BASE_URL` et `CORE_BASE_URL` (BuildConfig), un Retrofit par service | Même découpage que le backend : Auth et Core sont deux déploiements |
+| Injection / réseau | Hilt (KSP), Retrofit 3 + OkHttp 5 + kotlinx.serialization | Pile standard de Google; Hilt vérifie le graphe à la compilation |
+| Mocks | Un interrupteur par fonctionnalité (`pokeledger.mock.<fonction>` → `BuildConfig.MOCK_<FONCTION>`), forcé à `false` en release. Le mock implémente l'interface Retrofit de la fonctionnalité, dans `data/<fonction>/mock/` | Le mock se retire fonction par fonction; il passe par le même dépôt et les mêmes DTO que l'API réelle, donc le contrat ne change pas |
+| Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés | Les DTO, les mocks et les tests en découlent |
+| Thèmes | `AppTheme` (enum) → `ThemePalette` clair/sombre → `ColorScheme`. Évoli seulement, couleurs des maquettes | Ajouter un thème Eeveelution = une entrée et deux palettes (P2A26E1-133) |
+| Journalisation réseau | Aucun intercepteur de log | Les corps de requête contiennent des mots de passe |
+| HTTP en clair | Interdit, sauf en debug vers `10.0.2.2`/`localhost`/`127.0.0.1` (`src/debug/res/xml`) | Le backend local tourne en HTTP |
 | Fins de ligne | `.gitattributes` : `gradlew` en LF, `*.bat` en CRLF, le reste normalisé | Un clone Windows avec `core.autocrlf=true` ne doit pas casser `gradlew` lancé depuis WSL ni `gradlew.bat` |
 
 ### Tests et qualité
@@ -73,6 +84,14 @@ réseau, caméra ou OCR pour l'instant. Les dépendances arriveront avec les ré
 - detekt 1.23.8 est la dernière version stable (la 2.0 est en alpha). Il fonctionne avec Kotlin 2.4 et
   AGP 9.5 : vérifié en local, dans le conteneur CI et sur Bitbucket.
 - Les fonctions `@Composable` en PascalCase sont autorisées dans ktlint et detekt.
+- Kover exclut aussi le code généré par Hilt/Dagger (`*_Factory`, `Hilt_*`, `hilt_aggregated_deps`, etc.).
+- Tests réseau avec **MockWebServer** (vraies requêtes HTTP vers un serveur local). Le mock Auth est testé
+  à travers `AuthRepositoryImpl`, comme l'API réelle.
+- Robolectric télécharge `android-all-instrumented` depuis Maven Central à la première exécution. Si Maven
+  Central répond 429, le jar peut être placé dans `~/.m2/repository`, que Robolectric consulte d'abord.
+- detekt 1.23.8 refuse `--jvm-target 25`. Si Android Studio génère `gradle/gradle-daemon-jvm.properties`
+  avec `toolchainVersion=25`, `./gradlew detekt` échoue. Ne pas versionner ce fichier : le démon doit
+  rester sur le JDK 21 du projet.
 
 ### Intégration continue (branche `ci/android-pipelines`)
 

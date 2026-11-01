@@ -1,7 +1,7 @@
 # PokeLedger — Frontend Android
 
-Application Android de PokeLedger (Kotlin, Jetpack Compose). Ce dépôt ne contient pour l'instant qu'un
-projet de base sans fonctionnalité : un écran qui affiche le nom de l'application.
+Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
+(P2A26E1-65), avec réponses simulées pour le service Auth.
 
 ## Prérequis
 
@@ -22,6 +22,47 @@ Configuration de l'application :
 | `compileSdk` | 37 | Exigé par les bibliothèques AndroidX actuelles |
 
 Les versions des dépendances sont centralisées dans [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
+
+## Services et réponses simulées
+
+L'application parle à deux services du backend : **Auth** (comptes, jetons) et **Core** (métier). Leurs
+adresses et les interrupteurs de mock se règlent dans [`gradle.properties`](gradle.properties). Pour un
+réglage personnel, mettez la même clé dans `local.properties` (non versionné), qui a priorité.
+
+| Propriété | Défaut | Rôle |
+| --- | --- | --- |
+| `pokeledger.authBaseUrl` | `http://10.0.2.2:3001/` | URL du service Auth (`10.0.2.2` = machine hôte vue depuis l'émulateur) |
+| `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API (pas encore utilisée) |
+| `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé (builds debug seulement) |
+
+- Le HTTP en clair n'est autorisé qu'en debug et seulement vers `10.0.2.2`, `localhost` et `127.0.0.1`.
+  La release exige HTTPS et utilise toujours les vrais services, quels que soient les interrupteurs.
+- Sur le téléphone réel, avec le backend sur le poste : `adb reverse tcp:3001 tcp:3001`, puis
+  `pokeledger.authBaseUrl=http://localhost:3001/` dans `local.properties`.
+
+### Scénarios du mock Auth
+
+Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms, selon les valeurs saisies
+(sans tenir compte de la casse) :
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| Courriel `taken@pokeledger.test` | 409, courriel déjà utilisé |
+| Username `taken` | 409, username déjà pris |
+| Courriel `offline@pokeledger.test` | Erreur réseau |
+| Courriel `servererror@pokeledger.test` | 500, erreur serveur |
+| Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
+| Toute autre saisie valide | 201, compte créé |
+
+### Brancher la vraie API
+
+1. Mettre `pokeledger.mock.auth=false` (ou l'écrire dans `local.properties` pour un essai local).
+2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
+   le package `data/auth/mock/`, son test et le paramètre `mock` de `AuthModule.authApi`.
+
+Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
+[`docs/api/auth-register.md`](docs/api/auth-register.md). Le dépôt, le ViewModel et l'écran sont donc
+identiques avec le mock et avec la vraie API.
 
 ## Ouvrir le projet
 
@@ -88,14 +129,25 @@ restrictions* l'option *Minimum number of successful builds* sur `develop` et `m
 
 ## Structure
 
+Organisation **par couche**, puis par fonctionnalité dans chaque couche :
+
 ```
 app/
   src/main/java/ca/cstjean/pokeledger/
-    MainActivity.kt        Point d'entrée, écran placeholder
-    ui/theme/              Thème Material 3 (Évoli par défaut, à compléter avec RU23)
-  src/main/res/            Ressources (values = anglais, values-fr = français)
-  src/test/                Tests JVM / Robolectric
-  src/androidTest/         Tests instrumentés
-config/detekt/             Configuration detekt
-gradle/libs.versions.toml  Catalogue de versions
+    PokeLedgerApplication.kt  Application Hilt
+    MainActivity.kt           Point d'entrée (écran d'inscription pour l'instant)
+    domain/auth/              Modèles, règles de validation, interface AuthRepository
+    data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
+      remote/                 AuthApi (Retrofit) et DTO du contrat
+      mock/                   Service Auth simulé (à supprimer quand l'API réelle est prête)
+    di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
+    ui/register/              Écran, ViewModel et état de l'inscription
+    ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
+  src/main/res/               Ressources (values = anglais, values-fr = français)
+  src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement
+  src/test/                   Tests JVM / Robolectric
+  src/androidTest/            Tests instrumentés
+config/detekt/                Configuration detekt
+docs/api/                     Contrats API (exemples JSON repris par les mocks)
+gradle/libs.versions.toml     Catalogue de versions
 ```

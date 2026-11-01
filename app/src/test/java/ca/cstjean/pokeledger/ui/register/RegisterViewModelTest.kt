@@ -1,0 +1,189 @@
+package ca.cstjean.pokeledger.ui.register
+
+import androidx.lifecycle.SavedStateHandle
+import ca.cstjean.pokeledger.domain.auth.Account
+import ca.cstjean.pokeledger.domain.auth.FieldError
+import ca.cstjean.pokeledger.domain.auth.RegisterResult
+import ca.cstjean.pokeledger.domain.auth.RegistrationField
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RegisterViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = FakeAuthRepository()
+    private val savedState = SavedStateHandle()
+    private val account = Account("6f1c", "ash@example.com", "ash_ketchum")
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() = RegisterViewModel(repository, savedState)
+
+    private fun RegisterViewModel.fillValidForm() {
+        onEmailChange("ash@example.com")
+        onUsernameChange("ash_ketchum")
+        onPasswordChange("Pikachu25")
+        onPasswordConfirmationChange("Pikachu25")
+    }
+
+    @Test
+    fun invalidForm_showsErrorsWithoutCallingTheApi() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onEmailChange("ash@")
+
+        viewModel.submit()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(repository.forms.isEmpty())
+        assertFalse(state.isSubmitting)
+        assertEquals(FieldError.INVALID_FORMAT, state.fieldErrors[RegistrationField.EMAIL])
+        assertEquals(FieldError.REQUIRED, state.fieldErrors[RegistrationField.USERNAME])
+        assertEquals("ash@", state.email)
+    }
+
+    @Test
+    fun editingAField_clearsOnlyItsError() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.submit()
+
+        viewModel.onUsernameChange("a")
+        viewModel.onPasswordChange("p")
+        viewModel.onPasswordConfirmationChange("p")
+
+        assertEquals(setOf(RegistrationField.EMAIL), viewModel.state.value.fieldErrors.keys)
+    }
+
+    @Test
+    fun validForm_showsLoadingAndIgnoresRepeatedSubmits() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+
+        viewModel.submit()
+        viewModel.submit()
+        advanceUntilIdle()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isSubmitting)
+        assertEquals(1, repository.forms.size)
+        assertEquals("ash@example.com", repository.forms.single().email)
+    }
+
+    @Test
+    fun success_showsAccountAndForgetsPasswords() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(RegisterResult.Success(account))
+        advanceUntilIdle()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(account, state.account)
+        assertFalse(state.isSubmitting)
+        assertEquals("", state.password)
+        assertEquals("", state.passwordConfirmation)
+        assertEquals(1, repository.forms.size)
+    }
+
+    @Test
+    fun alreadyUsed_showsFieldErrorAndKeepsValues() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(
+            RegisterResult.Rejected(mapOf(RegistrationField.USERNAME to FieldError.ALREADY_USED))
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(
+            mapOf(RegistrationField.USERNAME to FieldError.ALREADY_USED),
+            state.fieldErrors
+        )
+        assertEquals("ash@example.com", state.email)
+        assertEquals("ash_ketchum", state.username)
+        assertFalse(state.isSubmitting)
+        assertNull(state.account)
+    }
+
+    @Test
+    fun networkError_showsFailureAndAllowsRetry() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(RegisterResult.NetworkError)
+        advanceUntilIdle()
+        assertEquals(RegisterFailure.NETWORK, viewModel.state.value.failure)
+        assertEquals("Pikachu25", viewModel.state.value.password)
+
+        viewModel.submit()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.failure)
+        assertEquals(2, repository.forms.size)
+    }
+
+    @Test
+    fun serverError_showsFailure() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(RegisterResult.ServerError)
+        advanceUntilIdle()
+
+        assertEquals(RegisterFailure.SERVER, viewModel.state.value.failure)
+    }
+
+    @Test
+    fun savedState_restoresOnlyNonSensitiveValues() = runTest(dispatcher) {
+        viewModel().fillValidForm()
+
+        val restored = viewModel().state.value
+
+        assertEquals("ash@example.com", restored.email)
+        assertEquals("ash_ketchum", restored.username)
+        assertEquals("", restored.password)
+        assertEquals("", restored.passwordConfirmation)
+        assertEquals(setOf("register_email", "register_username"), savedState.keys())
+    }
+
+    @Test
+    fun togglePasswordVisibility() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onTogglePasswordVisibility()
+        assertTrue(viewModel.state.value.passwordVisible)
+        viewModel.onTogglePasswordVisibility()
+        assertFalse(viewModel.state.value.passwordVisible)
+    }
+}

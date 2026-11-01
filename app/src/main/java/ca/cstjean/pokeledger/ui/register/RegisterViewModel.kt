@@ -1,0 +1,104 @@
+package ca.cstjean.pokeledger.ui.register
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.auth.AuthRepository
+import ca.cstjean.pokeledger.domain.auth.RegisterResult
+import ca.cstjean.pokeledger.domain.auth.RegistrationField
+import ca.cstjean.pokeledger.domain.auth.RegistrationRules
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class RegisterViewModel @Inject constructor(
+    private val repository: AuthRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    // Only non-sensitive values survive process death; passwords stay in memory.
+    private val mutableState = MutableStateFlow(
+        RegisterUiState(
+            email = savedStateHandle[KEY_EMAIL] ?: "",
+            username = savedStateHandle[KEY_USERNAME] ?: ""
+        )
+    )
+    val state: StateFlow<RegisterUiState> = mutableState.asStateFlow()
+
+    fun onEmailChange(value: String) {
+        savedStateHandle[KEY_EMAIL] = value
+        edit(RegistrationField.EMAIL) { copy(email = value) }
+    }
+
+    fun onUsernameChange(value: String) {
+        savedStateHandle[KEY_USERNAME] = value
+        edit(RegistrationField.USERNAME) { copy(username = value) }
+    }
+
+    fun onPasswordChange(value: String) = edit(RegistrationField.PASSWORD) {
+        copy(password = value)
+    }
+
+    fun onPasswordConfirmationChange(value: String) =
+        edit(RegistrationField.PASSWORD_CONFIRMATION) { copy(passwordConfirmation = value) }
+
+    fun onTogglePasswordVisibility() = mutableState.update {
+        it.copy(passwordVisible = !it.passwordVisible)
+    }
+
+    fun submit() {
+        val current = mutableState.value
+        // Ignore repeated taps while a request is running or once the account exists.
+        if (current.isSubmitting || current.account != null) return
+        val form = current.toForm()
+        val errors = RegistrationRules.validate(form)
+        if (errors.isNotEmpty()) {
+            mutableState.update { it.copy(fieldErrors = errors, failure = null) }
+            return
+        }
+        mutableState.update {
+            it.copy(isSubmitting = true, fieldErrors = emptyMap(), failure = null)
+        }
+        viewModelScope.launch {
+            val result = repository.register(form)
+            mutableState.update { it.withResult(result) }
+        }
+    }
+
+    private fun RegisterUiState.withResult(result: RegisterResult): RegisterUiState =
+        when (result) {
+            is RegisterResult.Success -> copy(
+                isSubmitting = false,
+                account = result.account,
+                password = "",
+                passwordConfirmation = ""
+            )
+
+            is RegisterResult.Rejected -> copy(isSubmitting = false, fieldErrors = result.errors)
+
+            RegisterResult.NetworkError -> copy(
+                isSubmitting = false,
+                failure = RegisterFailure.NETWORK
+            )
+
+            RegisterResult.ServerError -> copy(
+                isSubmitting = false,
+                failure = RegisterFailure.SERVER
+            )
+        }
+
+    /** Applies an edit and clears the error of the edited field. */
+    private fun edit(field: RegistrationField, change: RegisterUiState.() -> RegisterUiState) {
+        mutableState.update { it.change().copy(fieldErrors = it.fieldErrors - field) }
+    }
+
+    private companion object {
+        const val KEY_EMAIL = "register_email"
+        const val KEY_USERNAME = "register_username"
+    }
+}
