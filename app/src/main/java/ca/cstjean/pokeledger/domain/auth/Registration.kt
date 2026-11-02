@@ -1,0 +1,59 @@
+package ca.cstjean.pokeledger.domain.auth
+
+object Secrets {
+    /** Replaces secrets in toString(), so they never reach logs, crash reports or assertion messages. */
+    const val MASK = "***"
+}
+
+/** What the user typed in the sign-up form. Only [email] and [username] may outlive the screen. */
+data class RegistrationForm(
+    val email: String,
+    val username: String,
+    val password: String,
+    val passwordConfirmation: String
+) {
+    override fun toString() =
+        "RegistrationForm(email=$email, username=$username, password=${Secrets.MASK}, " +
+            "passwordConfirmation=${Secrets.MASK})"
+}
+
+/** Account returned by the Auth service; it never contains a secret. */
+data class Account(val id: String, val email: String, val username: String)
+
+enum class RegistrationField { EMAIL, USERNAME, PASSWORD, PASSWORD_CONFIRMATION }
+
+/** Reasons a field is refused, shared by the local validation and the Auth service (docs/api/auth.md). */
+enum class FieldError {
+    REQUIRED,
+    INVALID_FORMAT,
+    TOO_SHORT,
+    TOO_LONG,
+    INVALID_CHARACTERS,
+    ALREADY_USED,
+
+    /** Form only: the confirmation differs from the password. */
+    MISMATCH,
+
+    /** Code sent by the service that this version of the app does not know. */
+    UNKNOWN
+}
+
+sealed interface RegisterResult {
+    data class Success(val account: Account) : RegisterResult
+
+    /** The service refused one or more fields (validation or email/username already used). */
+    data class Rejected(val errors: Map<RegistrationField, FieldError>) : RegisterResult
+
+    /** Too many attempts from this device: the user tries again later, nothing retries automatically. */
+    data object TooManyRequests : RegisterResult
+
+    /** The service could not be reached. */
+    data object NetworkError : RegisterResult
+
+    /** The service answered with an unexpected status or body. */
+    data object ServerError : RegisterResult
+}
+
+interface AuthRepository {
+    suspend fun register(form: RegistrationForm): RegisterResult
+}

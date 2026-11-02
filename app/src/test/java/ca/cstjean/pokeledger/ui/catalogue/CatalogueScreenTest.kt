@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,9 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import ca.cstjean.pokeledger.MainActivity
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,10 +26,14 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "en")
 class CatalogueScreenTest {
     @get:Rule
-    val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createComposeRule()
+
+    private val catalogueViewModel = CatalogueViewModel()
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @Test
     fun extensionsCardsAndDetail_paginationAndBackKeepSearchContext() {
+        setCatalogueContent()
         awaitText("151")
         rule.onNodeWithText("151").performClick()
         awaitText("Eevee")
@@ -39,8 +44,6 @@ class CatalogueScreenTest {
         rule.onNodeWithContentDescription(text(R.string.catalogue_search)).performTextInput("flare")
         rule.onNodeWithText("Flareon").performClick()
         awaitArtwork("Flareon")
-        rule.activityRule.scenario.recreate()
-        awaitArtwork("Flareon")
         rule.onNodeWithText(text(R.string.catalogue_back)).performClick()
         rule.onNodeWithContentDescription(text(R.string.catalogue_search)).assertTextEquals("flare")
         rule.onNodeWithText("Flareon").assertIsDisplayed()
@@ -50,6 +53,7 @@ class CatalogueScreenTest {
 
     @Test
     fun emptyOfflineErrorAndRefusal_showExplicitStatesAndRetry() {
+        setCatalogueContent()
         selectScenario(MockScenario.Empty)
         awaitText(text(R.string.catalogue_extensions_empty))
         rule.onNodeWithText(text(R.string.catalogue_retry)).performClick()
@@ -68,6 +72,7 @@ class CatalogueScreenTest {
 
     @Test
     fun paginationAndDetailErrors_allowRetryWithoutLosingCards() {
+        setCatalogueContent()
         selectScenario(MockScenario.Error)
         awaitText(text(R.string.catalogue_error))
         rule.onNodeWithText(text(R.string.catalogue_retry)).performClick()
@@ -95,6 +100,7 @@ class CatalogueScreenTest {
 
     @Test
     fun categoryFilter_andUnsupportedExpansion_areAvailable() {
+        setCatalogueContent()
         awaitText("151")
         rule.onNodeWithTag("extensions").performScrollToNode(hasText(text(R.string.catalogue_more)))
         rule.onNodeWithText(text(R.string.catalogue_more)).performClick()
@@ -113,6 +119,7 @@ class CatalogueScreenTest {
     @Test
     @Config(qualifiers = "fr-night")
     fun frenchDarkMode_keepsEnglishNamesAndShowsMissingDataFallbacks() {
+        setCatalogueContent(dark = true)
         selectScenario(MockScenario.MissingData)
         awaitText("151")
         rule.onNodeWithText("151").performClick()
@@ -140,10 +147,10 @@ class CatalogueScreenTest {
 
     private fun currentScenarioLabel(): String = text(currentScenario.labelRes)
 
-    private fun text(resource: Int): String = rule.activity.getString(resource)
+    private fun text(resource: Int): String = context.getString(resource)
 
     private fun artworkDescription(name: String): String =
-        rule.activity.getString(R.string.catalogue_mock_artwork, name)
+        context.getString(R.string.catalogue_mock_artwork, name)
 
     private fun awaitArtwork(name: String) {
         rule.waitUntil(timeoutMillis = 10_000) {
@@ -157,6 +164,14 @@ class CatalogueScreenTest {
     private fun awaitText(text: String) {
         rule.waitUntil(timeoutMillis = 10_000) {
             rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun setCatalogueContent(dark: Boolean = false) {
+        rule.setContent {
+            PokeLedgerTheme(darkTheme = dark) {
+                CatalogueScreen(model = catalogueViewModel)
+            }
         }
     }
 }

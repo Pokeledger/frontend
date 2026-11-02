@@ -1,7 +1,8 @@
 # PokeLedger — Frontend Android
 
-Application Android de PokeLedger (Kotlin, Jetpack Compose). L'application ouvre un **mock du catalogue**
-basé uniquement sur `docs/Évoli.pdf` pour le visuel, en français et en anglais, en mode clair et sombre.
+Application Android de PokeLedger (Kotlin, Jetpack Compose). L'application ouvre l'écran d'inscription
+(P2A26E1-65), avec réponses simulées pour le service Auth, et contient également un **mock du catalogue**
+(P2A26E1-13) basé uniquement sur `docs/Évoli.pdf` pour le visuel.
 
 Le parcours du récit **P2A26E1-13** permet de parcourir les extensions, charger les cartes par pages,
 filtrer par catégorie (Pokémon, Dresseur, Énergie, promos) et ouvrir une fiche. Le retour conserve les
@@ -27,7 +28,6 @@ données de test et les preuves à joindre au récit. Aucun code backend n'est m
 Ce mock ne contacte aucun serveur et ne constitue pas un mode hors ligne de l'application finale.
 Il n'inclut ni ajout à l'inventaire, ni scan, ni vue des extensions de collection. Les cercles de la barre
 inférieure sont décoratifs et ne naviguent vers aucune autre fonctionnalité.
-
 ## Prérequis
 
 | Outil | Version |
@@ -51,6 +51,62 @@ Configuration de l'application :
 | `compileSdk` | 37 | Exigé par les bibliothèques AndroidX actuelles |
 
 Les versions des dépendances sont centralisées dans [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
+
+## Services et réponses simulées
+
+L'application parle à deux services du backend : **Auth** (comptes, jetons) et **Core** (métier). Leurs
+adresses et les interrupteurs de mock se règlent dans [`gradle.properties`](gradle.properties). Pour un
+réglage personnel, mettez la même clé dans `local.properties` (non versionné), qui a priorité.
+
+| Propriété | Défaut | Rôle |
+| --- | --- | --- |
+| `pokeledger.authBaseUrl` | `http://10.0.2.2:3001/` | URL du service Auth en debug (`10.0.2.2` = machine hôte vue depuis l'émulateur) |
+| `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API en debug (pas encore utilisée) |
+| `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.invalid/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
+| `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
+| `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
+
+Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
+seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,
+une URL `http://` doit viser `10.0.2.2`, `localhost` ou `127.0.0.1`, les seuls hôtes vers lesquels Android
+autorise le HTTP en clair : une IP du réseau local (`http://192.168.x.x`) fait échouer le build. Sur un
+téléphone, utilisez `adb reverse` et `localhost`.
+
+Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`. La
+tâche `checkReleaseUrls` s'exécute avant l'empaquetage d'un APK ou d'un bundle release
+(`assembleRelease`, `bundleRelease`, et donc aussi `build`). Elle refuse de construire tant qu'une de ces
+URL n'est pas remplacée par celle du serveur déployé. `check`, `lint`, les tests, la compilation release
+et toutes les tâches debug ne sont pas concernés.
+
+- Le HTTP en clair n'est autorisé qu'en debug et seulement vers `10.0.2.2`, `localhost` et `127.0.0.1`.
+  La release exige HTTPS et utilise toujours les vrais services, quels que soient les interrupteurs.
+- Sur le téléphone réel, avec le backend sur le poste : `adb reverse tcp:3001 tcp:3001`, puis
+  `pokeledger.authBaseUrl=http://localhost:3001/` dans `local.properties`.
+
+### Scénarios du mock Auth
+
+Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms, selon les valeurs saisies
+(sans tenir compte de la casse) :
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| Courriel `taken@pokeledger.test` | 409, courriel déjà utilisé |
+| Username `taken` | 409, username déjà pris |
+| Courriel `offline@pokeledger.test` | Erreur réseau |
+| Courriel `servererror@pokeledger.test` | 500, erreur serveur |
+| Courriel `toomany@pokeledger.test` | 429, trop de tentatives |
+| Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
+| Toute autre saisie valide | 201, compte créé |
+
+### Brancher la vraie API
+
+1. Mettre `pokeledger.mock.auth=false` (ou l'écrire dans `local.properties` pour un essai local).
+2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
+   le package `data/auth/mock/`, son test et le paramètre `mock` de `AuthModule.authApi`.
+
+Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
+[`docs/api/auth.md`](docs/api/auth.md). Le dépôt, le ViewModel et l'écran sont donc
+identiques avec le mock et avec la vraie API.
 
 ## Ouvrir le projet
 
@@ -112,20 +168,32 @@ restrictions* l'option *Minimum number of successful builds* sur `develop` et `m
 - Analyse statique : Android Lint et [detekt](https://detekt.dev/) (configuration dans
   [`config/detekt/detekt.yml`](config/detekt/detekt.yml)).
 - Code et identifiants en anglais. Tous les textes visibles vont dans les ressources :
-  `res/values/strings.xml` (anglais) et `res/values-fr/strings.xml` (français).
+  `res/values/strings.xml` (français) et `res/values-en/strings.xml` (anglais). Seul le français est livré
+  pour l'instant (`localeFilters`); les traductions anglaises doivent quand même rester complètes.
 - Aucun secret dans le code ni dans les commits.
 
 ## Structure
 
+Organisation **par couche**, puis par fonctionnalité dans chaque couche :
+
 ```
 app/
   src/main/java/ca/cstjean/pokeledger/
-    MainActivity.kt        Point d'entrée du catalogue
-    ui/catalogue/          Extensions, pagination, fiches, états et contrat mock injectable
-    ui/theme/              Thème Material 3 (palette de la maquette Évoli)
-  src/main/res/            Ressources (values = anglais, values-fr = français)
-  src/test/                Tests JVM / Robolectric
-  src/androidTest/         Tests instrumentés
-config/detekt/             Configuration detekt
-gradle/libs.versions.toml  Catalogue de versions
+    PokeLedgerApplication.kt  Application Hilt
+    MainActivity.kt           Point d'entrée (écran d'inscription pour l'instant)
+    domain/auth/              Modèles, règles de validation, interface AuthRepository
+    data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
+      remote/                 AuthApi (Retrofit) et DTO du contrat
+      mock/                   Service Auth simulé (à supprimer quand l'API réelle est prête)
+    di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
+    ui/register/              Écran, ViewModel et état de l'inscription
+    ui/catalogue/             Extensions, pagination, fiches, états et contrat mock injectable
+    ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
+  src/main/res/               Ressources (values = français, values-en = anglais, pas encore livré)
+  src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement
+  src/test/                   Tests JVM / Robolectric
+  src/androidTest/            Tests instrumentés
+config/detekt/                Configuration detekt
+docs/api/                     Contrats API (exemples JSON repris par les mocks)
+gradle/libs.versions.toml     Catalogue de versions
 ```
