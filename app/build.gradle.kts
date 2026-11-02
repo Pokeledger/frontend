@@ -80,7 +80,10 @@ android {
     androidResources {
         // French only for now (values/), whatever the phone language. The English translations stay in
         // values-en/ and ship once the language choice task adds "en" back here.
-        // Libraries' other translations are dropped so their texts never mix with another language.
+        // Libraries' other translations are dropped too. On a phone that is not in French, library
+        // texts (Compose and Material accessibility descriptions, for example) fall back to their
+        // English defaults: they mix with the French app until the language choice task sets the
+        // app locale.
         localeFilters += listOf("fr")
     }
 
