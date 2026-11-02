@@ -131,7 +131,9 @@ class RegistrationRulesTest {
 
     @Test
     fun passwordWithoutLetterOrDigit_isAccepted() {
-        val passwords = listOf("12345678", "abcdefgh", "une phrase", "Évoliçé٣ж", "!@#\$%^&*()€°")
+        // U+0378 is unassigned: left to the server, whose Unicode version may be newer.
+        val passwords =
+            listOf("12345678", "abcdefgh", "une phrase", "Évoliçé٣ж", "!@#\$%^&*()€°", "pikachu ͸")
         passwords.forEach {
             assertTrue(it, errorsOf(valid.copy(password = it, passwordConfirmation = it)).isEmpty())
         }

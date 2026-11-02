@@ -69,7 +69,8 @@ object RegistrationRules {
         Character.FORMAT,
         Character.SURROGATE,
         Character.PRIVATE_USE,
-        Character.UNASSIGNED,
+        // Not UNASSIGNED: it depends on the device's Unicode version, so an old phone would refuse
+        // a recent character that the server accepts.
         Character.NON_SPACING_MARK,
         Character.COMBINING_SPACING_MARK,
         Character.ENCLOSING_MARK,
