@@ -19,9 +19,10 @@ val localProperties =
         if (file.exists()) file.inputStream().use(::load)
     }
 
-fun setting(name: String): String = localProperties.getProperty(name)
-    ?: providers.gradleProperty(name).orNull
-    ?: error("Missing Gradle property $name")
+fun optionalSetting(name: String): String? =
+    localProperties.getProperty(name) ?: providers.gradleProperty(name).orNull
+
+fun setting(name: String): String = optionalSetting(name) ?: error("Missing Gradle property $name")
 
 // One switch per feature: true serves the feature from its simulated API (data/<feature>/mock).
 // A typo (e.g. "ture") would otherwise silently turn the mock off.
@@ -33,24 +34,34 @@ fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").al
 
 fun quoted(value: String): String = "\"$value\""
 
+// Host of a service URL; a forbidden character (a space, for example) gets a readable error.
+fun hostOf(name: String, url: String): String? = try {
+    URI(url).host
+} catch (e: java.net.URISyntaxException) {
+    throw IllegalArgumentException("$name is not a valid URL (found $url): ${e.reason}", e)
+}
+
 // Service URL, checked at build time: Retrofit refuses a base URL without a trailing slash at run
 // time, and the release network security config refuses cleartext traffic.
-fun serviceUrl(name: String, httpsOnly: Boolean): String = setting(name).also {
+fun checkServiceUrl(name: String, url: String, httpsOnly: Boolean) {
     val schemes = if (httpsOnly) listOf("https://") else listOf("http://", "https://")
-    require(schemes.any(it::startsWith)) {
-        "$name must start with ${schemes.joinToString(" or ")} (found $it)"
+    require(schemes.any(url::startsWith)) {
+        "$name must start with ${schemes.joinToString(" or ")} (found $url)"
     }
-    require(it.endsWith("/")) { "$name must end with / (found $it)" }
+    require(url.endsWith("/")) { "$name must end with / (found $url)" }
     // URI leaves the host null when it is not a valid host name (e.g. with an underscore).
-    requireNotNull(URI(it).host) { "$name has no valid host name (found $it)" }
+    requireNotNull(hostOf(name, url)) { "$name has no valid host name (found $url)" }
 }
+
+fun serviceUrl(name: String, httpsOnly: Boolean): String =
+    setting(name).also { checkServiceUrl(name, it, httpsOnly) }
 
 // Hosts allowed over cleartext HTTP in debug. Keep in sync with
 // app/src/debug/res/xml/network_security_config.xml, which enforces it at run time.
 val debugCleartextHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
 
 fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false).also {
-    val host = URI(it).host
+    val host = hostOf(name, it)
     require(!it.startsWith("http://") || host in debugCleartextHosts) {
         "$name uses http:// toward $host, which Android refuses (only " +
             "${debugCleartextHosts.joinToString()} allowed). On a phone, run " +
@@ -58,10 +69,22 @@ fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false).also {
     }
 }
 
-fun releaseUrl(name: String) = serviceUrl(name, httpsOnly = true)
-
+// Release URLs are read as they are and only checked by checkReleaseUrls, so a typo in one of them
+// does not break the Gradle sync nor the debug builds.
 val releaseUrls = listOf("pokeledger.release.authBaseUrl", "pokeledger.release.coreBaseUrl")
-    .associateWith(::releaseUrl)
+    .associateWith { optionalSetting(it).orEmpty() }
+
+// No release APK or bundle may target the placeholder servers (reserved .invalid domain).
+fun releaseUrlProblem(name: String, url: String): String? = runCatching {
+    require(url.isNotEmpty()) { "Missing Gradle property $name" }
+    checkServiceUrl(name, url, httpsOnly = true)
+    check(!hostOf(name, url).orEmpty().endsWith(".invalid")) {
+        "$name still points to the placeholder $url. Set the deployed server URL " +
+            "(gradle.properties or local.properties) before building a release."
+    }
+}.exceptionOrNull()?.message
+
+val releaseUrlProblems = releaseUrls.mapNotNull { (name, url) -> releaseUrlProblem(name, url) }
 
 android {
     namespace = "ca.cstjean.pokeledger"
@@ -136,20 +159,17 @@ android {
     }
 }
 
-// No release APK or bundle may target the placeholder servers (reserved .invalid domain): set the
-// real URLs first. Only the release packaging tasks depend on this check: assembleRelease,
-// bundleRelease and `build` (which runs assemble) are blocked; lint, tests, `check`, the release
-// compilation and every debug task are not. The CI pipeline only runs debug tasks.
+// Release URLs must be valid HTTPS URLs of the deployed servers. Only the release packaging tasks
+// depend on this check: assembleRelease, bundleRelease and `build` (which runs assemble) are
+// blocked; the Gradle sync, lint, tests, `check`, the release compilation and every debug task are
+// not. The CI pipeline only runs debug tasks.
 val checkReleaseUrls = tasks.register("checkReleaseUrls") {
-    val urls = releaseUrls
-    inputs.properties(urls)
+    // The problems are found at configuration time and only reported here, so the task captures
+    // plain strings (configuration cache).
+    val problems = releaseUrlProblems
+    inputs.property("problems", problems)
     doLast {
-        urls.forEach { (name, url) ->
-            check(!URI(url).host.orEmpty().endsWith(".invalid")) {
-                "$name still points to the placeholder $url. Set the deployed server URL " +
-                    "(gradle.properties or local.properties) before building a release."
-            }
-        }
+        check(problems.isEmpty()) { problems.joinToString("\n") }
     }
 }
 val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle")
