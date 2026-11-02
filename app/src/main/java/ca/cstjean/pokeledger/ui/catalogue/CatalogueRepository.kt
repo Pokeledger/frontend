@@ -32,6 +32,8 @@ data class CatalogueCard(
     val category: CardCategory,
     val rarity: CardRarity?,
     val finishes: Set<CardFinish>,
+    // National Pokédex numbers of the species on the card; empty for Trainer and Energy cards.
+    val pokedexNumbers: Set<Int> = emptySet(),
     val imageUrl: String? = null,
     @DrawableRes val mockArtworkRes: Int? = null
 )
@@ -66,6 +68,12 @@ interface CatalogueRepository {
     ): CatalogueResponse<CataloguePage<CatalogueCard>>
 
     suspend fun card(id: String): CatalogueResponse<CatalogueCard>
+
+    /** Searches the whole catalogue (P2A26E1-16); an invalid query fails with InvalidRequest. */
+    suspend fun search(
+        query: CatalogueSearchQuery,
+        page: Int
+    ): CatalogueResponse<CataloguePage<CatalogueCard>>
 }
 
 fun filterCatalogue(

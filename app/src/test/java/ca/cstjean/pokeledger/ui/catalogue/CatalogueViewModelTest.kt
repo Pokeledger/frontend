@@ -151,6 +151,9 @@ class CatalogueViewModelTest {
                 CatalogueResponse.Success(CataloguePage(MockCards.takeLast(1), null))
 
             override suspend fun card(id: String) = CatalogueResponse.Success(MockCards.last())
+
+            override suspend fun search(query: CatalogueSearchQuery, page: Int) =
+                CatalogueResponse.Success(CataloguePage(MockCards, null))
         }
         val model = CatalogueViewModel(repository)
         advanceUntilIdle()

@@ -55,6 +55,31 @@ class MockCatalogueRepository(private val scenario: MockScenario = MockScenario.
         }
     }
 
+    override suspend fun search(
+        query: CatalogueSearchQuery,
+        page: Int
+    ): CatalogueResponse<CataloguePage<CatalogueCard>> {
+        val extension = query.extensionId?.let { id -> MockExtensions.find { it.id == id } }
+        return when {
+            page < 1 || query.validate() != null ||
+                (query.extensionId != null && extension == null) ->
+                CatalogueResponse.Failure(CatalogueError.InvalidRequest)
+
+            extension?.supported == false -> CatalogueResponse.Failure(CatalogueError.Forbidden)
+
+            else -> failure("search-$query-$page") ?: CatalogueResponse.Success(
+                paginate(
+                    if (query.isBlank) {
+                        emptyList()
+                    } else {
+                        MockCards.filter { it.matches(query) }.map(::withScenario)
+                    },
+                    page
+                )
+            )
+        }
+    }
+
     private suspend fun failure(key: String): CatalogueResponse.Failure? {
         delay(MOCK_DELAY_MILLIS)
         val error = when (scenario) {
@@ -97,6 +122,18 @@ class MockCatalogueRepository(private val scenario: MockScenario = MockScenario.
     }
 }
 
+private fun CatalogueCard.matches(query: CatalogueSearchQuery): Boolean {
+    val text = query.text.trim()
+    val textMatches = text.isEmpty() || when (query.field) {
+        CatalogueSearchField.Name -> name.orEmpty().contains(text, ignoreCase = true)
+        CatalogueSearchField.PokedexNumber -> query.pokedexNumber in pokedexNumbers
+        CatalogueSearchField.CollectionNumber -> sameCollectionNumber(text, collectionNumber)
+    }
+    return textMatches &&
+        (query.extensionId == null || extensionId == query.extensionId) &&
+        (query.category == null || category == query.category)
+}
+
 private const val MOCK_PAGE_SIZE = 3
 private const val MOCK_DELAY_MILLIS = 350L
 
@@ -105,6 +142,16 @@ internal val MockExtensions = listOf(
     CatalogueExtension("pre", "Prismatic Evolutions"),
     CatalogueExtension("promos", "Promos"),
     CatalogueExtension("unsupported", null, supported = false)
+)
+
+// Real national Pokédex numbers of the mock species.
+private val MockPokedexNumbers = mapOf(
+    "Eevee" to 133,
+    "Vaporeon" to 134,
+    "Jolteon" to 135,
+    "Flareon" to 136,
+    "Espeon" to 196,
+    "Umbreon" to 197
 )
 
 // PDF names and numbers are preserved; all remaining fields are illustrative, not verified Cardex data.
@@ -199,4 +246,9 @@ internal val MockCards = listOf(
         null,
         emptySet()
     )
-).map { it.copy(mockArtworkRes = R.drawable.catalogue_mock_card) }
+).map {
+    it.copy(
+        pokedexNumbers = MockPokedexNumbers[it.name]?.let(::setOf).orEmpty(),
+        mockArtworkRes = R.drawable.catalogue_mock_card
+    )
+}
