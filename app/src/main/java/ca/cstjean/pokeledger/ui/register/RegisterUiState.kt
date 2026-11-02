@@ -6,7 +6,7 @@ import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationForm
 import ca.cstjean.pokeledger.domain.auth.Secrets
 
-enum class RegisterFailure { NETWORK, SERVER }
+enum class RegisterFailure { NETWORK, SERVER, TOO_MANY_REQUESTS }
 
 data class RegisterUiState(
     val email: String = "",

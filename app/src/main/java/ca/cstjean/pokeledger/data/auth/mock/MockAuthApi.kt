@@ -19,7 +19,7 @@ import retrofit2.Response
 
 /**
  * Simulated Auth service, enabled by `pokeledger.mock.auth=true` (debug builds only).
- * It answers with the DTOs of docs/api/auth-register.md, so the real API is a drop-in replacement.
+ * It answers with the DTOs of docs/api/auth.md, so the real API is a drop-in replacement.
  * Scenarios are chosen with the values in [MockAuthScenarios]. Delete this package once the real
  * service is deployed.
  */
@@ -41,6 +41,9 @@ class MockAuthApi(private val json: Json, private val latencyMillis: Long) : Aut
 
             email == MockAuthScenarios.SERVER_ERROR_EMAIL ->
                 error(ApiErrorDto(HTTP_INTERNAL_ERROR, "INTERNAL_ERROR", "Internal server error."))
+
+            email == MockAuthScenarios.TOO_MANY_REQUESTS_EMAIL ->
+                error(ApiErrorDto(HTTP_TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Too many tries."))
 
             email == MockAuthScenarios.EMPTY_RESPONSE_EMAIL ->
                 Response.success<AccountDto>(HTTP_CREATED, null)
@@ -76,6 +79,7 @@ class MockAuthApi(private val json: Json, private val latencyMillis: Long) : Aut
 
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 800L
+        const val HTTP_TOO_MANY_REQUESTS = 429
         const val CREATED_AT = "2026-11-01T12:00:00.000Z"
     }
 }

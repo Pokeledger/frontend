@@ -87,6 +87,14 @@ class MockAuthApiTest {
     }
 
     @Test
+    fun tooManyRequestsEmail_isTooManyRequests() = runTest {
+        assertEquals(
+            RegisterResult.TooManyRequests,
+            repository.register(form(email = MockAuthScenarios.TOO_MANY_REQUESTS_EMAIL))
+        )
+    }
+
+    @Test
     fun emptyResponseEmail_isServerError() = runTest {
         assertEquals(
             RegisterResult.ServerError,

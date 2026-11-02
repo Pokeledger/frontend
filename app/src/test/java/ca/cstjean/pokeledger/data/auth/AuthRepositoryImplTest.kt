@@ -28,7 +28,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
-/** Real HTTP calls against a local server returning the payloads of docs/api/auth-register.md. */
+/** Real HTTP calls against a local server returning the payloads of docs/api/auth.md. */
 class AuthRepositoryImplTest {
     private val server = MockWebServer()
     private val json = NetworkModule.json()
@@ -98,7 +98,7 @@ class AuthRepositoryImplTest {
                 """"errors":[{"field":"email","code":"INVALID_FORMAT"},""" +
                 """{"field":"username","code":"TOO_SHORT"},""" +
                 """{"field":"password","code":"TOO_SHORT"},""" +
-                """{"field":"password","code":"MISSING_DIGIT"},""" +
+                """{"field":"password","code":"INVALID_CHARACTERS"},""" +
                 """{"field":"nickname","code":"REQUIRED"},""" +
                 """{"field":"username","code":"SOMETHING_NEW"}]}"""
         )
@@ -204,6 +204,16 @@ class AuthRepositoryImplTest {
         )
 
         assertEquals(RegisterResult.ServerError, repository().register(form))
+    }
+
+    @Test
+    fun tooManyRequests_isReportedAsSuch() = runTest {
+        enqueue(
+            429,
+            """{"statusCode":429,"code":"TOO_MANY_REQUESTS","message":"Too many requests."}"""
+        )
+
+        assertEquals(RegisterResult.TooManyRequests, repository().register(form))
     }
 
     @Test

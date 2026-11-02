@@ -11,7 +11,7 @@
     <string name="register_label_password">Mot de passe</string>
     <string name="register_label_password_confirmation">Confirmer le mot de passe</string>
     <string name="register_hint_username">%1$d à %2$d caractères : lettres, chiffres ou _</string>
-    <string name="register_hint_password">Au moins %1$d caractères, dont une lettre et un chiffre</string>
+    <string name="register_hint_password">Au moins %1$d caractères, sans émoji</string>
     <string name="register_show_password">Afficher</string>
     <string name="register_hide_password">Masquer</string>
     <string name="register_submit">Créer le compte</string>
@@ -30,10 +30,10 @@
     <string name="register_error_username_characters">Utilisez seulement des lettres, des chiffres ou des traits de soulignement (_).</string>
     <string name="register_error_username_taken">Ce nom d\'utilisateur est déjà pris. Essayez-en un autre.</string>
     <string name="register_error_password_too_short">Le mot de passe doit contenir au moins %1$d caractères.</string>
-    <string name="register_error_password_too_long">Le mot de passe est trop long : %2$d caractères au maximum, moins s\'il contient des accents ou des émojis.</string>
-    <string name="register_error_password_letter">Le mot de passe doit contenir au moins une lettre.</string>
-    <string name="register_error_password_digit">Le mot de passe doit contenir au moins un chiffre.</string>
+    <string name="register_error_password_too_long">Le mot de passe doit contenir au plus %2$d caractères.</string>
+    <string name="register_error_password_characters">Le mot de passe ne peut pas contenir d\'émojis, de pictogrammes ni de caractères invisibles.</string>
     <string name="register_error_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="register_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="register_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="register_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
 </resources>

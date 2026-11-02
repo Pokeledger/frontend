@@ -65,6 +65,7 @@ Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms
 | Username `taken` | 409, username déjà pris |
 | Courriel `offline@pokeledger.test` | Erreur réseau |
 | Courriel `servererror@pokeledger.test` | 500, erreur serveur |
+| Courriel `toomany@pokeledger.test` | 429, trop de tentatives |
 | Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
 | Toute autre saisie valide | 201, compte créé |
 
@@ -75,7 +76,7 @@ Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms
    le package `data/auth/mock/`, son test et le paramètre `mock` de `AuthModule.authApi`.
 
 Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
-[`docs/api/auth-register.md`](docs/api/auth-register.md). Le dépôt, le ViewModel et l'écran sont donc
+[`docs/api/auth.md`](docs/api/auth.md). Le dépôt, le ViewModel et l'écran sont donc
 identiques avec le mock et avec la vraie API.
 
 ## Ouvrir le projet

@@ -48,6 +48,7 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
         return when {
             isSuccessful && body != null -> RegisterResult.Success(body.toAccount())
             code() == HTTP_BAD_REQUEST || code() == HTTP_CONFLICT -> rejection()
+            code() == HTTP_TOO_MANY_REQUESTS -> RegisterResult.TooManyRequests
             else -> RegisterResult.ServerError
         }
     }
@@ -82,4 +83,9 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
             ?: FieldError.UNKNOWN
 
     private fun AccountDto.toAccount() = Account(id = id, email = email, username = username)
+
+    private companion object {
+        // Missing from java.net.HttpURLConnection.
+        const val HTTP_TOO_MANY_REQUESTS = 429
+    }
 }

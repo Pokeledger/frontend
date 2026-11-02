@@ -10,7 +10,7 @@
     <string name="register_label_password">Password</string>
     <string name="register_label_password_confirmation">Confirm password</string>
     <string name="register_hint_username">%1$d to %2$d characters: letters, digits or _</string>
-    <string name="register_hint_password">At least %1$d characters, with a letter and a digit</string>
+    <string name="register_hint_password">At least %1$d characters, no emoji</string>
     <string name="register_show_password">Show</string>
     <string name="register_hide_password">Hide</string>
     <string name="register_submit">Create account</string>
@@ -29,10 +29,10 @@
     <string name="register_error_username_characters">Use only letters, digits or underscores (_).</string>
     <string name="register_error_username_taken">This username is already taken. Try another one.</string>
     <string name="register_error_password_too_short">The password must be at least %1$d characters.</string>
-    <string name="register_error_password_too_long">The password is too long: %2$d characters at most, fewer if it contains accents or emoji.</string>
-    <string name="register_error_password_letter">The password must contain at least one letter.</string>
-    <string name="register_error_password_digit">The password must contain at least one digit.</string>
+    <string name="register_error_password_too_long">The password must be %2$d characters or fewer.</string>
+    <string name="register_error_password_characters">The password cannot contain emoji, pictographs or invisible characters.</string>
     <string name="register_error_password_mismatch">The passwords do not match.</string>
     <string name="register_error_network">Unable to reach the server. Check your connection and try again.</string>
     <string name="register_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="register_error_too_many_requests">Too many attempts. Try again later.</string>
 </resources>

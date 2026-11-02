@@ -7,4 +7,5 @@ object MockAuthScenarios {
     const val NETWORK_ERROR_EMAIL = "offline@pokeledger.test"
     const val SERVER_ERROR_EMAIL = "servererror@pokeledger.test"
     const val EMPTY_RESPONSE_EMAIL = "empty@pokeledger.test"
+    const val TOO_MANY_REQUESTS_EMAIL = "toomany@pokeledger.test"
 }

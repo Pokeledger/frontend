@@ -6,8 +6,6 @@ import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.FieldError.ALREADY_USED
 import ca.cstjean.pokeledger.domain.auth.FieldError.INVALID_CHARACTERS
 import ca.cstjean.pokeledger.domain.auth.FieldError.INVALID_FORMAT
-import ca.cstjean.pokeledger.domain.auth.FieldError.MISSING_DIGIT
-import ca.cstjean.pokeledger.domain.auth.FieldError.MISSING_LETTER
 import ca.cstjean.pokeledger.domain.auth.FieldError.TOO_LONG
 import ca.cstjean.pokeledger.domain.auth.FieldError.TOO_SHORT
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
@@ -26,8 +24,7 @@ private val fieldMessages: Map<Pair<RegistrationField, FieldError>, Int> = mapOf
     (USERNAME to ALREADY_USED) to R.string.register_error_username_taken,
     (PASSWORD to TOO_SHORT) to R.string.register_error_password_too_short,
     (PASSWORD to TOO_LONG) to R.string.register_error_password_too_long,
-    (PASSWORD to MISSING_LETTER) to R.string.register_error_password_letter,
-    (PASSWORD to MISSING_DIGIT) to R.string.register_error_password_digit
+    (PASSWORD to INVALID_CHARACTERS) to R.string.register_error_password_characters
 )
 
 /** Message shown under [field] for [error]; its arguments are [lengthLimits] of the field. */
@@ -45,5 +42,5 @@ internal fun lengthLimits(field: RegistrationField): Pair<Int, Int> = when (fiel
     USERNAME -> RegistrationRules.USERNAME_MIN_LENGTH to RegistrationRules.USERNAME_MAX_LENGTH
 
     PASSWORD, RegistrationField.PASSWORD_CONFIRMATION ->
-        RegistrationRules.PASSWORD_MIN_LENGTH to RegistrationRules.PASSWORD_MAX_BYTES
+        RegistrationRules.PASSWORD_MIN_LENGTH to RegistrationRules.PASSWORD_MAX_LENGTH
 }

@@ -22,15 +22,13 @@ data class Account(val id: String, val email: String, val username: String)
 
 enum class RegistrationField { EMAIL, USERNAME, PASSWORD, PASSWORD_CONFIRMATION }
 
-/** Reasons a field is refused, shared by the local validation and the Auth service (docs/api/auth-register.md). */
+/** Reasons a field is refused, shared by the local validation and the Auth service (docs/api/auth.md). */
 enum class FieldError {
     REQUIRED,
     INVALID_FORMAT,
     TOO_SHORT,
     TOO_LONG,
     INVALID_CHARACTERS,
-    MISSING_LETTER,
-    MISSING_DIGIT,
     ALREADY_USED,
 
     /** Form only: the confirmation differs from the password. */
@@ -45,6 +43,9 @@ sealed interface RegisterResult {
 
     /** The service refused one or more fields (validation or email/username already used). */
     data class Rejected(val errors: Map<RegistrationField, FieldError>) : RegisterResult
+
+    /** Too many attempts from this device: the user tries again later, nothing retries automatically. */
+    data object TooManyRequests : RegisterResult
 
     /** The service could not be reached. */
     data object NetworkError : RegisterResult

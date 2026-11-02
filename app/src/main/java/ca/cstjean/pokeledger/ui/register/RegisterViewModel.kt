@@ -107,6 +107,11 @@ class RegisterViewModel @Inject constructor(
 
             is RegisterResult.Rejected -> copy(isSubmitting = false, fieldErrors = result.errors)
 
+            RegisterResult.TooManyRequests -> copy(
+                isSubmitting = false,
+                failure = RegisterFailure.TOO_MANY_REQUESTS
+            )
+
             RegisterResult.NetworkError -> copy(
                 isSubmitting = false,
                 failure = RegisterFailure.NETWORK

@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** JSON shapes of docs/api/auth-register.md. */
+/** JSON shapes of docs/api/auth.md. */
 class AuthDtosTest {
     private val json = NetworkModule.json()
     private val jsonWithDefaults = Json(json) { encodeDefaults = true }

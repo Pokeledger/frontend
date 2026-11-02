@@ -1,9 +1,13 @@
 package ca.cstjean.pokeledger.domain.auth
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 
+// Robolectric provides android.icu, used to recognize emoji.
+@RunWith(AndroidJUnit4::class)
 class RegistrationRulesTest {
     // Test values only; no real secret is used in the tests.
     private val valid = RegistrationForm(
@@ -96,14 +100,13 @@ class RegistrationRulesTest {
 
     @Test
     fun passwordLength_boundaries() {
-        val min = "Abc12345".take(RegistrationRules.PASSWORD_MIN_LENGTH)
-        val max = "a1".repeat(RegistrationRules.PASSWORD_MAX_BYTES / 2)
-        val tooShort = min.dropLast(1)
+        val min = "a".repeat(RegistrationRules.PASSWORD_MIN_LENGTH)
+        val max = "a".repeat(RegistrationRules.PASSWORD_MAX_LENGTH)
         assertTrue(errorsOf(valid.copy(password = min, passwordConfirmation = min)).isEmpty())
         assertTrue(errorsOf(valid.copy(password = max, passwordConfirmation = max)).isEmpty())
         assertEquals(
             FieldError.TOO_SHORT,
-            errorsOf(valid.copy(password = tooShort))[RegistrationField.PASSWORD]
+            errorsOf(valid.copy(password = min.dropLast(1)))[RegistrationField.PASSWORD]
         )
         assertEquals(
             FieldError.TOO_LONG,
@@ -112,59 +115,52 @@ class RegistrationRulesTest {
     }
 
     @Test
-    fun passwordMinimum_isCountedInCodePoints() {
-        // 🎴 is 2 UTF-16 chars but 1 code point: "a1🎴🎴🎴" is 8 chars but only 5 code points.
-        val fiveCodePoints = "a1" + "🎴".repeat(3)
-        val eightCodePoints = "a1" + "🎴".repeat(6)
+    fun passwordLength_isCountedInCodePoints() {
+        // 𝐀 (U+1D400) is 2 UTF-16 chars but 1 code point; é takes 2 bytes in UTF-8.
+        val sevenCodePoints = "𝐀".repeat(7)
+        val maxCodePoints = "𝐀é".repeat(RegistrationRules.PASSWORD_MAX_LENGTH / 2)
         assertEquals(
             FieldError.TOO_SHORT,
-            errorsOf(valid.copy(password = fiveCodePoints))[RegistrationField.PASSWORD]
+            errorsOf(valid.copy(password = sevenCodePoints))[RegistrationField.PASSWORD]
         )
         assertTrue(
-            errorsOf(valid.copy(password = eightCodePoints, passwordConfirmation = eightCodePoints))
+            errorsOf(valid.copy(password = maxCodePoints, passwordConfirmation = maxCodePoints))
                 .isEmpty()
         )
     }
 
     @Test
-    fun lettersAndDigitsOutsideTheBasicPlane_count() {
-        // 𝐀 (U+1D400) and 𝟏 (U+1D7CF) are each a surrogate pair in UTF-16.
-        val onlyMathLetter = "12345678𝐀"
-        val onlyMathDigit = "abcdefgh𝟏"
-        val accentsAndArabicDigit = "Évoliçé٣"
-        listOf(onlyMathLetter, onlyMathDigit, accentsAndArabicDigit).forEach {
+    fun passwordWithoutLetterOrDigit_isAccepted() {
+        val passwords = listOf("12345678", "abcdefgh", "une phrase", "Évoliçé٣ж", "!@#\$%^&*()€°")
+        passwords.forEach {
             assertTrue(it, errorsOf(valid.copy(password = it, passwordConfirmation = it)).isEmpty())
         }
     }
 
     @Test
-    fun passwordMaximum_isCountedInUtf8Bytes() {
-        // "é" takes 2 bytes: 1 + 35 × 2 = 71 bytes fits, 1 + 36 × 2 = 73 bytes does not.
-        val fits = "1" + "é".repeat(35)
-        val tooLong = "1" + "é".repeat(36)
-        assertTrue(errorsOf(valid.copy(password = fits, passwordConfirmation = fits)).isEmpty())
-        assertEquals(
-            FieldError.TOO_LONG,
-            errorsOf(valid.copy(password = tooLong))[RegistrationField.PASSWORD]
-        )
-        // An emoji takes 4 bytes: 2 + 18 × 4 = 74 bytes, although it is only 38 UTF-16 chars.
-        val emojis = "a1" + "🎴".repeat(18)
-        assertEquals(
-            FieldError.TOO_LONG,
-            errorsOf(valid.copy(password = emojis))[RegistrationField.PASSWORD]
-        )
-    }
-
-    @Test
-    fun passwordComposition_requiresLetterAndDigit() {
-        assertEquals(
-            FieldError.MISSING_LETTER,
-            errorsOf(valid.copy(password = "12345678"))[RegistrationField.PASSWORD]
-        )
-        assertEquals(
-            FieldError.MISSING_DIGIT,
-            errorsOf(valid.copy(password = "abcdefgh"))[RegistrationField.PASSWORD]
-        )
+    fun passwordWithEmojiOrInvisibleCharacters_isRejected() {
+        listOf(
+            "😀", // emoji
+            "👍🏽", // emoji with a skin tone
+            "🇨🇦", // flag (regional indicators)
+            "♥", // pictograph without emoji presentation
+            "☺",
+            "©", // Extended_Pictographic in Unicode, although it predates emoji
+            "\u2764\uFE0F", // ❤️ with its variation selector
+            "\t", // control
+            "\n",
+            "\u200B", // zero-width space
+            "\u00A0", // no-break space
+            "e\u0301", // combining acute accent
+            "\uE000" // private use
+        ).forEach {
+            val password = "pikachu $it"
+            assertEquals(
+                it,
+                FieldError.INVALID_CHARACTERS,
+                errorsOf(valid.copy(password = password))[RegistrationField.PASSWORD]
+            )
+        }
     }
 
     @Test

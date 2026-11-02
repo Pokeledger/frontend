@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.data.auth.remote
 import ca.cstjean.pokeledger.domain.auth.Secrets
 import kotlinx.serialization.Serializable
 
-// JSON shapes of the Auth service contract (docs/api/auth-register.md).
+// JSON shapes of the Auth service contract (docs/api/auth.md).
 
 @Serializable
 data class RegisterRequestDto(val email: String, val username: String, val password: String) {

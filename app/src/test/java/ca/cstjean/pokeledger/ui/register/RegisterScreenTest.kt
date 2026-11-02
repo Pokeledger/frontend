@@ -61,7 +61,7 @@ class RegisterScreenTest {
             "3 à 20 caractères : lettres, chiffres ou _"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Au moins 8 caractères, dont une lettre et un chiffre"
+            "Au moins 8 caractères, sans émoji"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.SUBMIT).assertIsEnabled()
     }
@@ -73,7 +73,7 @@ class RegisterScreenTest {
                 fieldErrors = mapOf(
                     RegistrationField.EMAIL to FieldError.ALREADY_USED,
                     RegistrationField.USERNAME to FieldError.TOO_SHORT,
-                    RegistrationField.PASSWORD to FieldError.MISSING_DIGIT,
+                    RegistrationField.PASSWORD to FieldError.INVALID_CHARACTERS,
                     RegistrationField.PASSWORD_CONFIRMATION to FieldError.MISMATCH
                 )
             )
@@ -86,7 +86,8 @@ class RegisterScreenTest {
             "Le nom d'utilisateur doit contenir au moins 3 caractères."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Le mot de passe doit contenir au moins un chiffre."
+            "Le mot de passe ne peut pas contenir d'émojis, de pictogrammes ni de caractères " +
+                "invisibles."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "Les mots de passe ne correspondent pas."
@@ -170,6 +171,15 @@ class RegisterScreenTest {
     }
 
     @Test
+    fun tooManyRequests_isShown() {
+        show(RegisterUiState(failure = RegisterFailure.TOO_MANY_REQUESTS))
+
+        composeRule.onNodeWithText("Trop de tentatives. Réessayez plus tard.")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun serverFailure_isShown() {
         show(RegisterUiState(failure = RegisterFailure.SERVER))
 
@@ -213,8 +223,7 @@ class RegisterScreenTest {
             "Ce nom d'utilisateur est déjà pris. Essayez-en un autre."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Le mot de passe est trop long : 72 caractères au maximum, moins s'il contient des " +
-                "accents ou des émojis."
+            "Le mot de passe doit contenir au plus 128 caractères."
         ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."

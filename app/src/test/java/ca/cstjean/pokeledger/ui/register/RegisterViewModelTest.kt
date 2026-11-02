@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.register
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
@@ -19,8 +20,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 
+// Robolectric provides android.icu, used by RegistrationRules to recognize emoji.
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 class RegisterViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeAuthRepository()
@@ -194,6 +198,20 @@ class RegisterViewModelTest {
         advanceUntilIdle()
 
         assertEquals(RegisterFailure.SERVER, viewModel.state.value.failure)
+    }
+
+    @Test
+    fun tooManyRequests_showsFailure() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(RegisterResult.TooManyRequests)
+        advanceUntilIdle()
+
+        assertEquals(RegisterFailure.TOO_MANY_REQUESTS, viewModel.state.value.failure)
+        assertEquals(1, repository.forms.size)
     }
 
     @Test

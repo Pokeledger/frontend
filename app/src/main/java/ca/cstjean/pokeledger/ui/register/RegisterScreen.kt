@@ -321,6 +321,7 @@ private fun FailureMessage(failure: RegisterFailure) {
     val message = when (failure) {
         RegisterFailure.NETWORK -> R.string.register_error_network
         RegisterFailure.SERVER -> R.string.register_error_server
+        RegisterFailure.TOO_MANY_REQUESTS -> R.string.register_error_too_many_requests
     }
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
