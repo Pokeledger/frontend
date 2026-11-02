@@ -36,12 +36,14 @@ object NetworkModule {
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
+    // No silent retry: a replayed sign-up whose first attempt created the account would answer
+    // "email already used" to its own owner.
     @Provides
     @Singleton
     @AuthService
     fun authRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.AUTH_BASE_URL)
-        .client(client)
+        .client(client.newBuilder().retryOnConnectionFailure(false).build())
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 }

@@ -50,6 +50,9 @@ class RegistrationRulesTest {
             "@example.com",
             "ash@example",
             "ash @example.com",
+            "ash\u00A0k@example.com", // no-break space
+            "ash@exa\u3000mple.com", // ideographic space
+            "ash@example.c\uFEFFom", // zero-width no-break space
             "a@b@example.com"
         ).forEach {
             assertEquals(
@@ -132,8 +135,14 @@ class RegistrationRulesTest {
     @Test
     fun passwordWithoutLetterOrDigit_isAccepted() {
         // U+0378 is unassigned: left to the server, whose Unicode version may be newer.
-        val passwords =
-            listOf("12345678", "abcdefgh", "une phrase", "Évoliçé٣ж", "!@#\$%^&*()€°", "pikachu ͸")
+        val passwords = listOf(
+            "12345678",
+            "abcdefgh",
+            "une phrase",
+            "Évoliçé٣ж",
+            "!@#\$%^&*()€°",
+            "pikachu \u0378"
+        )
         passwords.forEach {
             assertTrue(it, errorsOf(valid.copy(password = it, passwordConfirmation = it)).isEmpty())
         }
@@ -148,7 +157,7 @@ class RegistrationRulesTest {
             "♥", // pictograph without emoji presentation
             "☺",
             "©", // Extended_Pictographic in Unicode, although it predates emoji
-            "\u2764\uFE0F", // ❤️ with its variation selector
+            "\u2764\uFE0F", // ❤\uFE0F with its variation selector
             "\t", // control
             "\n",
             "\u200B", // zero-width space

@@ -16,7 +16,9 @@ object RegistrationRules {
     const val PASSWORD_MIN_LENGTH = 8
     const val PASSWORD_MAX_LENGTH = 128
 
-    private val emailPattern = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
+    // Java's \s is ASCII only; \p{Z} and U+FEFF add the Unicode spaces that \s covers in JS.
+    private val emailPattern =
+        Regex("""^[^@\s\p{Z}\x{FEFF}]+@[^@\s\p{Z}\x{FEFF}]+\.[^@\s\p{Z}\x{FEFF}]+$""")
     private val usernamePattern = Regex("^[A-Za-z0-9_]+$")
 
     /** Returns the first error of each invalid field; an empty map means the form can be sent. */

@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.auth
 
+import android.util.Log
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
@@ -37,8 +38,11 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
             RegisterResult.NetworkError
         } catch (_: SerializationException) {
             RegisterResult.ServerError
-        } catch (@Suppress("TooGenericExceptionCaught") _: RuntimeException) {
+        } catch (@Suppress("TooGenericExceptionCaught") failure: RuntimeException) {
             // Any other failure of the HTTP stack is shown as a server error instead of crashing.
+            // Only its type is logged, so a wiring error stays visible: the message or the stack
+            // trace could quote the request, which holds the password.
+            Log.e(TAG, "Unexpected sign-up failure: ${failure.javaClass.name}")
             RegisterResult.ServerError
         }
     }
@@ -85,6 +89,8 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
     private fun AccountDto.toAccount() = Account(id = id, email = email, username = username)
 
     private companion object {
+        const val TAG = "AuthRepository"
+
         // Missing from java.net.HttpURLConnection.
         const val HTTP_TOO_MANY_REQUESTS = 429
     }

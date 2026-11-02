@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.auth
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
@@ -20,15 +21,20 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowLog
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
 /** Real HTTP calls against a local server returning the payloads of docs/api/auth.md. */
+// Robolectric records android.util.Log, to check what the repository logs.
+@RunWith(AndroidJUnit4::class)
 class AuthRepositoryImplTest {
     private val server = MockWebServer()
     private val json = NetworkModule.json()
@@ -130,10 +136,15 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun unexpectedFailure_isServerError() = runTest {
-        val repository = AuthRepositoryImpl(ThrowingAuthApi(IllegalStateException("Boom")), json)
+    fun unexpectedFailure_isServerErrorAndLogsOnlyItsType() = runTest {
+        val failure = IllegalStateException("Request body: ${form.password}")
+        val repository = AuthRepositoryImpl(ThrowingAuthApi(failure), json)
 
         assertEquals(RegisterResult.ServerError, repository.register(form))
+        val logs = ShadowLog.getLogsForTag("AuthRepository")
+        assertEquals(1, logs.size)
+        assertEquals("Unexpected sign-up failure: java.lang.IllegalStateException", logs[0].msg)
+        assertNull(logs[0].throwable)
     }
 
     @Test
