@@ -28,9 +28,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.cstjean.pokeledger.R
 
 @Composable
-fun CatalogueScreen(modifier: Modifier = Modifier, model: CatalogueViewModel = viewModel()) {
+fun CatalogueScreen(
+    modifier: Modifier = Modifier,
+    model: CatalogueViewModel = viewModel(),
+    search: CatalogueSearchViewModel = viewModel()
+) {
     val extensionScroll = rememberLazyListState()
     val cardScroll = rememberLazyListState()
+    val searchScroll = rememberLazyListState()
     val extension = model.selectedExtension
     val detailId = model.detail.id
     val context = extension?.let { "${it.id}:${model.category?.name}" }
@@ -41,7 +46,18 @@ fun CatalogueScreen(modifier: Modifier = Modifier, model: CatalogueViewModel = v
             if (context != null) cardScroll.scrollToItem(0)
         }
     }
-    BackHandler(enabled = extension != null || detailId != null) { model.back() }
+    val searchContext = search.submitted?.toString()
+    var searchScrollContext by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(searchContext) {
+        if (searchScrollContext != searchContext) {
+            searchScrollContext = searchContext
+            searchScroll.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(model.scenario) { search.useScenario(model.scenario) }
+    BackHandler(enabled = extension != null || detailId != null || search.active) {
+        if (extension != null || detailId != null) model.back() else search.reset()
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = { CatalogueNavigationPlaceholder() }
@@ -55,14 +71,43 @@ fun CatalogueScreen(modifier: Modifier = Modifier, model: CatalogueViewModel = v
 
                 extension != null -> CatalogueCardBrowser(model, cardScroll, Modifier.weight(1f))
 
-                else -> CatalogueExtensions(
-                    state = model.extensions,
-                    scroll = extensionScroll,
-                    onOpen = model::openExtension,
-                    onLoad = model::loadExtensions,
+                else -> CatalogueHome(
+                    model = model,
+                    search = search,
+                    scrolls = extensionScroll to searchScroll,
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+    }
+}
+
+/** Search panel above either the extensions or the search results. */
+@Composable
+private fun CatalogueHome(
+    model: CatalogueViewModel,
+    search: CatalogueSearchViewModel,
+    scrolls: Pair<LazyListState, LazyListState>,
+    modifier: Modifier
+) {
+    Column(modifier) {
+        CatalogueSearchPanel(search, model.extensions.items)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (search.active) {
+            CatalogueSearchResults(
+                search = search,
+                scroll = scrolls.second,
+                onOpen = model::openCard,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            CatalogueExtensions(
+                state = model.extensions,
+                scroll = scrolls.first,
+                onOpen = model::openExtension,
+                onLoad = model::loadExtensions,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

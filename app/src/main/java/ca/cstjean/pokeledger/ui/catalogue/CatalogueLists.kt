@@ -75,9 +75,11 @@ internal fun CatalogueCards(
     scroll: LazyListState,
     onOpen: (String) -> Unit,
     onLoad: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    emptyRes: Int = R.string.catalogue_empty,
+    tag: String = "cards"
 ) {
-    LazyColumn(modifier.fillMaxWidth().testTag("cards"), state = scroll) {
+    LazyColumn(modifier.fillMaxWidth().testTag(tag), state = scroll) {
         items(visible, key = { it.id }) { card ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -109,7 +111,7 @@ internal fun CatalogueCards(
             if (noMatches && !state.loading && state.error == null) {
                 Text(stringResource(R.string.catalogue_empty), Modifier.padding(16.dp))
             }
-            CataloguePageStatus(state, onLoad, R.string.catalogue_empty)
+            CataloguePageStatus(state, onLoad, emptyRes)
         }
     }
 }

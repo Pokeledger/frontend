@@ -42,6 +42,10 @@ les données restent illustratives. Le contrat frontend injectable et les limite
 `catalogue-contract.md`; l'API backend réelle n'est pas encore disponible ni intégrée.
 Les cartes affichent une miniature vectorielle générique locale dans la palette Évoli, également
 visible dans la fiche; le scénario de données absentes conserve un remplacement textuel.
+**Recherche du catalogue (P2A26E1-77)** : recherche serveur sur tout le catalogue par nom anglais, numéro
+national du Pokédex ou numéro de collection, filtres Extension et Catégorie combinables, pagination remise
+à la page 1 à chaque changement, anciennes réponses ignorées, états aucun résultat/erreur distincts. Mock
+seulement; contrat et points à confirmer avec le backend (P2A26E1-17) dans `catalogue-contract.md`.
 Pas d'ajout à l'inventaire, de scan ni de vue des extensions de collection; les cercles du bas sont
 décoratifs. Aucune dépendance réseau, caméra ou OCR. Les données locales servent uniquement au mock,
 pas à un mode hors ligne.

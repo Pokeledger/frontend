@@ -15,6 +15,12 @@ l'écran le précise et permet de charger la suite. Le choix « Tous » retire u
 Extension, il revient à la liste des extensions. Ces contrôles ne constituent pas la recherche serveur
 du récit P2A26E1-16.
 
+La **recherche du catalogue** (P2A26E1-77), au-dessus des extensions, porte sur tout le catalogue : par nom
+anglais, numéro national du Pokédex ou numéro de collection, combinée aux filtres Extension et Catégorie.
+Chaque changement de critère repart de la première page; « Réinitialiser la recherche » revient aux
+extensions. Elle utilise le même mock et les mêmes scénarios; voir
+[`catalogue-contract.md`](catalogue-contract.md).
+
 Le sélecteur **Scénario mock** permet de vérifier succès, vide, erreur, absence de connexion, accès
 refusé et données absentes. Les erreurs simulées échouent une fois par requête puis permettent de
 réessayer; une erreur de pagination conserve les pages précédentes. Une extension non prise en charge
