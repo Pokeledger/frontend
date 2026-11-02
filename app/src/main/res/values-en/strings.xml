@@ -1,0 +1,38 @@
+<!-- English translations of values/strings.xml (French, default language). -->
+<resources>
+    <string name="app_tagline">Your Pokémon card collection, always up to date.</string>
+
+    <!-- Sign-up (P2A26E1-65). Format arguments: %1$d = minimum length, %2$d = maximum length. -->
+    <string name="register_title">Create an account</string>
+    <string name="register_required_note">All fields are required.</string>
+    <string name="register_label_email">Email</string>
+    <string name="register_label_username">Username</string>
+    <string name="register_label_password">Password</string>
+    <string name="register_label_password_confirmation">Confirm password</string>
+    <string name="register_hint_username">%1$d to %2$d characters: letters, digits or _</string>
+    <string name="register_hint_password">At least %1$d characters, no emoji</string>
+    <string name="register_show_password">Show</string>
+    <string name="register_hide_password">Hide</string>
+    <string name="register_submit">Create account</string>
+    <string name="register_submitting">Creating account…</string>
+    <string name="register_success_title">Account created</string>
+    <string name="register_success_message">Welcome, %1$s! Your account for %2$s is ready.</string>
+    <string name="register_continue">Continue</string>
+
+    <string name="register_error_required">This field is required.</string>
+    <string name="register_error_invalid">This value is not accepted.</string>
+    <string name="register_error_email_format">Enter a valid email address, for example name@example.com.</string>
+    <string name="register_error_email_too_long">The email must be %2$d characters or fewer.</string>
+    <string name="register_error_email_taken">This email is already used by another account.</string>
+    <string name="register_error_username_too_short">The username must be at least %1$d characters.</string>
+    <string name="register_error_username_too_long">The username must be %2$d characters or fewer.</string>
+    <string name="register_error_username_characters">Use only letters, digits or underscores (_).</string>
+    <string name="register_error_username_taken">This username is already taken. Try another one.</string>
+    <string name="register_error_password_too_short">The password must be at least %1$d characters.</string>
+    <string name="register_error_password_too_long">The password must be %2$d characters or fewer.</string>
+    <string name="register_error_password_characters">The password cannot contain emoji, pictographs or invisible characters.</string>
+    <string name="register_error_password_mismatch">The passwords do not match.</string>
+    <string name="register_error_network">Unable to reach the server. Check your connection and try again.</string>
+    <string name="register_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="register_error_too_many_requests">Too many attempts. Try again later.</string>
+</resources>
