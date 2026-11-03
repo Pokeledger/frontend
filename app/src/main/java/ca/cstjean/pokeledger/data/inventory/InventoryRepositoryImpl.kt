@@ -1,0 +1,131 @@
+package ca.cstjean.pokeledger.data.inventory
+
+import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
+import ca.cstjean.pokeledger.data.catalog.localCardErrors
+import ca.cstjean.pokeledger.data.catalog.toDomain
+import ca.cstjean.pokeledger.data.common.ApiCaller
+import ca.cstjean.pokeledger.data.common.ApiOutcome
+import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
+import ca.cstjean.pokeledger.domain.common.PagedResult
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.inventory.AddResult
+import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
+import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import javax.inject.Inject
+
+/** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
+class InventoryRepositoryImpl @Inject constructor(
+    private val api: InventoryApi,
+    private val caller: ApiCaller
+) : InventoryRepository {
+
+    override suspend fun list(page: Int): InventoryResult = when (
+        val outcome = caller.execute {
+            api.listItems(page, PagedResult.PAGE_SIZE)
+        }
+    ) {
+        is ApiOutcome.Success -> {
+            val items = outcome.body.items.mapNotNull { it.toDomain() }
+            InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
+        }
+
+        is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+    }
+
+    override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
+        val request = AddItemRequestDto(cardId, finish.apiValue, quantity)
+        return when (val outcome = caller.execute { api.addItem(request) }) {
+            is ApiOutcome.Success ->
+                outcome.body.toDomain()?.let { AddResult.Success(it) }
+                    ?: AddResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Rejected -> outcome.error.toAddResult()
+
+            is ApiOutcome.Failed -> AddResult.Failed(outcome.failure)
+        }
+    }
+
+    override suspend fun createLocalCard(
+        draft: LocalCardDraft,
+        verificationId: String
+    ): CreateCardResult {
+        val request = LocalCardRequestDto(
+            name = draft.name.trim(),
+            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
+            category = draft.category.apiValue,
+            rarity = draft.rarity.trim().ifEmpty { null },
+            verificationId = verificationId
+        )
+        return when (val outcome = caller.execute { api.createLocalCard(request) }) {
+            is ApiOutcome.Success -> CreateCardResult.Created(outcome.body.toDomain())
+
+            is ApiOutcome.Rejected -> when (outcome.error.code) {
+                CODE_VERIFICATION_REQUIRED -> CreateCardResult.VerificationRequired
+
+                else -> outcome.error.localCardErrors().takeIf { it.isNotEmpty() }
+                    ?.let { CreateCardResult.Rejected(it) }
+                    ?: CreateCardResult.Failed(RequestFailure.SERVER)
+            }
+
+            is ApiOutcome.Failed -> CreateCardResult.Failed(outcome.failure)
+        }
+    }
+
+    override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
+        val request = ChangeFinishRequestDto(finish.apiValue)
+        return when (val outcome = caller.execute { api.changeFinish(possessionId, request) }) {
+            is ApiOutcome.Success ->
+                outcome.body.toDomain()?.let { ChangeFinishResult.Success(it) }
+                    ?: ChangeFinishResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Rejected -> when {
+                outcome.error.code == CODE_ITEM_NOT_FOUND -> ChangeFinishResult.NotFound
+                outcome.error.code == CODE_QUANTITY_OVERFLOW -> ChangeFinishResult.QuantityOverflow
+                outcome.error.hasFieldError("finish") -> ChangeFinishResult.FinishNotAvailable
+                else -> ChangeFinishResult.Failed(RequestFailure.SERVER)
+            }
+
+            is ApiOutcome.Failed -> ChangeFinishResult.Failed(outcome.failure)
+        }
+    }
+
+    private fun ApiErrorDto.toAddResult(): AddResult = when {
+        code == CODE_CARD_NOT_FOUND -> AddResult.CardNotFound
+        code == CODE_QUANTITY_OVERFLOW -> AddResult.QuantityOverflow
+        hasFieldError("quantity") -> AddResult.InvalidQuantity(quantityError())
+        hasFieldError("finish") -> AddResult.FinishNotAvailable
+        hasFieldError("cardId") -> AddResult.CardNotFound
+        else -> AddResult.Failed(RequestFailure.SERVER)
+    }
+
+    private fun ApiErrorDto.hasFieldError(field: String) = errors.any { it.field == field }
+
+    private fun ApiErrorDto.quantityError(): QuantityError {
+        val code = errors.first { it.field == "quantity" }.code
+        return QuantityError.entries.firstOrNull { it.name == code } ?: QuantityError.NOT_POSITIVE
+    }
+
+    // A possession whose finish the app does not know cannot be shown: it is left out.
+    private fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let {
+        Possession(id = id, card = card.toDomain(), finish = it, quantity = quantity)
+    }
+
+    private companion object {
+        const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
+        const val CODE_ITEM_NOT_FOUND = "ITEM_NOT_FOUND"
+        const val CODE_QUANTITY_OVERFLOW = "QUANTITY_OVERFLOW"
+        const val CODE_VERIFICATION_REQUIRED = "VERIFICATION_REQUIRED"
+    }
+}

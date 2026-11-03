@@ -41,11 +41,17 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
   anglaises prêtes dans `values-en/`, pas encore livrées). Le service
   Auth est simulé (`pokeledger.mock.auth=true`) tant que le backend n'est pas déployé.
+- **Ajout de cartes** (P2A26E1-22) : choix d'une carte du catalogue (recherche par nom, pagination), ou
+  carte hors catalogue (vérification `POST /catalog/verify`, puis création d'une carte personnelle), puis
+  finition (normale, holo, reverse, selon la carte) et quantité (entier ≥ 1, sans plafond de 10 000). Un
+  inventaire minimal affiche le résultat et permet de changer la finition. Thème Évoli seulement. Le
+  catalogue et l'inventaire sont simulés (`pokeledger.mock.catalog`, `pokeledger.mock.inventory`) selon le
+  contrat **proposé** `docs/api/inventory.md`, car Core n'a encore aucune route métier.
 - **Connexion et session** (P2A26E1-68) : écran de connexion (courriel ou nom d'utilisateur), session conservée
   chiffrée et restaurée au lancement, renouvellement au plus une fois par jour, déconnexion, retour à la
   connexion quand le serveur refuse la session. Service Auth toujours simulé (`pokeledger.mock.auth=true`).
   Après « Compte créé », « Continuer » ouvre la connexion avec le courriel prérempli. L'accueil privé est
-  un écran provisoire (salutation et déconnexion) en attendant les écrans de la collection.
+  un écran provisoire (salutation, déconnexion) d'où le bouton « Mon inventaire » ouvre l'inventaire (`ui/PrivateNavigation.kt`, navigation minimale sans bibliothèque).
 - Le lien « Mot de passe oublié? » mène à un écran provisoire : la récupération est dans P2A26E1-130.
 - Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
 
@@ -68,6 +74,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Services | Deux URL de base, `AUTH_BASE_URL` et `CORE_BASE_URL` (BuildConfig), un Retrofit par service. URL propres à chaque type de build, validées par le build (schéma, `/` final; `https://` en release). `checkReleaseUrls` bloque toute release vers les URL temporaires `.invalid` | Même découpage que le backend : Auth et Core sont deux déploiements |
 | Injection / réseau | Hilt (KSP), Retrofit 3 + OkHttp 5 + kotlinx.serialization | Pile standard de Google; Hilt vérifie le graphe à la compilation |
 | Mocks | Un interrupteur par fonctionnalité (`pokeledger.mock.<fonction>` → `BuildConfig.MOCK_<FONCTION>`), forcé à `false` en release. Le mock implémente l'interface Retrofit de la fonctionnalité, dans `data/<fonction>/mock/` | Le mock se retire fonction par fonction; il passe par le même dépôt et les mêmes DTO que l'API réelle, donc le contrat ne change pas |
+| Carte hors catalogue | Le formulaire vérifie d'abord la carte auprès du catalogue (`found` : proposer la carte du catalogue; `absent` : créer la carte personnelle; `unavailable` : refuser, jamais « non répertoriée »). Aucun choix d'extension officielle, bandeau « non validée par Cardex » | RM-CAT-12 et RM-CAT-14. Aucune maquette ne dessine ce formulaire : il réutilise les composants d'Évoli (à valider avec l'UX) |
+| Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
+| Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
 | Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés. Auth : `docs/api/auth.md`, publié par le backend (session opaque en base, pas de JWT) | Les DTO, les mocks et les tests en découlent |
 | Mot de passe | L'application suit les règles du serveur : 8 à 128 points de code, aucune obligation de composition, émojis et caractères invisibles refusés. Émojis reconnus avec `android.icu` (`RegistrationRulesTest` tourne donc sous Robolectric) | NIST SP 800-63B-4; refuser plus que le serveur bloquerait des comptes valides, refuser moins enverrait des mots de passe rejetés |
 | Session | Un seul token opaque (pas de JWT). Stocké dans `SharedPreferences` privées, en un enregistrement chiffré AES-256-GCM dont la clé est dans le Keystore Android (`EncryptedSessionStore`, `AesGcmSessionCipher`, `AndroidKeystoreKey`). Pas `androidx.security:security-crypto` : dépréciée. Un enregistrement illisible est effacé (nouvelle connexion). `SessionManager` (domain) est l'unique propriétaire de la session : restauration, renouvellement, déconnexion | Le Keystore ne permet pas d'exporter la clé; aucune dépendance de plus. Robolectric n'a pas de Keystore : `AesGcmSessionCipher` est testé avec une clé logicielle, `AndroidKeystoreKey` par `AndroidKeystoreKeyTest` (androidTest) et exclu de Kover |

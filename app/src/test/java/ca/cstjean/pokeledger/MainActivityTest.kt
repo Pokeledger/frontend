@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger
 
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -12,7 +13,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.home.HomeTags
+import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
 import ca.cstjean.pokeledger.ui.login.LoginTags
 import ca.cstjean.pokeledger.ui.register.RegisterTags
@@ -20,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator. The app is
@@ -63,6 +67,53 @@ class MainActivityTest {
         activityRule.onAllNodesWithText("Ce champ est obligatoire.").fetchSemanticsNodes().let {
             check(it.size == 2) { "Expected 2 required errors, got ${it.size}" }
         }
+    }
+
+    private fun openTheInventory() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(HomeTags.INVENTORY)
+        activityRule.onNodeWithTag(HomeTags.INVENTORY).performClick()
+        waitForTag(InventoryTags.EMPTY)
+    }
+
+    @Test
+    fun addingACard_endsOnTheUpdatedInventory() {
+        openTheInventory()
+
+        activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
+        waitForTag(AddCardTags.card("mock-card-eevee"))
+        activityRule.onNodeWithTag(AddCardTags.card("mock-card-eevee")).performScrollTo()
+            .performClick()
+        activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
+        activityRule.waitUntil(WAIT_MILLIS) {
+            activityRule.onAllNodesWithText("Quantité : 1").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        activityRule.onNodeWithText("Eevee").assertIsDisplayed()
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(InventoryTags.EMPTY).fetchSemanticsNodes().size
+        )
+    }
+
+    @Test
+    fun leavingTheAddFlow_returnsToTheInventory() {
+        openTheInventory()
+        activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
+        waitForTag(AddCardTags.BACK)
+
+        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+
+        waitForTag(InventoryTags.ADD)
+    }
+
+    @Test
+    fun inventory_backGoesToTheHome() {
+        openTheInventory()
+
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+
+        waitForTag(HomeTags.GREETING)
     }
 
     @Test

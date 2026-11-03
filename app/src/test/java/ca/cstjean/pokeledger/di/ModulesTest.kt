@@ -4,6 +4,8 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
+import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
+import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -44,5 +46,30 @@ class ModulesTest {
         val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json) })
 
         assertEquals(BuildConfig.MOCK_AUTH, api is MockAuthApi)
+    }
+
+    @Test
+    fun coreRetrofit_targetsTheCoreService_andNeverRetriesSilently() {
+        val core = NetworkModule.coreRetrofit(client, json)
+
+        assertEquals(BuildConfig.CORE_BASE_URL, core.baseUrl().toString())
+        assertFalse((core.callFactory() as OkHttpClient).retryOnConnectionFailure)
+    }
+
+    @Test
+    fun catalogAndInventoryApis_followTheirMockSwitches() {
+        val core = NetworkModule.coreRetrofit(client, json)
+
+        val catalog = CollectionModule.catalogApi(
+            Provider {
+                core
+            },
+            Provider { MockCatalogApi(json) }
+        )
+        val inventory =
+            CollectionModule.inventoryApi(Provider { core }, Provider { MockInventoryApi(json) })
+
+        assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
+        assertEquals(BuildConfig.MOCK_INVENTORY, inventory is MockInventoryApi)
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +36,12 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
  * collection screens of the next stories. The sign-out button is its one action.
  */
 @Composable
-fun HomeScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    user: SessionUser,
+    onSignOut: () -> Unit,
+    onOpenInventory: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -64,6 +70,15 @@ fun HomeScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Mo
                 textAlign = TextAlign.Center
             )
             Button(
+                onClick = onOpenInventory,
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .testTag(HomeTags.INVENTORY)
+            ) {
+                Text(stringResource(R.string.home_open_inventory))
+            }
+            OutlinedButton(
                 onClick = onSignOut,
                 modifier = Modifier
                     .widthIn(max = 480.dp)
@@ -80,6 +95,10 @@ fun HomeScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Mo
 @Composable
 private fun HomeScreenPreview() {
     PokeLedgerTheme {
-        HomeScreen(user = SessionUser("1", "Ash_Ketchum", UserRole.ADMIN), onSignOut = {})
+        HomeScreen(
+            user = SessionUser("1", "Ash_Ketchum", UserRole.ADMIN),
+            onSignOut = {},
+            onOpenInventory = {}
+        )
     }
 }

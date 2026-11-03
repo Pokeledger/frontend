@@ -18,7 +18,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.domain.auth.SessionState
 import ca.cstjean.pokeledger.domain.auth.SignOutReason
-import ca.cstjean.pokeledger.ui.home.HomeScreen
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordScreen
 import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginViewModel
@@ -42,7 +41,8 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         is SessionState.SignedOut ->
             SignedOutFlow(sessionLost = current.reason == SignOutReason.SESSION_LOST)
 
-        is SessionState.SignedIn -> HomeScreen(user = current.user, onSignOut = viewModel::signOut)
+        is SessionState.SignedIn ->
+            PrivateNavigation(user = current.user, onSignOut = viewModel::signOut)
     }
 }
 

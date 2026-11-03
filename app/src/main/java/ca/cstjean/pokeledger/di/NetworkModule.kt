@@ -23,6 +23,11 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @Retention(AnnotationRetention.BINARY)
 annotation class AuthService
 
+/** Retrofit instance of the Core service (catalog, inventory and the rest of the business). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CoreService
+
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -50,6 +55,17 @@ object NetworkModule {
     @AuthService
     fun authRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.AUTH_BASE_URL)
+        .client(client.newBuilder().retryOnConnectionFailure(false).build())
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+
+    // No silent retry either: a replayed "add 2 cards" whose first attempt reached the server would
+    // end with 4 (additions accumulate).
+    @Provides
+    @Singleton
+    @CoreService
+    fun coreRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
+        .baseUrl(BuildConfig.CORE_BASE_URL)
         .client(client.newBuilder().retryOnConnectionFailure(false).build())
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
