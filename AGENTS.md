@@ -36,8 +36,15 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
   anglaises prêtes dans `values-en/`, pas encore livrées). Le service
   Auth est simulé (`pokeledger.mock.auth=true`) tant que le backend n'est pas déployé.
+- **Ajout de cartes** (P2A26E1-22) : choix d'une carte du catalogue (recherche par nom, pagination), ou
+  carte hors catalogue (vérification `POST /catalog/verify`, puis création d'une carte personnelle), puis
+  finition (normale, holo, reverse, selon la carte) et quantité (entier ≥ 1, sans plafond de 10 000). Un
+  inventaire minimal affiche le résultat et permet de changer la finition. Thème Évoli seulement. Le
+  catalogue et l'inventaire sont simulés (`pokeledger.mock.catalog`, `pokeledger.mock.inventory`) selon le
+  contrat **proposé** `docs/api/inventory.md`, car Core n'a encore aucune route métier.
 - Pas encore de connexion ni de session (P2A26E1-7) : après « Compte créé », le bouton « Continuer »
-  appelle `onRegistered(email)`, qui ne fait rien pour l'instant. C'est la connexion qui le branchera.
+  ouvre l'inventaire (`ui/AppNavigation.kt`, navigation minimale sans bibliothèque). Les requêtes Core
+  n'envoient pas encore le jeton `Authorization: Bearer`; la connexion (P2A26E1-68) ajoutera l'intercepteur.
 - Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
 
 ## Décisions techniques
@@ -59,6 +66,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Services | Deux URL de base, `AUTH_BASE_URL` et `CORE_BASE_URL` (BuildConfig), un Retrofit par service. URL propres à chaque type de build, validées par le build (schéma, `/` final; `https://` en release). `checkReleaseUrls` bloque toute release vers les URL temporaires `.invalid` | Même découpage que le backend : Auth et Core sont deux déploiements |
 | Injection / réseau | Hilt (KSP), Retrofit 3 + OkHttp 5 + kotlinx.serialization | Pile standard de Google; Hilt vérifie le graphe à la compilation |
 | Mocks | Un interrupteur par fonctionnalité (`pokeledger.mock.<fonction>` → `BuildConfig.MOCK_<FONCTION>`), forcé à `false` en release. Le mock implémente l'interface Retrofit de la fonctionnalité, dans `data/<fonction>/mock/` | Le mock se retire fonction par fonction; il passe par le même dépôt et les mêmes DTO que l'API réelle, donc le contrat ne change pas |
+| Carte hors catalogue | Le formulaire vérifie d'abord la carte auprès du catalogue (`found` : proposer la carte du catalogue; `absent` : créer la carte personnelle; `unavailable` : refuser, jamais « non répertoriée »). Aucun choix d'extension officielle, bandeau « non validée par Cardex » | RM-CAT-12 et RM-CAT-14. Aucune maquette ne dessine ce formulaire : il réutilise les composants d'Évoli (à valider avec l'UX) |
+| Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
+| Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
 | Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés. Auth : `docs/api/auth.md`, publié par le backend (session opaque en base, pas de JWT) | Les DTO, les mocks et les tests en découlent |
 | Mot de passe | L'application suit les règles du serveur : 8 à 128 points de code, aucune obligation de composition, émojis et caractères invisibles refusés. Émojis reconnus avec `android.icu` (`RegistrationRulesTest` tourne donc sous Robolectric) | NIST SP 800-63B-4; refuser plus que le serveur bloquerait des comptes valides, refuser moins enverrait des mots de passe rejetés |
 | Thèmes | `AppTheme` (enum) → `ThemePalette` clair/sombre → `ColorScheme`. Évoli seulement, couleurs des maquettes. `accent` remplit les boutons (`primary`); `accentText` (`secondary`) sert aux textes et marques de focus sur les fonds | Ajouter un thème Eeveelution = une entrée et deux palettes (P2A26E1-133). `ThemeTest` impose un contraste WCAG AA (4,5:1) à chaque couleur de texte sur chaque fond, pour tous les thèmes |

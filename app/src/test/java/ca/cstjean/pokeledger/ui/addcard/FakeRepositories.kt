@@ -1,0 +1,135 @@
+package ca.cstjean.pokeledger.ui.addcard
+
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
+import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.VerifyResult
+import ca.cstjean.pokeledger.domain.common.PagedResult
+import ca.cstjean.pokeledger.domain.inventory.AddResult
+import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
+import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import kotlinx.coroutines.CompletableDeferred
+
+fun card(
+    id: String = "eevee",
+    name: String = "Eevee",
+    finishes: List<Finish> = Finish.entries,
+    isLocal: Boolean = false
+) = CatalogCard(
+    id = id,
+    name = name,
+    collectorNumber = "133/165",
+    setName = if (isLocal) null else "151",
+    category = CardCategory.POKEMON,
+    rarity = "Common",
+    availableFinishes = finishes,
+    isLocal = isLocal
+)
+
+/**
+ * An answer the test releases by hand, to observe the loading state. Only the next call waits; later
+ * calls answer at once.
+ */
+class Hold<T> {
+    private var next: CompletableDeferred<T>? = null
+    private var held: CompletableDeferred<T>? = null
+
+    fun arm() {
+        next = CompletableDeferred<T>().also { held = it }
+    }
+
+    fun release(value: T) {
+        held?.complete(value)
+    }
+
+    suspend fun awaitOr(default: () -> T): T {
+        val waiting = next
+        next = null
+        return waiting?.await() ?: default()
+    }
+}
+
+class FakeCatalogRepository : CatalogRepository {
+    val searches = mutableListOf<Pair<String, Int>>()
+    val verified = mutableListOf<LocalCardDraft>()
+    var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
+    var verifyResult: VerifyResult = VerifyResult.Absent("v1")
+    private val searchHold = Hold<SearchResult>()
+    private val verifyHold = Hold<VerifyResult>()
+
+    fun holdSearch() = searchHold.arm()
+
+    fun answerSearch(result: SearchResult) = searchHold.release(result)
+
+    fun holdVerify() = verifyHold.arm()
+
+    fun answerVerify(result: VerifyResult) = verifyHold.release(result)
+
+    override suspend fun search(query: String, page: Int): SearchResult {
+        searches += query to page
+        return searchHold.awaitOr { searchResult }
+    }
+
+    override suspend fun verify(draft: LocalCardDraft): VerifyResult {
+        verified += draft
+        return verifyHold.awaitOr { verifyResult }
+    }
+}
+
+class FakeInventoryRepository : InventoryRepository {
+    data class Addition(val cardId: String, val finish: Finish, val quantity: Int)
+
+    val additions = mutableListOf<Addition>()
+    val created = mutableListOf<Pair<LocalCardDraft, String>>()
+    val changes = mutableListOf<Pair<String, Finish>>()
+    val listCalls = mutableListOf<Int>()
+    var listResult: InventoryResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
+    var addResult: AddResult? = null
+    var createResult: CreateCardResult = CreateCardResult.Created(
+        card("local", "Mine", isLocal = true)
+    )
+    var changeResult: ChangeFinishResult = ChangeFinishResult.NotFound
+    private val addHold = Hold<AddResult>()
+    private val changeHold = Hold<ChangeFinishResult>()
+    private val listHold = Hold<InventoryResult>()
+
+    fun holdAdd() = addHold.arm()
+
+    fun answerAdd(result: AddResult) = addHold.release(result)
+
+    fun holdChange() = changeHold.arm()
+
+    fun answerChange(result: ChangeFinishResult) = changeHold.release(result)
+
+    fun holdList() = listHold.arm()
+
+    fun answerList(result: InventoryResult) = listHold.release(result)
+
+    override suspend fun list(page: Int): InventoryResult {
+        listCalls += page
+        return listHold.awaitOr { listResult }
+    }
+
+    override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
+        additions += Addition(cardId, finish, quantity)
+        return addHold.awaitOr { checkNotNull(addResult) }
+    }
+
+    override suspend fun createLocalCard(
+        draft: LocalCardDraft,
+        verificationId: String
+    ): CreateCardResult {
+        created += draft to verificationId
+        return createResult
+    }
+
+    override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
+        changes += possessionId to finish
+        return changeHold.awaitOr { changeResult }
+    }
+}

@@ -116,6 +116,8 @@ android {
             buildConfigField("String", "AUTH_BASE_URL", quoted(debugUrl("pokeledger.authBaseUrl")))
             buildConfigField("String", "CORE_BASE_URL", quoted(debugUrl("pokeledger.coreBaseUrl")))
             buildConfigField("boolean", "MOCK_AUTH", mockSwitch("auth"))
+            buildConfigField("boolean", "MOCK_CATALOG", mockSwitch("catalog"))
+            buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
         }
         release {
             // A release build always talks to the real services, over HTTPS.
@@ -130,6 +132,8 @@ android {
                 quoted(releaseUrls.getValue("pokeledger.release.coreBaseUrl"))
             )
             buildConfigField("boolean", "MOCK_AUTH", "false")
+            buildConfigField("boolean", "MOCK_CATALOG", "false")
+            buildConfigField("boolean", "MOCK_INVENTORY", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
