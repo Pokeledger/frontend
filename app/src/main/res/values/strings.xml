@@ -36,4 +36,34 @@
     <string name="register_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="register_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
     <string name="register_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+    <string name="register_sign_in">Vous avez déjà un compte? Se connecter</string>
+
+    <!-- Connexion (P2A26E1-68). -->
+    <string name="login_title">Se connecter</string>
+    <string name="login_label_identifier">Courriel ou nom d\'utilisateur</string>
+    <string name="login_label_password">Mot de passe</string>
+    <string name="login_show_password">Afficher</string>
+    <string name="login_hide_password">Masquer</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_submitting">Connexion…</string>
+    <string name="login_forgot_password">Mot de passe oublié?</string>
+    <string name="login_no_account">Pas encore de compte?</string>
+    <string name="login_create_account">Créer un compte</string>
+    <string name="login_session_lost">Votre session a expiré ou n\'est plus valide. Connectez-vous de nouveau pour continuer.</string>
+    <string name="login_error_required">Ce champ est obligatoire.</string>
+    <string name="login_error_invalid_credentials">Courriel, nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="login_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+
+    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <string name="forgot_title">Mot de passe oublié</string>
+    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_back">Retour à la connexion</string>
+
+    <!-- Accueil privé (provisoire, jusqu'aux écrans de la collection). -->
+    <string name="home_greeting">Bonjour, %1$s!</string>
+    <string name="home_admin">Compte administrateur</string>
+    <string name="home_placeholder">Vous êtes connecté. Vos écrans privés arrivent bientôt.</string>
+    <string name="home_sign_out">Se déconnecter</string>
 </resources>

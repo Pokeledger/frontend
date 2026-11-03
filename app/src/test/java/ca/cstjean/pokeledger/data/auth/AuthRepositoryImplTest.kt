@@ -3,6 +3,9 @@ package ca.cstjean.pokeledger.data.auth
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
+import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
+import ca.cstjean.pokeledger.data.auth.remote.RefreshResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.auth.Account
@@ -159,6 +162,13 @@ class AuthRepositoryImplTest {
     private class ThrowingAuthApi(private val failure: Exception) : AuthApi {
         override suspend fun register(body: RegisterRequestDto): Response<AccountDto> =
             throw failure
+
+        override suspend fun login(body: LoginRequestDto): Response<LoginResponseDto> =
+            throw failure
+
+        override suspend fun refresh(bearer: String): Response<RefreshResponseDto> = throw failure
+
+        override suspend fun logout(bearer: String): Response<Unit> = throw failure
     }
 
     @Test

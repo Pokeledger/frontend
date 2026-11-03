@@ -1,7 +1,7 @@
 # PokeLedger — Frontend Android
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
-(P2A26E1-65), avec réponses simulées pour le service Auth.
+(P2A26E1-65) et connexion sécurisée avec session conservée (P2A26E1-68), avec réponses simulées pour le service Auth.
 
 ## Prérequis
 
@@ -56,7 +56,7 @@ et toutes les tâches debug ne sont pas concernés.
 
 ### Scénarios du mock Auth
 
-Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms, selon les valeurs saisies
+Avec `pokeledger.mock.auth=true`, l'inscription et la connexion répondent au bout d'environ 800 ms, selon les valeurs saisies
 (sans tenir compte de la casse) :
 
 | Saisie | Réponse simulée |
@@ -69,6 +69,19 @@ Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms
 | Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
 | Toute autre saisie valide | 201, compte créé |
 
+Comptes et sessions du mock vivent en mémoire : un compte créé par l'inscription peut se connecter jusqu'à la fin du processus.
+
+Connexion (identifiant = courriel ou nom d'utilisateur, sans tenir compte de la casse; mot de passe exact) :
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| `ash@pokeledger.test` ou `Ash_Ketchum`, mot de passe `Pikachu25` | 200, rôle `user` |
+| `admin@pokeledger.test` ou `Professeur_Chen`, mot de passe `Bulbizarre1` | 200, rôle `admin` (l'accueil affiche « Compte administrateur ») |
+| `expired@pokeledger.test`, mot de passe `Pikachu25` | 200, puis 401 au premier renouvellement : retour à la connexion avec le message de session expirée. Le renouvellement n'a lieu qu'à l'ouverture suivante de l'application, plus d'un jour après la connexion : pour le voir, mettre l'horloge du téléphone à J+1 et relancer |
+| Courriels `offline@`, `servererror@`, `toomany@`, `empty@` `pokeledger.test` | Erreur réseau, 500, 429, 200 sans corps (erreur serveur) |
+| Tout autre identifiant ou mot de passe | 401, identifiants refusés |
+
+La déconnexion retire le token du mock : un renouvellement avec ce token répond ensuite 401.
 ### Brancher la vraie API
 
 1. Mettre `pokeledger.mock.auth=false` (ou l'écrire dans `local.properties` pour un essai local).
