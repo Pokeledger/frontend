@@ -374,4 +374,45 @@ class AddCardScreenTest {
         show(details(), dark = true)
         composeRule.onNodeWithText("Confirmer l'ajout").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun details_withoutACard_showsNothingToConfirm() {
+        show(AddCardUiState(step = AddStep.DETAILS))
+
+        composeRule.onNodeWithTag(AddCardTags.CONFIRM).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardWithoutNumberSetOrRarity_showsOnlyItsNameAndCategory() {
+        val bare = card("bare", "Bare").copy(collectorNumber = null, setName = null, rarity = null)
+        show(AddCardUiState(cards = listOf(bare)))
+
+        composeRule.onNodeWithText("Bare").assertIsDisplayed()
+        composeRule.onNodeWithText("Pokémon").assertIsDisplayed()
+    }
+
+    @Test
+    fun manual_tooLongNameAndRarity_nameTheirLimit() {
+        show(
+            manual {
+                copy(
+                    errors = mapOf(
+                        LocalCardField.NAME to LocalCardError.TOO_LONG,
+                        LocalCardField.RARITY to LocalCardError.TOO_LONG
+                    )
+                )
+            }
+        )
+
+        composeRule.onNodeWithText("Trop long : 100 caractères au plus.").assertIsDisplayed()
+        composeRule.onNodeWithText("Trop long : 50 caractères au plus.").performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun manual_aRequiredFieldOtherThanTheName_isShownAsNotAccepted() {
+        show(manual { copy(errors = mapOf(LocalCardField.NAME to LocalCardError.INVALID)) })
+
+        composeRule.onNodeWithText("Cette valeur n'est pas acceptée.").assertIsDisplayed()
+    }
 }

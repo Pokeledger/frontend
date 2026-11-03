@@ -187,4 +187,20 @@ class CatalogRepositoryImplTest {
             repository.verify(LocalCardDraft(name = "X"))
         )
     }
+
+    @Test
+    fun verify_sendsTheCollectorNumber_andReadsItsErrors() = runTest {
+        http.enqueueError(400, "VALIDATION_FAILED", "collectorNumber" to "TOO_LONG")
+
+        val result = repository.verify(LocalCardDraft(name = "X", collectorNumber = " 12/99 "))
+
+        assertEquals(
+            VerifyResult.Rejected(
+                mapOf(LocalCardField.COLLECTOR_NUMBER to LocalCardError.TOO_LONG)
+            ),
+            result
+        )
+        val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
+        assertEquals("12/99", sent.getValue("collectorNumber").jsonPrimitive.content)
+    }
 }

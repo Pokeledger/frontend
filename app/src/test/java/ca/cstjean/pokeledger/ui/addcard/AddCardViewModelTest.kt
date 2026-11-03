@@ -548,4 +548,40 @@ class AddCardViewModelTest {
         assertEquals("13/165", viewModel.state.value.manual.draft.collectorNumber)
         assertEquals("13/165", savedState.get<String>("add_manual_number"))
     }
+
+    @Test
+    fun confirmingWithoutACard_doesNothing() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.confirm()
+        advanceUntilIdle()
+
+        assertTrue(inventory.additions.isEmpty())
+    }
+
+    @Test
+    fun loadMore_isIgnoredWhileSearching() = runTest(dispatcher) {
+        catalog.searchResult = SearchResult.Success(PagedResult(listOf(eevee), 1, 11))
+        val viewModel = viewModel()
+        catalog.holdSearch()
+        viewModel.search()
+        advanceUntilIdle()
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(2, catalog.searches.size)
+    }
+
+    @Test
+    fun back_isIgnoredWhileTheFormIsChecking() = runTest(dispatcher) {
+        val viewModel = manual()
+        catalog.holdVerify()
+        viewModel.submitManual()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.onBack())
+
+        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
+    }
 }
