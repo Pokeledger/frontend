@@ -44,6 +44,21 @@ class MockInventoryApiTest {
     }
 
     @Test
+    fun aPersonalCardWithTooLongOptionalFields_isRefused() = runTest {
+        fun request(number: String? = null, rarity: String? = null) = LocalCardRequestDto(
+            name = "X",
+            collectorNumber = number,
+            category = "pokemon",
+            rarity = rarity,
+            verificationId = MockCatalogData.verificationIdFor("X")
+        )
+
+        assertEquals(400, api.createLocalCard(request(number = "1".repeat(21))).code())
+        assertEquals(400, api.createLocalCard(request(rarity = "r".repeat(51))).code())
+        assertEquals(201, api.createLocalCard(request("1".repeat(20), "r".repeat(50))).code())
+    }
+
+    @Test
     fun aPersonalCard_keepsItsOptionalFieldsOrDropsBlankOnes() = runTest {
         val full = api.createLocalCard(
             LocalCardRequestDto(

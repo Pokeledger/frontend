@@ -189,6 +189,7 @@ est celui de la possession conservée.
 | --- | --- | --- |
 | `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE` |
 | `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
+| `409` | `QUANTITY_OVERFLOW` | la fusion donnerait un total au-delà de 2 147 483 647 |
 
 ## Erreurs communes
 
@@ -199,8 +200,9 @@ est celui de la possession conservée.
 
 ## État dans l'application
 
-- Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Ils partagent un même
-  état en mémoire (`MockCollectionStore`), perdu à la fermeture de l'application.
+- Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Le catalogue est une
+  liste fixe (`MockCatalogData`); les possessions et les cartes personnelles sont gardées en mémoire par
+  `MockInventoryApi`, perdues à la fermeture de l'application.
 - Le jeton Bearer n'est pas encore envoyé : il arrive avec la connexion (P2A26E1-68). Brancher la vraie API
   l'exige.
 - Écrans : choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue

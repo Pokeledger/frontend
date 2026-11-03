@@ -106,6 +106,12 @@ class MockInventoryApi(private val json: Json, private val latencyMillis: Long) 
 
             category == null -> responses.invalid("category", "INVALID")
 
+            (body.collectorNumber?.trim()?.length ?: 0) > LocalCardRules.COLLECTOR_NUMBER_MAX ->
+                responses.invalid("collectorNumber", "TOO_LONG")
+
+            (body.rarity?.trim()?.length ?: 0) > LocalCardRules.RARITY_MAX ->
+                responses.invalid("rarity", "TOO_LONG")
+
             body.verificationId != MockCatalogData.verificationIdFor(name) ->
                 responses.error(MockResponses.HTTP_CONFLICT, "VERIFICATION_REQUIRED")
 
