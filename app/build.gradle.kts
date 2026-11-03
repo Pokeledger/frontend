@@ -151,6 +151,10 @@ android {
         unitTests.all {
             // Robolectric reads JDK internals that Java 17+ no longer exports by default.
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            // Robolectric keeps one simulated app per test: a bounded heap and a fresh JVM every
+            // 50 test classes keep the CI container (see bitbucket-pipelines.yml) within its memory.
+            it.maxHeapSize = "1g"
+            it.setForkEvery(50)
         }
     }
     lint {
