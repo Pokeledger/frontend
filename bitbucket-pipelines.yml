@@ -39,6 +39,8 @@ definitions:
     - step: &tests
         name: Tests et couverture
         max-time: 25
+        # 8 GB: Gradle (2 GB) plus the Robolectric test JVM exceeded the 4 GB of the default size.
+        size: 2x
         caches:
           - gradle
           - android-sdk
