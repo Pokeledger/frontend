@@ -23,7 +23,8 @@ definitions:
     GRADLE_VERSION=$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)
     echo "$(curl -fsSL "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-wrapper.jar.sha256")  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
     # The 4 GB build container cannot hold the 4 GB heap set in gradle.properties plus the test JVMs.
-    export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.workers.max=2"
+    # The Kotlin compiler runs inside the Gradle JVM instead of a second 2 GB daemon that stays alive during the tests.
+    export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.workers.max=2 -Dkotlin.compiler.execution.strategy=in-process"
 
   steps:
     - step: &build
@@ -39,6 +40,8 @@ definitions:
     - step: &tests
         name: Tests et couverture
         max-time: 25
+        # 8 GB: Gradle (2 GB) plus the Robolectric test JVM exceeded the 4 GB of the default size.
+        size: 2x
         caches:
           - gradle
           - android-sdk

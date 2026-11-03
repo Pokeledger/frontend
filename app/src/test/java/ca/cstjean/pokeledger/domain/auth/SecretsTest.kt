@@ -1,6 +1,10 @@
 package ca.cstjean.pokeledger.domain.auth
 
+import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
+import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
+import ca.cstjean.pokeledger.data.auth.remote.SessionUserDto
+import ca.cstjean.pokeledger.ui.login.LoginUiState
 import ca.cstjean.pokeledger.ui.register.RegisterUiState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,5 +40,55 @@ class SecretsTest {
         )
 
         assertMasked(state.toString())
+    }
+
+    @Test
+    fun loginForm_masksThePassword() {
+        assertMasked(LoginForm("ash@example.com", secret).toString())
+    }
+
+    @Test
+    fun loginRequest_masksThePassword() {
+        assertMasked(LoginRequestDto("ash@example.com", secret).toString())
+    }
+
+    @Test
+    fun loginUiState_masksThePassword() {
+        assertMasked(LoginUiState(identifier = "ash@example.com", password = secret).toString())
+    }
+
+    @Test
+    fun session_masksTheToken() {
+        val session =
+            Session(
+                "opaque-token-123",
+                "2027-01-30T12:00:00.000Z",
+                SessionUser("1", "ash", UserRole.USER)
+            )
+
+        val text = session.toString()
+
+        assertFalse(text, text.contains("opaque-token-123"))
+        assertTrue(text, text.contains(Secrets.MASK))
+    }
+
+    @Test
+    fun loginResponse_masksTheToken() {
+        val response =
+            LoginResponseDto("opaque-token-123", "2027", SessionUserDto("1", "ash", "user"))
+
+        val text = response.toString()
+
+        assertFalse(text, text.contains("opaque-token-123"))
+        assertTrue(text, text.contains(Secrets.MASK))
+    }
+
+    @Test
+    fun loginResult_masksTheTokenThroughItsSession() {
+        val result = LoginResult.Success(
+            Session("opaque-token-123", "2027", SessionUser("1", "ash", UserRole.USER))
+        )
+
+        assertFalse(result.toString().contains("opaque-token-123"))
     }
 }
