@@ -69,6 +69,7 @@ object RegisterTags {
     const val SUBMIT = "register_submit"
     const val FAILURE = "register_failure"
     const val CONTINUE = "register_continue"
+    const val SIGN_IN = "register_sign_in"
 }
 
 /** Callbacks of [RegisterScreen], grouped so the screen stays independent from the ViewModel. */
@@ -79,16 +80,18 @@ data class RegisterActions(
     val onPasswordConfirmationChange: (String) -> Unit = {},
     val onTogglePasswordVisibility: () -> Unit = {},
     val onSubmit: () -> Unit = {},
-    val onContinue: (Account) -> Unit = {}
+    val onContinue: (Account) -> Unit = {},
+    val onSignIn: () -> Unit = {}
 )
 
 /**
  * Sign-up screen bound to [RegisterViewModel]. [onRegistered] receives the email of the created
- * account when the user continues; the sign-in story (P2A26E1-7) decides where it leads.
+ * account when the user continues, [onSignIn] is for the user who already has one.
  */
 @Composable
 fun RegisterRoute(
     onRegistered: (email: String) -> Unit,
+    onSignIn: () -> Unit = {},
     viewModel: RegisterViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -101,7 +104,8 @@ fun RegisterRoute(
             onPasswordConfirmationChange = viewModel::onPasswordConfirmationChange,
             onTogglePasswordVisibility = viewModel::onTogglePasswordVisibility,
             onSubmit = viewModel::submit,
-            onContinue = { onRegistered(it.email) }
+            onContinue = { onRegistered(it.email) },
+            onSignIn = onSignIn
         )
     )
 }
@@ -204,6 +208,16 @@ private fun RegisterForm(state: RegisterUiState, actions: RegisterActions) {
     PasswordFields(state, actions)
     state.failure?.let { FailureMessage(it) }
     SubmitButton(isSubmitting = state.isSubmitting, onSubmit = actions.onSubmit)
+    TextButton(
+        onClick = actions.onSignIn,
+        enabled = !state.isSubmitting,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = MaterialTheme.colorScheme.secondary
+        ),
+        modifier = Modifier.fillMaxWidth().testTag(RegisterTags.SIGN_IN)
+    ) {
+        Text(stringResource(R.string.register_sign_in))
+    }
 }
 
 @Composable

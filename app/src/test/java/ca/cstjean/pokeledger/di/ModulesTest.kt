@@ -2,6 +2,8 @@ package ca.cstjean.pokeledger.di
 
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
+import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
+import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
@@ -12,7 +14,8 @@ import org.junit.Test
 
 class ModulesTest {
     private val json = NetworkModule.json()
-    private val retrofit = NetworkModule.authRetrofit(NetworkModule.okHttpClient(), json)
+    private val client = NetworkModule.okHttpClient { error("not used in this test") }
+    private val retrofit = NetworkModule.authRetrofit(client, json)
 
     @Test
     fun authRetrofit_targetsTheAuthService() {
@@ -25,6 +28,20 @@ class ModulesTest {
     }
 
     @Test
+    fun okHttpClient_addsTheTokenBeforeWatchingForLostSessions() {
+        assertEquals(
+            listOf(BearerInterceptor::class.java, SessionLostInterceptor::class.java),
+            client.interceptors.map { it.javaClass }
+        )
+    }
+
+    @Test
+    fun okHttpClient_hasNoLoggingInterceptor_becauseBodiesHoldSecrets() {
+        assertEquals(2, client.interceptors.size)
+        assertEquals(0, client.networkInterceptors.size)
+    }
+
+    @Test
     fun authApi_followsTheMockSwitch() {
         val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json) })
 
@@ -33,7 +50,7 @@ class ModulesTest {
 
     @Test
     fun coreRetrofit_targetsTheCoreService_andNeverRetriesSilently() {
-        val core = NetworkModule.coreRetrofit(NetworkModule.okHttpClient(), json)
+        val core = NetworkModule.coreRetrofit(client, json)
 
         assertEquals(BuildConfig.CORE_BASE_URL, core.baseUrl().toString())
         assertFalse((core.callFactory() as OkHttpClient).retryOnConnectionFailure)
@@ -41,7 +58,7 @@ class ModulesTest {
 
     @Test
     fun catalogAndInventoryApis_followTheirMockSwitches() {
-        val core = NetworkModule.coreRetrofit(NetworkModule.okHttpClient(), json)
+        val core = NetworkModule.coreRetrofit(client, json)
 
         val catalog = CollectionModule.catalogApi(
             Provider {

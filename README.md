@@ -1,8 +1,8 @@
 # PokeLedger — Frontend Android
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
-(P2A26E1-65) et ajout de cartes du catalogue ou saisies à la main (P2A26E1-22), avec réponses simulées
-pour les services Auth et Core.
+(P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
+saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
 
 ## Prérequis
 
@@ -59,7 +59,7 @@ et toutes les tâches debug ne sont pas concernés.
 
 ### Scénarios du mock Auth
 
-Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms, selon les valeurs saisies
+Avec `pokeledger.mock.auth=true`, l'inscription et la connexion répondent au bout d'environ 800 ms, selon les valeurs saisies
 (sans tenir compte de la casse) :
 
 | Saisie | Réponse simulée |
@@ -71,6 +71,20 @@ Avec `pokeledger.mock.auth=true`, l'inscription répond au bout d'environ 800 ms
 | Courriel `toomany@pokeledger.test` | 429, trop de tentatives |
 | Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
 | Toute autre saisie valide | 201, compte créé |
+
+Comptes et sessions du mock vivent en mémoire : un compte créé par l'inscription peut se connecter jusqu'à la fin du processus.
+
+Connexion (identifiant = courriel ou nom d'utilisateur, sans tenir compte de la casse; mot de passe exact) :
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| `ash@pokeledger.test` ou `Ash_Ketchum`, mot de passe `Pikachu25` | 200, rôle `user` |
+| `admin@pokeledger.test` ou `Professeur_Chen`, mot de passe `Bulbizarre1` | 200, rôle `admin` (l'accueil affiche « Compte administrateur ») |
+| `expired@pokeledger.test`, mot de passe `Pikachu25` | 200, puis 401 au premier renouvellement : retour à la connexion avec le message de session expirée. Le renouvellement n'a lieu qu'à l'ouverture suivante de l'application, plus d'un jour après la connexion : pour le voir, mettre l'horloge du téléphone à J+1 et relancer |
+| Courriels `offline@`, `servererror@`, `toomany@`, `empty@` `pokeledger.test` | Erreur réseau, 500, 429, 200 sans corps (erreur serveur) |
+| Tout autre identifiant ou mot de passe | 401, identifiants refusés |
+
+La déconnexion retire le token du mock : un renouvellement avec ce token répond ensuite 401.
 
 ### Scénarios des mocks Catalogue et Inventaire
 
@@ -94,8 +108,8 @@ L'inventaire commence vide; ajouter deux fois la même carte dans la même finit
 ### Brancher la vraie API
 
 1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory`; l'écrire dans
-   `local.properties` pour un essai local). Les requêtes Core exigent le jeton de la connexion
-   (P2A26E1-68), qui n'existe pas encore.
+   `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
+   (intercepteur `BearerInterceptor`, P2A26E1-68).
 2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
    le package `data/auth/mock/` (ou `data/catalog/mock/` et `data/inventory/mock/`), ses tests et le
    paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`).
@@ -176,7 +190,7 @@ Organisation **par couche**, puis par fonctionnalité dans chaque couche :
 app/
   src/main/java/ca/cstjean/pokeledger/
     PokeLedgerApplication.kt  Application Hilt
-    MainActivity.kt           Point d'entrée (navigation minimale : inscription -> inventaire -> ajout)
+    MainActivity.kt           Point d'entrée : AppRoot (connexion, ou écrans privés selon la session)
     domain/auth/              Modèles, règles de validation, interface AuthRepository
     domain/catalog/           Carte, finitions, règles de la carte personnelle, interface CatalogRepository
     domain/inventory/         Possession, règle de quantité, interface InventoryRepository
@@ -191,7 +205,7 @@ app/
     ui/inventory/             Inventaire, changement de finition
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
     ui/common/                Composants partagés (carte, finitions, champ, messages)
-    ui/AppNavigation.kt       Navigation minimale entre les écrans existants
+    ui/PrivateNavigation.kt   Navigation minimale entre l'accueil, l'inventaire et l'ajout (écrans privés)
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
   src/main/res/               Ressources (values = français, values-en = anglais, pas encore livré)
   src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement

@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import ca.cstjean.pokeledger.ui.AppNavigation
+import ca.cstjean.pokeledger.ui.AppRoot
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PokeLedgerTheme {
-                AppNavigation()
+                AppRoot()
             }
         }
     }

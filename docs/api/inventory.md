@@ -203,7 +203,7 @@ est celui de la possession conservée.
 - Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Le catalogue est une
   liste fixe (`MockCatalogData`); les possessions et les cartes personnelles sont gardées en mémoire par
   `MockInventoryApi`, perdues à la fermeture de l'application.
-- Le jeton Bearer n'est pas encore envoyé : il arrive avec la connexion (P2A26E1-68). Brancher la vraie API
-  l'exige.
+- Le jeton Bearer est envoyé par le client OkHttp partagé (connexion, P2A26E1-68); un `401` renvoie à la
+  connexion (`SessionLostInterceptor`). Les mocks ne vérifient pas le jeton.
 - Écrans : choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue
   (vérification puis création), inventaire avec changement de finition. Thème Évoli, clair et sombre.

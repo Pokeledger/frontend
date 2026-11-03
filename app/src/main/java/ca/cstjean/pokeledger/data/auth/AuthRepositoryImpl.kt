@@ -4,16 +4,25 @@ import android.util.Log
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
+import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
 import ca.cstjean.pokeledger.domain.auth.FieldError
+import ca.cstjean.pokeledger.domain.auth.LoginForm
+import ca.cstjean.pokeledger.domain.auth.LoginResult
+import ca.cstjean.pokeledger.domain.auth.RefreshResult
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationForm
+import ca.cstjean.pokeledger.domain.auth.Session
+import ca.cstjean.pokeledger.domain.auth.SessionUser
+import ca.cstjean.pokeledger.domain.auth.UserRole
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_CONFLICT
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.SerializationException
@@ -30,22 +39,73 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
             username = form.username.trim(),
             password = form.password
         )
-        return try {
+        return guarded("sign-up", RegisterResult.NetworkError, RegisterResult.ServerError) {
             api.register(request).toResult()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: IOException) {
-            RegisterResult.NetworkError
-        } catch (_: SerializationException) {
-            RegisterResult.ServerError
-        } catch (@Suppress("TooGenericExceptionCaught") failure: RuntimeException) {
-            // Any other failure of the HTTP stack is shown as a server error instead of crashing.
-            // Only its type is logged, so a wiring error stays visible: the message or the stack
-            // trace could quote the request, which holds the password.
-            Log.e(TAG, "Unexpected sign-up failure: ${failure.javaClass.name}")
-            RegisterResult.ServerError
         }
     }
+
+    override suspend fun login(form: LoginForm): LoginResult {
+        val request = LoginRequestDto(identifier = form.identifier.trim(), password = form.password)
+        return guarded("sign-in", LoginResult.NetworkError, LoginResult.ServerError) {
+            api.login(request).toLoginResult()
+        }
+    }
+
+    override suspend fun refresh(token: String): RefreshResult =
+        guarded("renewal", RefreshResult.Unavailable, RefreshResult.Unavailable) {
+            val response = api.refresh("Bearer $token")
+            val body = response.body()
+            when {
+                response.isSuccessful && body != null -> RefreshResult.Renewed(body.expiresAt)
+                response.code() == HTTP_UNAUTHORIZED -> RefreshResult.SessionLost
+                else -> RefreshResult.Unavailable
+            }
+        }
+
+    override suspend fun logout(token: String) {
+        guarded("sign-out", Unit, Unit) { api.logout("Bearer $token") }
+    }
+
+    /**
+     * Runs one call and turns every failure into [onNetwork] or [onServer], so no exception reaches
+     * the UI. Only the type of an unexpected failure is logged, so a wiring error stays visible: its
+     * message or stack trace could quote the request, which holds the password or the token.
+     */
+    private suspend inline fun <T> guarded(
+        operation: String,
+        onNetwork: T,
+        onServer: T,
+        call: () -> T
+    ): T = try {
+        call()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: IOException) {
+        onNetwork
+    } catch (_: SerializationException) {
+        onServer
+    } catch (@Suppress("TooGenericExceptionCaught") failure: RuntimeException) {
+        // Any other failure of the HTTP stack is shown as a server error instead of crashing.
+        Log.e(TAG, "Unexpected $operation failure: ${failure.javaClass.name}")
+        onServer
+    }
+
+    private fun Response<LoginResponseDto>.toLoginResult(): LoginResult {
+        val body = body()
+        // On the login route a 401 is a refused form, never a lost session.
+        return when {
+            isSuccessful && body != null -> LoginResult.Success(body.toSession())
+            code() == HTTP_UNAUTHORIZED -> LoginResult.InvalidCredentials
+            code() == HTTP_TOO_MANY_REQUESTS -> LoginResult.TooManyRequests
+            else -> LoginResult.ServerError
+        }
+    }
+
+    private fun LoginResponseDto.toSession() = Session(
+        token = token,
+        expiresAt = expiresAt,
+        user = SessionUser(user.id, user.username, UserRole.fromContract(user.role))
+    )
 
     private fun Response<AccountDto>.toResult(): RegisterResult {
         val body = body()
@@ -63,8 +123,8 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
         // Like the local validation, keep the first error of each field.
         val fieldErrors = buildMap {
             error.errors.forEach { fieldError ->
-                val field = fieldOf(fieldError.field) ?: return@forEach
-                if (field !in this) put(field, errorOf(fieldError.code))
+                val field = registrationFieldOf(fieldError.field) ?: return@forEach
+                if (field !in this) put(field, fieldErrorOf(fieldError.code))
             }
         }
         return if (fieldErrors.isEmpty()) {
@@ -73,18 +133,6 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
             RegisterResult.Rejected(fieldErrors)
         }
     }
-
-    private fun fieldOf(name: String): RegistrationField? = when (name) {
-        "email" -> RegistrationField.EMAIL
-        "username" -> RegistrationField.USERNAME
-        "password" -> RegistrationField.PASSWORD
-        else -> null
-    }
-
-    // MISMATCH only exists in the form; any code the app does not know becomes UNKNOWN.
-    private fun errorOf(code: String): FieldError =
-        FieldError.entries.firstOrNull { it.name == code && it != FieldError.MISMATCH }
-            ?: FieldError.UNKNOWN
 
     private fun AccountDto.toAccount() = Account(id = id, email = email, username = username)
 
