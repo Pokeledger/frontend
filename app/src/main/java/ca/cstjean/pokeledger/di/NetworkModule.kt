@@ -1,11 +1,15 @@
 package ca.cstjean.pokeledger.di
 
 import ca.cstjean.pokeledger.BuildConfig
+import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
+import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
+import ca.cstjean.pokeledger.domain.auth.SessionManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
+import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -19,6 +23,11 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @Retention(AnnotationRetention.BINARY)
 annotation class AuthService
 
+/** Retrofit instance of the Core service (catalog, inventory and the rest of the business). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CoreService
+
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -28,12 +37,15 @@ object NetworkModule {
     @Singleton
     fun json(): Json = Json { ignoreUnknownKeys = true }
 
-    // No logging interceptor: request bodies contain passwords.
+    // No logging interceptor: request bodies contain passwords and responses contain the token.
+    // The session manager is reached through a Provider: it needs the Auth API, which needs this client.
     @Provides
     @Singleton
-    fun okHttpClient(): OkHttpClient = OkHttpClient.Builder()
+    fun okHttpClient(sessions: Provider<SessionManager>): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addInterceptor(BearerInterceptor { sessions.get().token })
+        .addInterceptor(SessionLostInterceptor { sessions.get().sessionLost(it) })
         .build()
 
     // No silent retry: a replayed sign-up whose first attempt created the account would answer
@@ -43,6 +55,17 @@ object NetworkModule {
     @AuthService
     fun authRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.AUTH_BASE_URL)
+        .client(client.newBuilder().retryOnConnectionFailure(false).build())
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+
+    // No silent retry either: a replayed "add 2 cards" whose first attempt reached the server would
+    // end with 4 (additions accumulate).
+    @Provides
+    @Singleton
+    @CoreService
+    fun coreRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
+        .baseUrl(BuildConfig.CORE_BASE_URL)
         .client(client.newBuilder().retryOnConnectionFailure(false).build())
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()

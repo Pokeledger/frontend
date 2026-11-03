@@ -92,4 +92,106 @@
     <string name="register_error_network">Unable to reach the server. Check your connection and try again.</string>
     <string name="register_error_server">Something went wrong on the server. Try again later.</string>
     <string name="register_error_too_many_requests">Too many attempts. Try again later.</string>
+
+    <!-- Adding cards (P2A26E1-22): shared. -->
+    <string name="card_local_badge">Personal card</string>
+    <string name="request_error_network">Cannot reach the server. Check your connection and try again.</string>
+    <string name="request_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="request_error_too_many_requests">Too many attempts. Try again later.</string>
+    <string name="request_error_session_expired">Your session has expired. Sign in again to continue.</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+
+    <!-- Inventory. -->
+    <string name="inventory_title">My inventory</string>
+    <string name="home_open_inventory">My inventory</string>
+    <string name="home_open_catalogue">Browse the catalogue</string>
+    <string name="inventory_add">Add a card</string>
+    <string name="inventory_loading">Loading your inventory…</string>
+    <string name="inventory_empty_title">Your inventory is empty</string>
+    <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>
+    <string name="inventory_load_more">Show more</string>
+    <string name="inventory_quantity">Quantity: %1$d</string>
+    <string name="inventory_change_finish">Change finish</string>
+    <string name="inventory_finish_dialog_title">Finish of %1$s</string>
+    <string name="inventory_finish_error_not_available">This finish is not offered for this card.</string>
+    <string name="inventory_finish_error_not_found">This item no longer exists. The inventory has been refreshed.</string>
+    <string name="inventory_finish_error_overflow">The total would exceed the maximum quantity.</string>
+
+    <!-- Adding: choosing the card. -->
+    <string name="add_search_title">Add a card</string>
+    <string name="add_search_label">Search by name</string>
+    <string name="add_search_action">Search</string>
+    <string name="add_search_loading">Searching…</string>
+    <string name="add_search_empty">No catalog card matches this search.</string>
+    <string name="add_search_more">Show more</string>
+    <string name="add_pick_card">Choose %1$s</string>
+    <string name="add_manual_prompt">Is your card not in the list?</string>
+    <string name="add_manual_button">Enter a card that is not in the catalog</string>
+
+    <!-- Adding: finish and quantity. -->
+    <string name="add_details_title">Add to my collection</string>
+    <string name="add_change_card">Change card</string>
+    <string name="add_finish_label">Finish</string>
+    <string name="add_quantity_label">Quantity</string>
+    <string name="add_quantity_decrease">Decrease quantity</string>
+    <string name="add_quantity_increase">Increase quantity</string>
+    <string name="add_confirm">Confirm addition</string>
+    <string name="add_confirming">Adding…</string>
+    <string name="quantity_error_required">Enter a quantity.</string>
+    <string name="quantity_error_not_integer">The quantity must be a whole number, with no decimals.</string>
+    <string name="quantity_error_not_positive">The quantity must be at least 1.</string>
+    <string name="quantity_error_too_large">This quantity is too large.</string>
+    <string name="add_error_card_not_found">This card no longer exists in the catalog. Choose another one.</string>
+    <string name="add_error_finish_not_available">This finish is not offered for this card.</string>
+    <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
+
+    <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
+    <string name="manual_title">Card not in the catalog</string>
+    <string name="manual_notice">This is a personal card: it is not validated by Cardex and belongs to no official set.</string>
+    <string name="manual_label_name">Card name</string>
+    <string name="manual_label_number">Collector number (optional)</string>
+    <string name="manual_hint_number">As printed on the card, for example 133/165</string>
+    <string name="manual_label_category">Category</string>
+    <string name="manual_label_rarity">Rarity (optional)</string>
+    <string name="manual_submit">Verify and continue</string>
+    <string name="manual_checking">Verifying…</string>
+    <string name="manual_error_required">The card name is required.</string>
+    <string name="manual_error_too_long">Too long: %1$d characters at most.</string>
+    <string name="manual_error_invalid">This value is not accepted.</string>
+    <string name="manual_found_title">This card exists in the catalog</string>
+    <string name="manual_found_message">Choose it instead of creating a personal card.</string>
+    <string name="manual_unavailable">The catalog is not answering right now: we cannot tell whether this card is listed. Try again later.</string>
+    <string name="manual_verification_expired">The verification has expired. Verify the card again.</string>
+    <string name="register_sign_in">Already have an account? Sign in</string>
+
+    <!-- Sign-in (P2A26E1-68). -->
+    <string name="login_title">Sign in</string>
+    <string name="login_label_identifier">Email or username</string>
+    <string name="login_label_password">Password</string>
+    <string name="login_show_password">Show</string>
+    <string name="login_hide_password">Hide</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_submitting">Signing in…</string>
+    <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="login_session_lost">Your session has expired or is no longer valid. Sign in again to continue.</string>
+    <string name="login_error_required">This field is required.</string>
+    <string name="login_error_invalid_credentials">Incorrect email, username or password.</string>
+    <string name="login_error_network">Unable to reach the server. Check your connection and try again.</string>
+    <string name="login_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="login_error_too_many_requests">Too many attempts. Try again later.</string>
+
+    <!-- Password recovery: temporary screen (built in P2A26E1-130). -->
+    <string name="forgot_title">Forgot your password</string>
+    <string name="forgot_message">Password recovery will be offered soon. It is not available yet.</string>
+    <string name="forgot_back">Back to sign in</string>
+
+    <!-- Private home (temporary, until the collection screens). -->
+    <string name="home_greeting">Hello, %1$s!</string>
+    <string name="home_admin">Administrator account</string>
+    <string name="home_placeholder">Browse the catalogue or manage your inventory.</string>
+    <string name="home_sign_out">Sign out</string>
 </resources>

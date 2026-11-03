@@ -93,4 +93,106 @@
     <string name="register_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="register_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
     <string name="register_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+
+    <!-- Ajout de cartes (P2A26E1-22) : communs. -->
+    <string name="card_local_badge">Carte personnelle</string>
+    <string name="request_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="request_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="request_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+    <string name="request_error_session_expired">Votre session a expiré. Reconnectez-vous pour continuer.</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_back">Retour</string>
+
+    <!-- Inventaire. -->
+    <string name="inventory_title">Mon inventaire</string>
+    <string name="home_open_inventory">Mon inventaire</string>
+    <string name="home_open_catalogue">Consulter le catalogue</string>
+    <string name="inventory_add">Ajouter une carte</string>
+    <string name="inventory_loading">Chargement de l\'inventaire…</string>
+    <string name="inventory_empty_title">Votre inventaire est vide</string>
+    <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
+    <string name="inventory_load_more">Voir la suite</string>
+    <string name="inventory_quantity">Quantité : %1$d</string>
+    <string name="inventory_change_finish">Changer la finition</string>
+    <string name="inventory_finish_dialog_title">Finition de %1$s</string>
+    <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
+    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. L\'inventaire a été actualisé.</string>
+    <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
+
+    <!-- Ajout : choix de la carte. -->
+    <string name="add_search_title">Ajouter une carte</string>
+    <string name="add_search_label">Rechercher par nom</string>
+    <string name="add_search_action">Rechercher</string>
+    <string name="add_search_loading">Recherche en cours…</string>
+    <string name="add_search_empty">Aucune carte du catalogue ne correspond à cette recherche.</string>
+    <string name="add_search_more">Voir la suite</string>
+    <string name="add_pick_card">Choisir %1$s</string>
+    <string name="add_manual_prompt">Votre carte n\'est pas dans la liste?</string>
+    <string name="add_manual_button">Saisir une carte hors catalogue</string>
+
+    <!-- Ajout : finition et quantité. -->
+    <string name="add_details_title">Ajouter à ma collection</string>
+    <string name="add_change_card">Changer de carte</string>
+    <string name="add_finish_label">Finition</string>
+    <string name="add_quantity_label">Quantité</string>
+    <string name="add_quantity_decrease">Diminuer la quantité</string>
+    <string name="add_quantity_increase">Augmenter la quantité</string>
+    <string name="add_confirm">Confirmer l\'ajout</string>
+    <string name="add_confirming">Ajout en cours…</string>
+    <string name="quantity_error_required">Entrez une quantité.</string>
+    <string name="quantity_error_not_integer">La quantité doit être un nombre entier, sans décimale.</string>
+    <string name="quantity_error_not_positive">La quantité doit être d\'au moins 1.</string>
+    <string name="quantity_error_too_large">Cette quantité est trop grande.</string>
+    <string name="add_error_card_not_found">Cette carte n\'existe plus dans le catalogue. Choisissez-en une autre.</string>
+    <string name="add_error_finish_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
+    <string name="add_error_overflow">Le total dépasserait la quantité maximale possible.</string>
+
+    <!-- Ajout : carte hors catalogue. Argument : %1$d = nombre maximal de caractères. -->
+    <string name="manual_title">Carte hors catalogue</string>
+    <string name="manual_notice">Cette carte est personnelle : elle n\'est pas validée par Cardex et n\'appartient à aucune extension officielle.</string>
+    <string name="manual_label_name">Nom de la carte</string>
+    <string name="manual_label_number">Numéro de collection (facultatif)</string>
+    <string name="manual_hint_number">Tel qu\'imprimé sur la carte, par exemple 133/165</string>
+    <string name="manual_label_category">Catégorie</string>
+    <string name="manual_label_rarity">Rareté (facultatif)</string>
+    <string name="manual_submit">Vérifier et continuer</string>
+    <string name="manual_checking">Vérification…</string>
+    <string name="manual_error_required">Le nom de la carte est obligatoire.</string>
+    <string name="manual_error_too_long">Trop long : %1$d caractères au plus.</string>
+    <string name="manual_error_invalid">Cette valeur n\'est pas acceptée.</string>
+    <string name="manual_found_title">Cette carte existe dans le catalogue</string>
+    <string name="manual_found_message">Choisissez-la plutôt que de créer une carte personnelle.</string>
+    <string name="manual_unavailable">Le catalogue ne répond pas pour le moment : impossible de savoir si cette carte y figure. Réessayez plus tard.</string>
+    <string name="manual_verification_expired">La vérification a expiré. Vérifiez la carte à nouveau.</string>
+    <string name="register_sign_in">Vous avez déjà un compte? Se connecter</string>
+
+    <!-- Connexion (P2A26E1-68). -->
+    <string name="login_title">Se connecter</string>
+    <string name="login_label_identifier">Courriel ou nom d\'utilisateur</string>
+    <string name="login_label_password">Mot de passe</string>
+    <string name="login_show_password">Afficher</string>
+    <string name="login_hide_password">Masquer</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_submitting">Connexion…</string>
+    <string name="login_forgot_password">Mot de passe oublié?</string>
+    <string name="login_no_account">Pas encore de compte?</string>
+    <string name="login_create_account">Créer un compte</string>
+    <string name="login_session_lost">Votre session a expiré ou n\'est plus valide. Connectez-vous de nouveau pour continuer.</string>
+    <string name="login_error_required">Ce champ est obligatoire.</string>
+    <string name="login_error_invalid_credentials">Courriel, nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="login_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+
+    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <string name="forgot_title">Mot de passe oublié</string>
+    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_back">Retour à la connexion</string>
+
+    <!-- Accueil privé (provisoire, jusqu'aux écrans de la collection). -->
+    <string name="home_greeting">Bonjour, %1$s!</string>
+    <string name="home_admin">Compte administrateur</string>
+    <string name="home_placeholder">Consultez le catalogue ou gérez votre inventaire.</string>
+    <string name="home_sign_out">Se déconnecter</string>
 </resources>

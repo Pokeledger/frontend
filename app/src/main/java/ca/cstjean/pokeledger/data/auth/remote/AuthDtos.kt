@@ -20,6 +20,23 @@ data class AccountDto(
 )
 
 @Serializable
+data class LoginRequestDto(val identifier: String, val password: String) {
+    override fun toString() = "LoginRequestDto(identifier=$identifier, password=${Secrets.MASK})"
+}
+
+@Serializable
+data class SessionUserDto(val id: String, val username: String, val role: String)
+
+@Serializable
+data class LoginResponseDto(val token: String, val expiresAt: String, val user: SessionUserDto) {
+    override fun toString() =
+        "LoginResponseDto(token=${Secrets.MASK}, expiresAt=$expiresAt, user=$user)"
+}
+
+@Serializable
+data class RefreshResponseDto(val expiresAt: String)
+
+@Serializable
 data class ApiErrorDto(
     val statusCode: Int,
     val code: String,
