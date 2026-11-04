@@ -1,15 +1,21 @@
 package ca.cstjean.pokeledger
 
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.ui.AppTags
@@ -116,6 +122,58 @@ class MainActivityTest {
         activityRule.onNodeWithText("151").assertIsDisplayed()
         activityRule.activity.onBackPressedDispatcher.onBackPressed()
         waitForTag(HomeTags.GREETING)
+    }
+
+    @Test
+    fun catalogue_newVisitAndNewSession_doNotReusePreviousViewModels() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        openCatalogue()
+        activityRule.onNodeWithContentDescription("Scénario mock: Mock : succès").performClick()
+        activityRule.onNodeWithText("Mock : données absentes").performClick()
+        waitForText("151")
+        activityRule.onNodeWithContentDescription(
+            "Nom anglais de la carte"
+        ).performTextInput("eevee")
+        waitForText("151 · Indisponible")
+        activityRule.onNodeWithText("151 · Indisponible").performClick()
+        waitForTag("detail")
+        activityRule.activityRule.scenario.recreate()
+        waitForTag("detail")
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag("search-results")
+        activityRule.onNodeWithContentDescription(
+            "Nom anglais de la carte"
+        ).assertTextEquals("eevee")
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag("extensions")
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag(HomeTags.GREETING)
+
+        openCatalogue()
+        assertFreshCatalogue()
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag(HomeTags.GREETING)
+        activityRule.onNodeWithTag(HomeTags.SIGN_OUT).performScrollTo().performClick()
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        openCatalogue()
+        assertFreshCatalogue()
+    }
+
+    private fun openCatalogue() {
+        waitForTag(HomeTags.CATALOGUE)
+        activityRule.onNodeWithTag(HomeTags.CATALOGUE).performScrollTo().performClick()
+        waitForText("151")
+    }
+
+    private fun assertFreshCatalogue() {
+        activityRule.onNodeWithTag("extensions").assertIsDisplayed()
+        activityRule.onNodeWithContentDescription("Nom anglais de la carte")
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
+            )
+        activityRule.onNodeWithContentDescription(
+            "Scénario mock: Mock : succès"
+        ).assertIsDisplayed()
     }
 
     @Test

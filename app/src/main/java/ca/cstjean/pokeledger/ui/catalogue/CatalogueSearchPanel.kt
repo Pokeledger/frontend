@@ -34,11 +34,7 @@ import ca.cstjean.pokeledger.R
 
 /** Search bar, search type and combinable filters shown above the extensions. */
 @Composable
-internal fun CatalogueSearchPanel(
-    search: CatalogueSearchViewModel,
-    extensions: List<CatalogueExtension>,
-    modifier: Modifier = Modifier
-) {
+internal fun CatalogueSearchPanel(search: CatalogueSearchViewModel, modifier: Modifier = Modifier) {
     val query = search.query
     val error = search.inputError?.let { stringResource(it.labelRes, it.limit) }
     Column(modifier.fillMaxWidth()) {
@@ -64,15 +60,7 @@ internal fun CatalogueSearchPanel(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val supported = extensions.filter { it.supported }
-            CatalogueFilter(
-                label = stringResource(R.string.filter_extension),
-                selected = supported.find { it.id == query.extensionId },
-                options = supported,
-                optionLabel = { catalogueValue(it.name) },
-                onSelect = { search.selectExtension(it?.id) },
-                modifier = Modifier.weight(1f)
-            )
+            CatalogueExtensionFilter(search, Modifier.weight(1f))
             CatalogueFilter(
                 label = stringResource(R.string.filter_category),
                 selected = query.category,
@@ -88,6 +76,41 @@ internal fun CatalogueSearchPanel(
                 modifier = Modifier.align(Alignment.End).padding(end = 8.dp)
             ) { Text(stringResource(R.string.search_reset)) }
         }
+    }
+}
+
+@Composable
+private fun CatalogueExtensionFilter(search: CatalogueSearchViewModel, modifier: Modifier) {
+    val state = search.extensionOptions
+    val failure = state.error
+    when {
+        state.loading -> Text(
+            stringResource(R.string.search_extensions_loading),
+            modifier.heightIn(min = 48.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        failure != null -> {
+            val message = stringResource(failure.labelRes)
+            TextButton(
+                onClick = search::loadExtensionOptions,
+                modifier = modifier.semantics { error(message) }
+            ) {
+                Text(
+                    stringResource(R.string.search_extensions_retry),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        else -> CatalogueFilter(
+            label = stringResource(R.string.filter_extension),
+            selected = state.items.find { it.id == search.query.extensionId },
+            options = state.items,
+            optionLabel = { catalogueValue(it.name) },
+            onSelect = { search.selectExtension(it?.id) },
+            modifier = modifier
+        )
     }
 }
 

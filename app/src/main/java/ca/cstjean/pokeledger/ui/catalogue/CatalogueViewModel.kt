@@ -63,7 +63,7 @@ class CatalogueViewModel(private var repository: CatalogueRepository = MockCatal
     }
 
     fun loadExtensions() {
-        val page = extensions.requestPage ?: return
+        val page = extensions.requestPage ?: if (extensions.error != null) 1 else return
         extensions = extensions.copy(loading = true, error = null)
         extensionsJob = viewModelScope.launch {
             when (val response = repository.extensions(page)) {
@@ -73,9 +73,10 @@ class CatalogueViewModel(private var repository: CatalogueRepository = MockCatal
 
                 is CatalogueResponse.Success -> {
                     val result = response.value
+                    val previous = if (page == 1) emptyList() else extensions.items
                     extensions =
-                        if (result.isValid(page, extensions.items.map { it.id }) { it.id }) {
-                            CatalogueListState(extensions.items + result.items, result.nextPage)
+                        if (result.isValid(page, previous.map { it.id }) { it.id }) {
+                            CatalogueListState(previous + result.items, result.nextPage)
                         } else {
                             extensions.copy(loading = false, error = CatalogueError.InvalidResponse)
                         }

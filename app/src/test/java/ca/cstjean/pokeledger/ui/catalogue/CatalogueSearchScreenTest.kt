@@ -93,6 +93,39 @@ class CatalogueSearchScreenTest {
     }
 
     @Test
+    fun expansionFilter_includesExpansionsOutsideLoadedBrowsingPages() {
+        val repository = object : CatalogueRepository by MockCatalogueRepository() {
+            override suspend fun extensions(page: Int) =
+                CatalogueResponse.Success(CataloguePage(MockExtensions.take(1), 2))
+        }
+        val browser = CatalogueViewModel(repository)
+        setContent(browser)
+        awaitText("151")
+        assertTrue(browser.extensions.items.none { it.id == "promos" })
+        awaitText(text(R.string.filter_extension))
+        rule.onNodeWithContentDescription(text(R.string.filter_extension)).performClick()
+        awaitText("Promos")
+        rule.onNodeWithText("Promos").performClick()
+        awaitText("Eevee")
+        rule.onNodeWithText("Promos · ${text(R.string.data_unavailable)}").assertIsDisplayed()
+    }
+
+    @Test
+    fun expansionOptionsFailure_canBeRetriedWithoutRetryingTheBrowser() {
+        setContent()
+        selectScenario(MockScenario.Offline)
+        awaitText(text(R.string.search_extensions_retry))
+        rule.onNodeWithText(text(R.string.search_extensions_retry)).performClick()
+        awaitText(text(R.string.filter_extension))
+        rule.onNodeWithContentDescription(text(R.string.filter_extension)).performClick()
+        awaitText("Promos")
+        rule.onNodeWithText("Promos").performClick()
+        awaitText(text(R.string.catalogue_retry))
+        rule.onNodeWithText(text(R.string.catalogue_retry)).performClick()
+        awaitText("Eevee")
+    }
+
+    @Test
     fun noMatchAndOffline_areDistinctAndRecoverable() {
         setContent()
         awaitText("151")
@@ -151,10 +184,10 @@ class CatalogueSearchScreenTest {
         }
     }
 
-    private fun setContent() {
+    private fun setContent(model: CatalogueViewModel = catalogue) {
         rule.setContent {
             PokeLedgerTheme {
-                CatalogueScreen(model = catalogue, search = search)
+                CatalogueScreen(model = model, search = search)
             }
         }
     }

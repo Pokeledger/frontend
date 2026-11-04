@@ -18,6 +18,7 @@ aucun serveur, modèle de base de données ou endpoint n'est implémenté dans c
 | Opération Kotlin suspendue | Paramètres | Succès |
 | --- | --- | --- |
 | `extensions` | `page`, entier à partir de 1 | `CataloguePage<CatalogueExtension>` |
+| `extensionOptions` | Aucun | `List<CatalogueExtension>` complète pour le filtre, sans dépendance aux pages parcourues |
 | `cards` | `extensionId`, `category` nullable, `page` | `CataloguePage<CatalogueCard>` |
 | `card` | identifiant opaque `id` | `CatalogueCard` |
 | `search` | `CatalogueSearchQuery`, `page` | `CataloguePage<CatalogueCard>` (P2A26E1-16, voir plus bas) |
@@ -58,7 +59,8 @@ l'intégration réelle. Les champs manquants ne doivent pas être inventés.
 
 Pour brancher l'API, fournir un `CatalogueRepository` à `CatalogueViewModel(repository)` via la factory
 du ViewModel. Conserver les écrans et les tests du contrat; ajouter les tests du mapping HTTP et le
-chargement d'images avec remplacement en cas d'échec. Retirer le sélecteur mock de l'écran connecté.
+chargement d'images avec remplacement en cas d'échec. Le sélecteur de scénarios est réservé au build
+debug; le retirer de l'écran connecté lors du branchement de l'API.
 
 ## Recherche et filtres du catalogue (P2A26E1-16, sous-tâche P2A26E1-77)
 
@@ -105,8 +107,13 @@ Comportement de l'écran (`CatalogueSearchViewModel`) :
   (`InvalidResponse`), comme pour la liste d'une extension. Le texte n'est pas revérifié : le backend peut
   conserver plusieurs candidats si l'identification est ambiguë.
 
-Le filtre Extension propose les extensions **prises en charge déjà chargées** dans la liste. Un point de
-terminaison dédié du backend permettra de proposer toutes les extensions.
+Le filtre Extension utilise `extensionOptions`, une source dédiée indépendante de `extensions(page)`.
+Elle retourne toutes les extensions prises en charge (identifiants non vides et uniques), sans cartes.
+Son chargement et ses erreurs sont affichés séparément; sa reprise conserve les critères de recherche.
+Le mock fournit la liste complète même si aucune page de navigation n'a été chargée.
+Le futur backend doit confirmer la route et le format de cette source. Si elle est paginée,
+l'adaptateur doit récupérer et valider toutes les pages avant de publier la liste complète; une panne
+ne doit jamais devenir une liste partielle présentée comme complète.
 
 À confirmer avec le backend (P2A26E1-17) : nom et format des paramètres HTTP, taille des pages, recherche par
 identifiant Cardex (prévue au récit, absente de l'écran tant que son format n'est pas connu), et mesure du
@@ -138,14 +145,21 @@ débordement arithmétique.
 
 ## Navigation et limites
 
-Le ViewModel conserve l'extension, la catégorie, les pages, la recherche et les filtres pendant le
-retour d'une fiche et une recréation de l'activité. Les états de défilement des deux listes restent au
-niveau du catalogue. Le bouton Retour et le retour système suivent la même hiérarchie.
+Les deux ViewModels ont une clé unique par visite du catalogue. Ils conservent l'extension, la catégorie,
+les pages, la recherche, les filtres et le scénario pendant le retour d'une fiche et une recréation de
+l'activité. Revenir à l'accueil puis rouvrir le catalogue commence une nouvelle visite vide, y compris
+après une déconnexion et une connexion à un autre compte. Les états de défilement restent au niveau du
+catalogue. Le bouton Retour et le retour système suivent la même hiérarchie.
 Une fermeture du processus ne garantit pas la restauration des données du mock.
 
-Dans la liste d'une extension, nom, rareté et finition filtrent uniquement les pages chargées; l'interface
-l'indique lorsqu'il reste des pages. La catégorie est envoyée au repository et redémarre sa pagination.
+Dans la liste d'une extension, nom, rareté et finition filtrent uniquement les pages chargées; un titre
+précise cette portée et un message invite à charger la suite lorsqu'un filtre local est actif et qu'il
+reste des pages. Le sélecteur Extension est réservé à la recherche globale : quitter une extension
+passe par Retour, jamais par
+« Tous ». La catégorie est envoyée au repository et redémarre sa pagination.
 La recherche serveur sur tout le catalogue est décrite plus haut (P2A26E1-16).
+Un refus d'ouverture d'une extension non prise en charge reste explicite; si la liste des extensions
+était complète, « Réessayer » recharge sa première page au lieu de laisser l'erreur bloquée.
 
 La restriction « extensions visibles après découverte par scan » concerne la **vue de collection**,
 hors de ce parcours. Aucune restriction n'est supposée sur le catalogue global. Les cartes locales
@@ -184,8 +198,12 @@ couvre l'attente de frappe, la remise à la page 1, le rejet des anciennes répo
 aucun résultat et panne, la reprise et les réponses invalides; `CatalogueSearchScreenTest` couvre le
 parcours recherche → fiche → retour, la validation, les filtres combinés et réinitialisés, et l'écran en
 anglais et en français. `MainActivityInstrumentedTest` vérifie le point d'entrée sur appareil.
+`CatalogueExtensionOptionsTest` couvre la source dédiée du filtre, ses reprises, ses réponses invalides
+et les changements de scénario. `CatalogueSearchScreenTest` vérifie aussi la sélection d'une extension
+absente des pages parcourues. `MainActivityTest` vérifie qu'une nouvelle visite ou une nouvelle session
+ne réutilise pas les critères et le scénario précédents, tout en les conservant à la recréation de l'activité.
 
-Validation locale réalisée : **20 tests JVM/Compose réussis**, seuil de couverture des lignes de **90 %**
+Validation locale initiale (P2A26E1-13) : **20 tests JVM/Compose réussis**, seuil de couverture des lignes de **90 %**
 vérifié, APK debug compilé, Android Lint et ktlint réussis. Les tests instrumentés
 compilent mais n'ont pas été exécutés sur téléphone. La tâche Gradle `detekt` réussit également
 sous JDK 21 après correction de la configuration Java locale.

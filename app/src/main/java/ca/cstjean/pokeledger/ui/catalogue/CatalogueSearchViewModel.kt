@@ -26,9 +26,16 @@ class CatalogueSearchViewModel(
         private set
     var results by mutableStateOf(CatalogueListState<CatalogueCard>(nextPage = null))
         private set
+    var extensionOptions by mutableStateOf(CatalogueListState<CatalogueExtension>())
+        private set
     private var scenario = MockScenario.Success
     private var searchJob: Job? = null
+    private var optionsJob: Job? = null
     private var generation = 0
+
+    init {
+        loadExtensionOptions()
+    }
 
     /** True when the screen shows search results rather than the extensions. */
     val active: Boolean get() = !query.isBlank
@@ -43,6 +50,34 @@ class CatalogueSearchViewModel(
 
     fun reset() = search(CatalogueSearchQuery())
 
+    fun loadExtensionOptions() {
+        if (extensionOptions.loading) return
+        val source = repository
+        extensionOptions = extensionOptions.copy(loading = true, error = null)
+        optionsJob = viewModelScope.launch {
+            val response = source.extensionOptions()
+            if (source !== repository) return@launch
+            extensionOptions = when (response) {
+                is CatalogueResponse.Failure ->
+                    extensionOptions.copy(loading = false, error = response.error)
+
+                is CatalogueResponse.Success -> {
+                    val items = response.value
+                    if (CataloguePage(items, null).isValid(1, emptyList()) { it.id } &&
+                        items.all { it.supported }
+                    ) {
+                        CatalogueListState(items, nextPage = null)
+                    } else {
+                        extensionOptions.copy(
+                            loading = false,
+                            error = CatalogueError.InvalidResponse
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     /** Loads the next page, or retries the page that failed. */
     fun loadMore() {
         val criteria = submitted ?: return
@@ -54,8 +89,11 @@ class CatalogueSearchViewModel(
     /** Mock only: the search follows the scenario chosen in the catalogue. */
     fun useScenario(selected: MockScenario) {
         if (selected == scenario) return
+        optionsJob?.cancel()
         scenario = selected
         repository = MockCatalogueRepository(selected)
+        extensionOptions = CatalogueListState()
+        loadExtensionOptions()
         reset()
     }
 

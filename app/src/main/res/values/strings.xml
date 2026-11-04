@@ -32,6 +32,7 @@
     <string name="catalogue_image_unavailable">Image indisponible</string>
     <string name="catalogue_mock_artwork">Illustration mock de %1$s — pas la carte réelle</string>
     <string name="catalogue_loaded_filters">Les filtres nom, rareté et finition portent sur les pages chargées. Chargez la suite pour poursuivre la recherche.</string>
+    <string name="catalogue_local_filters">Filtrer les cartes chargées de cette extension</string>
     <string name="catalogue_offline">Aucune connexion. Reconnectez-vous et réessayez; la consultation hors ligne est indisponible.</string>
     <string name="catalogue_error">Catalogue indisponible. Veuillez réessayer.</string>
     <string name="catalogue_forbidden">L’accès à ce contenu du catalogue est refusé.</string>
@@ -46,6 +47,8 @@
     <string name="search_hint_pokedex">Numéro national du Pokédex</string>
     <string name="search_hint_collection">Numéro de collection (ex. 133/165)</string>
     <string name="search_reset">Réinitialiser la recherche</string>
+    <string name="search_extensions_loading">Chargement des extensions du filtre…</string>
+    <string name="search_extensions_retry">Extensions indisponibles. Réessayer</string>
     <string name="search_empty">Aucune carte ne correspond à cette recherche. Modifiez les critères ou réinitialisez la recherche.</string>
     <string name="search_error_name">Le nom compte au plus %1$d caractères.</string>
     <string name="search_error_pokedex">Entrez un numéro de Pokédex de 1 à %1$d.</string>

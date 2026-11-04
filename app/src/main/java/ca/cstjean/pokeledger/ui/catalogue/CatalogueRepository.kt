@@ -61,6 +61,9 @@ sealed interface CatalogueResponse<out T> {
 interface CatalogueRepository {
     suspend fun extensions(page: Int): CatalogueResponse<CataloguePage<CatalogueExtension>>
 
+    /** Complete supported expansion list for search filters, independent of browsing pagination. */
+    suspend fun extensionOptions(): CatalogueResponse<List<CatalogueExtension>>
+
     suspend fun cards(
         extensionId: String,
         category: CardCategory?,

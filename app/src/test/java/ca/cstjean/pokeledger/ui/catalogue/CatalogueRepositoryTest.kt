@@ -9,6 +9,19 @@ import org.junit.Test
 
 class CatalogueRepositoryTest {
     @Test
+    fun extensionOptions_areCompleteSupportedAndIndependentOfBrowsing() = runTest {
+        val repository = MockCatalogueRepository()
+        val expected = MockExtensions.filter { it.supported }
+        assertEquals(expected, repository.extensionOptions().value())
+        assertEquals(3, repository.extensions(1).value().items.size)
+        assertEquals(expected, repository.extensionOptions().value())
+        assertTrue(MockCatalogueRepository(MockScenario.Empty).extensionOptions().value().isEmpty())
+        val failing = MockCatalogueRepository(MockScenario.Offline)
+        assertEquals(CatalogueError.Offline, failing.extensionOptions().error())
+        assertEquals(expected, failing.extensionOptions().value())
+    }
+
+    @Test
     fun pagination_hasStableDistinctItemsAndTerminalPage() = runTest {
         val repository = MockCatalogueRepository()
         val first = repository.extensions(1).value()

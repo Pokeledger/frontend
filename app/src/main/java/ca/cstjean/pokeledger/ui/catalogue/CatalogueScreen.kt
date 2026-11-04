@@ -25,13 +25,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
+import java.util.UUID
 
 @Composable
 fun CatalogueScreen(
     modifier: Modifier = Modifier,
-    model: CatalogueViewModel = viewModel(),
-    search: CatalogueSearchViewModel = viewModel()
+    visitId: String = rememberSaveable { UUID.randomUUID().toString() },
+    model: CatalogueViewModel = viewModel(key = "catalogue-$visitId"),
+    search: CatalogueSearchViewModel = viewModel(key = "catalogue-search-$visitId")
 ) {
     val extensionScroll = rememberLazyListState()
     val cardScroll = rememberLazyListState()
@@ -91,7 +94,7 @@ private fun CatalogueHome(
     modifier: Modifier
 ) {
     Column(modifier) {
-        CatalogueSearchPanel(search, model.extensions.items)
+        CatalogueSearchPanel(search)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (search.active) {
             CatalogueSearchResults(
@@ -120,19 +123,16 @@ private fun CatalogueCardBrowser(
 ) {
     val filters = model.filters
     Column(modifier) {
+        Text(
+            stringResource(R.string.catalogue_local_filters),
+            Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.labelMedium
+        )
         CatalogueSearch(filters.query, onQueryChange = {
             model.updateFilters(filters.copy(query = it))
         })
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         CatalogueCardFilters(model)
-        CatalogueFilter(
-            label = stringResource(R.string.filter_category),
-            selected = model.category,
-            options = CardCategory.entries,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = model::selectCategory,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
         if (model.cards.nextPage != null && filters.active) {
             Text(
                 stringResource(R.string.catalogue_loaded_filters),
@@ -164,13 +164,11 @@ private fun CatalogueCardFilters(model: CatalogueViewModel) {
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         CatalogueFilter(
-            label = stringResource(R.string.filter_extension),
-            selected = model.selectedExtension,
-            options = model.extensions.items.filter { it.supported },
-            optionLabel = { catalogueValue(it.name) },
-            onSelect = { extension ->
-                if (extension == null) model.back() else model.openExtension(extension)
-            },
+            label = stringResource(R.string.filter_category),
+            selected = model.category,
+            options = CardCategory.entries,
+            optionLabel = { stringResource(it.labelRes) },
+            onSelect = model::selectCategory,
             modifier = Modifier.weight(1f)
         )
         CatalogueFilter(
@@ -211,12 +209,14 @@ private fun CatalogueHeading(model: CatalogueViewModel) {
             TextButton(onClick = model::back) { Text(stringResource(R.string.catalogue_back)) }
         }
     }
-    CatalogueFilter(
-        label = stringResource(R.string.mock_label),
-        selected = model.scenario,
-        options = MockScenario.entries,
-        optionLabel = { stringResource(it.labelRes) },
-        onSelect = { model.selectScenario(it ?: MockScenario.Success) },
-        modifier = Modifier.padding(horizontal = 16.dp)
-    )
+    if (BuildConfig.DEBUG) {
+        CatalogueFilter(
+            label = stringResource(R.string.mock_label),
+            selected = model.scenario,
+            options = MockScenario.entries,
+            optionLabel = { stringResource(it.labelRes) },
+            onSelect = { model.selectScenario(it ?: MockScenario.Success) },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+    }
 }

@@ -31,6 +31,7 @@
     <string name="catalogue_image_unavailable">Image not available</string>
     <string name="catalogue_mock_artwork">Mock illustration of %1$s — not the actual card</string>
     <string name="catalogue_loaded_filters">Name, rarity and finish filters apply to loaded pages. Load more to continue searching.</string>
+    <string name="catalogue_local_filters">Filter loaded cards in this expansion</string>
     <string name="catalogue_offline">No connection. Reconnect and retry; offline browsing is not available.</string>
     <string name="catalogue_error">Catalogue unavailable. Please retry.</string>
     <string name="catalogue_forbidden">Access to this catalogue content is not allowed.</string>
@@ -45,6 +46,8 @@
     <string name="search_hint_pokedex">National Pokédex number</string>
     <string name="search_hint_collection">Collection number (e.g. 133/165)</string>
     <string name="search_reset">Reset search</string>
+    <string name="search_extensions_loading">Loading expansions for the filter…</string>
+    <string name="search_extensions_retry">Expansion filter unavailable. Retry</string>
     <string name="search_empty">No card matches this search. Change the criteria or reset the search.</string>
     <string name="search_error_name">The name is at most %1$d characters long.</string>
     <string name="search_error_pokedex">Enter a Pokédex number from 1 to %1$d.</string>

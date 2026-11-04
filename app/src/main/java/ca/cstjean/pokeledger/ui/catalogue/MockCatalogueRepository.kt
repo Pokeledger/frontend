@@ -24,6 +24,17 @@ class MockCatalogueRepository(private val scenario: MockScenario = MockScenario.
         failure("extensions-$page") ?: CatalogueResponse.Success(paginate(MockExtensions, page))
     }
 
+    override suspend fun extensionOptions(): CatalogueResponse<List<CatalogueExtension>> =
+        failure("extension-options") ?: CatalogueResponse.Success(
+            if (scenario ==
+                MockScenario.Empty
+            ) {
+                emptyList()
+            } else {
+                MockExtensions.filter { it.supported }
+            }
+        )
+
     override suspend fun cards(
         extensionId: String,
         category: CardCategory?,

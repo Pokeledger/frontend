@@ -144,6 +144,9 @@ class CatalogueViewModelTest {
     @Test
     fun invalidBackendResponses_areReportedWithoutLosingContext() = runTest {
         val repository = object : CatalogueRepository {
+            override suspend fun extensionOptions() =
+                CatalogueResponse.Success(MockExtensions.filter { it.supported })
+
             override suspend fun extensions(page: Int) =
                 CatalogueResponse.Success(CataloguePage(MockExtensions.take(1), page))
 
@@ -165,5 +168,24 @@ class CatalogueViewModelTest {
         advanceUntilIdle()
         assertEquals(CatalogueError.InvalidResponse, model.detail.error)
         assertEquals("151", model.selectedExtension?.id)
+    }
+
+    @Test
+    fun unsupportedExtension_afterTerminalPage_canBeRetried() = runTest {
+        val model = CatalogueViewModel()
+        advanceUntilIdle()
+        model.loadExtensions()
+        advanceUntilIdle()
+        assertNull(model.extensions.nextPage)
+        model.openExtension(MockExtensions.last())
+        assertEquals(CatalogueError.Forbidden, model.extensions.error)
+
+        model.loadExtensions()
+        advanceUntilIdle()
+
+        assertNull(model.extensions.error)
+        assertEquals(MockExtensions.take(3), model.extensions.items)
+        assertEquals(2, model.extensions.nextPage)
+        assertNull(model.selectedExtension)
     }
 }

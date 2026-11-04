@@ -17,7 +17,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - Propriétaires de produit : Ariane De Guise (frontend), Malaika Chloe Nguedia Tcheugueu (backend).
 - Documents de référence : cahier des charges et dossier de démarrage dans `docs/`, réponses du client à
   la rencontre initiale hors dépôt.
-- Le dossier `docs/` reste local et est ignoré par Git; le contrat frontend versionné est à la racine.
+- Le dossier `docs/` est ignoré pour les nouveaux fichiers; ses fichiers déjà suivis (dont `docs/api/*.md`)
+  restent versionnés et disponibles en CI. Le contrat frontend du catalogue est à la racine.
 
 ### Exigences qui touchent le frontend
 
@@ -51,6 +52,12 @@ visible dans la fiche; le scénario de données absentes conserve un remplacemen
 national du Pokédex ou numéro de collection, filtres Extension et Catégorie combinables, pagination remise
 à la page 1 à chaque changement, anciennes réponses ignorées, états aucun résultat/erreur distincts. Mock
 seulement; contrat et points à confirmer avec le backend (P2A26E1-17) dans `catalogue-contract.md`.
+Le filtre Extension a une source complète dédiée (`extensionOptions`), indépendante des pages parcourues.
+Les filtres locaux d'une extension restent disponibles avec leur portée affichée; changer d'extension
+passe par Retour, sans sélecteur « Tous » dans cette vue. Les deux ViewModels ont une clé unique par
+visite, conservée à la recréation de l'activité mais renouvelée depuis l'accueil et après une déconnexion.
+Le sélecteur de scénarios est réservé au build debug. Les ressources françaises sont uniquement dans
+`values/`, sans copie `values-fr/`.
 Pas d'ajout à l'inventaire, de scan ni de vue des extensions de collection; les cercles du bas sont
 décoratifs. Aucune dépendance réseau, caméra ou OCR. Les données locales servent uniquement au mock,
 pas à un mode hors ligne.
