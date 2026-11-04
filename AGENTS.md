@@ -71,6 +71,14 @@ pas à un mode hors ligne.
   inventaire minimal affiche le résultat et permet de changer la finition. Thème Évoli seulement. Le
   catalogue et l'inventaire sont simulés (`pokeledger.mock.catalog`, `pokeledger.mock.inventory`) selon le
   contrat **proposé** `docs/api/inventory.md`, car Core n'a encore aucune route métier.
+- **Édition et retrait de possessions** (P2A26E1-25) : l'inventaire préremplit quantité et finition,
+  limite les finitions à celles de la carte et enregistre les deux champs ensemble. La quantité saisie
+  remplace celle de la source avant une éventuelle fusion (proposition à confirmer avec le backend).
+  Le retrait complet d'une possession exige confirmation; un retrait partiel passe par l'édition.
+  Après succès ou `404`, la liste locale est corrigée puis relue; un échec ne simule aucune sauvegarde.
+  Cartes personnelles de scénario : `inventory-offline`, `inventory-servererror`, `inventory-missing`
+  (voir README). Les classeurs, wishlist et objectifs restent absents : leurs effets au retrait de la
+  dernière possession sont documentés dans le contrat, pas implémentés ni vérifiés ici.
 - **Connexion et session** (P2A26E1-68) : écran de connexion (courriel ou nom d'utilisateur), session conservée
   chiffrée et restaurée au lancement, renouvellement au plus une fois par jour, déconnexion, retour à la
   connexion quand le serveur refuse la session. Service Auth toujours simulé (`pokeledger.mock.auth=true`).

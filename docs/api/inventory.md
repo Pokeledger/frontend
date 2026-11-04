@@ -3,6 +3,8 @@
 Récit P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
 backend BE-07). Service : **Core**.
 
+Édition et retrait : P2A26E1-25 (frontend FE-10, backend BE-08).
+
 > **Statut : proposé par le frontend, à valider par le backend.** Le schéma Prisma de Core est encore vide :
 > aucune de ces routes n'existe. Le frontend les propose en suivant l'architecture (`docs/` du dépôt
 > d'infrastructure) et les règles RM-INV-01 à 15, RM-CAT-12 à 14. Le mock `MockInventoryApi` /
@@ -30,6 +32,8 @@ backend BE-07). Service : **Core**.
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
 | Voir l'inventaire | `GET /collection/items?page=1` | `200` avec une page de possessions |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
+| Modifier une possession | `PATCH /collection/items/{id}` avec `finish`, `quantity` | `200` avec la possession résultante |
+| Retirer une possession | `DELETE /collection/items/{id}` après confirmation | `200` avec `{ "id": "..." }` |
 
 ## Cartes du catalogue
 
@@ -174,22 +178,45 @@ finition. Une collection vide donne `200` avec `items: []` et `total: 0` : ce n'
 
 ### `PATCH /collection/items/{id}`
 
-Change la finition d'une possession (RM-INV-05). Si le compte possède déjà cette carte dans la finition
+Change la finition et/ou la quantité d'une possession (RM-INV-05). `quantity`, si fournie, est le
+**total souhaité**, jamais un incrément. Sans `quantity`, le total courant est conservé (ancien parcours).
+L'écran d'édition envoie toujours les deux champs en une requête atomique.
+Si le compte possède déjà cette carte dans la finition
 visée, les deux possessions sont **fusionnées** et les quantités s'additionnent. 🟡 *Règle RM-INV-08 à écrire
 côté backend : cette somme est la proposition du frontend.*
 
 ```json
-{ "finish": "reverse" }
+{ "finish": "reverse", "quantity": 3 }
 ```
 
 `200 OK` : la possession résultante (même corps que `POST /collection/items`). Si la fusion a eu lieu, `id`
 est celui de la possession conservée.
+En cas de changement de finition, la quantité saisie remplace celle de la possession source **avant**
+la fusion : source 2 holo, cible 4 reverse, saisie 3 reverse → une possession de 7 reverse.
+Cette sémantique de fusion reste une proposition à confirmer avec le backend.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE` |
+| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE`; `quantity` : `NOT_INTEGER`, `NOT_POSITIVE`, `TOO_LARGE` |
 | `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
 | `409` | `QUANTITY_OVERFLOW` | la fusion donnerait un total au-delà de 2 147 483 647 |
+
+### `DELETE /collection/items/{id}`
+
+Retire tous les exemplaires de cette possession (carte + finition), sans toucher aux autres finitions.
+Pour un retrait partiel, modifier la quantité par `PATCH` (entier de 1 à 2 147 483 647).
+
+`200 OK` : `{ "id": "identifiant-retiré" }`. Le client exige cet acquittement; un corps illisible ou
+un identifiant différent est une erreur, pas un succès. `404 ITEM_NOT_FOUND` : possession inconnue,
+déjà retirée ou d'un autre compte. L'écran signale l'absence sans annoncer une sauvegarde.
+Les erreurs communes s'appliquent; un refus ne retire rien.
+
+**Dépendances non implémentées dans ce frontend** : au retrait de la dernière possession d'une carte,
+le backend devra retirer ses associations aux classeurs et conserver les cartes recherchées dans la
+wishlist et les objectifs. Aucun écran ni modèle de classeur, wishlist ou objectif n'existe dans ce dépôt :
+ce mock ne simule pas ces effets et ne constitue pas une preuve de ce critère complémentaire.
+La règle de résolution des modifications simultanées reste à confirmer avec le client; le scénario
+de possession absente ne tranche pas ce point.
 
 ## Erreurs communes
 
@@ -206,4 +233,9 @@ est celui de la possession conservée.
 - Le jeton Bearer est envoyé par le client OkHttp partagé (connexion, P2A26E1-68); un `401` renvoie à la
   connexion (`SessionLostInterceptor`). Les mocks ne vérifient pas le jeton.
 - Écrans : choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue
-  (vérification puis création), inventaire avec changement de finition. Thème Évoli, clair et sombre.
+  (vérification puis création), inventaire avec édition préremplie (quantité et finition) et retrait
+  confirmé. Thème Évoli, clair et sombre. Une erreur conserve la saisie et n'annonce aucun succès.
+- Après succès, la réponse est appliquée à la liste affichée puis la pagination repart à la première page.
+  Si cette relecture échoue, l'effet confirmé reste affiché avec l'erreur de chargement; les pages
+  suivantes restent désactivées jusqu'à une relecture réussie. Un `404` retire également la ligne obsolète.
+  Les anciennes lectures en cours sont annulées avant une mutation.

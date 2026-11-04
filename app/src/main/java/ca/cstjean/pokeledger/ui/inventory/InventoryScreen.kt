@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +45,6 @@ import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
-import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -61,10 +59,17 @@ object InventoryTags {
     const val MORE = "inventory_more"
     const val DIALOG_ERROR = "inventory_dialog_error"
     const val DIALOG_CANCEL = "inventory_dialog_cancel"
+    const val QUANTITY = "inventory_edit_quantity"
+    const val SAVE = "inventory_edit_save"
+    const val REMOVE_CONFIRM = "inventory_remove_confirm"
+    const val REMOVE_CANCEL = "inventory_remove_cancel"
+    const val REMOVE_ERROR = "inventory_remove_error"
 
     fun item(id: String) = "inventory_item_$id"
 
     fun changeFinish(id: String) = "inventory_change_finish_$id"
+
+    fun remove(id: String) = "inventory_remove_$id"
 }
 
 /** Callbacks of [InventoryScreen], grouped so the screen stays independent from the ViewModel. */
@@ -74,7 +79,12 @@ data class InventoryActions(
     val onLoadMore: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
     val onDismissEdit: () -> Unit = {},
-    val onSelectFinish: (Finish) -> Unit = {}
+    val onSelectFinish: (Finish) -> Unit = {},
+    val onChangeQuantity: (String) -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onRemove: (Possession) -> Unit = {},
+    val onDismissRemove: () -> Unit = {},
+    val onConfirmRemove: () -> Unit = {}
 )
 
 /** Inventory bound to [InventoryViewModel]. It reads the list again each time it is shown. */
@@ -90,7 +100,12 @@ fun InventoryRoute(onAdd: () -> Unit, viewModel: InventoryViewModel = hiltViewMo
             onLoadMore = viewModel::loadMore,
             onEdit = viewModel::startEditing,
             onDismissEdit = viewModel::stopEditing,
-            onSelectFinish = viewModel::changeFinish
+            onSelectFinish = viewModel::selectFinish,
+            onChangeQuantity = viewModel::changeQuantity,
+            onSave = viewModel::saveEdits,
+            onRemove = viewModel::startRemoving,
+            onDismissRemove = viewModel::stopRemoving,
+            onConfirmRemove = viewModel::confirmRemoval
         )
     )
 }
@@ -117,6 +132,7 @@ fun InventoryScreen(
             )
             Button(
                 onClick = actions.onAdd,
+                enabled = !state.isMutating,
                 modifier = Modifier.fillMaxWidth().testTag(InventoryTags.ADD)
             ) {
                 Text(stringResource(R.string.inventory_add))
@@ -124,6 +140,7 @@ fun InventoryScreen(
             InventoryContent(state, actions)
         }
         state.editing?.let { FinishDialog(it, state, actions) }
+        state.removing?.let { RemovalDialog(it, state, actions) }
     }
 }
 
@@ -196,11 +213,23 @@ private fun EmptyInventory() {
 private fun PossessionList(state: InventoryUiState, actions: InventoryActions) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(state.items, key = { it.id }) { possession ->
-            PossessionRow(possession, onEdit = { actions.onEdit(possession) })
+            PossessionRow(
+                possession,
+                onEdit = { actions.onEdit(possession) },
+                onRemove = { actions.onRemove(possession) }
+            )
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
+                state.failure?.let {
+                    ErrorBanner(stringResource(requestFailureMessage(it)))
+                    OutlinedButton(
+                        onClick = actions.onRetry,
+                        modifier = Modifier.testTag(InventoryTags.RETRY)
+                    ) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                }
                 if (state.hasMore) {
                     BusyButton(
                         text = stringResource(R.string.inventory_load_more),
@@ -216,7 +245,7 @@ private fun PossessionList(state: InventoryUiState, actions: InventoryActions) {
 }
 
 @Composable
-private fun PossessionRow(possession: Possession, onEdit: () -> Unit) {
+private fun PossessionRow(possession: Possession, onEdit: () -> Unit, onRemove: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -247,14 +276,25 @@ private fun PossessionRow(possession: Possession, onEdit: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-            TextButton(
-                onClick = onEdit,
-                modifier = Modifier.testTag(InventoryTags.changeFinish(possession.id))
-            ) {
-                Text(
-                    text = stringResource(R.string.inventory_change_finish),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = onEdit,
+                    modifier = Modifier.testTag(InventoryTags.changeFinish(possession.id))
+                ) {
+                    Text(
+                        text = stringResource(R.string.inventory_edit),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                TextButton(
+                    onClick = onRemove,
+                    modifier = Modifier.testTag(InventoryTags.remove(possession.id))
+                ) {
+                    Text(
+                        stringResource(R.string.inventory_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }

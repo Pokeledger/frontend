@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -158,7 +159,7 @@ class InventoryScreenTest {
             InventoryActions(onSelectFinish = { chosen += it }, onDismissEdit = { dismissed++ })
         )
 
-        composeRule.onNodeWithText("Finition de Eevee").assertIsDisplayed()
+        composeRule.onNodeWithText("Modifier Eevee").assertIsDisplayed()
         composeRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
         composeRule.onNodeWithTag(finishChipTag(Finish.REVERSE)).performClick()
         composeRule.onNodeWithTag(InventoryTags.DIALOG_CANCEL).performClick()
@@ -205,7 +206,7 @@ class InventoryScreenTest {
             }
         }
         composeRule.onNodeWithText(
-            "Cette possession n'existe plus. L'inventaire a été actualisé."
+            "Cette possession n'existe plus. Aucune modification n'a été enregistrée."
         ).assertIsDisplayed()
 
         error = FinishError.Overflow
@@ -254,10 +255,87 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(InventoryTags.ADD).performClick()
         composeRule.onNodeWithTag(InventoryTags.changeFinish("p1")).performClick()
         composeRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
+        composeRule.onNodeWithTag(InventoryTags.SAVE).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(InventoryTags.DIALOG_CANCEL).performClick()
 
         assertEquals(1, adds)
         assertEquals(listOf("p1" to Finish.NORMAL), repository.changes)
+    }
+
+    @Test
+    fun theRoute_prefillsEditsAndBlocksInvalidQuantities() {
+        val repository = FakeInventoryRepository()
+        repository.listResult = InventoryResult.Success(PagedResult(listOf(holo), 1, 1))
+        val viewModel = InventoryViewModel(repository)
+        composeRule.setContent {
+            PokeLedgerTheme { InventoryRoute(onAdd = {}, viewModel = viewModel) }
+        }
+        composeRule.onNodeWithTag(InventoryTags.changeFinish("p1")).performClick()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY).performTextReplacement("0")
+        composeRule.onNodeWithTag(InventoryTags.SAVE).assertIsNotEnabled()
+        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY).performTextReplacement("8")
+        composeRule.onNodeWithTag(InventoryTags.SAVE).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(Triple("p1", Finish.HOLO, 8)), repository.updates)
+    }
+
+    @Test
+    fun removal_requiresConfirmationAndCanBeCancelled() {
+        val repository = FakeInventoryRepository()
+        repository.listResult = InventoryResult.Success(PagedResult(listOf(holo), 1, 1))
+        val viewModel = InventoryViewModel(repository)
+        composeRule.setContent {
+            PokeLedgerTheme { InventoryRoute(onAdd = {}, viewModel = viewModel) }
+        }
+        composeRule.onNodeWithTag(InventoryTags.remove("p1")).performClick()
+        composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Retirer les 2 exemplaires de Eevee (Holo) de votre inventaire? " +
+                "Pour en conserver une partie, annulez et modifiez la quantité."
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_CANCEL).performClick()
+        composeRule.onNodeWithTag(InventoryTags.item("p1")).assertIsDisplayed()
+        assertEquals(emptyList<String>(), repository.removals)
+
+        repository.listResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
+        composeRule.onNodeWithTag(InventoryTags.remove("p1")).performClick()
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_CONFIRM).performClick()
+        composeRule.onNodeWithTag(InventoryTags.EMPTY).assertIsDisplayed()
+        assertEquals(listOf("p1"), repository.removals)
+    }
+
+    @Test
+    fun aRemovalFailure_isDisplayedWithoutClaimingSuccess() {
+        show(
+            InventoryUiState(
+                items = listOf(holo),
+                isLoading = false,
+                removing = holo,
+                removeError = FinishError.Request(RequestFailure.NETWORK)
+            )
+        )
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_ERROR).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPendingOrAbsentRemoval_cannotBeSubmittedAgain() {
+        var state by mutableStateOf(
+            InventoryUiState(isLoading = false, removing = holo, isRemoving = true)
+        )
+        composeRule.setContent {
+            PokeLedgerTheme { InventoryScreen(state, InventoryActions()) }
+        }
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_CANCEL).assertIsNotEnabled()
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_CONFIRM).assertIsNotEnabled()
+        state = state.copy(isRemoving = false, removeError = FinishError.NotFound)
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_ERROR).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.REMOVE_CONFIRM).assertIsNotEnabled()
     }
 }

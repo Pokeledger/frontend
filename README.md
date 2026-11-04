@@ -3,6 +3,8 @@
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
 saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
+L'inventaire permet aussi de modifier la quantité et la finition, ou de retirer une possession après
+confirmation (P2A26E1-25). L'édition est préremplie; les valeurs invalides ne peuvent pas être enregistrées.
 Le **mock du catalogue** (P2A26E1-13), basé sur `docs/Évoli.pdf` pour le visuel, est accessible après
 connexion depuis « Consulter le catalogue » sur l'accueil. Le retour système depuis la liste des
 extensions ramène à l'accueil; dans le catalogue, il revient d'abord à l'écran précédent.
@@ -141,6 +143,27 @@ L'inventaire commence vide; ajouter deux fois la même carte dans la même finit
 | Ajout des cartes `Offline Test Card`, `ServerError Test Card`, `TooMany Test Card`, `Unauthorized Test Card` | Mêmes échecs que ci-dessus |
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
 | Toute autre saisie valide | Succès, avec le total cumulé |
+
+**Édition et retrait (P2A26E1-25)** : depuis « Mon inventaire », « Modifier » ouvre la quantité actuelle
+et les seules finitions applicables. « Enregistrer » remplace la quantité; si la finition cible existe
+déjà, la quantité saisie s'y ajoute (règle proposée, à confirmer avec le backend).
+« Retirer » demande confirmation pour tous les exemplaires de la finition choisie; annuler ne change rien.
+Pour retirer une partie, modifier la quantité. Une erreur conserve la saisie, sans annoncer de succès.
+
+Pour vérifier les erreurs sans backend, créer une **carte personnelle** portant l'un de ces noms, puis
+l'ajouter à l'inventaire et tenter de la modifier ou de la retirer :
+
+| Nom de la carte personnelle | Résultat simulé à l'édition ou au retrait |
+| --- | --- |
+| `inventory-offline` | Erreur réseau; possession inchangée |
+| `inventory-servererror` | Erreur serveur; possession inchangée |
+| `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; ligne obsolète retirée, message d'absence |
+
+Les autres cartes permettent le parcours réussi. Le mock reste en mémoire et ne contacte aucun serveur.
+Les classeurs, la wishlist et les objectifs n'existent pas encore ici : leur actualisation au retrait de
+la dernière possession reste une dépendance, pas un comportement simulé ou vérifié dans ce récit.
+La vérification sur téléphone réel, les traductions anglaises sur appareil, la CI, la revue par un pair
+et les preuves Jira restent à effectuer avant de déclarer le récit terminé.
 
 ### Brancher la vraie API
 

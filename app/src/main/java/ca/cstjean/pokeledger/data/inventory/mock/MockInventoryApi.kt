@@ -9,6 +9,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
+import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
@@ -28,6 +29,7 @@ import retrofit2.Response
  * invalid requests change nothing. Scenario cards are listed in [MockCatalogData]. Delete this
  * package once the real service is deployed.
  */
+@Suppress("TooManyFunctions") // Atomic mutations share one in-memory store.
 class MockInventoryApi(private val json: Json, private val latencyMillis: Long) : InventoryApi {
     private val responses = MockResponses(json)
     private val lock = Mutex()
@@ -137,15 +139,21 @@ class MockInventoryApi(private val json: Json, private val latencyMillis: Long) 
         body: ChangeFinishRequestDto
     ): Response<PossessionDto> {
         delay(latencyMillis)
-        return lock.withLock { change(id, body.finish) }
+        return lock.withLock {
+            mutationFailure<PossessionDto>(id) ?: change(id, body)
+        }
     }
 
-    private fun change(id: String, target: String): Response<PossessionDto> {
+    private fun change(id: String, body: ChangeFinishRequestDto): Response<PossessionDto> {
         val index = possessions.indexOfFirst { it.id == id }
         if (index < 0) return responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
         val current = possessions[index]
+        val target = body.finish
         val finish = Finish.fromApi(target)
+        val quantity = body.quantity ?: current.quantity
         return when {
+            quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
+
             finish == null -> responses.invalid("finish", "INVALID")
 
             target !in current.card.availableFinishes -> responses.invalid(
@@ -153,25 +161,59 @@ class MockInventoryApi(private val json: Json, private val latencyMillis: Long) 
                 "NOT_AVAILABLE"
             )
 
-            target == current.finish -> Response.success(current)
+            target == current.finish -> {
+                val updated = current.copy(quantity = quantity)
+                possessions[index] = updated
+                Response.success(updated)
+            }
 
-            else -> move(index, finish)
+            else -> move(index, finish, quantity)
         }
     }
 
     // RM-INV-08 is still to be written by the backend: the proposal is to add the quantities.
-    private fun move(index: Int, finish: Finish): Response<PossessionDto> {
+    private fun move(index: Int, finish: Finish, quantity: Int): Response<PossessionDto> {
         val current = possessions[index]
         val other = possessions.indexOfFirst {
             it.card.id == current.card.id && it.finish == finish.apiValue
         }
         return if (other < 0) {
-            val moved = current.copy(finish = finish.apiValue)
+            val moved = current.copy(finish = finish.apiValue, quantity = quantity)
             possessions[index] = moved
             Response.success(moved)
         } else {
             // Merge into the possession already held; the moved one disappears if it worked.
-            addTo(other, current.quantity).also { if (it.isSuccessful) possessions.removeAt(index) }
+            addTo(other, quantity).also { if (it.isSuccessful) possessions.removeAt(index) }
+        }
+    }
+
+    override suspend fun removeItem(id: String): Response<RemovedItemDto> {
+        delay(latencyMillis)
+        return lock.withLock {
+            mutationFailure<RemovedItemDto>(id)?.let { return@withLock it }
+            if (!possessions.removeAll { it.id == id }) {
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            } else {
+                Response.success(RemovedItemDto(id))
+            }
+        }
+    }
+
+    private fun <T> mutationFailure(id: String): Response<T>? {
+        val current = possessions.find { it.id == id } ?: return null
+        return when (current.card.name.lowercase()) {
+            "inventory-offline" -> throw IOException("Simulated inventory failure")
+
+            "inventory-servererror" ->
+                responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+            "inventory-missing" -> {
+                // Simulates a removal on another phone before this request reaches the server.
+                possessions.remove(current)
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            }
+
+            else -> null
         }
     }
 

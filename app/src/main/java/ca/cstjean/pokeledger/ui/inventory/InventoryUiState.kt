@@ -1,9 +1,11 @@
 package ca.cstjean.pokeledger.ui.inventory
 
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityError
 
-/** Why a finish change did not happen; the dialog stays open so the user can pick another finish. */
+/** Why an inventory mutation did not happen; the dialog keeps the user's draft. */
 sealed interface FinishError {
     data object NotAvailable : FinishError
 
@@ -26,6 +28,16 @@ data class InventoryUiState(
     val page: Int = 0,
     val hasMore: Boolean = false,
     val editing: Possession? = null,
+    val quantity: String = "",
+    val selectedFinish: Finish? = null,
+    val quantityError: QuantityError? = null,
     val isChangingFinish: Boolean = false,
-    val finishError: FinishError? = null
-)
+    val finishError: FinishError? = null,
+    val removing: Possession? = null,
+    val isRemoving: Boolean = false,
+    val removeError: FinishError? = null
+) {
+    val isMutating: Boolean get() = isChangingFinish || isRemoving
+
+    val canLoadMore: Boolean get() = hasMore && !isLoadingMore && !isLoading && !isMutating
+}

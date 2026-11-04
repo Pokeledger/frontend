@@ -6,10 +6,13 @@ import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.di.NetworkModule
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Requests a well-behaved app never sends: the simulated server still refuses them. */
@@ -95,5 +98,96 @@ class MockInventoryApiTest {
         assertEquals(eevee.id, moved.id)
         assertEquals(1, moved.quantity)
         assertEquals(2, api.listItems(1, 10).body()!!.total)
+    }
+
+    @Test
+    fun editing_replacesQuantityAndMergesOnlyAfterValidation() = runTest {
+        val source = api.addItem(AddItemRequestDto("mock-card-eevee", "holo", 2)).body()!!
+        val target = api.addItem(AddItemRequestDto("mock-card-eevee", "normal", 3)).body()!!
+        assertEquals(
+            400,
+            api.changeFinish(source.id, ChangeFinishRequestDto("normal", 0)).code()
+        )
+        assertEquals(2, api.listItems(1, 10).body()!!.items.first { it.id == source.id }.quantity)
+        val merged = api.changeFinish(source.id, ChangeFinishRequestDto("normal", 8)).body()!!
+
+        assertEquals(target.id, merged.id)
+        assertEquals(11, merged.quantity)
+        assertEquals(listOf(merged), api.listItems(1, 10).body()!!.items)
+        assertEquals(
+            12000,
+            api.changeFinish(merged.id, ChangeFinishRequestDto("normal", 12000)).body()!!.quantity
+        )
+    }
+
+    @Test
+    fun invalidFinishAndOverflow_leaveBothPossessionsUntouched() = runTest {
+        val source = api.addItem(AddItemRequestDto("mock-card-eevee", "normal", 2)).body()!!
+        api.addItem(AddItemRequestDto("mock-card-eevee", "holo", Int.MAX_VALUE))
+        val before = api.listItems(1, 10).body()!!.items
+
+        assertEquals(400, api.changeFinish(source.id, ChangeFinishRequestDto("promo", 1)).code())
+        assertEquals(409, api.changeFinish(source.id, ChangeFinishRequestDto("holo", 1)).code())
+        assertEquals(before, api.listItems(1, 10).body()!!.items)
+    }
+
+    @Test
+    fun removing_deletesOnlyTheSelectedFinishAndReportsAnAbsentItem() = runTest {
+        val source = api.addItem(AddItemRequestDto("mock-card-eevee", "normal", 2)).body()!!
+        val other = api.addItem(AddItemRequestDto("mock-card-eevee", "holo", 3)).body()!!
+
+        assertEquals(source.id, api.removeItem(source.id).body()!!.id)
+        assertEquals(listOf(other), api.listItems(1, 10).body()!!.items)
+        assertEquals(404, api.removeItem(source.id).code())
+        assertEquals(404, api.changeFinish(source.id, ChangeFinishRequestDto("holo", 1)).code())
+        assertEquals(200, api.removeItem(other.id).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
+    }
+
+    private suspend fun scenario(name: String): PossessionDto {
+        val card = api.createLocalCard(
+            LocalCardRequestDto(
+                name = name,
+                category = "pokemon",
+                verificationId = MockCatalogData.verificationIdFor(name)
+            )
+        ).body()!!
+        return api.addItem(AddItemRequestDto(card.id, "normal", 2)).body()!!
+    }
+
+    @Test
+    fun serverFailure_savesAndRemovesNothing() = runTest {
+        val item = scenario("inventory-servererror")
+        assertEquals(500, api.changeFinish(item.id, ChangeFinishRequestDto("holo", 8)).code())
+        assertEquals(500, api.removeItem(item.id).code())
+        assertEquals(listOf(item), api.listItems(1, 10).body()!!.items)
+    }
+
+    @Test
+    fun networkFailure_savesAndRemovesNothing() = runTest {
+        val item = scenario("inventory-offline")
+        var failures = 0
+        try {
+            api.changeFinish(item.id, ChangeFinishRequestDto("holo", 8))
+        } catch (_: IOException) {
+            failures++
+        }
+        try {
+            api.removeItem(item.id)
+        } catch (_: IOException) {
+            failures++
+        }
+        assertEquals(2, failures)
+        assertEquals(listOf(item), api.listItems(1, 10).body()!!.items)
+    }
+
+    @Test
+    fun missingScenario_simulatesAnExternalRemovalBeforeEditingOrRemoving() = runTest {
+        val editing = scenario("inventory-missing")
+        assertEquals(404, api.changeFinish(editing.id, ChangeFinishRequestDto("holo", 8)).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
+        val removing = scenario("inventory-missing")
+        assertEquals(404, api.removeItem(removing.id).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
     }
 }

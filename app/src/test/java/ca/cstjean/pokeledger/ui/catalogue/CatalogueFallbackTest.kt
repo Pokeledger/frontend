@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,5 +37,22 @@ class CatalogueFallbackTest {
         rule.onNodeWithText("Nom de carte indisponible").assertIsDisplayed()
         rule.onNodeWithText("Image indisponible").assertIsDisplayed()
         rule.onAllNodesWithText("Indisponible").assertCountEquals(4)
+    }
+
+    @Test
+    fun localFilterWithoutMatches_doesNotClaimTheLoadedCatalogueIsEmpty() {
+        rule.setContent {
+            PokeLedgerTheme {
+                CatalogueCards(
+                    state = CatalogueListState(items = listOf(MockCards.first())),
+                    visible = emptyList(),
+                    scroll = rememberLazyListState(),
+                    onOpen = {},
+                    onLoad = {}
+                )
+            }
+        }
+        rule.onNodeWithText("Aucune carte correspondante dans les pages chargées.")
+            .assertIsDisplayed()
     }
 }

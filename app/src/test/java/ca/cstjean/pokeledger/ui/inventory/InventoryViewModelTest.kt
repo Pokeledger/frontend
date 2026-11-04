@@ -6,6 +6,8 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +149,8 @@ class InventoryViewModelTest {
 
         viewModel.startEditing(holo)
         assertEquals(holo, viewModel.state.value.editing)
+        assertEquals("2", viewModel.state.value.quantity)
+        assertEquals(Finish.HOLO, viewModel.state.value.selectedFinish)
         viewModel.stopEditing()
 
         assertNull(viewModel.state.value.editing)
@@ -159,7 +163,8 @@ class InventoryViewModelTest {
         repository.changeResult = ChangeFinishResult.Success(normal.copy(quantity = 5))
         repository.listResult = page(normal.copy(quantity = 5))
 
-        viewModel.changeFinish(Finish.NORMAL)
+        viewModel.selectFinish(Finish.NORMAL)
+        viewModel.saveEdits()
         advanceUntilIdle()
 
         assertEquals(listOf("p1" to Finish.NORMAL), repository.changes)
@@ -169,13 +174,13 @@ class InventoryViewModelTest {
     }
 
     @Test
-    fun choosingTheFinishAlreadyHeld_doesNothing() = runTest(dispatcher) {
+    fun choosingAFinish_doesNotSaveBeforeConfirmation() = runTest(dispatcher) {
         val viewModel = loaded()
         viewModel.startEditing(holo)
 
-        viewModel.changeFinish(Finish.HOLO)
+        viewModel.selectFinish(Finish.HOLO)
         viewModel.stopEditing()
-        viewModel.changeFinish(Finish.NORMAL)
+        viewModel.saveEdits()
         advanceUntilIdle()
 
         assertTrue(repository.changes.isEmpty())
@@ -187,8 +192,10 @@ class InventoryViewModelTest {
         viewModel.startEditing(holo)
         repository.holdChange()
 
-        viewModel.changeFinish(Finish.NORMAL)
-        viewModel.changeFinish(Finish.REVERSE)
+        viewModel.selectFinish(Finish.NORMAL)
+        viewModel.saveEdits()
+        viewModel.selectFinish(Finish.REVERSE)
+        viewModel.saveEdits()
         advanceUntilIdle()
         assertTrue(viewModel.state.value.isChangingFinish)
         viewModel.stopEditing()
@@ -208,7 +215,8 @@ class InventoryViewModelTest {
 
         fun refuse(result: ChangeFinishResult): FinishError? {
             repository.changeResult = result
-            viewModel.changeFinish(Finish.NORMAL)
+            viewModel.selectFinish(Finish.NORMAL)
+            viewModel.saveEdits()
             advanceUntilIdle()
             return viewModel.state.value.finishError
         }
@@ -225,5 +233,154 @@ class InventoryViewModelTest {
         assertEquals(FinishError.NotFound, refuse(ChangeFinishResult.NotFound))
         // The possession is gone: the list is read again.
         assertEquals(callsBefore + 1, repository.listCalls.size)
+    }
+
+    @Test
+    fun editingQuantity_replacesTheTotalAndKeepsTheAnswerWhenRefreshFails() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.startEditing(holo)
+        viewModel.changeQuantity("12000")
+        repository.changeResult = ChangeFinishResult.Success(holo.copy(quantity = 12000))
+        repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+
+        viewModel.saveEdits()
+        advanceUntilIdle()
+
+        assertEquals(listOf(Triple("p1", Finish.HOLO, 12000)), repository.updates)
+        assertEquals(12000, viewModel.state.value.items.first { it.id == "p1" }.quantity)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+        assertNull(viewModel.state.value.editing)
+    }
+
+    @Test
+    fun invalidQuantitiesAndFinishes_neverReachTheRepository() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.startEditing(holo)
+        listOf("", "0", "-1", "1.5", "2147483648").forEach {
+            viewModel.changeQuantity(it)
+            viewModel.saveEdits()
+            assertTrue(viewModel.state.value.quantityError != null)
+        }
+        val onlyHolo = holo.copy(card = card(finishes = listOf(Finish.HOLO)))
+        viewModel.startEditing(onlyHolo)
+        viewModel.selectFinish(Finish.NORMAL)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+
+        assertEquals(FinishError.NotAvailable, viewModel.state.value.finishError)
+        assertTrue(repository.updates.isEmpty())
+    }
+
+    @Test
+    fun aServerQuantityRefusal_keepsTheDraftAndOriginalPossessions() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.startEditing(holo)
+        viewModel.changeQuantity("9")
+        repository.changeResult = ChangeFinishResult.InvalidQuantity(QuantityError.TOO_LARGE)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+
+        assertEquals("9", viewModel.state.value.quantity)
+        assertEquals(QuantityError.TOO_LARGE, viewModel.state.value.quantityError)
+        assertEquals(listOf(holo, normal), viewModel.state.value.items)
+        assertEquals(holo, viewModel.state.value.editing)
+    }
+
+    @Test
+    fun cancellingRemoval_preservesThePossessionWithoutARequest() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.startRemoving(holo)
+        assertEquals(holo, viewModel.state.value.removing)
+        viewModel.stopRemoving()
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.removing)
+        assertTrue(repository.removals.isEmpty())
+        assertEquals(listOf(holo, normal), viewModel.state.value.items)
+    }
+
+    @Test
+    fun confirmedRemoval_isSingleFlightAndSurvivesARefreshFailure() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdRemove()
+        repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        viewModel.startRemoving(holo)
+        viewModel.confirmRemoval()
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        viewModel.stopRemoving()
+        viewModel.startEditing(normal)
+        viewModel.startRemoving(normal)
+        viewModel.refresh()
+        viewModel.loadMore()
+
+        assertTrue(viewModel.state.value.isRemoving)
+        assertEquals(holo, viewModel.state.value.removing)
+        repository.answerRemove(RemoveResult.Success)
+        advanceUntilIdle()
+
+        assertEquals(listOf("p1"), repository.removals)
+        assertEquals(listOf(normal), viewModel.state.value.items)
+        assertNull(viewModel.state.value.removing)
+        assertFalse(viewModel.state.value.isRemoving)
+    }
+
+    @Test
+    fun aFailedRemoval_keepsThePossessionAndCanBeRetried() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.removeResult = RemoveResult.Failed(RequestFailure.SERVER)
+        viewModel.startRemoving(holo)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+
+        assertEquals(listOf(holo, normal), viewModel.state.value.items)
+        assertEquals(FinishError.Request(RequestFailure.SERVER), viewModel.state.value.removeError)
+        assertEquals(holo, viewModel.state.value.removing)
+        repository.removeResult = RemoveResult.Success
+        repository.listResult = page(normal)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertEquals(listOf(normal), viewModel.state.value.items)
+    }
+
+    @Test
+    fun anAbsentPossession_isRemovedFromTheListEvenIfRefreshFails() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        repository.changeResult = ChangeFinishResult.NotFound
+        viewModel.startEditing(holo)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+        assertEquals(listOf(normal), viewModel.state.value.items)
+        assertEquals(FinishError.NotFound, viewModel.state.value.finishError)
+        viewModel.saveEdits()
+        assertEquals(1, repository.updates.size)
+
+        viewModel.stopEditing()
+        viewModel.startRemoving(normal)
+        repository.removeResult = RemoveResult.NotFound
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.items.isEmpty())
+        assertEquals(FinishError.NotFound, viewModel.state.value.removeError)
+        viewModel.confirmRemoval()
+        assertEquals(1, repository.removals.size)
+    }
+
+    @Test
+    fun anOlderPage_cannotRestoreARemovedPossession() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdList()
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.startRemoving(holo)
+        repository.listResult = page(normal)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        repository.answerList(page(holo, normal))
+        advanceUntilIdle()
+
+        assertEquals(listOf(normal), viewModel.state.value.items)
     }
 }

@@ -13,10 +13,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +119,35 @@ class CatalogueScreenTest {
         awaitText("Energy Sticker")
         rule.onNodeWithText("Energy Sticker").performClick()
         awaitArtwork("Energy Sticker")
+    }
+
+    @Test
+    fun localFilters_applyToLoadedPagesAndCanBeCleared() {
+        setCatalogueContent()
+        awaitText("151")
+        rule.onNodeWithText("151").performClick()
+        awaitText("Eevee")
+        rule.onNodeWithContentDescription(
+            text(R.string.catalogue_search)
+        ).performTextInput("absent")
+        rule.onNodeWithText(text(R.string.catalogue_loaded_filters)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.catalogue_empty)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(
+            text(R.string.catalogue_search)
+        ).performTextReplacement("")
+
+        rule.onNodeWithContentDescription(text(R.string.filter_rarity)).performClick()
+        rule.onNodeWithText(text(CardRarity.Uncommon.labelRes)).performClick()
+        rule.runOnIdle { assertEquals(CardRarity.Uncommon, catalogueViewModel.filters.rarity) }
+        rule.onNodeWithContentDescription(text(R.string.filter_finish)).performClick()
+        rule.onNodeWithText(text(CardFinish.Normal.labelRes)).performClick()
+        rule.runOnIdle { assertEquals(CardFinish.Normal, catalogueViewModel.filters.finish) }
+
+        rule.onNodeWithContentDescription(
+            text(R.string.filter_rarity) + ": " + text(CardRarity.Uncommon.labelRes)
+        ).performClick()
+        rule.onNodeWithText(text(R.string.filter_all)).performClick()
+        rule.runOnIdle { assertEquals(null, catalogueViewModel.filters.rarity) }
     }
 
     @Test

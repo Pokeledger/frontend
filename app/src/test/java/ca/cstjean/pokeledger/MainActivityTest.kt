@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger
 
 import android.os.Looper
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -23,8 +24,11 @@ import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.home.HomeTags
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
+import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.register.RegisterRoute
 import ca.cstjean.pokeledger.ui.register.RegisterTags
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +81,41 @@ class MainActivityTest {
         activityRule.onAllNodesWithText("Ce champ est obligatoire.").fetchSemanticsNodes().let {
             check(it.size == 2) { "Expected 2 required errors, got ${it.size}" }
         }
+    }
+
+    @Test
+    fun signInRoute_resolvesItsDefaultHiltViewModel() {
+        activityRule.activity.runOnUiThread {
+            activityRule.activity.setContent {
+                PokeLedgerTheme {
+                    LoginRoute(
+                        sessionLost = false,
+                        prefilledIdentifier = "ash@pokeledger.test",
+                        onForgotPassword = {},
+                        onCreateAccount = {}
+                    )
+                }
+            }
+        }
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithTag(LoginTags.IDENTIFIER).assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.EditableText,
+                AnnotatedString("ash@pokeledger.test")
+            )
+        )
+    }
+
+    @Test
+    fun signUpRoute_resolvesItsDefaultHiltViewModel() {
+        activityRule.activity.runOnUiThread {
+            activityRule.activity.setContent {
+                PokeLedgerTheme { RegisterRoute(onRegistered = {}) }
+            }
+        }
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.onNodeWithTag(RegisterTags.SIGN_IN).performScrollTo().performClick()
+        activityRule.onNodeWithTag(RegisterTags.EMAIL).performScrollTo().assertIsDisplayed()
     }
 
     private fun openTheInventory() {
