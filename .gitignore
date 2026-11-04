@@ -26,6 +26,13 @@ dist/
 
 # JetBrains IDE
 .idea/
+*.ipr
+*.iws
+
+# Editor temporary files
+*.swp
+*.swo
+*~
 
 # Unit test reports
 TEST*.xml
@@ -52,6 +59,7 @@ Thumbs.db
 
 # Android / Gradle
 .gradle/
+/gradle/gradle-daemon-jvm.properties
 .kotlin/
 build/
 local.properties
@@ -60,10 +68,20 @@ captures/
 .cxx/
 *.apk
 *.aab
+*.ap_
+*.aar
+*.dex
+*.hprof
 *.keystore
 *.jks
 *.iml
+
+# Local environment settings; keep sanitized templates versionable.
 .env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
 
 .fake
 
