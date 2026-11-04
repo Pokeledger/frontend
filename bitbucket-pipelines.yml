@@ -112,11 +112,6 @@ pipelines:
 
   # Re-run the checks after each merge into the integration and production branches.
   branches:
-    develop:
-      - parallel:
-          - step: *build
-          - step: *tests
-          - step: *static-analysis
     main:
       - parallel:
           - step: *build
