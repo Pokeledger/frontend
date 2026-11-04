@@ -84,7 +84,7 @@ definitions:
         max-time: 15
         script:
           - apt-get update && apt-get install -y jq
-          - npm install -g @anthropic-ai/claude-code@2.1.314
+          - npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.314
           - |
             set -eo pipefail
             # Un pipeline lancé par un trigger ne reçoit pas BITBUCKET_PR_ID : on retrouve la PR ouverte de la branche.
@@ -118,7 +118,8 @@ definitions:
                 jq -n '{content: {raw: "⚠️ Revue Claude non effectuée : crédits épuisés ou limite d'\''utilisation atteinte. Une revue humaine est nécessaire."}}' | curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" -d @- "$API/comments" || true
                 exit 0
               fi
-              echo "La revue Claude a échoué (code $CLAUDE_STATUS)."
+              echo "La revue Claude a échoué (code $CLAUDE_STATUS). Sortie de claude :"
+              cat /tmp/review.md
               exit 1
             fi
             jq -n --rawfile body /tmp/review.md '{content: {raw: $body}}' | curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" -d @- "$API/comments"
