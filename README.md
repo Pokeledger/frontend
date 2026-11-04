@@ -3,7 +3,40 @@
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
 saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
+Le **mock du catalogue** (P2A26E1-13), basé sur `docs/Évoli.pdf` pour le visuel, est accessible après
+connexion depuis « Consulter le catalogue » sur l'accueil. Le retour système depuis la liste des
+extensions ramène à l'accueil; dans le catalogue, il revient d'abord à l'écran précédent.
 
+Le parcours du récit **P2A26E1-13** permet de parcourir les extensions, charger les cartes par pages,
+filtrer par catégorie (Pokémon, Dresseur, Énergie, promos) et ouvrir une fiche. Le retour conserve les
+pages chargées, la catégorie, les filtres et le défilement de la liste. Les six cartes de la maquette sont
+complétées par trois exemples Dresseur/Énergie/promo. Les noms restent anglais; les autres données sont
+illustratives et ne valident pas la couverture de Cardex.
+
+La recherche par nom anglais et les filtres Rareté/Finition portent sur les **pages déjà chargées**;
+l'écran le précise et permet de charger la suite. Le choix « Tous » retire un filtre; dans le filtre
+Extension, il revient à la liste des extensions. Ces contrôles ne constituent pas la recherche serveur
+du récit P2A26E1-16.
+
+La **recherche du catalogue** (P2A26E1-77), au-dessus des extensions, porte sur tout le catalogue : par nom
+anglais, numéro national du Pokédex ou numéro de collection, combinée aux filtres Extension et Catégorie.
+Chaque changement de critère repart de la première page; « Réinitialiser la recherche » revient aux
+extensions. Elle utilise le même mock et les mêmes scénarios; voir
+[`catalogue-contract.md`](catalogue-contract.md).
+
+Le sélecteur **Scénario mock** permet de vérifier succès, vide, erreur, absence de connexion, accès
+refusé et données absentes. Les erreurs simulées échouent une fois par requête puis permettent de
+réessayer; une erreur de pagination conserve les pages précédentes. Une extension non prise en charge
+est signalée et désactivée. Les cartes affichent une miniature vectorielle illustrative locale dans la
+liste et la fiche, sans téléchargement ni reproduction des vraies cartes. Le scénario « Données absentes »
+affiche le remplacement textuel.
+
+**L'API réelle n'est pas intégrée** : son contrat backend n'est pas encore fourni.
+[`catalogue-contract.md`](catalogue-contract.md) décrit le contrat frontend injectable, les
+données de test et les preuves à joindre au récit. Aucun code backend n'est modifié.
+Ce mock ne contacte aucun serveur et ne constitue pas un mode hors ligne de l'application finale.
+Il n'inclut ni ajout à l'inventaire, ni scan, ni vue des extensions de collection. Les cercles de la barre
+inférieure sont décoratifs et ne naviguent vers aucune autre fonctionnalité.
 ## Prérequis
 
 | Outil | Version |
@@ -12,6 +45,10 @@ saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth
 | JDK | 21 (le JBR fourni avec Android Studio convient) |
 | Android SDK | Platform `android-37.0`, Build-Tools `37.0.0` |
 | Gradle | 9.8.2, via le wrapper (`./gradlew`) — ne pas installer Gradle séparément |
+
+Utiliser un **JDK 21 complet** contenant `bin/jlink`, et non un JRE (notamment celui de l'extension Java
+de VS Code). Dans les réglages de l'IDE, sélectionner ce JDK pour Gradle; les critères du daemon
+doivent également cibler Java 21.
 
 Configuration de l'application :
 
@@ -202,10 +239,11 @@ app/
     data/common/              ApiCaller : trie les réponses de Core (succès, refus, échec); mock/ pour les erreurs simulées
     di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
     ui/register/              Écran, ViewModel et état de l'inscription
+    ui/catalogue/             Extensions, pagination, fiches, états et contrat mock injectable
     ui/inventory/             Inventaire, changement de finition
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
     ui/common/                Composants partagés (carte, finitions, champ, messages)
-    ui/PrivateNavigation.kt   Navigation minimale entre l'accueil, l'inventaire et l'ajout (écrans privés)
+    ui/PrivateNavigation.kt   Navigation minimale entre l'accueil, le catalogue, l'inventaire et l'ajout
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
   src/main/res/               Ressources (values = français, values-en = anglais, pas encore livré)
   src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement

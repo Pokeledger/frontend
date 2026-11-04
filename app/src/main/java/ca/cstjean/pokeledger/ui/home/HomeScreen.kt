@@ -32,14 +32,14 @@ import ca.cstjean.pokeledger.domain.auth.UserRole
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /**
- * First private screen: it only exists once the user is signed in, and stands in for the
- * collection screens of the next stories. The sign-out button is its one action.
+ * First private screen, with access to the catalogue, inventory and sign-out.
  */
 @Composable
 fun HomeScreen(
     user: SessionUser,
     onSignOut: () -> Unit,
     onOpenInventory: () -> Unit,
+    onOpenCatalogue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -78,6 +78,15 @@ fun HomeScreen(
             ) {
                 Text(stringResource(R.string.home_open_inventory))
             }
+            Button(
+                onClick = onOpenCatalogue,
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .testTag(HomeTags.CATALOGUE)
+            ) {
+                Text(stringResource(R.string.home_open_catalogue))
+            }
             OutlinedButton(
                 onClick = onSignOut,
                 modifier = Modifier
@@ -98,7 +107,8 @@ private fun HomeScreenPreview() {
         HomeScreen(
             user = SessionUser("1", "Ash_Ketchum", UserRole.ADMIN),
             onSignOut = {},
-            onOpenInventory = {}
+            onOpenInventory = {},
+            onOpenCatalogue = {}
         )
     }
 }

@@ -1,6 +1,66 @@
 <!-- Default language: French. English translations live in values-en/. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name" translatable="false">PokeLedger</string>
+    <string name="catalogue_title">Catalogue</string>
+    <string name="catalogue_search">Nom de la carte</string>
+    <string name="filter_extension">Extension</string>
+    <string name="filter_rarity">Rareté</string>
+    <string name="filter_finish">Finition</string>
+    <string name="filter_all">Tous</string>
+    <string name="rarity_uncommon">Peu commune</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="finish_normal">Normale</string>
+    <string name="finish_holo">Holo</string>
+    <string name="finish_reverse">Reverse</string>
+    <string name="catalogue_empty">Aucune carte correspondante dans les pages chargées.</string>
+    <string name="catalogue_card_metadata" translatable="false">%1$s · %2$s</string>
+    <string name="category_pokemon">Pokémon</string>
+    <string name="category_trainer">Dresseur</string>
+    <string name="category_energy">Énergie</string>
+    <string name="category_promo">Promos</string>
+    <string name="filter_category">Catégorie</string>
+    <string name="catalogue_back">Retour</string>
+    <string name="catalogue_more">Charger la suite</string>
+    <string name="catalogue_retry">Réessayer</string>
+    <string name="catalogue_loading">Chargement…</string>
+    <string name="catalogue_extensions_empty">Aucune extension disponible.</string>
+    <string name="extension_unnamed">Extension sans nom</string>
+    <string name="extension_unsupported">Extension non prise en charge</string>
+    <string name="card_unnamed">Nom de carte indisponible</string>
+    <string name="card_number">Numéro de collection</string>
+    <string name="data_unavailable">Indisponible</string>
+    <string name="catalogue_image_unavailable">Image indisponible</string>
+    <string name="catalogue_mock_artwork">Illustration mock de %1$s — pas la carte réelle</string>
+    <string name="catalogue_loaded_filters">Les filtres nom, rareté et finition portent sur les pages chargées. Chargez la suite pour poursuivre la recherche.</string>
+    <string name="catalogue_local_filters">Filtrer les cartes chargées de cette extension</string>
+    <string name="catalogue_offline">Aucune connexion. Reconnectez-vous et réessayez; la consultation hors ligne est indisponible.</string>
+    <string name="catalogue_error">Catalogue indisponible. Veuillez réessayer.</string>
+    <string name="catalogue_forbidden">L’accès à ce contenu du catalogue est refusé.</string>
+    <string name="catalogue_invalid_request">Requête de catalogue invalide.</string>
+    <string name="catalogue_invalid_response">Réponse du catalogue invalide. Veuillez réessayer.</string>
+    <!-- Recherche du catalogue (P2A26E1-77). %1$d = limite. -->
+    <string name="search_by">Rechercher par</string>
+    <string name="search_field_name">Nom</string>
+    <string name="search_field_pokedex">N° Pokédex</string>
+    <string name="search_field_collection">N° de collection</string>
+    <string name="search_hint_name">Nom anglais de la carte</string>
+    <string name="search_hint_pokedex">Numéro national du Pokédex</string>
+    <string name="search_hint_collection">Numéro de collection (ex. 133/165)</string>
+    <string name="search_reset">Réinitialiser la recherche</string>
+    <string name="search_extensions_loading">Chargement des extensions du filtre…</string>
+    <string name="search_extensions_retry">Extensions indisponibles. Réessayer</string>
+    <string name="search_empty">Aucune carte ne correspond à cette recherche. Modifiez les critères ou réinitialisez la recherche.</string>
+    <string name="search_error_name">Le nom compte au plus %1$d caractères.</string>
+    <string name="search_error_pokedex">Entrez un numéro de Pokédex de 1 à %1$d.</string>
+    <string name="search_error_collection">Utilisez seulement des lettres, des chiffres, « / » et « - », %1$d caractères au plus.</string>
+    <string name="mock_label">Scénario mock</string>
+    <string name="mock_success">Mock : succès</string>
+    <string name="mock_empty">Mock : vide</string>
+    <string name="mock_error">Mock : erreur</string>
+    <string name="mock_offline">Mock : sans connexion</string>
+    <string name="mock_forbidden">Mock : accès refusé</string>
+    <string name="mock_missing_data">Mock : données absentes</string>
+
     <string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
 
     <!-- Inscription (P2A26E1-65). Arguments : %1$d = longueur minimale, %2$d = longueur maximale. -->
@@ -38,12 +98,6 @@
     <string name="register_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
 
     <!-- Ajout de cartes (P2A26E1-22) : communs. -->
-    <string name="finish_normal">Normale</string>
-    <string name="finish_holo">Holo</string>
-    <string name="finish_reverse">Reverse</string>
-    <string name="category_pokemon">Pokémon</string>
-    <string name="category_trainer">Dresseur</string>
-    <string name="category_energy">Énergie</string>
     <string name="card_local_badge">Carte personnelle</string>
     <string name="request_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="request_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
@@ -56,6 +110,7 @@
     <!-- Inventaire. -->
     <string name="inventory_title">Mon inventaire</string>
     <string name="home_open_inventory">Mon inventaire</string>
+    <string name="home_open_catalogue">Consulter le catalogue</string>
     <string name="inventory_add">Ajouter une carte</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
@@ -141,6 +196,6 @@
     <!-- Accueil privé (provisoire, jusqu'aux écrans de la collection). -->
     <string name="home_greeting">Bonjour, %1$s!</string>
     <string name="home_admin">Compte administrateur</string>
-    <string name="home_placeholder">Vous êtes connecté. Vos écrans privés arrivent bientôt.</string>
+    <string name="home_placeholder">Consultez le catalogue ou gérez votre inventaire.</string>
     <string name="home_sign_out">Se déconnecter</string>
 </resources>

@@ -93,7 +93,7 @@ definitions:
             awk '/^diff --git/{f=substr($0,12)} {s[f]+=length($0)+1} END{for(k in s) print s[k], k}' /tmp/pr.diff | sort -rn | awk 'NR<=15'
             awk '/^diff --git/{keep=(tolower($0) !~ /[.](png|jpe?g|gif|webp|svg|ico|pdf|zip|fig)$/)} keep' /tmp/pr.diff > /tmp/pr.filtered.diff
             wc -c /tmp/pr.diff /tmp/pr.filtered.diff
-            for f in API.md AGENTS.md README.md $(find docs -type f -name '*.md' 2>/dev/null | sort); do if [ -f "$f" ]; then printf '\n=== %s ===\n' "$f"; cat "$f"; fi; done > /tmp/review-docs.txt
+            for f in API.md AGENTS.md README.md *-contract.md $(find docs -type f -name '*.md' 2>/dev/null | sort); do if [ -f "$f" ]; then printf '\n=== %s ===\n' "$f"; cat "$f"; fi; done > /tmp/review-docs.txt
             truncate -s '<200000' /tmp/review-docs.txt
             { cat /tmp/review-docs.txt; printf '\n=== DIFF ===\n'; cat /tmp/pr.filtered.diff; } > /tmp/review-input.txt
             curl -fsSL -H "$AUTH" "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/src/$BITBUCKET_PR_DESTINATION_COMMIT/.claude/review-instructions.md" -o /tmp/review-instructions.md || : > /tmp/review-instructions.md

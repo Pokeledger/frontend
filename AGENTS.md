@@ -15,8 +15,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   l'API de catalogue Cardex.
 - Backlog Jira : `P2A26E1`. Les estimations Jira sont des **heures de codage**, pas des points.
 - Propriétaires de produit : Ariane De Guise (frontend), Malaika Chloe Nguedia Tcheugueu (backend).
-- Documents de référence (hors dépôt) : cahier des charges, dossier de démarrage, réponses du client à la
-  rencontre initiale.
+- Documents de référence : cahier des charges et dossier de démarrage dans `docs/`, réponses du client à
+  la rencontre initiale hors dépôt.
+- Le dossier `docs/` est ignoré pour les nouveaux fichiers; ses fichiers déjà suivis (dont `docs/api/*.md`)
+  restent versionnés et disponibles en CI. Le contrat frontend du catalogue est à la racine.
 
 ### Exigences qui touchent le frontend
 
@@ -38,6 +40,28 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
+**Mock du catalogue (P2A26E1-13)** : extensions paginées, cartes paginées, catégories, fiches et retour
+conservant le contexte, états chargement/vide/erreur/sans connexion/refus, ressources EN/FR et palettes
+de `docs/Évoli.pdf`. Recherche par nom et filtres rareté/finition limités aux pages chargées, explicitement
+signalés dans l'écran. Les six cartes de la maquette sont complétées par trois exemples de catégories;
+les données restent illustratives. Le contrat frontend injectable et les limites sont documentés dans
+`catalogue-contract.md`; l'API backend réelle n'est pas encore disponible ni intégrée.
+Les cartes affichent une miniature vectorielle générique locale dans la palette Évoli, également
+visible dans la fiche; le scénario de données absentes conserve un remplacement textuel.
+**Recherche du catalogue (P2A26E1-77)** : recherche serveur sur tout le catalogue par nom anglais, numéro
+national du Pokédex ou numéro de collection, filtres Extension et Catégorie combinables, pagination remise
+à la page 1 à chaque changement, anciennes réponses ignorées, états aucun résultat/erreur distincts. Mock
+seulement; contrat et points à confirmer avec le backend (P2A26E1-17) dans `catalogue-contract.md`.
+Le filtre Extension a une source complète dédiée (`extensionOptions`), indépendante des pages parcourues.
+Les filtres locaux d'une extension restent disponibles avec leur portée affichée; changer d'extension
+passe par Retour, sans sélecteur « Tous » dans cette vue. Les deux ViewModels ont une clé unique par
+visite, conservée à la recréation de l'activité mais renouvelée depuis l'accueil et après une déconnexion.
+Le sélecteur de scénarios est réservé au build debug. Les ressources françaises sont uniquement dans
+`values/`, sans copie `values-fr/`.
+Pas d'ajout à l'inventaire, de scan ni de vue des extensions de collection; les cercles du bas sont
+décoratifs. Aucune dépendance réseau, caméra ou OCR. Les données locales servent uniquement au mock,
+pas à un mode hors ligne.
+
 - **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
   anglaises prêtes dans `values-en/`, pas encore livrées). Le service
   Auth est simulé (`pokeledger.mock.auth=true`) tant que le backend n'est pas déployé.
@@ -51,7 +75,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   chiffrée et restaurée au lancement, renouvellement au plus une fois par jour, déconnexion, retour à la
   connexion quand le serveur refuse la session. Service Auth toujours simulé (`pokeledger.mock.auth=true`).
   Après « Compte créé », « Continuer » ouvre la connexion avec le courriel prérempli. L'accueil privé est
-  un écran provisoire (salutation, déconnexion) d'où le bouton « Mon inventaire » ouvre l'inventaire (`ui/PrivateNavigation.kt`, navigation minimale sans bibliothèque).
+  un écran provisoire (salutation, déconnexion) d'où les boutons « Mon inventaire » et « Consulter le catalogue »
+  ouvrent leurs écrans (`ui/PrivateNavigation.kt`, navigation minimale sans bibliothèque).
+  Le retour système depuis la racine du catalogue ramène à l'accueil; depuis une fiche ou une extension,
+  il conserve la navigation interne du catalogue.
 - Le lien « Mot de passe oublié? » mène à un écran provisoire : la récupération est dans P2A26E1-130.
 - Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
 
@@ -109,6 +136,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - detekt 1.23.8 est la dernière version stable (la 2.0 est en alpha). Il fonctionne avec Kotlin 2.4 et
   AGP 9.5 : vérifié en local, dans le conteneur CI et sur Bitbucket.
 - Les fonctions `@Composable` en PascalCase sont autorisées dans ktlint et detekt.
+- Les constantes Kotlin suivent `SCREAMING_SNAKE_CASE`. La cible JVM de detekt est explicitement 21,
+  comme celle de l'application; son moteur 1.23.8 doit aussi s'exécuter sous le JDK 21.
 - Kover exclut aussi le code généré par Hilt/Dagger (`*_Factory`, `Hilt_*`, `hilt_aggregated_deps`, etc.).
 - Tests réseau avec **MockWebServer** (vraies requêtes HTTP vers un serveur local). Le mock Auth est testé
   à travers `AuthRepositoryImpl`, comme l'API réelle.
