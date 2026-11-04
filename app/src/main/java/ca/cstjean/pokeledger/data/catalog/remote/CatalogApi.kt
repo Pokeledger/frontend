@@ -17,4 +17,12 @@ interface CatalogApi {
 
     @POST("catalog/verify")
     suspend fun verify(@Body body: VerifyRequestDto): Response<VerifyResponseDto>
+
+    /** Candidates for what the scan read on a physical card; same page shape as the search. */
+    @POST("catalog/match")
+    suspend fun matchCards(
+        @Body body: MatchRequestDto,
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int
+    ): Response<CatalogPageDto>
 }

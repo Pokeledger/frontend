@@ -56,9 +56,29 @@ class AddCardViewModel @Inject constructor(
     val state: StateFlow<AddCardUiState> = mutableState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var started = false
+    private var cameFromScan = false
 
     init {
         search()
+    }
+
+    /**
+     * Starts the flow from the scan, once per flow: on [card] when the user picked a candidate (back then
+     * leaves the flow instead of going to the search), or on a search for [query] when the scan found
+     * nothing, so the user can correct the criteria. Without either, nothing changes.
+     */
+    fun start(card: CatalogCard?, query: String) {
+        if (started) return
+        started = true
+        if (card != null) {
+            cameFromScan = true
+            selectCard(card)
+        } else if (query.isNotBlank()) {
+            savedStateHandle[KEY_QUERY] = query
+            mutableState.update { it.copy(query = query) }
+            search()
+        }
     }
 
     // --- Step 1: choose a catalog card -------------------------------------------------------
@@ -160,11 +180,20 @@ class AddCardViewModel @Inject constructor(
     /** Goes one step back. Returns false at the first step: the caller leaves the flow. */
     fun onBack(): Boolean {
         val current = mutableState.value
-        if (current.step == AddStep.SEARCH || current.isSubmitting || current.manual.isChecking) {
-            return current.step != AddStep.SEARCH
+        val busy = current.isSubmitting || current.manual.isChecking
+        return when {
+            current.step == AddStep.SEARCH -> false
+
+            busy -> true
+
+            // Opened on a scanned card: back goes to the scan, not to a search the user never made.
+            cameFromScan && current.step == AddStep.DETAILS -> false
+
+            else -> {
+                mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
+                true
+            }
         }
-        mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
-        return true
     }
 
     // --- Step 2: finish and quantity ---------------------------------------------------------

@@ -12,5 +12,9 @@ data class CatalogCard(
     val category: CardCategory,
     val rarity: String?,
     val availableFinishes: List<Finish>,
-    val isLocal: Boolean
+    val isLocal: Boolean,
+    /** Picture of the card, when the catalog has one: it helps tell variants apart. */
+    val imageUrl: String? = null,
+    /** National Pokédex number of a Pokémon card; not the number printed in the set. */
+    val pokedexNumber: Int? = null
 )

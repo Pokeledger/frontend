@@ -142,4 +142,31 @@
     <string name="home_admin">Administrator account</string>
     <string name="home_placeholder">You are signed in. Your private screens are coming soon.</string>
     <string name="home_sign_out">Sign out</string>
+
+    <!-- Card scan (P2A26E1-19). -->
+    <string name="home_scan">Scan a card</string>
+    <string name="inventory_scan">Scan a card</string>
+    <string name="scan_title">Scan a card</string>
+    <string name="scan_permission_explanation">The camera reads the name and number of the card in front of you. No picture is kept.</string>
+    <string name="scan_permission_allow">Allow the camera</string>
+    <string name="scan_permission_denied">The camera is not allowed. You can try again, or search for your card by hand.</string>
+    <string name="scan_permission_blocked">The camera is blocked for PokeLedger. Allow it in the phone settings, or search for your card by hand.</string>
+    <string name="scan_permission_settings">Open settings</string>
+    <string name="scan_hint">Place one English card in the frame, well lit and sharp.</string>
+    <string name="scan_capture">Read the card</string>
+    <string name="scan_reading">Reading the card…</string>
+    <string name="scan_matching">Looking for matches…</string>
+    <string name="scan_problem_no_text">No readable text. The picture may be blurred or too dark: try again, or search for the card by hand.</string>
+    <string name="scan_problem_unreadable">The card name could not be read. Try again, or search for the card by hand.</string>
+    <string name="scan_problem_capture_failed">The reading was interrupted. Try again, or search for the card by hand.</string>
+    <string name="scan_problem_camera_unavailable">The camera is not available right now. Search for the card by hand.</string>
+    <string name="scan_reading_label">Read on the card (please check)</string>
+    <string name="scan_reading_pokedex">Pokédex no. %1$d</string>
+    <string name="scan_candidates_title">Choose your card</string>
+    <string name="scan_no_match">No catalog card matches what was read. Only English cards are recognized. Scan again, or search for the card by hand: nothing was added.</string>
+    <string name="scan_more">More…</string>
+    <string name="scan_again">Scan another card</string>
+    <string name="scan_manual">Search by hand</string>
+    <string name="card_image_description">Picture of the card %1$s</string>
+    <string name="card_image_missing">No picture</string>
 </resources>

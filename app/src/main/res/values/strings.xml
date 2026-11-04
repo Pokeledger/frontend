@@ -143,4 +143,31 @@
     <string name="home_admin">Compte administrateur</string>
     <string name="home_placeholder">Vous êtes connecté. Vos écrans privés arrivent bientôt.</string>
     <string name="home_sign_out">Se déconnecter</string>
+
+    <!-- Scan d'une carte (P2A26E1-19). -->
+    <string name="home_scan">Scanner une carte</string>
+    <string name="inventory_scan">Scanner une carte</string>
+    <string name="scan_title">Scanner une carte</string>
+    <string name="scan_permission_explanation">La caméra sert à lire le nom et le numéro de la carte devant vous. Aucune photo n\'est conservée.</string>
+    <string name="scan_permission_allow">Autoriser la caméra</string>
+    <string name="scan_permission_denied">La caméra n\'est pas autorisée. Vous pouvez réessayer, ou chercher votre carte à la main.</string>
+    <string name="scan_permission_blocked">La caméra est bloquée pour PokeLedger. Autorisez-la dans les réglages du téléphone, ou cherchez votre carte à la main.</string>
+    <string name="scan_permission_settings">Ouvrir les réglages</string>
+    <string name="scan_hint">Placez une seule carte en anglais dans le cadre, bien éclairée et nette.</string>
+    <string name="scan_capture">Lire la carte</string>
+    <string name="scan_reading">Lecture de la carte…</string>
+    <string name="scan_matching">Recherche des correspondances…</string>
+    <string name="scan_problem_no_text">Aucun texte lisible. La photo est peut-être floue ou trop sombre : réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_unreadable">Le nom de la carte n\'a pas pu être lu. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_capture_failed">La lecture a été interrompue. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_camera_unavailable">La caméra n\'est pas disponible pour le moment. Cherchez la carte à la main.</string>
+    <string name="scan_reading_label">Lu sur la carte (à vérifier)</string>
+    <string name="scan_reading_pokedex">Pokédex n° %1$d</string>
+    <string name="scan_candidates_title">Choisissez votre carte</string>
+    <string name="scan_no_match">Aucune carte du catalogue ne correspond à ce qui a été lu. Seules les cartes en anglais sont reconnues. Scannez de nouveau, ou cherchez la carte à la main : rien n\'a été ajouté.</string>
+    <string name="scan_more">Plus…</string>
+    <string name="scan_again">Scanner une autre carte</string>
+    <string name="scan_manual">Rechercher à la main</string>
+    <string name="card_image_description">Image de la carte %1$s</string>
+    <string name="card_image_missing">Pas d\'image</string>
 </resources>

@@ -28,6 +28,7 @@ backend BE-07). Service : **Core**.
 | Choisir une carte | `GET /catalog/cards?query=eevee&page=1` | `200` avec une page de cartes |
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
+| Scanner une carte | `POST /catalog/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
 | Voir l'inventaire | `GET /collection/items?page=1` | `200` avec une page de possessions |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 
@@ -49,7 +50,9 @@ Paramètres : `query` (nom, optionnel, 100 caractères au plus), `page` (défaut
       "category": "pokemon",
       "rarity": "Common",
       "availableFinishes": ["normal", "holo", "reverse"],
-      "isLocal": false
+      "isLocal": false,
+      "imageUrl": "https://images.example/151/133.png",
+      "pokedexNumber": 133
     }
   ],
   "page": 1,
@@ -67,6 +70,8 @@ Paramètres : `query` (nom, optionnel, 100 caractères au plus), `page` (défaut
 | `rarity` | Texte du fournisseur ou `null` |
 | `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune |
 | `isLocal` | `true` pour une carte créée par l'utilisateur |
+| `imageUrl` | Optionnel (P2A26E1-19) : URL **https** de l'image de la carte, pour distinguer les variantes dans les candidats du scan. `null` si le catalogue n'en a pas : l'application affiche alors « Pas d'image ». Une URL `http://` est ignorée |
+| `pokedexNumber` | Optionnel (P2A26E1-19) : numéro national du Pokédex d'une carte Pokémon; `null` pour un Dresseur, une Énergie ou une carte locale |
 
 ### `POST /catalog/verify`
 
@@ -91,6 +96,41 @@ Demande au serveur si la carte existe chez le fournisseur (RM-CAT-14).
 | Statut | `code` | Quand |
 | --- | --- | --- |
 | `400` | `VALIDATION_FAILED` | `name` vide ou trop long (100 caractères au plus) |
+
+### `POST /catalog/match`
+
+Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance » (frontend, **proposé**). Propose des cartes
+du catalogue pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
+(RM-SCN-08) : l'utilisateur choisit une carte, puis `POST /collection/items` ajoute, avec la finition et la
+quantité qu'il a confirmées.
+
+Paramètres de requête : `page` (défaut 1), `pageSize` (défaut 20, 50 au plus; l'application demande 10).
+
+```json
+{ "name": "Eevee", "collectorNumber": "133/165", "pokedexNumber": 133 }
+```
+
+| Champ | Règles |
+| --- | --- |
+| `name` | Nom anglais lu par l'OCR (100 caractères au plus). Optionnel si `pokedexNumber` est fourni. Peut contenir des erreurs de lecture ou des mots en trop : le serveur le rapproche du nom des cartes |
+| `collectorNumber` | Numéro imprimé dans l'extension (`133/165`). Optionnel. Sert à départager les impressions d'une même carte |
+| `pokedexNumber` | Numéro **national** du Pokédex (1 à 1500), prioritaire pour trouver le Pokémon (confirmé par le client). Optionnel : il n'est pas imprimé de façon lisible sur toutes les cartes, voir `docs/ocr-prototype.md`. Ce n'est pas le numéro de collection |
+
+Au moins `name` ou `pokedexNumber` est exigé. Les champs absents ne sont pas envoyés (jamais de chaîne vide).
+
+`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`), **classée par
+pertinence** : correspondance du numéro Pokédex d'abord, puis du numéro de collection, puis le nom le plus proche.
+Aucune correspondance donne `200` avec `items: []` et `total: 0` : ce n'est pas une erreur. Il n'y a **pas de
+plafond** sur `total`; l'application affiche les 10 premières propositions (`pageSize=10`) et un bouton « Plus… »
+qui demande la page suivante.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | ni `name` ni `pokedexNumber`, ou `name` trop long |
+| `401` | `UNAUTHORIZED` | session perdue |
+| `429` | `TOO_MANY_REQUESTS` | trop de requêtes |
+
+La recherche doit répondre en moins de 5 secondes (exigence du client).
 
 ## Carte locale
 
@@ -200,10 +240,11 @@ est celui de la possession conservée.
 
 ## État dans l'application
 
+- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »).
 - Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Le catalogue est une
   liste fixe (`MockCatalogData`); les possessions et les cartes personnelles sont gardées en mémoire par
   `MockInventoryApi`, perdues à la fermeture de l'application.
 - Le jeton Bearer est envoyé par le client OkHttp partagé (connexion, P2A26E1-68); un `401` renvoie à la
   connexion (`SessionLostInterceptor`). Les mocks ne vérifient pas le jeton.
-- Écrans : choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue
+- Écrans : scan d'une carte (P2A26E1-19, voir `docs/ocr-prototype.md`), choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue
   (vérification puis création), inventaire avec changement de finition. Thème Évoli, clair et sombre.

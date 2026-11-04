@@ -1,8 +1,9 @@
 # PokeLedger — Frontend Android
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
-(P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
-saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
+(P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68), ajout de cartes du catalogue ou
+saisies à la main (P2A26E1-22) et scan d'une carte (P2A26E1-19), avec réponses simulées pour les services Auth
+et Core.
 
 ## Prérequis
 
@@ -105,6 +106,27 @@ L'inventaire commence vide; ajouter deux fois la même carte dans la même finit
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
 | Toute autre saisie valide | Succès, avec le total cumulé |
 
+### Scénarios du scan (P2A26E1-19)
+
+Avec `pokeledger.mock.catalog=true`, `POST /catalog/match` (voir [`docs/api/inventory.md`](docs/api/inventory.md))
+répond sans réseau, d'après ce que l'OCR a lu. La **caméra et l'OCR sont toujours réels** : le mock ne remplace
+que le serveur. Détail de la lecture et protocole de mesure : [`docs/ocr-prototype.md`](docs/ocr-prototype.md).
+L'inventaire est celui du mock (`pokeledger.mock.inventory`); un scan n'y ajoute rien tant que la confirmation
+n'a pas réussi.
+
+| Ce que le scan lit (nom) | Réponse simulée |
+| --- | --- |
+| `Eevee`, `Vaporeon`, `Jolteon`, `Flareon`, `Leafeon`, `Glaceon`, `Umbreon ex`, `Espeon ex`, `Charizard ex`… | Une carte (le nom lu peut avoir des mots en trop ou en moins : `Charizard` trouve `Charizard ex`) |
+| `Pikachu` | **12 candidats** : 10 au premier affichage, puis « Plus… » donne les 2 suivants |
+| `Basic Fire Energy` | La carte Énergie du catalogue simulé |
+| Numéro Pokédex lu (`No. 133`) | Les cartes de ce numéro d'abord, même si le nom lu est différent |
+| Tout autre nom (`Missingno`) | Aucune correspondance : message, « Scanner une autre carte », ou recherche à la main préremplie avec le nom |
+| `offline`, `servererror`, `toomany`, `unauthorized` | Erreur réseau, 500, 429, 401 (« Réessayer » reste possible) |
+
+Sans caméra sous la main (émulateur), l'écran de scan se comporte comme un téléphone refusé : la recherche à la
+main reste disponible. Sur l'émulateur, la caméra virtuelle peut afficher une image de carte; sinon, mesurer
+sur le téléphone.
+
 ### Brancher la vraie API
 
 1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory`; l'écrire dans
@@ -153,7 +175,8 @@ Les rapports sont produits dans `app/build/reports/` (`tests/`, `kover/`, `lint-
 
 La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover). Une couverture des lignes
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
-(`BuildConfig`, `ComposableSingletons`) et les fonctions `@Preview` sont exclues du calcul.
+(`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
+(`CameraScanner`, `ScanRoute`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
 
 ## Intégration continue
 
@@ -193,6 +216,7 @@ app/
     MainActivity.kt           Point d'entrée : AppRoot (connexion, ou écrans privés selon la session)
     domain/auth/              Modèles, règles de validation, interface AuthRepository
     domain/catalog/           Carte, finitions, règles de la carte personnelle, interface CatalogRepository
+    domain/scan/              Lecture du texte OCR d'une carte (CardTextParser), sans dépendance Android
     domain/inventory/         Possession, règle de quantité, interface InventoryRepository
     domain/common/            Échecs de requête et page de résultats
     data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
@@ -204,6 +228,7 @@ app/
     ui/register/              Écran, ViewModel et état de l'inscription
     ui/inventory/             Inventaire, changement de finition
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
+    ui/scan/                  Scan d'une carte : permission, caméra (CameraX), OCR (ML Kit), candidats
     ui/common/                Composants partagés (carte, finitions, champ, messages)
     ui/PrivateNavigation.kt   Navigation minimale entre l'accueil, l'inventaire et l'ajout (écrans privés)
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre

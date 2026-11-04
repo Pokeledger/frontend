@@ -1,0 +1,124 @@
+package ca.cstjean.pokeledger.ui.scan
+
+import android.content.Context
+import androidx.annotation.OptIn
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import ca.cstjean.pokeledger.domain.scan.OcrLine
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+
+/**
+ * The camera and the OCR, the only code that touches CameraX and ML Kit. It cannot run on the JVM
+ * (no camera), so it stays thin: everything it reads goes through [ScanViewModel]. It is checked by
+ * the real-phone scenarios of docs/ocr-prototype.md, and excluded from the Kover report.
+ *
+ * One picture at a time, kept in memory only: nothing is written to the phone.
+ */
+class CameraScanner {
+    private val imageCapture = ImageCapture.Builder()
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+        .build()
+
+    // Latin script model, bundled with the app: the cards are English and nothing is downloaded.
+    private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+
+    internal fun bind(
+        provider: ProcessCameraProvider,
+        owner: androidx.lifecycle.LifecycleOwner,
+        view: PreviewView
+    ) {
+        val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+        provider.unbindAll()
+        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+    }
+
+    /** Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. */
+    fun capture(context: Context, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+        imageCapture.takePicture(
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) = read(image, onLines, onFailure)
+
+                override fun onError(exception: ImageCaptureException) = onFailure()
+            }
+        )
+    }
+
+    @OptIn(ExperimentalGetImage::class)
+    private fun read(image: ImageProxy, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+        val media = image.image
+        if (media == null) {
+            image.close()
+            onFailure()
+            return
+        }
+        val rotation = image.imageInfo.rotationDegrees
+        // The photo height as the OCR sees it, once turned upright.
+        val height = if (rotation % HALF_TURN == 0) image.height else image.width
+        recognizer.process(InputImage.fromMediaImage(media, rotation))
+            .addOnSuccessListener { text ->
+                image.close()
+                onLines(text.toLines(height.toFloat()))
+            }
+            .addOnFailureListener {
+                image.close()
+                onFailure()
+            }
+    }
+
+    internal fun close() = recognizer.close()
+
+    private fun Text.toLines(photoHeight: Float): List<OcrLine> = textBlocks
+        .flatMap { it.lines }
+        .mapNotNull { line ->
+            line.boundingBox?.let {
+                OcrLine(line.text, it.top / photoHeight, it.height() / photoHeight)
+            }
+        }
+
+    private companion object {
+        const val HALF_TURN = 180
+    }
+}
+
+/** Live camera picture bound to the lifecycle. [onUnavailable] is called when the camera cannot start. */
+@Composable
+fun CameraPreview(
+    scanner: CameraScanner,
+    onUnavailable: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val view = remember { PreviewView(context) }
+    DisposableEffect(owner, scanner) {
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener(
+            {
+                runCatching { scanner.bind(future.get(), owner, view) }
+                    .onFailure { onUnavailable() }
+            },
+            ContextCompat.getMainExecutor(context)
+        )
+        onDispose { runCatching { future.get().unbindAll() } }
+    }
+    DisposableEffect(scanner) { onDispose { scanner.close() } }
+    AndroidView(factory = { view }, modifier = modifier)
+}

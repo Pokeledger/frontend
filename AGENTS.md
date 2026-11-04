@@ -52,8 +52,17 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   connexion quand le serveur refuse la session. Service Auth toujours simulé (`pokeledger.mock.auth=true`).
   Après « Compte créé », « Continuer » ouvre la connexion avec le courriel prérempli. L'accueil privé est
   un écran provisoire (salutation, déconnexion) d'où le bouton « Mon inventaire » ouvre l'inventaire (`ui/PrivateNavigation.kt`, navigation minimale sans bibliothèque).
+- **Scan d'une carte** (P2A26E1-19) : depuis l'accueil ou l'inventaire. Permission caméra demandée sur l'écran de
+  scan, après une explication (jamais au lancement); un refus garde la recherche à la main. Une photo à la fois
+  (CameraX), lue par ML Kit (modèle latin embarqué), analysée par `CardTextParser` (nom, numéro de collection,
+  numéro national du Pokédex), puis `POST /catalog/match` (contrat **proposé** dans `docs/api/inventory.md`,
+  simulé par `pokeledger.mock.catalog`). Au plus 10 candidats (nom, numéro, extension, image), puis « Plus… ».
+  Le choix mène à l'écran d'ajout existant (finition, quantité, confirmation); sans correspondance, la recherche
+  à la main est préremplie avec le nom lu. Rien n'est ajouté avant la confirmation. **Les mesures de l'OCR sur le
+  Galaxy S25 Ultra ne sont pas faites** : `docs/ocr-prototype.md` donne le protocole, et les hypothèses (numéro
+  Pokédex lisible sur la carte) restent à confirmer.
 - Le lien « Mot de passe oublié? » mène à un écran provisoire : la récupération est dans P2A26E1-130.
-- Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
+- Les dépendances arrivent avec les récits qui en ont besoin (CameraX, ML Kit et Coil avec le scan).
 
 ## Décisions techniques
 
@@ -83,6 +92,11 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Expiration | Seul le serveur décide : un `401` avec token (renouvellement, ou plus tard Core) = session perdue, sans nouvel essai. Un `401` sur `/auth/login` = identifiants refusés. Réseau coupé = on garde le token. `expiresAt` et l'horloge du téléphone ne servent jamais à déconnecter (l'horloge espace seulement les renouvellements à 24 h). `refresh` et `logout` nomment leur session (`@Header`), pour qu'une réponse tardive ne touche pas une session plus récente | `docs/api/auth.md`, règles 2 à 7 |
 | Navigation | Pas de bibliothèque de navigation : `AppRoot` choisit l'écran d'après `SessionState` (restauration, déconnecté, connecté). Les écrans privés ne sont dans aucune pile de retour : après la déconnexion, « retour » quitte l'application. Les formulaires publics ont un ViewModel par visite (clé), donc vides après une déconnexion | Aucun écran n'existe encore à part l'accueil; à remplacer par une navigation quand les écrans de la collection arriveront |
 | Thèmes | `AppTheme` (enum) → `ThemePalette` clair/sombre → `ColorScheme`. Évoli seulement, couleurs des maquettes. `accent` remplit les boutons (`primary`); `accentText` (`secondary`) sert aux textes et marques de focus sur les fonds | Ajouter un thème Eeveelution = une entrée et deux palettes (P2A26E1-133). `ThemeTest` impose un contraste WCAG AA (4,5:1) à chaque couleur de texte sur chaque fond, pour tous les thèmes |
+| Scan : caméra et OCR | CameraX 1.6 (`ImageCapture`, photo en mémoire, jamais écrite sur le téléphone) et ML Kit Text Recognition (modèle latin **embarqué**, pas de téléchargement par Google Play services). `CameraScanner` est le seul code qui touche CameraX et ML Kit; il reste mince, et tout ce qu'il lit passe par `ScanViewModel`. `uses-feature camera.any` vaut `required=false` | « Une bibliothèque OCR existante » (récit); le modèle embarqué fonctionne sans réseau et sans Play services. Le code qui exige une caméra est exclu de Kover (`CameraScanner*`, `ScanRouteKt`) et vérifié sur téléphone |
+| Scan : lecture et envoi | `CardTextParser` (domaine, pur) transforme les lignes OCR en `MatchQuery` (nom, numéro de collection, numéro Pokédex), tous optionnels. Le scan ne connaît pas l'inventaire : le `ScanViewModel` n'a que `CatalogRepository`. Le choix d'une carte ouvre `AddCardRoute` avec `AddCardStart` (carte choisie, ou nom pour la recherche à la main) | RM-SCN-08 : scanner ou chercher ne crée jamais de possession; seule la confirmation de l'écran d'ajout le fait, avec les protections existantes contre le double appui |
+| Numéro Pokédex | Prioritaire pour trouver le Pokémon quand il est lu, mais **jamais garanti** : sinon le nom anglais. Ne pas le confondre avec le numéro de collection (`133/165`), qui ne départage que les impressions | Confirmé par le client; présence et lisibilité à mesurer (`docs/ocr-prototype.md`) |
+| Images des cartes | Coil 3 (`coil-compose` + `coil-network-okhttp`), URL `https://` seulement (une URL `http://` est ignorée), repli « Pas d'image » en cas d'absence, de chargement ou d'échec | Une image manquante ne doit jamais empêcher de choisir une carte. Le mock ne fournit pas d'images |
+| Constantes de premier niveau | Pas de `const val` de premier niveau : ktlint les veut en `SCREAMING_SNAKE_CASE` et la config detekt en PascalCase. On les met dans un `object` (privé ou non) | Sortir de ce conflit sans désactiver une règle |
 | Journalisation réseau | Aucun intercepteur de log | Les corps de requête contiennent des mots de passe |
 | HTTP en clair | Interdit, sauf en debug vers `10.0.2.2`/`localhost`/`127.0.0.1` (`src/debug/res/xml`) | Le backend local tourne en HTTP |
 | Fins de ligne | `.gitattributes` : `gradlew` en LF, `*.bat` en CRLF, le reste normalisé | Un clone Windows avec `core.autocrlf=true` ne doit pas casser `gradlew` lancé depuis WSL ni `gradlew.bat` |
@@ -102,7 +116,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - Couverture **Kover** : 90 % des lignes au minimum, bloquant (`koverVerifyDebug`); l'équipe vise le plus près
   possible de 100 % (100 % des lignes à P2A26E1-65). Les branches restantes sont celles que le compilateur
   Compose ajoute aux `@Composable` (masques `$changed`). Exclusions :
-  `BuildConfig`, `ComposableSingletons*` et les fonctions `@Preview`.
+  `BuildConfig`, `ComposableSingletons*`, les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
+  (`CameraScanner*`, `ScanRouteKt`).
 - **Android Lint** (`abortOnError`, `checkDependencies`), **ktlint** 1.8 (`ktlint_code_style = android_studio`,
   soit le guide de style Kotlin de Google) et **detekt** 1.23.8 (`config/detekt/detekt.yml`, construit sur la
   configuration par défaut).

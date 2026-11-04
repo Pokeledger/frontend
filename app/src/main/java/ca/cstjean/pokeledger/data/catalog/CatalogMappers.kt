@@ -20,7 +20,9 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         rarity = rarity,
         // RM-INV-03: without price keys the provider names no finish, so the three are offered.
         availableFinishes = finishes.ifEmpty { Finish.entries },
-        isLocal = isLocal
+        isLocal = isLocal,
+        imageUrl = imageUrl?.takeIf { it.startsWith("https://") },
+        pokedexNumber = pokedexNumber
     )
 }
 

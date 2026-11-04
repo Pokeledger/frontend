@@ -40,6 +40,7 @@ fun HomeScreen(
     user: SessionUser,
     onSignOut: () -> Unit,
     onOpenInventory: () -> Unit,
+    onScan: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -77,6 +78,15 @@ fun HomeScreen(
                     .testTag(HomeTags.INVENTORY)
             ) {
                 Text(stringResource(R.string.home_open_inventory))
+            }
+            OutlinedButton(
+                onClick = onScan,
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .testTag(HomeTags.SCAN)
+            ) {
+                Text(stringResource(R.string.home_scan))
             }
             OutlinedButton(
                 onClick = onSignOut,

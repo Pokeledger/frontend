@@ -54,6 +54,7 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 /** Test tags of the inventory screen. */
 object InventoryTags {
     const val ADD = "inventory_add"
+    const val SCAN = "inventory_scan"
     const val LOADING = "inventory_loading"
     const val EMPTY = "inventory_empty"
     const val ERROR = "inventory_error"
@@ -70,6 +71,7 @@ object InventoryTags {
 /** Callbacks of [InventoryScreen], grouped so the screen stays independent from the ViewModel. */
 data class InventoryActions(
     val onAdd: () -> Unit = {},
+    val onScan: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
@@ -79,13 +81,18 @@ data class InventoryActions(
 
 /** Inventory bound to [InventoryViewModel]. It reads the list again each time it is shown. */
 @Composable
-fun InventoryRoute(onAdd: () -> Unit, viewModel: InventoryViewModel = hiltViewModel()) {
+fun InventoryRoute(
+    onAdd: () -> Unit,
+    onScan: () -> Unit = {},
+    viewModel: InventoryViewModel = hiltViewModel()
+) {
     LaunchedEffect(Unit) { viewModel.refresh() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     InventoryScreen(
         state = state,
         actions = InventoryActions(
             onAdd = onAdd,
+            onScan = onScan,
             onRetry = viewModel::refresh,
             onLoadMore = viewModel::loadMore,
             onEdit = viewModel::startEditing,
@@ -115,11 +122,19 @@ fun InventoryScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }
             )
-            Button(
-                onClick = actions.onAdd,
-                modifier = Modifier.fillMaxWidth().testTag(InventoryTags.ADD)
-            ) {
-                Text(stringResource(R.string.inventory_add))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = actions.onAdd,
+                    modifier = Modifier.weight(1f).testTag(InventoryTags.ADD)
+                ) {
+                    Text(stringResource(R.string.inventory_add))
+                }
+                OutlinedButton(
+                    onClick = actions.onScan,
+                    modifier = Modifier.weight(1f).testTag(InventoryTags.SCAN)
+                ) {
+                    Text(stringResource(R.string.inventory_scan))
+                }
             }
             InventoryContent(state, actions)
         }

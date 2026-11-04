@@ -40,8 +40,9 @@ class MockCatalogRepositoryTest {
         assertEquals(MockCatalogData.cards.size, first.total)
         assertEquals(10, first.items.size)
         assertTrue(first.hasMore)
-        assertEquals(MockCatalogData.cards.size - 10, second.items.size)
-        assertFalse(second.hasMore)
+        assertEquals(10, second.items.size)
+        val lastPage = (MockCatalogData.cards.size - 1) / 10 + 1
+        assertFalse(search("", page = lastPage).hasMore)
     }
 
     @Test

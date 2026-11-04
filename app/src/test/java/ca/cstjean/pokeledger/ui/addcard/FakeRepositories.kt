@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
+import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -57,6 +58,9 @@ class Hold<T> {
 class FakeCatalogRepository : CatalogRepository {
     val searches = mutableListOf<Pair<String, Int>>()
     val verified = mutableListOf<LocalCardDraft>()
+    val matched = mutableListOf<Pair<MatchQuery, Int>>()
+    var matchResult: SearchResult = SearchResult.Success(PagedResult(emptyList(), 1, 0))
+    private val matchHold = Hold<SearchResult>()
     var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
     var verifyResult: VerifyResult = VerifyResult.Absent("v1")
     private val searchHold = Hold<SearchResult>()
@@ -66,6 +70,10 @@ class FakeCatalogRepository : CatalogRepository {
 
     fun answerSearch(result: SearchResult) = searchHold.release(result)
 
+    fun holdMatch() = matchHold.arm()
+
+    fun answerMatch(result: SearchResult) = matchHold.release(result)
+
     fun holdVerify() = verifyHold.arm()
 
     fun answerVerify(result: VerifyResult) = verifyHold.release(result)
@@ -73,6 +81,11 @@ class FakeCatalogRepository : CatalogRepository {
     override suspend fun search(query: String, page: Int): SearchResult {
         searches += query to page
         return searchHold.awaitOr { searchResult }
+    }
+
+    override suspend fun match(query: MatchQuery, page: Int): SearchResult {
+        matched += query to page
+        return matchHold.awaitOr { matchResult }
     }
 
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {

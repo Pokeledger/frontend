@@ -4,6 +4,13 @@
     <!-- Auth and Core services. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Card scan: asked on the scan screen, after an explanation (never at launch). The camera is
+         optional: without it, or if the user refuses, the manual search still works. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
     <!-- Backups disabled: session data must not leave the device (Standards — Sécurité). -->
     <!-- Cleartext HTTP is refused, except toward local servers in debug (src/debug/res/xml). -->
     <application
