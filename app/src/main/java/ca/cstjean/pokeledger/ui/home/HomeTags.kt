@@ -7,4 +7,5 @@ object HomeTags {
     const val SIGN_OUT = "home_sign_out"
     const val INVENTORY = "home_inventory"
     const val CATALOGUE = "home_catalogue"
+    const val GOALS = "home_goals"
 }

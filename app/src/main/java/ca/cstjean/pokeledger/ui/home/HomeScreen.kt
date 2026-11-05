@@ -35,12 +35,14 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
  * First private screen, with access to the catalogue, inventory and sign-out.
  */
 @Composable
+@Suppress("LongMethod", "LongParameterList") // One button and one callback per destination.
 fun HomeScreen(
     user: SessionUser,
     onSignOut: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenCatalogue: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenGoals: () -> Unit = {}
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -86,6 +88,15 @@ fun HomeScreen(
                     .testTag(HomeTags.CATALOGUE)
             ) {
                 Text(stringResource(R.string.home_open_catalogue))
+            }
+            Button(
+                onClick = onOpenGoals,
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .testTag(HomeTags.GOALS)
+            ) {
+                Text(stringResource(R.string.home_open_goals))
             }
             OutlinedButton(
                 onClick = onSignOut,
