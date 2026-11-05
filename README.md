@@ -2,7 +2,8 @@
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
-saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
+saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), avec réponses
+simulées pour les services Auth et Core.
 Le **mock du catalogue** (P2A26E1-13), basé sur `docs/Évoli.pdf` pour le visuel, est accessible après
 connexion depuis « Consulter le catalogue » sur l'accueil. Le retour système depuis la liste des
 extensions ramène à l'accueil; dans le catalogue, il revient d'abord à l'écran précédent.
@@ -76,6 +77,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
 | `pokeledger.mock.catalog` | `true` | `true` : la recherche et la vérification du catalogue (Core) sont simulées. Même règle que `mock.auth` |
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, en mémoire, perdu à la fermeture de l'application. Même règle que `mock.auth` |
+| `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, en mémoire, perdus à la fermeture de l'application; la quantité possédée est lue dans l'inventaire. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
 seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,
@@ -142,14 +144,38 @@ L'inventaire commence vide; ajouter deux fois la même carte dans la même finit
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
 | Toute autre saisie valide | Succès, avec le total cumulé |
 
+### Scénarios du mock Objectifs
+
+Avec `pokeledger.mock.goals=true`, les réponses suivent [`goals-contract.md`](goals-contract.md) (proposé par
+le frontend : Core n'a pas encore ces routes). Les objectifs commencent vides; la quantité possédée suit
+l'inventaire (mock ou réel), toutes finitions confondues. Les règles décidées (RM-GOL-01 à 06, 09, 12) sont
+appliquées; les règles « à écrire » (RM-GOL-07, 08) sont des propositions, RM-GOL-11 est ouverte et RM-GOL-10
+(cartes locales) n'est pas mise en œuvre : voir « Couverture des règles RM-GOL » dans `goals-contract.md`.
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| Nom d'objectif `offline` (création ou modification) | Erreur réseau |
+| Nom d'objectif `servererror` | 500, erreur serveur |
+| Nom d'objectif `toomany` | 429, trop de requêtes |
+| Nom d'objectif `unauthorized` | 401, session perdue |
+| Nom vide ou de plus de 100 caractères, extension absente ou inconnue | 400, `name` / `setId` en erreur |
+| Quantité cible 0, négative ou non entière, priorité inconnue, carte inconnue | 400, une erreur par carte (`targets[i].…`) |
+| Même carte deux fois dans un objectif | 400, `DUPLICATE_CARD` : refusé, jamais fusionné |
+| Objectif d'extension `151` (ou `Prismatic Evolutions`) | Les cartes du set de base sont ajoutées (une de chaque); les secrètes (par exemple `Charizard ex`, Special Illustration Rare) n'y sont pas, mais peuvent être ajoutées à la main |
+| Objectif sans carte | Valide (objectif vide) |
+| Modifier ou supprimer un objectif inconnu | 404, `GOAL_NOT_FOUND` |
+
+Les états de **chargement**, **vide** et **erreur** de la liste sont couverts par les tests du ViewModel, de
+l'écran et du dépôt (MockWebServer) : le mock ne peut pas échouer à la lecture, faute d'objectif nommé.
+
 ### Brancher la vraie API
 
-1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory`; l'écrire dans
+1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals`; l'écrire dans
    `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
    (intercepteur `BearerInterceptor`, P2A26E1-68).
 2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
-   le package `data/auth/mock/` (ou `data/catalog/mock/` et `data/inventory/mock/`), ses tests et le
-   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`).
+   le package `data/auth/mock/` (ou `data/catalog/mock/`, `data/inventory/mock/` et `data/goals/mock/`), ses tests et le
+   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`, `GoalsModule.goalsApi`).
 
 Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
 [`docs/api/auth.md`](docs/api/auth.md). Le dépôt, le ViewModel et l'écran sont donc

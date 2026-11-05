@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
+import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
 import okhttp3.OkHttpClient
@@ -71,5 +72,20 @@ class ModulesTest {
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
         assertEquals(BuildConfig.MOCK_INVENTORY, inventory is MockInventoryApi)
+    }
+
+    @Test
+    fun goalsApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val inventory = MockInventoryApi(json)
+
+        val goals = GoalsModule.goalsApi(
+            Provider {
+                core
+            },
+            Provider { MockGoalsApi(json, inventory) }
+        )
+
+        assertEquals(BuildConfig.MOCK_GOALS, goals is MockGoalsApi)
     }
 }

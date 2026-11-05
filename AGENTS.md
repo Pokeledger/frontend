@@ -71,6 +71,17 @@ pas à un mode hors ligne.
   inventaire minimal affiche le résultat et permet de changer la finition. Thème Évoli seulement. Le
   catalogue et l'inventaire sont simulés (`pokeledger.mock.catalog`, `pokeledger.mock.inventory`) selon le
   contrat **proposé** `docs/api/inventory.md`, car Core n'a encore aucune route métier.
+- **Objectifs et wishlist** (P2A26E1-37) : accueil → « Mes objectifs ». Liste (chargement, vide, erreur),
+  création, modification et suppression avec confirmation, sans écriture locale : tout est relu depuis le
+  serveur, et aucun succès n'est affiché avant la réponse `2xx` (une erreur garde la saisie). Wishlist et
+  objectifs partagent une seule structure (`kind` : `wishlist`, `set` ou `custom`; RM-GOL-01). Chaque carte
+  recherchée a une quantité cible entière ≥ 1 et une priorité Haute/Moyenne/Basse. Une carte non possédée est
+  signalée « Non possédée » et ne crée aucune possession; la possession d'une carte qui vient d'être choisie
+  est « vérifiée après l'enregistrement » (le serveur la lit). Un objectif d'extension se crée en choisissant
+  l'extension, sans saisir les cartes une à une; les cartes secrètes y sont séparées, comptées à part et
+  absentes de la progression du set de base (RM-GOL-09). Aucun pourcentage de complétion : RM-GOL-11 est
+  ouverte et la progression est le récit P2A26E1-40. Le service est simulé (`pokeledger.mock.goals`) selon le
+  contrat **proposé** [`goals-contract.md`](goals-contract.md), car Core n'a encore aucune route d'objectifs.
 - **Connexion et session** (P2A26E1-68) : écran de connexion (courriel ou nom d'utilisateur), session conservée
   chiffrée et restaurée au lancement, renouvellement au plus une fois par jour, déconnexion, retour à la
   connexion quand le serveur refuse la session. Service Auth toujours simulé (`pokeledger.mock.auth=true`).
@@ -104,6 +115,8 @@ pas à un mode hors ligne.
 | Carte hors catalogue | Le formulaire vérifie d'abord la carte auprès du catalogue (`found` : proposer la carte du catalogue; `absent` : créer la carte personnelle; `unavailable` : refuser, jamais « non répertoriée »). Aucun choix d'extension officielle, bandeau « non validée par Cardex » | RM-CAT-12 et RM-CAT-14. Aucune maquette ne dessine ce formulaire : il réutilise les composants d'Évoli (à valider avec l'UX) |
 | Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
 | Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
+| Doublon dans un objectif | Une même carte n'apparaît qu'une fois dans un objectif : un doublon est **refusé** et nommé (`DUPLICATE_CARD`), jamais fusionné ni additionné; on augmente la quantité cible | RM-GOL-08 est « à écrire » côté backend : règle **proposée**, à confirmer. Aucun double comptage possible |
+| Contrat des objectifs | `goals-contract.md` à la racine (le dossier `docs/` ignore les nouveaux fichiers), comme `catalogue-contract.md` | Le contrat reste versionné et disponible en CI |
 | Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés. Auth : `docs/api/auth.md`, publié par le backend (session opaque en base, pas de JWT) | Les DTO, les mocks et les tests en découlent |
 | Mot de passe | L'application suit les règles du serveur : 8 à 128 points de code, aucune obligation de composition, émojis et caractères invisibles refusés. Émojis reconnus avec `android.icu` (`RegistrationRulesTest` tourne donc sous Robolectric) | NIST SP 800-63B-4; refuser plus que le serveur bloquerait des comptes valides, refuser moins enverrait des mots de passe rejetés |
 | Session | Un seul token opaque (pas de JWT). Stocké dans `SharedPreferences` privées, en un enregistrement chiffré AES-256-GCM dont la clé est dans le Keystore Android (`EncryptedSessionStore`, `AesGcmSessionCipher`, `AndroidKeystoreKey`). Pas `androidx.security:security-crypto` : dépréciée. Un enregistrement illisible est effacé (nouvelle connexion). `SessionManager` (domain) est l'unique propriétaire de la session : restauration, renouvellement, déconnexion | Le Keystore ne permet pas d'exporter la clé; aucune dépendance de plus. Robolectric n'a pas de Keystore : `AesGcmSessionCipher` est testé avec une clé logicielle, `AndroidKeystoreKey` par `AndroidKeystoreKeyTest` (androidTest) et exclu de Kover |
