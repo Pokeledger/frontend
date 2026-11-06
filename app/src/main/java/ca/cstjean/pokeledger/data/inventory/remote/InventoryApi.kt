@@ -9,12 +9,22 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Core inventory endpoints (docs/api/inventory.md). Implemented by Retrofit, or by MockInventoryApi. */
+/**
+ * Core inventory endpoints (docs/api/inventory.md, proposed: Core has no route for them yet).
+ * Implemented by Retrofit, or by MockInventoryApi. The filters of `GET /collection/items` reuse the
+ * names of `GET /cards`; a null filter is not sent.
+ */
 interface InventoryApi {
+    @Suppress("LongParameterList") // One parameter per filter of the route.
     @GET("collection/items")
     suspend fun listItems(
         @Query("page") page: Int,
-        @Query("pageSize") pageSize: Int
+        @Query("pageSize") pageSize: Int,
+        @Query("name") name: String? = null,
+        @Query("setId") setId: String? = null,
+        @Query("rarity") rarity: String? = null,
+        @Query("finish") finish: String? = null,
+        @Query("cardId") cardId: String? = null
     ): Response<PossessionPageDto>
 
     @POST("collection/items")

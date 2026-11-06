@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
 import ca.cstjean.pokeledger.domain.auth.FieldError
+import ca.cstjean.pokeledger.domain.auth.LoginForm
+import ca.cstjean.pokeledger.domain.auth.LoginResult
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationRules
+import ca.cstjean.pokeledger.domain.auth.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class RegisterViewModel @Inject constructor(
     private val repository: AuthRepository,
+    private val sessions: SessionManager,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -73,7 +77,14 @@ class RegisterViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val result = repository.register(form)
-            if (result is RegisterResult.Success) saveAccount(result.account)
+            if (result is RegisterResult.Success) {
+                saveAccount(result.account)
+                // Auth creates the account without a session (docs/api/auth.md): the app signs it in at
+                // once with what was just typed, and the private screens open. If that fails, the
+                // confirmation stays and « Continuer » opens the sign-in form.
+                val login = repository.login(LoginForm(result.account.email, form.password))
+                if (login is LoginResult.Success) sessions.start(login.session)
+            }
             mutableState.update { it.withResult(result) }
         }
     }

@@ -393,6 +393,8 @@ private fun RegisterSuccess(account: Account, onContinue: () -> Unit) {
                 account.email
             )
         )
+        // Shown only when the automatic sign-in after the creation did not work.
+        Text(text = stringResource(R.string.register_sign_in_needed))
         Button(
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth().testTag(RegisterTags.CONTINUE)

@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.data.goals
 
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
@@ -16,12 +17,15 @@ import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalDraft
 import ca.cstjean.pokeledger.domain.goals.GoalKind
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalRejection
 import ca.cstjean.pokeledger.domain.goals.GoalRepository
 import ca.cstjean.pokeledger.domain.goals.GoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.GoalTarget
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
+import ca.cstjean.pokeledger.domain.goals.MissingCard
+import ca.cstjean.pokeledger.domain.goals.MissingResult
 import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SaveGoalResult
@@ -38,8 +42,24 @@ import retrofit2.Response
 @Suppress("TooManyFunctions") // One function per route of the contract, plus their mappings.
 class GoalRepositoryImpl @Inject constructor(
     private val api: GoalsApi,
+    private val catalog: CatalogApi,
     private val caller: ApiCaller
 ) : GoalRepository {
+
+    override suspend fun missing(): MissingResult =
+        when (val outcome = caller.execute { api.missingCards() }) {
+            is ApiOutcome.Success -> MissingResult.Success(
+                outcome.body.items.mapNotNull { item ->
+                    Priority.fromApi(item.priority)?.let {
+                        MissingCard(item.card.toDomain(), item.missing, it, item.goalCount)
+                    }
+                }
+            )
+
+            is ApiOutcome.Rejected -> MissingResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Failed -> MissingResult.Failed(outcome.failure)
+        }
 
     override suspend fun list(): GoalsResult = when (
         val outcome = caller.execute {
@@ -69,10 +89,11 @@ class GoalRepositoryImpl @Inject constructor(
             is ApiOutcome.Failed -> GoalResult.Failed(outcome.failure)
         }
 
+    // The extensions a set goal can follow: the supported ones of the catalog (RM-CAT-09).
     override suspend fun setOptions(): SetOptionsResult =
-        when (val outcome = caller.execute { api.setOptions() }) {
+        when (val outcome = caller.execute { catalog.sets() }) {
             is ApiOutcome.Success -> SetOptionsResult.Success(
-                outcome.body.items.map { SetOption(it.id, it.name) }
+                outcome.body.items.filter { it.supported }.map { SetOption(it.id, it.name) }
             )
 
             is ApiOutcome.Rejected -> SetOptionsResult.Failed(RequestFailure.SERVER)
@@ -134,8 +155,17 @@ class GoalRepositoryImpl @Inject constructor(
     private fun TargetInput.toDto() = TargetRequestDto(cardId, quantity, priority.apiValue)
 
     // A goal or a card with a kind or priority the app does not know cannot be shown: it is left out.
+    // Without a progress in the answer, nothing counts as reached: no success is invented.
     private fun GoalSummaryDto.toDomain(): GoalSummary? = GoalKind.fromApi(kind)?.let {
-        GoalSummary(id = id, name = name, kind = it, setName = setName, targetCount = targetCount)
+        GoalSummary(
+            id = id,
+            name = name,
+            kind = it,
+            setName = setName,
+            targetCount = targetCount,
+            progress = progress?.let { p -> GoalProgress(p.completed, p.total) }
+                ?: GoalProgress(0, targetCount)
+        )
     }
 
     private fun GoalDto.toDomain(): Goal? = GoalKind.fromApi(kind)?.let {

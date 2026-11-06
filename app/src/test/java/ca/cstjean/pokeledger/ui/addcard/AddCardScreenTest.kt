@@ -292,7 +292,7 @@ class AddCardScreenTest {
         composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
 
         assertEquals(
-            listOf("name Pika", "number 1/2", "category energy", "rarity Rare", "submit", "submit"),
+            listOf("name Pika", "number 1/2", "category Energy", "rarity Rare", "submit", "submit"),
             calls
         )
     }

@@ -1,4 +1,4 @@
-package ca.cstjean.pokeledger.ui.inventory
+package ca.cstjean.pokeledger.ui.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,11 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** Choice of another finish for a possession; picking a chip applies it at once. */
 @Composable
-internal fun FinishDialog(editing: Possession, state: InventoryUiState, actions: InventoryActions) {
+internal fun FinishDialog(
+    editing: Possession,
+    state: CardDetailUiState,
+    actions: CardDetailActions
+) {
     AlertDialog(
         onDismissRequest = actions.onDismissEdit,
         title = { Text(stringResource(R.string.inventory_finish_dialog_title, editing.card.name)) },
@@ -33,14 +37,12 @@ internal fun FinishDialog(editing: Possession, state: InventoryUiState, actions:
                     enabled = !state.isChangingFinish
                 )
                 if (state.isChangingFinish) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 }
                 state.finishError?.let {
                     ErrorBanner(
                         text = stringResource(finishErrorMessage(it)),
-                        modifier = Modifier.testTag(InventoryTags.DIALOG_ERROR)
+                        modifier = Modifier.testTag(CardDetailTags.DIALOG_ERROR)
                     )
                 }
             }
@@ -50,7 +52,7 @@ internal fun FinishDialog(editing: Possession, state: InventoryUiState, actions:
             TextButton(
                 onClick = actions.onDismissEdit,
                 enabled = !state.isChangingFinish,
-                modifier = Modifier.testTag(InventoryTags.DIALOG_CANCEL)
+                modifier = Modifier.testTag(CardDetailTags.DIALOG_CANCEL)
             ) {
                 Text(stringResource(R.string.action_cancel))
             }

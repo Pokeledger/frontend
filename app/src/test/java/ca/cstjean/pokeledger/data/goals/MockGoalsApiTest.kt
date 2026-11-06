@@ -1,15 +1,15 @@
 package ca.cstjean.pokeledger.data.goals
 
-import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
+import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
 import ca.cstjean.pokeledger.data.goals.remote.GoalCreateRequestDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalDto
+import ca.cstjean.pokeledger.data.goals.remote.GoalProgressDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalUpdateRequestDto
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
-import ca.cstjean.pokeledger.di.NetworkModule
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,13 +17,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Test
 
 /** The simulated goals service applies the rules of goals-contract.md, and refuses what the server would. */
 class MockGoalsApiTest {
-    private val json = NetworkModule.json()
-    private val inventory = MockInventoryApi(json, latencyMillis = 0)
-    private val api = MockGoalsApi(json, inventory, latencyMillis = 0)
+    private val test = TestServer(TestServer::emptySeed)
+    private val inventory = MockInventoryApi(test.json, test.server, latencyMillis = 0)
+    private val api = MockGoalsApi(test.json, test.server, latencyMillis = 0)
+
+    @Before
+    fun signIn() = runTest { test.signIn() }
 
     private fun target(cardId: String, quantity: Int = 1, priority: String = "high") =
         TargetRequestDto(cardId, quantity, priority)
@@ -42,30 +46,37 @@ class MockGoalsApiTest {
         return response.body()!!
     }
 
+    private suspend fun own(cardId: String, finish: String = "normal", quantity: Int = 1) {
+        inventory.addItem(AddItemRequestDto(cardId, finish, quantity))
+    }
+
     @Test
     fun theDefaultLatencyConstructorExists() {
-        MockGoalsApi(json, inventory)
+        MockGoalsApi(test.json, test.server)
+    }
+
+    @Test
+    fun withoutSession_everyRouteAnswers401() = runTest {
+        test.token = null
+
+        assertEquals(401, api.listGoals().code())
+        assertEquals(401, api.missingCards().code())
+        assertEquals(401, api.getGoal("x").code())
+        assertEquals(401, api.createGoal(request()).code())
+        assertEquals(401, api.updateGoal("x", GoalUpdateRequestDto("n", emptyList())).code())
+        assertEquals(401, api.deleteGoal("x").code())
     }
 
     @Test
     fun atTheStart_thereIsNoGoal() = runTest {
         assertTrue(api.listGoals().body()!!.items.isEmpty())
-    }
-
-    @Test
-    fun theExtensions_leaveOutTheScenarioSet() = runTest {
-        val ids = api.setOptions().body()!!.items.map { it.id }
-
-        assertEquals(listOf("151", "prismatic-evolutions", "scarlet-violet"), ids)
-        assertEquals("Prismatic Evolutions", api.setOptions().body()!!.items[1].name)
+        assertTrue(api.missingCards().body()!!.items.isEmpty())
     }
 
     @Test
     fun aWishlist_keepsItsTargets_withoutCreatingAPossession() = runTest {
         val created = create(
-            request(
-                targets = listOf(target("mock-card-eevee", 3, "low"), target("mock-card-pikachu"))
-            )
+            request(targets = listOf(target(EEVEE, 3, "low"), target(PIKACHU)))
         )
 
         assertEquals(listOf("Eevee", "Pikachu"), created.targets.map { it.card.name })
@@ -77,86 +88,84 @@ class MockGoalsApiTest {
     }
 
     @Test
-    fun aGoalWithNoCard_isValid() = runTest {
+    fun aGoalWithNoCard_isValid_andHasNothingToComplete() = runTest {
         val created = create(request(kind = "custom"))
 
         assertTrue(created.targets.isEmpty())
-        assertEquals(1, api.listGoals().body()!!.items.size)
+        assertEquals(GoalProgressDto(0, 0), api.listGoals().body()!!.items.single().progress)
     }
 
     @Test
     fun theOwnedQuantity_isTheTotalOfEveryFinish_andFollowsTheInventory() = runTest {
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "normal", 1))
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "holo", 2))
-        val created = create(request(targets = listOf(target("mock-card-eevee", 5))))
+        own(EEVEE, "normal", 1)
+        own(EEVEE, "holo", 2)
+        val created = create(request(targets = listOf(target(EEVEE, 5))))
 
         assertEquals(3, created.targets.single().owned)
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "holo", 4))
+        own(EEVEE, "holo", 4)
         assertEquals(7, api.getGoal(created.id).body()!!.targets.single().owned)
     }
 
     @Test
+    fun addingAWantedCard_raisesTheProgress() = runTest {
+        val created = create(request(targets = listOf(target(EEVEE, 2), target(PIKACHU))))
+        assertEquals(GoalProgressDto(0, 2), created.progress)
+
+        own(PIKACHU)
+        own(EEVEE)
+        // One copy of two: Eevee is not reached yet.
+        assertEquals(GoalProgressDto(1, 2), api.listGoals().body()!!.items.single().progress)
+
+        own(EEVEE, "holo")
+        assertEquals(GoalProgressDto(2, 2), api.getGoal(created.id).body()!!.progress)
+    }
+
+    @Test
     fun theSameCard_inTwoGoals_isCountedIndependentlyWithoutReservation() = runTest {
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "normal", 3))
-        val first = create(request(name = "G1", targets = listOf(target("mock-card-eevee", 2))))
-        val second = create(request(name = "G2", targets = listOf(target("mock-card-eevee", 4))))
+        own(EEVEE, quantity = 3)
+        val first = create(request(name = "G1", targets = listOf(target(EEVEE, 2))))
+        val second = create(request(name = "G2", targets = listOf(target(EEVEE, 4))))
 
         assertEquals(3, first.targets.single().owned)
         assertEquals(3, second.targets.single().owned)
+        assertEquals(GoalProgressDto(1, 1), first.progress)
+        assertEquals(GoalProgressDto(0, 1), second.progress)
         assertEquals(3, inventory.listItems(1, 50).body()!!.items.single().quantity)
     }
 
     @Test
-    fun theOwnedQuantity_isReadFromEveryInventoryPage() = runTest {
-        repeat(LOCAL_CARDS) { index ->
-            val name = "%04d".format(index)
-            val card = inventory.createLocalCard(
-                LocalCardRequestDto(
-                    name = name,
-                    category = "pokemon",
-                    verificationId = MockCatalogData.verificationIdFor(name)
-                )
-            ).body()!!
-            inventory.addItem(AddItemRequestDto(card.id, "normal", 1))
-        }
-        // Digits sort first: Eevee is on the second page of the inventory.
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "normal", 2))
-
-        val created = create(request(targets = listOf(target("mock-card-eevee", 5))))
-
-        assertEquals(2, created.targets.single().owned)
-    }
-
-    @Test
     fun anExtensionGoal_startsWithTheBaseCards_andLeavesTheSecretOnesOut() = runTest {
-        val created = create(request(name = "151", kind = "set", setId = "151", priority = "low"))
+        val created = create(request(name = "151", kind = "set", setId = SET_151, priority = "low"))
 
         assertEquals("151", created.setName)
-        assertEquals(6, created.targets.size)
+        assertEquals(BASE_151, created.targets.size)
         assertTrue(created.targets.all { it.priority == "low" && it.targetQuantity == 1 })
         assertTrue(created.targets.none { it.isSecret })
         assertFalse(created.targets.any { it.card.name == "Charizard ex" })
-        assertEquals(6, api.listGoals().body()!!.items.single().targetCount)
+        assertEquals(BASE_151, api.listGoals().body()!!.items.single().targetCount)
     }
 
     @Test
-    fun aSecretCard_isAddedOnlyWhenAskedFor_andIsFlagged() = runTest {
+    fun aSecretCard_isAddedOnlyWhenAskedFor_andStaysOutOfTheSetProgress() = runTest {
+        own(CHARIZARD, "holo")
         val created = create(
             request(
                 name = "151",
                 kind = "set",
-                setId = "151",
-                targets = listOf(target("mock-card-charizard", 1, "high"))
+                setId = SET_151,
+                targets = listOf(target(CHARIZARD))
             )
         )
 
-        assertEquals(7, created.targets.size)
+        assertEquals(BASE_151 + 1, created.targets.size)
         assertEquals(
             listOf("Charizard ex"),
             created.targets.filter {
                 it.isSecret
             }.map { it.card.name }
         )
+        // RM-GOL-09: the secret card is owned, yet the base set progress does not move.
+        assertEquals(GoalProgressDto(0, BASE_151), created.progress)
     }
 
     @Test
@@ -165,8 +174,8 @@ class MockGoalsApiTest {
             request(
                 name = "151",
                 kind = "set",
-                setId = "151",
-                targets = listOf(target("mock-card-eevee", 3, "low"))
+                setId = SET_151,
+                targets = listOf(target(EEVEE, 3, "low"))
             )
         )
 
@@ -174,6 +183,25 @@ class MockGoalsApiTest {
         assertEquals(1, eevee.size)
         assertEquals(3, eevee.single().targetQuantity)
         assertEquals("low", eevee.single().priority)
+    }
+
+    @Test
+    fun theMissingCards_areMergedAcrossGoals() = runTest {
+        own(EEVEE)
+        create(
+            request(
+                name = "G1",
+                targets = listOf(target(EEVEE, 3, "low"), target(PIKACHU, 1, "low"))
+            )
+        )
+        create(request(name = "G2", targets = listOf(target(EEVEE, 2, "high"))))
+
+        val missing = api.missingCards().body()!!.items
+
+        assertEquals(listOf("Eevee", "Pikachu"), missing.map { it.card.name })
+        assertEquals(2, missing[0].missing)
+        assertEquals("high", missing[0].priority)
+        assertEquals(2, missing[0].goalCount)
     }
 
     @Test
@@ -197,18 +225,17 @@ class MockGoalsApiTest {
         assertRefused(request(kind = "bundle"))
         assertRefused(request(kind = "set"))
         assertRefused(request(kind = "set", setId = "nowhere"))
+        assertRefused(request(kind = "set", setId = "unsupported"))
         assertRefused(request(priority = "urgent"))
         assertRefused(request(targets = listOf(target("unknown"))))
-        assertRefused(request(targets = listOf(target("mock-card-eevee", 0))))
-        assertRefused(request(targets = listOf(target("mock-card-eevee", -2))))
-        assertRefused(request(targets = listOf(target("mock-card-eevee", 1, "urgent"))))
+        assertRefused(request(targets = listOf(target(EEVEE, 0))))
+        assertRefused(request(targets = listOf(target(EEVEE, -2))))
+        assertRefused(request(targets = listOf(target(EEVEE, 1, "urgent"))))
     }
 
     @Test
     fun aDuplicateCard_isRefused_notMerged() = runTest {
-        val response = api.createGoal(
-            request(targets = listOf(target("mock-card-eevee", 1), target("mock-card-eevee", 2)))
-        )
+        val response = api.createGoal(request(targets = listOf(target(EEVEE, 1), target(EEVEE, 2))))
 
         assertEquals(400, response.code())
         assertTrue(response.errorBody()!!.string().contains("targets[1].cardId"))
@@ -217,11 +244,11 @@ class MockGoalsApiTest {
 
     @Test
     fun update_replacesTheNameAndTheTargets() = runTest {
-        val created = create(request(targets = listOf(target("mock-card-eevee"))))
+        val created = create(request(targets = listOf(target(EEVEE))))
 
         val updated = api.updateGoal(
             created.id,
-            GoalUpdateRequestDto(" Renamed ", listOf(target("mock-card-pikachu", 4)))
+            GoalUpdateRequestDto(" Renamed ", listOf(target(PIKACHU, 4)))
         ).body()!!
 
         assertEquals("Renamed", updated.name)
@@ -231,12 +258,12 @@ class MockGoalsApiTest {
 
     @Test
     fun anInvalidUpdate_changesNothing_andAnUnknownGoalIsNotFound() = runTest {
-        val created = create(request(targets = listOf(target("mock-card-eevee"))))
+        val created = create(request(targets = listOf(target(EEVEE))))
 
         val refused = api.updateGoal(created.id, GoalUpdateRequestDto("", emptyList()))
         val duplicate = api.updateGoal(
             created.id,
-            GoalUpdateRequestDto("n", listOf(target("mock-card-eevee"), target("mock-card-eevee")))
+            GoalUpdateRequestDto("n", listOf(target(EEVEE), target(EEVEE)))
         )
         val missing = api.updateGoal("nope", GoalUpdateRequestDto("n", emptyList()))
 
@@ -250,9 +277,9 @@ class MockGoalsApiTest {
 
     @Test
     fun delete_removesTheGoal_withoutTouchingTheInventory() = runTest {
-        inventory.addItem(AddItemRequestDto("mock-card-eevee", "normal", 3))
-        val created = create(request(targets = listOf(target("mock-card-eevee"))))
-        val other = create(request(name = "Other", targets = listOf(target("mock-card-eevee"))))
+        own(EEVEE, quantity = 3)
+        val created = create(request(targets = listOf(target(EEVEE))))
+        val other = create(request(name = "Other", targets = listOf(target(EEVEE))))
 
         val deleted = api.deleteGoal(created.id)
 
@@ -282,8 +309,30 @@ class MockGoalsApiTest {
         assertTrue(api.listGoals().body()!!.items.size == 1)
     }
 
+    @Test
+    fun theSeed_showsTheGoalsOfTheMockUp() = runTest {
+        val seeded = TestServer()
+        seeded.signIn()
+        val goals = MockGoalsApi(seeded.json, seeded.server, 0)
+
+        val items = goals.listGoals().body()!!.items
+
+        assertEquals(listOf("Extension 151", "Famille Évoli"), items.map { it.name })
+        assertEquals(GoalProgressDto(6, 9), items[1].progress)
+        val missing = goals.missingCards().body()!!.items
+        assertEquals(listOf("high", "high"), missing.take(2).map { it.priority })
+        assertEquals("low", missing.last().priority)
+        seeded.signIn(MockSeed.ADMIN_ID)
+        assertTrue(goals.listGoals().body()!!.items.isEmpty())
+    }
+
     private companion object {
-        // More possessions than one inventory page (50).
-        const val LOCAL_CARDS = 55
+        const val SET_151 = "sv3pt5"
+        const val EEVEE = "sv3pt5-133"
+        const val PIKACHU = "sv3pt5-25"
+        const val CHARIZARD = "sv3pt5-199"
+
+        // Bulbasaur, Charmander, Squirtle, Pikachu, Eevee, Vaporeon, Jolteon, Flareon, Mew ex, Energy Sticker.
+        const val BASE_151 = 10
     }
 }

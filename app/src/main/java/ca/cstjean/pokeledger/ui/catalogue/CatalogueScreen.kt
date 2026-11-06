@@ -1,222 +1,273 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import ca.cstjean.pokeledger.BuildConfig
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
-import java.util.UUID
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.ui.common.BusyButton
+import ca.cstjean.pokeledger.ui.common.CardFilterActions
+import ca.cstjean.pokeledger.ui.common.CardFilterRow
+import ca.cstjean.pokeledger.ui.common.CardFilterValues
+import ca.cstjean.pokeledger.ui.common.CardLine
+import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.FailureWithRetry
+import ca.cstjean.pokeledger.ui.common.FilterChipMenu
+import ca.cstjean.pokeledger.ui.common.FilterOption
+import ca.cstjean.pokeledger.ui.common.InfoPanel
+import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.requestFailureMessage
+import ca.cstjean.pokeledger.ui.common.searchErrorMessage
+import ca.cstjean.pokeledger.ui.common.searchFieldHint
+import ca.cstjean.pokeledger.ui.common.searchFieldLabel
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
+/** Test tags of the catalogue. */
+object CatalogueTags {
+    const val SEARCH = "catalogue_search"
+    const val FIELD = "catalogue_field"
+    const val LOADING = "catalogue_loading"
+    const val ERROR = "catalogue_error"
+    const val RETRY = "catalogue_retry"
+    const val EMPTY = "catalogue_empty"
+    const val RESET = "catalogue_reset"
+    const val MORE = "catalogue_more"
+    const val SETS_RETRY = "catalogue_sets_retry"
+
+    fun card(id: String) = "catalogue_card_$id"
+}
+
+/** Callbacks of [CatalogueScreen], grouped so the screen stays independent from the ViewModel. */
+data class CatalogueActions(
+    val onTextChange: (String) -> Unit = {},
+    val onFieldChange: (SearchField) -> Unit = {},
+    val onSetChange: (String?) -> Unit = {},
+    val onRarityChange: (String?) -> Unit = {},
+    val onFinishChange: (Finish?) -> Unit = {},
+    val onCategoryChange: (CardCategory?) -> Unit = {},
+    val onReset: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onRetrySets: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onOpenCard: (CatalogCard) -> Unit = {}
+)
+
+@Composable
+fun CatalogueRoute(viewModel: CatalogueViewModel, onOpenCard: (CatalogCard) -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CatalogueScreen(
+        state = state,
+        actions = CatalogueActions(
+            onTextChange = viewModel::onTextChange,
+            onFieldChange = viewModel::onFieldChange,
+            onSetChange = viewModel::onSetChange,
+            onRarityChange = viewModel::onRarityChange,
+            onFinishChange = viewModel::onFinishChange,
+            onCategoryChange = viewModel::onCategoryChange,
+            onReset = viewModel::reset,
+            onRetry = viewModel::retry,
+            onRetrySets = viewModel::retrySets,
+            onLoadMore = viewModel::loadMore,
+            onOpenCard = onOpenCard
+        )
+    )
+}
+
+/** The catalogue of the Évoli mock-up: search, filters, then the cards, page by page. */
 @Composable
 fun CatalogueScreen(
-    modifier: Modifier = Modifier,
-    visitId: String = rememberSaveable { UUID.randomUUID().toString() },
-    model: CatalogueViewModel = viewModel(key = "catalogue-$visitId"),
-    search: CatalogueSearchViewModel = viewModel(key = "catalogue-search-$visitId")
+    state: CatalogueUiState,
+    actions: CatalogueActions,
+    modifier: Modifier = Modifier
 ) {
-    val extensionScroll = rememberLazyListState()
-    val cardScroll = rememberLazyListState()
-    val searchScroll = rememberLazyListState()
-    val extension = model.selectedExtension
-    val detailId = model.detail.id
-    val context = extension?.let { "${it.id}:${model.category?.name}" }
-    var scrollContext by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(context) {
-        if (scrollContext != context) {
-            scrollContext = context
-            if (context != null) cardScroll.scrollToItem(0)
-        }
-    }
-    val searchContext = search.submitted?.toString()
-    var searchScrollContext by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(searchContext) {
-        if (searchScrollContext != searchContext) {
-            searchScrollContext = searchContext
-            searchScroll.scrollToItem(0)
-        }
-    }
-    LaunchedEffect(model.scenario) { search.useScenario(model.scenario) }
-    BackHandler(enabled = extension != null || detailId != null || search.active) {
-        if (extension != null || detailId != null) model.back() else search.reset()
-    }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        bottomBar = { CatalogueNavigationPlaceholder() }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            CatalogueHeading(model)
-            when {
-                detailId != null -> CatalogueDetail(model.detail, onRetry = {
-                    model.openCard(detailId)
-                })
-
-                extension != null -> CatalogueCardBrowser(model, cardScroll, Modifier.weight(1f))
-
-                else -> CatalogueHome(
-                    model = model,
-                    search = search,
-                    scrolls = extensionScroll to searchScroll,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-/** Search panel above either the extensions or the search results. */
-@Composable
-private fun CatalogueHome(
-    model: CatalogueViewModel,
-    search: CatalogueSearchViewModel,
-    scrolls: Pair<LazyListState, LazyListState>,
-    modifier: Modifier
-) {
-    Column(modifier) {
-        CatalogueSearchPanel(search)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (search.active) {
-            CatalogueSearchResults(
-                search = search,
-                scroll = scrolls.second,
-                onOpen = model::openCard,
-                modifier = Modifier.weight(1f)
-            )
-        } else {
-            CatalogueExtensions(
-                state = model.extensions,
-                scroll = scrolls.first,
-                onOpen = model::openExtension,
-                onLoad = model::loadExtensions,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CatalogueCardBrowser(
-    model: CatalogueViewModel,
-    scroll: LazyListState,
-    modifier: Modifier
-) {
-    val filters = model.filters
-    Column(modifier) {
-        Text(
-            stringResource(R.string.catalogue_local_filters),
-            Modifier.padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.labelMedium
-        )
-        CatalogueSearch(filters.query, onQueryChange = {
-            model.updateFilters(filters.copy(query = it))
-        })
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        CatalogueCardFilters(model)
-        if (model.cards.nextPage != null && filters.active) {
-            Text(
-                stringResource(R.string.catalogue_loaded_filters),
-                Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-        CatalogueCards(
-            state = model.cards,
-            visible = filterCatalogue(
-                model.cards.items,
-                filters.query,
-                filters.rarity,
-                filters.finish
+    Column(modifier = modifier.fillMaxSize()) {
+        ScreenTitle(stringResource(R.string.catalogue_title))
+        SearchBar(state, actions)
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        CardFilterRow(
+            values = CardFilterValues(
+                sets = state.sets,
+                setId = state.query.setId,
+                rarity = state.query.rarity,
+                finish = state.query.finish,
+                category = state.query.category
             ),
-            scroll = scroll,
-            onOpen = model::openCard,
-            onLoad = model::loadCards,
-            modifier = Modifier.weight(1f)
+            actions = CardFilterActions(
+                onSet = actions.onSetChange,
+                onRarity = actions.onRarityChange,
+                onFinish = actions.onFinishChange,
+                onCategory = actions.onCategoryChange
+            ),
+            modifier = Modifier.padding(top = 8.dp)
         )
-    }
-}
-
-@Composable
-private fun CatalogueCardFilters(model: CatalogueViewModel) {
-    val filters = model.filters
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        CatalogueFilter(
-            label = stringResource(R.string.filter_category),
-            selected = model.category,
-            options = CardCategory.entries,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = model::selectCategory,
-            modifier = Modifier.weight(1f)
-        )
-        CatalogueFilter(
-            label = stringResource(R.string.filter_rarity),
-            selected = filters.rarity,
-            options = CardRarity.entries,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = { model.updateFilters(filters.copy(rarity = it)) },
-            modifier = Modifier.weight(1f)
-        )
-        CatalogueFilter(
-            label = stringResource(R.string.filter_finish),
-            selected = filters.finish,
-            options = CardFinish.entries,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = { model.updateFilters(filters.copy(finish = it)) },
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun CatalogueHeading(model: CatalogueViewModel) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.catalogue_title), fontSize = 18.sp)
-            model.selectedExtension?.let {
+        state.setsFailure?.let {
+            TextButton(
+                onClick = actions.onRetrySets,
+                modifier = Modifier.padding(horizontal = 8.dp).testTag(CatalogueTags.SETS_RETRY)
+            ) {
                 Text(
-                    catalogueValue(it.name),
-                    style = MaterialTheme.typography.bodySmall
+                    text = stringResource(R.string.filter_sets_retry),
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }
-        if (model.selectedExtension != null || model.detail.id != null) {
-            TextButton(onClick = model::back) { Text(stringResource(R.string.catalogue_back)) }
+        Box(modifier = Modifier.weight(1f)) { CatalogueContent(state, actions) }
+    }
+}
+
+@Composable
+private fun SearchBar(state: CatalogueUiState, actions: CatalogueActions) {
+    val field = state.query.field
+    SearchPill(
+        value = state.query.text,
+        onValueChange = actions.onTextChange,
+        placeholder = stringResource(searchFieldHint(field)),
+        tag = CatalogueTags.SEARCH,
+        error = state.inputError?.let { searchErrorMessage(it) },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (field == SearchField.POKEDEX_NUMBER) {
+                KeyboardType.Number
+            } else {
+                KeyboardType.Text
+            }
+        ),
+        trailing = {
+            FilterChipMenu(
+                label = stringResource(searchFieldLabel(field)),
+                selected = null,
+                options = SearchField.entries.map {
+                    FilterOption(it, stringResource(searchFieldLabel(it)))
+                },
+                onSelect = { chosen -> chosen?.let(actions.onFieldChange) },
+                tag = CatalogueTags.FIELD,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun CatalogueContent(state: CatalogueUiState, actions: CatalogueActions) {
+    val failure = state.failure
+    when {
+        state.inputError != null -> Unit
+
+        state.isLoading ->
+            LoadingLine(stringResource(R.string.catalogue_loading), CatalogueTags.LOADING)
+
+        state.cards.isEmpty() && failure != null -> FailureWithRetry(
+            failure,
+            actions.onRetry,
+            CatalogueTags.ERROR,
+            CatalogueTags.RETRY
+        )
+
+        state.cards.isEmpty() -> Column {
+            InfoPanel(
+                title = stringResource(R.string.catalogue_empty_title),
+                message = stringResource(R.string.search_empty),
+                tag = CatalogueTags.EMPTY
+            )
+            if (state.hasCriteria) ResetButton(actions.onReset)
+        }
+
+        else -> CardList(state, actions)
+    }
+}
+
+@Composable
+private fun ResetButton(onReset: () -> Unit) {
+    OutlinedButton(
+        onClick = onReset,
+        modifier = Modifier.padding(horizontal = 16.dp).testTag(CatalogueTags.RESET)
+    ) {
+        Text(stringResource(R.string.search_reset))
+    }
+}
+
+@Composable
+private fun CardList(state: CatalogueUiState, actions: CatalogueActions) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        items(state.cards, key = { it.id }) { card ->
+            CardLine(
+                card = card,
+                onClick = { actions.onOpenCard(card) },
+                tag = CatalogueTags.card(card.id)
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        }
+        item {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
+                if (state.hasMore) {
+                    BusyButton(
+                        text = stringResource(R.string.catalogue_more),
+                        busyText = stringResource(R.string.catalogue_loading),
+                        busy = state.isLoadingMore,
+                        onClick = actions.onLoadMore,
+                        modifier = Modifier.padding(top = 8.dp).testTag(CatalogueTags.MORE)
+                    )
+                }
+            }
         }
     }
-    if (BuildConfig.DEBUG) {
-        CatalogueFilter(
-            label = stringResource(R.string.mock_label),
-            selected = model.scenario,
-            options = MockScenario.entries,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = { model.selectScenario(it ?: MockScenario.Success) },
-            modifier = Modifier.padding(horizontal = 16.dp)
+}
+
+private val previewCards = listOf(
+    CatalogCard(
+        "sv3pt5-133",
+        "Eevee",
+        "133/165",
+        "151",
+        CardCategory.POKEMON,
+        "Common",
+        Finish.entries,
+        false
+    ),
+    CatalogCard(
+        "sv8pt5-34",
+        "Espeon",
+        "034/131",
+        "Prismatic Evolutions",
+        CardCategory.POKEMON,
+        "Rare",
+        Finish.entries,
+        false
+    )
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun CatalogueScreenPreview() {
+    PokeLedgerTheme {
+        CatalogueScreen(
+            state = CatalogueUiState(cards = previewCards, isLoading = false),
+            actions = CatalogueActions()
         )
     }
 }

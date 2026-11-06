@@ -3,6 +3,10 @@ package ca.cstjean.pokeledger.ui.goals
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
+import ca.cstjean.pokeledger.domain.goals.MissingCard
+import ca.cstjean.pokeledger.domain.goals.MissingResult
+import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,6 +63,23 @@ class GoalsViewModelTest {
 
         assertFalse(viewModel.state.value.isLoading)
         assertEquals(listOf(wishlist), viewModel.state.value.goals)
+    }
+
+    @Test
+    fun eachRefresh_readsTheMissingCardsToo_andTheirFailureIsKeptApart() = runTest(dispatcher) {
+        val missing = listOf(MissingCard(card(), 1, Priority.HIGH))
+        repository.missingResult = MissingResult.Success(missing)
+        val viewModel = loaded()
+        assertEquals(missing, viewModel.state.value.missing)
+
+        repository.missingResult = MissingResult.Failed(RequestFailure.SERVER)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(RequestFailure.SERVER, viewModel.state.value.missingFailure)
+        assertNull(viewModel.state.value.failure)
+        assertEquals(2, viewModel.state.value.goals.size)
+        assertEquals(2, repository.missingCalls)
     }
 
     @Test

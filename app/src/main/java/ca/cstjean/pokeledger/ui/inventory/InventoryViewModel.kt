@@ -2,35 +2,78 @@ package ca.cstjean.pokeledger.ui.inventory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
-import ca.cstjean.pokeledger.domain.inventory.Possession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * The inventory, filtered by the server (RM-INV-12): name, extension, rarity, finish. Every change of filter
+ * reads page 1 again; an older answer never replaces a newer one.
+ */
 @HiltViewModel
-class InventoryViewModel @Inject constructor(private val repository: InventoryRepository) :
-    ViewModel() {
+class InventoryViewModel @Inject constructor(
+    private val repository: InventoryRepository,
+    private val catalog: CatalogRepository
+) : ViewModel() {
 
     private val mutableState = MutableStateFlow(InventoryUiState())
     val state: StateFlow<InventoryUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var generation = 0
+    private var setsLoaded = false
 
-    /** Loads the first page again. The list on screen stays until the new page arrives. */
+    /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
     fun refresh() {
+        if (!setsLoaded) loadSets()
+        load(debounce = false)
+    }
+
+    fun onNameChange(value: String) = change(debounce = true) { copy(name = value) }
+
+    fun onSetChange(setId: String?) = change { copy(setId = setId) }
+
+    fun onRarityChange(rarity: String?) = change { copy(rarity = rarity) }
+
+    fun onFinishChange(finish: Finish?) = change { copy(finish = finish) }
+
+    fun clearFilters() = change { InventoryFilter() }
+
+    private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
+        mutableState.update { it.copy(filter = it.filter.edit()) }
+        load(debounce)
+    }
+
+    private fun load(debounce: Boolean) {
         loadJob?.cancel()
+        val ticket = ++generation
+        mutableState.update {
+            it.copy(
+                items = emptyList(),
+                isLoading = true,
+                isLoadingMore = false,
+                page = 0,
+                hasMore = false,
+                failure = null
+            )
+        }
         loadJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = it.items.isEmpty(), failure = null) }
-            when (val result = repository.list(FIRST_PAGE)) {
+            if (debounce) delay(DEBOUNCE_MILLIS)
+            val result = repository.list(FIRST_PAGE, mutableState.value.filter)
+            if (ticket != generation) return@launch
+            when (result) {
                 is InventoryResult.Success -> mutableState.update {
                     it.copy(
                         items = result.possessions.items,
@@ -51,9 +94,12 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
     fun loadMore() {
         val current = mutableState.value
         if (!current.hasMore || current.isLoadingMore || current.isLoading) return
+        val ticket = generation
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         loadJob = viewModelScope.launch {
-            when (val result = repository.list(current.page + 1)) {
+            val result = repository.list(current.page + 1, current.filter)
+            if (ticket != generation) return@launch
+            when (result) {
                 is InventoryResult.Success -> mutableState.update {
                     it.copy(
                         items = it.items + result.possessions.items,
@@ -70,51 +116,19 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
         }
     }
 
-    fun startEditing(possession: Possession) {
-        if (mutableState.value.isChangingFinish) return
-        mutableState.update { it.copy(editing = possession, finishError = null) }
-    }
-
-    fun stopEditing() {
-        if (mutableState.value.isChangingFinish) return
-        mutableState.update { it.copy(editing = null, finishError = null) }
-    }
-
-    fun changeFinish(finish: Finish) {
-        val current = mutableState.value
-        val editing = current.editing ?: return
-        // One request at a time; choosing the finish already held is not a change.
-        if (current.isChangingFinish || finish == editing.finish) return
-        mutableState.update { it.copy(isChangingFinish = true, finishError = null) }
+    // The extension filter works without them: it is only empty until they arrive.
+    private fun loadSets() {
         viewModelScope.launch {
-            val result = repository.changeFinish(editing.id, finish)
-            mutableState.update { it.withFinishResult(result) }
-            // The result can merge two possessions: the list is read again, not patched.
-            if (result is ChangeFinishResult.Success ||
-                result is ChangeFinishResult.NotFound
-            ) {
-                refresh()
+            val result = catalog.sets()
+            if (result is SetsResult.Success) {
+                setsLoaded = true
+                mutableState.update { it.copy(sets = result.sets) }
             }
         }
     }
 
-    private fun InventoryUiState.withFinishResult(result: ChangeFinishResult) = when (result) {
-        is ChangeFinishResult.Success -> copy(isChangingFinish = false, editing = null)
-
-        ChangeFinishResult.NotFound ->
-            copy(isChangingFinish = false, finishError = FinishError.NotFound)
-
-        ChangeFinishResult.FinishNotAvailable ->
-            copy(isChangingFinish = false, finishError = FinishError.NotAvailable)
-
-        ChangeFinishResult.QuantityOverflow ->
-            copy(isChangingFinish = false, finishError = FinishError.Overflow)
-
-        is ChangeFinishResult.Failed ->
-            copy(isChangingFinish = false, finishError = FinishError.Request(result.failure))
-    }
-
     private companion object {
         const val FIRST_PAGE = 1
+        const val DEBOUNCE_MILLIS = 300L
     }
 }

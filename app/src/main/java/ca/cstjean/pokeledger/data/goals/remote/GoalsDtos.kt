@@ -29,6 +29,10 @@ data class GoalTargetDto(
     val isSecret: Boolean = false
 )
 
+/** Cards that reached their target, out of the cards counted (secret cards of a set goal are not). */
+@Serializable
+data class GoalProgressDto(val completed: Int, val total: Int)
+
 @Serializable
 data class GoalDto(
     val id: String,
@@ -36,7 +40,8 @@ data class GoalDto(
     val kind: String,
     val setId: String? = null,
     val setName: String? = null,
-    val targets: List<GoalTargetDto> = emptyList()
+    val targets: List<GoalTargetDto> = emptyList(),
+    val progress: GoalProgressDto? = null
 )
 
 @Serializable
@@ -46,17 +51,24 @@ data class GoalSummaryDto(
     val kind: String,
     val setId: String? = null,
     val setName: String? = null,
-    val targetCount: Int = 0
+    val targetCount: Int = 0,
+    val progress: GoalProgressDto? = null
 )
 
 @Serializable
 data class GoalListDto(val items: List<GoalSummaryDto>)
 
+/** A card still missing from at least one goal: the largest shortfall and the highest priority. */
 @Serializable
-data class SetOptionDto(val id: String, val name: String)
+data class MissingCardDto(
+    val card: CatalogCardDto,
+    val missing: Int,
+    val priority: String,
+    val goalCount: Int = 1
+)
 
 @Serializable
-data class SetOptionListDto(val items: List<SetOptionDto>)
+data class MissingCardListDto(val items: List<MissingCardDto>)
 
 @Serializable
 data class DeletedGoalDto(val id: String)

@@ -54,8 +54,22 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
+/** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
+data class InventoryFilter(
+    val name: String = "",
+    val setId: String? = null,
+    val rarity: String? = null,
+    val finish: Finish? = null,
+    /** The possessions of one card, in every finish (the card detail). */
+    val cardId: String? = null
+) {
+    val isEmpty: Boolean
+        get() = name.isBlank() && setId == null && rarity == null && finish == null &&
+            cardId == null
+}
+
 interface InventoryRepository {
-    suspend fun list(page: Int): InventoryResult
+    suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
 
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult

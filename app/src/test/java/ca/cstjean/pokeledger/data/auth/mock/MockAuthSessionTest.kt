@@ -1,11 +1,16 @@
 package ca.cstjean.pokeledger.data.auth.mock
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.AuthRepositoryImpl
+import ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage
+import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.di.NetworkModule
+import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.LoginForm
 import ca.cstjean.pokeledger.domain.auth.LoginResult
 import ca.cstjean.pokeledger.domain.auth.RefreshResult
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
+import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationForm
 import ca.cstjean.pokeledger.domain.auth.UserRole
 import kotlinx.coroutines.test.runTest
@@ -13,11 +18,51 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 
 /** Sign-in scenarios of the simulated API, through the same repository mapping as the real one. */
+// Robolectric provides android.util.Log, used when saved data cannot be read.
+@RunWith(AndroidJUnit4::class)
 class MockAuthSessionTest {
     private val json = NetworkModule.json()
-    private val repository = AuthRepositoryImpl(MockAuthApi(json, latencyMillis = 0), json)
+    private val storage = InMemoryMockStorage()
+    private val repository = repositoryOn(storage)
+
+    // A new simulated server on the same storage: what the app finds after a restart.
+    private fun repositoryOn(storage: InMemoryMockStorage) =
+        AuthRepositoryImpl(MockAuthApi(json, TestServer(storage = storage).server, 0), json)
+
+    @Test
+    fun anAccountAndItsSession_surviveARestart() = runTest {
+        val form = RegistrationForm("brock@pokeledger.test", "Brock", "Onix12345", "Onix12345")
+        repository.register(form)
+        val opened = session("brock@pokeledger.test", "Onix12345")
+
+        val restarted = repositoryOn(storage)
+
+        assertTrue(restarted.refresh(opened.token) is RefreshResult.Renewed)
+        assertTrue(restarted.login(LoginForm("Brock", "Onix12345")) is LoginResult.Success)
+        assertEquals(
+            RegisterResult.Rejected(
+                mapOf(
+                    RegistrationField.EMAIL to FieldError.ALREADY_USED,
+                    RegistrationField.USERNAME to FieldError.ALREADY_USED
+                )
+            ),
+            restarted.register(form.copy(username = "brock"))
+        )
+    }
+
+    @Test
+    fun unreadableSavedData_startsAgainFromTheSeed() = runTest {
+        val broken = repositoryOn(InMemoryMockStorage("not json"))
+
+        assertTrue(
+            broken.login(
+                LoginForm(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+            ) is LoginResult.Success
+        )
+    }
 
     private suspend fun login(
         identifier: String,
