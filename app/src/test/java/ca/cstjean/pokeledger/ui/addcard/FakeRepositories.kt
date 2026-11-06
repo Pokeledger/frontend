@@ -1,16 +1,21 @@
 package ca.cstjean.pokeledger.ui.addcard
 
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardResult
+import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
@@ -57,9 +62,17 @@ class Hold<T> {
 
 class FakeCatalogRepository : CatalogRepository {
     val searches = mutableListOf<Pair<String, Int>>()
+    val queries = mutableListOf<Pair<CardQuery, Int>>()
     val verified = mutableListOf<LocalCardDraft>()
+    val cardCalls = mutableListOf<String>()
     var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
     var verifyResult: VerifyResult = VerifyResult.Absent("v1")
+    var cardResult: CardResult = CardResult.Success(card())
+    var setsResult: SetsResult = SetsResult.Success(
+        listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", supported = false))
+    )
+    var setsCalls = 0
+        private set
     private val searchHold = Hold<SearchResult>()
     private val verifyHold = Hold<VerifyResult>()
 
@@ -71,9 +84,20 @@ class FakeCatalogRepository : CatalogRepository {
 
     fun answerVerify(result: VerifyResult) = verifyHold.release(result)
 
-    override suspend fun search(query: String, page: Int): SearchResult {
-        searches += query to page
+    override suspend fun browse(query: CardQuery, page: Int): SearchResult {
+        searches += query.text to page
+        queries += query to page
         return searchHold.awaitOr { searchResult }
+    }
+
+    override suspend fun card(id: String): CardResult {
+        cardCalls += id
+        return cardResult
+    }
+
+    override suspend fun sets(): SetsResult {
+        setsCalls++
+        return setsResult
     }
 
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
@@ -89,6 +113,7 @@ class FakeInventoryRepository : InventoryRepository {
     val created = mutableListOf<Pair<LocalCardDraft, String>>()
     val changes = mutableListOf<Pair<String, Finish>>()
     val listCalls = mutableListOf<Int>()
+    val filters = mutableListOf<InventoryFilter>()
     val updates = mutableListOf<Triple<String, Finish, Int>>()
     val removals = mutableListOf<String>()
     var removeResult: RemoveResult = RemoveResult.Success
@@ -119,8 +144,9 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerRemove(result: RemoveResult) = removeHold.release(result)
 
-    override suspend fun list(page: Int): InventoryResult {
+    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult {
         listCalls += page
+        filters += filter
         return listHold.awaitOr { listResult }
     }
 

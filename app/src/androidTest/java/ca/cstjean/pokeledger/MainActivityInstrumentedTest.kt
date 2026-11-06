@@ -13,8 +13,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
-import ca.cstjean.pokeledger.ui.home.HomeTags
+import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.more.MoreTags
 import ca.cstjean.pokeledger.ui.register.RegisterTags
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -43,13 +45,20 @@ class MainActivityInstrumentedTest {
             context.window.decorView.importantForAutofill =
                 View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
-        // A session saved by a previous test (or a previous run) opens on the home screen.
-        waitForTag(LoginTags.IDENTIFIER, HomeTags.SIGN_OUT)
-        if (count(HomeTags.SIGN_OUT) > 0) {
-            activityRule.onNodeWithTag(HomeTags.SIGN_OUT).performClick()
-            waitForTag(LoginTags.IDENTIFIER)
-        }
+        // A session saved by a previous test (or a previous run) opens on the private screens.
+        waitForTag(LoginTags.IDENTIFIER, AppTags.BOTTOM_BAR)
+        if (count(AppTags.BOTTOM_BAR) > 0) signOut()
     }
+
+    private fun signOut() {
+        activityRule.onNodeWithTag(MainTab.MORE.tag).performClick()
+        waitForTag(MoreTags.SIGN_OUT)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+        waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    // The simulated server keeps its accounts on the device: each run signs up a new one.
+    private val unique = System.currentTimeMillis().toString().takeLast(UNIQUE_DIGITS)
 
     private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
@@ -82,18 +91,18 @@ class MainActivityInstrumentedTest {
     }
 
     @Test
-    fun validSignUp_confirmsTheCreation() {
+    fun validSignUp_signsTheNewAccountIn() {
         openSignUp()
-        fillForm("ash@example.com", "ash_ketchum")
+        fillForm("ash$unique@example.com", "ash_$unique")
 
-        waitForText(context.getString(R.string.register_success_title))
-        activityRule.onNodeWithTag(RegisterTags.CONTINUE).assertIsDisplayed()
+        waitForTag(AppTags.BOTTOM_BAR)
+        assertEquals(0, count(LoginTags.IDENTIFIER))
     }
 
     @Test
     fun takenUsername_isShownUnderTheField() {
         openSignUp()
-        fillForm("misty@example.com", MockAuthScenarios.TAKEN_USERNAME)
+        fillForm("misty$unique@example.com", MockAuthScenarios.TAKEN_USERNAME)
 
         waitForText(context.getString(R.string.register_error_username_taken))
     }
@@ -111,20 +120,23 @@ class MainActivityInstrumentedTest {
         signIn(MockAuthScenarios.USER_EMAIL, "wrong-password")
 
         waitForText(context.getString(R.string.login_error_invalid_credentials))
-        assertEquals(0, count(HomeTags.GREETING))
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
     }
 
     @Test
-    fun validSignIn_opensTheHome_theSessionSurvivesARecreation_andSignOutClosesIt() {
+    fun validSignIn_opensTheCollection_theSessionSurvivesARecreation_andSignOutClosesIt() {
         signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
-        waitForTag(HomeTags.GREETING)
+        waitForTag(AppTags.BOTTOM_BAR)
 
         // The session is read again from the encrypted store when the activity is recreated.
         activityRule.activityRule.scenario.recreate()
-        waitForTag(HomeTags.GREETING)
+        waitForTag(AppTags.BOTTOM_BAR)
 
-        activityRule.onNodeWithTag(HomeTags.SIGN_OUT).performClick()
-        waitForTag(LoginTags.IDENTIFIER)
+        signOut()
         activityRule.onNode(hasTestTag(LoginTags.SUBMIT)).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val UNIQUE_DIGITS = 8
     }
 }

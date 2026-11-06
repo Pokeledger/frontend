@@ -2,43 +2,27 @@
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
-saisies à la main (P2A26E1-22), avec réponses simulées pour les services Auth et Core.
-L'inventaire permet aussi de modifier la quantité et la finition, ou de retirer une possession après
-confirmation (P2A26E1-25). L'édition est préremplie; les valeurs invalides ne peuvent pas être enregistrées.
-Le **mock du catalogue** (P2A26E1-13), basé sur `docs/Évoli.pdf` pour le visuel, est accessible après
-connexion depuis « Consulter le catalogue » sur l'accueil. Le retour système depuis la liste des
-extensions ramène à l'accueil; dans le catalogue, il revient d'abord à l'écran précédent.
+saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), avec réponses
+simulées pour les services Auth et Core.
+Depuis P2A26E1-143, les écrans suivent la maquette Évoli (`docs/maquettes/`) : après la connexion (ou
+l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire et
+Classeur « bientôt »; grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
+**Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
+(provisoire : recherche manuelle), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
+(profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
+édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
+l'application ne redemande pas la connexion.
 
-Le parcours du récit **P2A26E1-13** permet de parcourir les extensions, charger les cartes par pages,
-filtrer par catégorie (Pokémon, Dresseur, Énergie, promos) et ouvrir une fiche. Le retour conserve les
-pages chargées, la catégorie, les filtres et le défilement de la liste. Les six cartes de la maquette sont
-complétées par trois exemples Dresseur/Énergie/promo. Les noms restent anglais; les autres données sont
-illustratives et ne valident pas la couverture de Cardex.
+Les mocks forment un seul serveur simulé, gardé sur l'appareil (voir « Serveur simulé commun » plus bas) :
+le catalogue, l'inventaire et les objectifs partagent les mêmes cartes, et ajouter une carte recherchée fait
+monter la progression de l'objectif.
 
-La recherche par nom anglais et les filtres Rareté/Finition portent sur les **pages déjà chargées**;
-l'écran le précise et permet de charger la suite. Le choix « Tous » retire un filtre; dans le filtre
-Extension, il revient à la liste des extensions. Ces contrôles ne constituent pas la recherche serveur
-du récit P2A26E1-16.
+Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est dans
+[`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
+[`docs/api/inventory.md`](docs/api/inventory.md) et [`goals-contract.md`](goals-contract.md). **L'API réelle
+n'est pas encore intégrée** : seul Auth est implémenté côté backend; les mocks ne constituent pas un mode
+hors ligne de l'application finale. Le scan par caméra et les classeurs ne sont pas encore réalisés.
 
-La **recherche du catalogue** (P2A26E1-77), au-dessus des extensions, porte sur tout le catalogue : par nom
-anglais, numéro national du Pokédex ou numéro de collection, combinée aux filtres Extension et Catégorie.
-Chaque changement de critère repart de la première page; « Réinitialiser la recherche » revient aux
-extensions. Elle utilise le même mock et les mêmes scénarios; voir
-[`catalogue-contract.md`](catalogue-contract.md).
-
-Le sélecteur **Scénario mock** permet de vérifier succès, vide, erreur, absence de connexion, accès
-refusé et données absentes. Les erreurs simulées échouent une fois par requête puis permettent de
-réessayer; une erreur de pagination conserve les pages précédentes. Une extension non prise en charge
-est signalée et désactivée. Les cartes affichent une miniature vectorielle illustrative locale dans la
-liste et la fiche, sans téléchargement ni reproduction des vraies cartes. Le scénario « Données absentes »
-affiche le remplacement textuel.
-
-**L'API réelle n'est pas intégrée** : son contrat backend n'est pas encore fourni.
-[`catalogue-contract.md`](catalogue-contract.md) décrit le contrat frontend injectable, les
-données de test et les preuves à joindre au récit. Aucun code backend n'est modifié.
-Ce mock ne contacte aucun serveur et ne constitue pas un mode hors ligne de l'application finale.
-Il n'inclut ni ajout à l'inventaire, ni scan, ni vue des extensions de collection. Les cercles de la barre
-inférieure sont décoratifs et ne naviguent vers aucune autre fonctionnalité.
 ## Prérequis
 
 | Outil | Version |
@@ -76,8 +60,9 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.invalid/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
 | `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
 | `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
-| `pokeledger.mock.catalog` | `true` | `true` : la recherche et la vérification du catalogue (Core) sont simulées. Même règle que `mock.auth` |
-| `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, en mémoire, perdu à la fermeture de l'application. Même règle que `mock.auth` |
+| `pokeledger.mock.catalog` | `true` | `true` : le catalogue (Core : cartes, fiche, extensions, vérification) est simulé. Même règle que `mock.auth` |
+| `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
+| `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
 seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,
@@ -96,6 +81,20 @@ et toutes les tâches debug ne sont pas concernés.
 - Sur le téléphone réel, avec le backend sur le poste : `adb reverse tcp:3001 tcp:3001`, puis
   `pokeledger.authBaseUrl=http://localhost:3001/` dans `local.properties`.
 
+### Serveur simulé commun
+
+Les quatre mocks forment un seul serveur simulé (`data/common/mock/MockServer`), comme un vrai backend :
+les comptes, les sessions, les possessions, les cartes personnelles et les objectifs sont gardés dans les
+préférences privées de l'application debug (sauvegarde Android désactivée). Un compte créé reste
+utilisable après un redémarrage, et la session sauvegardée y est toujours acceptée au renouvellement. Les
+mocks Core répondent `401` sans session. Avec Auth simulé, ils vérifient le jeton dans le serveur simulé.
+Avec `pokeledger.mock.auth=false`, ils utilisent l'identifiant du compte connecté par Auth réel : aucune
+session simulée n'est nécessaire, aucun jeton réel n'est copié dans leur stockage. Les données simulées
+restent séparées par compte et de celles des comptes Auth simulés. Au premier lancement,
+`MockSeed` crée les comptes ci-dessous, et Ash démarre avec un inventaire et deux objectifs proches de la
+maquette (« Famille Évoli » à 6 cartes sur 9, « Extension 151 »). Pour repartir de zéro : effacer les
+données de l'application (Paramètres > Applications > PokeLedger > Stockage).
+
 ### Scénarios du mock Auth
 
 Avec `pokeledger.mock.auth=true`, l'inscription et la connexion répondent au bout d'environ 800 ms, selon les valeurs saisies
@@ -109,16 +108,15 @@ Avec `pokeledger.mock.auth=true`, l'inscription et la connexion répondent au bo
 | Courriel `servererror@pokeledger.test` | 500, erreur serveur |
 | Courriel `toomany@pokeledger.test` | 429, trop de tentatives |
 | Courriel `empty@pokeledger.test` | 201 sans corps (traité comme une erreur serveur) |
-| Toute autre saisie valide | 201, compte créé |
-
-Comptes et sessions du mock vivent en mémoire : un compte créé par l'inscription peut se connecter jusqu'à la fin du processus.
+| Courriel ou username d'un compte existant | 409, déjà utilisé |
+| Toute autre saisie valide | 201, compte créé, puis connexion automatique : l'application ouvre la Collection |
 
 Connexion (identifiant = courriel ou nom d'utilisateur, sans tenir compte de la casse; mot de passe exact) :
 
 | Saisie | Réponse simulée |
 | --- | --- |
 | `ash@pokeledger.test` ou `Ash_Ketchum`, mot de passe `Pikachu25` | 200, rôle `user` |
-| `admin@pokeledger.test` ou `Professeur_Chen`, mot de passe `Bulbizarre1` | 200, rôle `admin` (l'accueil affiche « Compte administrateur ») |
+| `admin@pokeledger.test` ou `Professeur_Chen`, mot de passe `Bulbizarre1` | 200, rôle `admin` (l'onglet Plus affiche « Compte administrateur »); aucune donnée au départ |
 | `expired@pokeledger.test`, mot de passe `Pikachu25` | 200, puis 401 au premier renouvellement : retour à la connexion avec le message de session expirée. Le renouvellement n'a lieu qu'à l'ouverture suivante de l'application, plus d'un jour après la connexion : pour le voir, mettre l'horloge du téléphone à J+1 et relancer |
 | Courriels `offline@`, `servererror@`, `toomany@`, `empty@` `pokeledger.test` | Erreur réseau, 500, 429, 200 sans corps (erreur serveur) |
 | Tout autre identifiant ou mot de passe | 401, identifiants refusés |
@@ -128,12 +126,13 @@ La déconnexion retire le token du mock : un renouvellement avec ce token répon
 ### Scénarios des mocks Catalogue et Inventaire
 
 Avec `pokeledger.mock.catalog=true` et `pokeledger.mock.inventory=true`, les réponses suivent
-[`docs/api/inventory.md`](docs/api/inventory.md) (proposé par le frontend : Core n'a pas encore ces routes).
-L'inventaire commence vide; ajouter deux fois la même carte dans la même finition cumule les quantités.
+[`docs/api/inventory.md`](docs/api/inventory.md) : chemins et filtres de `GET /cards` de Core, le reste proposé
+par le frontend. L'inventaire d'un nouveau compte commence vide; ajouter deux fois la même carte dans la même
+finition cumule les quantités.
 
 | Saisie | Réponse simulée |
 | --- | --- |
-| Recherche ou nom vérifié `offline` | Erreur réseau |
+| Recherche (catalogue, ajout, objectifs) ou nom vérifié `offline` | Erreur réseau |
 | Recherche ou nom vérifié `servererror` | 500, erreur serveur |
 | Recherche ou nom vérifié `toomany` | 429, trop de tentatives |
 | Recherche ou nom vérifié `unauthorized` | 401, session perdue |
@@ -142,37 +141,64 @@ L'inventaire commence vide; ajouter deux fois la même carte dans la même finit
 | Tout autre nom vérifié | Verdict `absent` : la carte personnelle peut être créée |
 | Ajout des cartes `Offline Test Card`, `ServerError Test Card`, `TooMany Test Card`, `Unauthorized Test Card` | Mêmes échecs que ci-dessus |
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
+| Filtre sur l'extension `Unsupported Set` | Proposée « (non prise en charge) », impossible à choisir; le serveur répond 403 |
 | Toute autre saisie valide | Succès, avec le total cumulé |
 
-**Édition et retrait (P2A26E1-25)** : depuis « Mon inventaire », « Modifier » ouvre la quantité actuelle
-et les seules finitions applicables. « Enregistrer » remplace la quantité; si la finition cible existe
-déjà, la quantité saisie s'y ajoute (règle proposée, à confirmer avec le backend).
-« Retirer » demande confirmation pour tous les exemplaires de la finition choisie; annuler ne change rien.
-Pour retirer une partie, modifier la quantité. Une erreur conserve la saisie, sans annoncer de succès.
+**Édition et retrait (P2A26E1-25)** : toucher une carte dans Collection ou Catalogue ouvre sa fiche.
+« Modifier », à côté d'une finition possédée, préremplit la quantité et la finition; « Enregistrer »
+envoie les deux champs ensemble. La quantité remplace le total de la source avant une éventuelle
+fusion avec la finition cible (proposition à confirmer avec le backend).
+« Retirer » demande confirmation pour tous les exemplaires de cette possession; annuler ne change rien.
+Pour en conserver une partie, modifier la quantité. Les données restent sur le serveur simulé commun,
+persistantes et séparées par compte. Une erreur conserve la saisie sans annoncer de succès.
 
-Pour vérifier les erreurs sans backend, créer une **carte personnelle** portant l'un de ces noms, puis
-l'ajouter à l'inventaire et tenter de la modifier ou de la retirer :
+Créer une carte personnelle avec l'un des noms ci-dessous, l'ajouter, puis tenter une édition ou un retrait :
 
-| Nom de la carte personnelle | Résultat simulé à l'édition ou au retrait |
+| Nom | Résultat simulé |
 | --- | --- |
 | `inventory-offline` | Erreur réseau; possession inchangée |
 | `inventory-servererror` | Erreur serveur; possession inchangée |
-| `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; ligne obsolète retirée, message d'absence |
+| `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; possession obsolète retirée de la fiche |
 
-Les autres cartes permettent le parcours réussi. Le mock reste en mémoire et ne contacte aucun serveur.
-Les classeurs, la wishlist et les objectifs n'existent pas encore ici : leur actualisation au retrait de
-la dernière possession reste une dépendance, pas un comportement simulé ou vérifié dans ce récit.
-La vérification sur téléphone réel, les traductions anglaises sur appareil, la CI, la revue par un pair
-et les preuves Jira restent à effectuer avant de déclarer le récit terminé.
+La Collection est relue au retour de la fiche; les objectifs et cartes manquantes sont recalculés à
+l'ouverture de leur onglet, sans supprimer les cibles recherchées. Les associations aux classeurs restent
+une dépendance non implémentée. Les vérifications sur téléphone réel, la CI et la revue par un pair restent
+à effectuer avant de déclarer le récit terminé.
+
+### Scénarios du mock Objectifs
+
+Avec `pokeledger.mock.goals=true`, les réponses suivent [`goals-contract.md`](goals-contract.md) (proposé par
+le frontend : Core n'a pas encore ces routes). Les objectifs d'un nouveau compte commencent vides; la quantité
+possédée et la progression suivent l'inventaire simulé, toutes finitions confondues : ajouter une carte
+recherchée fait monter le pourcentage. Les règles décidées (RM-GOL-01 à 06, 09, 12) sont appliquées; les
+règles « à écrire » (RM-GOL-07, 08) sont des propositions, RM-GOL-11 a une règle provisoire et RM-GOL-10
+(cartes locales) n'est pas mise en œuvre : voir « Couverture des règles RM-GOL » dans `goals-contract.md`.
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| Nom d'objectif `offline` (création ou modification) | Erreur réseau |
+| Nom d'objectif `servererror` | 500, erreur serveur |
+| Nom d'objectif `toomany` | 429, trop de requêtes |
+| Nom d'objectif `unauthorized` | 401, session perdue |
+| Nom vide ou de plus de 100 caractères, extension absente ou inconnue | 400, `name` / `setId` en erreur |
+| Quantité cible 0, négative ou non entière, priorité inconnue, carte inconnue | 400, une erreur par carte (`targets[i].…`) |
+| Même carte deux fois dans un objectif | 400, `DUPLICATE_CARD` : refusé, jamais fusionné |
+| Objectif d'extension `151` (ou une autre extension prise en charge) | Les cartes du set de base sont ajoutées (une de chaque); les secrètes (par exemple `Charizard ex`, Special Illustration Rare) n'y sont pas, mais peuvent être ajoutées à la main |
+| Objectif sans carte | Valide (objectif vide) |
+| Modifier ou supprimer un objectif inconnu | 404, `GOAL_NOT_FOUND` |
+
+Les états de **chargement**, **vide** et **erreur** de la liste sont couverts par les tests du ViewModel, de
+l'écran et du dépôt (MockWebServer) : le mock ne peut pas échouer à la lecture, faute d'objectif nommé.
 
 ### Brancher la vraie API
 
-1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory`; l'écrire dans
+1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals`; l'écrire dans
    `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
    (intercepteur `BearerInterceptor`, P2A26E1-68).
 2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
-   le package `data/auth/mock/` (ou `data/catalog/mock/` et `data/inventory/mock/`), ses tests et le
-   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`).
+   le package `data/auth/mock/` (ou `data/catalog/mock/`, `data/inventory/mock/` et `data/goals/mock/`), ses tests et le
+   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`, `GoalsModule.goalsApi`).
+   Quand plus aucun mock n'est utilisé, supprimer aussi `data/common/mock/` (serveur simulé) et `di/MockModule.kt`.
 
 Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
 [`docs/api/auth.md`](docs/api/auth.md). Le dépôt, le ViewModel et l'écran sont donc
@@ -202,6 +228,13 @@ Toutes les commandes s'exécutent à la racine du dépôt; la CI utilise exactem
 
 Les rapports sont produits dans `app/build/reports/` (`tests/`, `kover/`, `lint-results-debug.html`,
 `ktlint/`, `detekt/`).
+
+La préparation de la revue Claude se vérifie avec `node --test scripts/prepare-review.test.mjs`
+(Node 22 ou plus récent, sans dépendance supplémentaire). Le diff est réparti par fichiers en entrées
+de 180 000 octets maximum, références complètes incluses. Les résultats sont réunis dans un commentaire;
+un refus dans une partie impose le verdict final de refus. Les interactions entre parties ne sont pas
+vérifiées globalement. Si les références ou un seul fichier dépassent le budget, la préparation échoue
+explicitement au lieu de tronquer le contenu.
 
 ## Tests
 
@@ -252,21 +285,25 @@ app/
     PokeLedgerApplication.kt  Application Hilt
     MainActivity.kt           Point d'entrée : AppRoot (connexion, ou écrans privés selon la session)
     domain/auth/              Modèles, règles de validation, interface AuthRepository
-    domain/catalog/           Carte, finitions, règles de la carte personnelle, interface CatalogRepository
-    domain/inventory/         Possession, règle de quantité, interface InventoryRepository
+    domain/catalog/           Carte, extension, critères de recherche, carte personnelle, interface CatalogRepository
+    domain/inventory/         Possession, carte possédée (finitions regroupées), filtres, interface InventoryRepository
+    domain/goals/             Objectif, progression, cartes manquantes, interface GoalRepository
     domain/common/            Échecs de requête et page de résultats
     data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
       remote/                 AuthApi (Retrofit) et DTO du contrat
       mock/                   Service Auth simulé (à supprimer quand l'API réelle est prête)
     data/catalog/, data/inventory/   Dépôts, même découpage : remote/ (Retrofit + DTO) et mock/
-    data/common/              ApiCaller : trie les réponses de Core (succès, refus, échec); mock/ pour les erreurs simulées
+    data/common/              ApiCaller : trie les réponses de Core (succès, refus, échec); mock/ : serveur simulé commun
     di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
     ui/register/              Écran, ViewModel et état de l'inscription
-    ui/catalogue/             Extensions, pagination, fiches, états et contrat mock injectable
-    ui/inventory/             Inventaire, changement de finition
+    ui/catalogue/             Catalogue : recherche, filtres, pagination
+    ui/inventory/             Collection : inventaire en grille, filtres, onglet Classeur
+    ui/card/                  Fiche de la carte, changement de finition
+    ui/goals/                 Objectifs : liste, progression, cartes manquantes, formulaire
+    ui/scan/, ui/more/        Onglets Scan (provisoire) et Plus (profil, déconnexion)
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
     ui/common/                Composants partagés (carte, finitions, champ, messages)
-    ui/PrivateNavigation.kt   Navigation minimale entre l'accueil, le catalogue, l'inventaire et l'ajout
+    ui/PrivateNavigation.kt   Barre du bas (MainTab) et écrans privés, sans bibliothèque de navigation
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre
   src/main/res/               Ressources (values = français, values-en = anglais, pas encore livré)
   src/debug/res/xml/          HTTP en clair vers les serveurs locaux, en debug seulement

@@ -157,14 +157,27 @@ class AddCardViewModel @Inject constructor(
         }
     }
 
+    // The flow opened from a card detail: it starts on that card, and « back » returns to the detail.
+    private var startedWithCard = false
+
+    /** Starts the flow on [card] (« Ajouter à ma collection » of the card detail). Once per flow. */
+    fun startWith(card: CatalogCard) {
+        if (startedWithCard) return
+        startedWithCard = true
+        selectCard(card)
+    }
+
     /** Goes one step back. Returns false at the first step: the caller leaves the flow. */
     fun onBack(): Boolean {
         val current = mutableState.value
-        if (current.step == AddStep.SEARCH || current.isSubmitting || current.manual.isChecking) {
-            return current.step != AddStep.SEARCH
+        // Started on a card, the details are the first step: back leaves, except during the request.
+        val firstStep = current.step == AddStep.SEARCH ||
+            (startedWithCard && current.step == AddStep.DETAILS)
+        val busy = current.isSubmitting || current.manual.isChecking
+        if (!firstStep && !busy) {
+            mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
         }
-        mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
-        return true
+        return !firstStep || (busy && current.step != AddStep.SEARCH)
     }
 
     // --- Step 2: finish and quantity ---------------------------------------------------------

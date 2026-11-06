@@ -2,65 +2,75 @@
 <resources>
     <string name="catalogue_title">Catalogue</string>
     <string name="catalogue_search">Card name</string>
+    <string name="catalogue_loading">Loading…</string>
+    <string name="catalogue_more">Load more</string>
+    <string name="catalogue_empty_title">No cards</string>
     <string name="filter_extension">Expansion</string>
     <string name="filter_rarity">Rarity</string>
     <string name="filter_finish">Finish</string>
+    <string name="filter_category">Category</string>
     <string name="filter_all">All</string>
+    <string name="filter_set_unsupported">not supported</string>
+    <string name="filter_sets_retry">Expansions unavailable. Retry</string>
+    <string name="rarity_common">Common</string>
     <string name="rarity_uncommon">Uncommon</string>
     <string name="rarity_rare">Rare</string>
+    <string name="rarity_double_rare">Double Rare</string>
+    <string name="rarity_illustration_rare">Illustration Rare</string>
+    <string name="rarity_special_illustration_rare">Special Illustration Rare</string>
+    <string name="rarity_promo">Promo</string>
     <string name="finish_normal">Normal</string>
     <string name="finish_holo">Holo</string>
     <string name="finish_reverse">Reverse</string>
-    <string name="catalogue_empty">No matching cards on the loaded pages.</string>
-    <string name="catalogue_card_metadata" translatable="false">%1$s · %2$s</string>
     <string name="category_pokemon">Pokémon</string>
     <string name="category_trainer">Trainer</string>
     <string name="category_energy">Energy</string>
-    <string name="category_promo">Promos</string>
-    <string name="filter_category">Category</string>
-    <string name="catalogue_back">Back</string>
-    <string name="catalogue_more">Load more</string>
-    <string name="catalogue_retry">Retry</string>
-    <string name="catalogue_loading">Loading…</string>
-    <string name="catalogue_extensions_empty">No expansions available.</string>
-    <string name="extension_unnamed">Unnamed expansion</string>
-    <string name="extension_unsupported">Expansion not supported</string>
-    <string name="card_unnamed">Card name unavailable</string>
-    <string name="card_number">Collection number</string>
-    <string name="data_unavailable">Not available</string>
-    <string name="catalogue_image_unavailable">Image not available</string>
-    <string name="catalogue_mock_artwork">Mock illustration of %1$s — not the actual card</string>
-    <string name="catalogue_loaded_filters">Name, rarity and finish filters apply to loaded pages. Load more to continue searching.</string>
-    <string name="catalogue_local_filters">Filter loaded cards in this expansion</string>
-    <string name="catalogue_offline">No connection. Reconnect and retry; offline browsing is not available.</string>
-    <string name="catalogue_error">Catalogue unavailable. Please retry.</string>
-    <string name="catalogue_forbidden">Access to this catalogue content is not allowed.</string>
-    <string name="catalogue_invalid_request">Invalid catalogue request.</string>
-    <string name="catalogue_invalid_response">Invalid catalogue response. Please retry.</string>
+    <string name="card_no_set">No expansion</string>
+    <string name="owned_finish_count">%1$s ×%2$d</string>
+    <string name="owned_summary">%1$d (%2$s)</string>
     <!-- Catalogue search (P2A26E1-77). %1$d = limit. -->
-    <string name="search_by">Search by</string>
     <string name="search_field_name">Name</string>
     <string name="search_field_pokedex">Pokédex no.</string>
     <string name="search_field_collection">Collection no.</string>
-    <string name="search_hint_name">English card name</string>
     <string name="search_hint_pokedex">National Pokédex number</string>
     <string name="search_hint_collection">Collection number (e.g. 133/165)</string>
     <string name="search_reset">Reset search</string>
-    <string name="search_extensions_loading">Loading expansions for the filter…</string>
-    <string name="search_extensions_retry">Expansion filter unavailable. Retry</string>
     <string name="search_empty">No card matches this search. Change the criteria or reset the search.</string>
     <string name="search_error_name">The name is at most %1$d characters long.</string>
     <string name="search_error_pokedex">Enter a Pokédex number from 1 to %1$d.</string>
     <string name="search_error_collection">Use only letters, digits, \"/\" and \"-\", at most %1$d characters.</string>
-    <string name="mock_label">Mock scenario</string>
-    <string name="mock_success">Mock: success</string>
-    <string name="mock_empty">Mock: empty</string>
-    <string name="mock_error">Mock: error</string>
-    <string name="mock_offline">Mock: no connection</string>
-    <string name="mock_forbidden">Mock: access denied</string>
-    <string name="mock_missing_data">Mock: missing data</string>
 
-    <string name="app_tagline">Your Pokémon card collection, always up to date.</string>
+    <!-- Bottom bar (Eevee mock-up). -->
+    <string name="tab_collection">Collection</string>
+    <string name="tab_catalogue">Catalogue</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_goals">Goals</string>
+    <string name="tab_more">More</string>
+
+    <!-- Card detail. -->
+    <string name="card_detail_title">Card details</string>
+    <string name="card_loading">Loading…</string>
+    <string name="card_not_found_title">Card not found</string>
+    <string name="card_not_found_message">This card no longer exists in the catalogue.</string>
+    <string name="card_rarity">Rarity</string>
+    <string name="card_category">Category</string>
+    <string name="card_owned">Owned</string>
+    <string name="card_owned_none">0</string>
+    <string name="card_owned_unavailable">Not available</string>
+    <string name="card_binders">Binders</string>
+    <string name="card_binders_soon">Coming soon</string>
+    <string name="card_unknown">Unknown</string>
+    <string name="card_add_to_collection">Add to my collection</string>
+    <string name="card_add_to_binder_soon">Add to a binder (coming soon)</string>
+
+    <!-- Scan and More: temporary screens. -->
+    <string name="scan_title">Scanner</string>
+    <string name="scan_soon">Place a card in the frame: camera scanning is coming soon. Meanwhile, use the manual search.</string>
+    <string name="scan_manual_search">Manual search</string>
+    <string name="more_title">More</string>
+    <string name="more_profile">Profile</string>
+
+<string name="app_tagline">Your Pokémon card collection, always up to date.</string>
 
     <!-- Sign-up (P2A26E1-65). Format arguments: %1$d = minimum length, %2$d = maximum length. -->
     <string name="register_title">Create an account</string>
@@ -78,6 +88,7 @@
     <string name="register_success_title">Account created</string>
     <string name="register_success_message">Welcome, %1$s! Your account for %2$s is ready.</string>
     <string name="register_continue">Continue</string>
+    <string name="register_sign_in_needed">The automatic sign-in did not work: sign in to continue.</string>
 
     <string name="register_error_required">This field is required.</string>
     <string name="register_error_invalid">This value is not accepted.</string>
@@ -107,15 +118,20 @@
     <string name="action_back">Back</string>
 
     <!-- Inventory. -->
-    <string name="inventory_title">My inventory</string>
-    <string name="home_open_inventory">My inventory</string>
-    <string name="home_open_catalogue">Browse the catalogue</string>
-    <string name="inventory_add">Add a card</string>
+    <string name="collection_title">Collection</string>
+    <string name="collection_tab_inventory">Inventory</string>
+    <string name="collection_tab_binders">Binder</string>
+    <string name="binders_soon_title">Coming soon</string>
+    <string name="binders_soon_message">Virtual binders are coming soon. Your inventory is in the Inventory tab.</string>
+    <string name="inventory_search">Search my collection</string>
+    <string name="inventory_add">+ Add</string>
     <string name="inventory_loading">Loading your inventory…</string>
     <string name="inventory_empty_title">Your inventory is empty</string>
     <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>
+    <string name="inventory_no_match_title">No cards</string>
+    <string name="inventory_no_match_message">No card in your collection matches these filters.</string>
+    <string name="inventory_clear_filters">Clear filters</string>
     <string name="inventory_load_more">Show more</string>
-    <string name="inventory_quantity">Quantity: %1$d</string>
     <string name="inventory_change_finish">Change finish</string>
     <string name="inventory_finish_dialog_title">Finish of %1$s</string>
     <string name="inventory_finish_error_not_available">This finish is not offered for this card.</string>
@@ -199,9 +215,79 @@
     <string name="forgot_message">Password recovery will be offered soon. It is not available yet.</string>
     <string name="forgot_back">Back to sign in</string>
 
-    <!-- Private home (temporary, until the collection screens). -->
+    <!-- More tab: profile. -->
     <string name="home_greeting">Hello, %1$s!</string>
     <string name="home_admin">Administrator account</string>
-    <string name="home_placeholder">Browse the catalogue or manage your inventory.</string>
     <string name="home_sign_out">Sign out</string>
+
+    <!-- Goals and wishlist (P2A26E1-37), progress. -->
+    <string name="goals_title">Goals</string>
+    <string name="goals_create">+ Create</string>
+    <string name="goals_progress_count">%1$d of %2$d cards</string>
+    <string name="goals_no_card">no cards</string>
+    <string name="goals_percent">%1$d%%</string>
+    <string name="goals_percent_none">—</string>
+    <string name="goals_kind_with_set">%1$s %2$s</string>
+    <string name="goals_missing_title">Missing cards</string>
+    <string name="goals_missing_none">No missing cards: your goals are reached.</string>
+    <string name="goals_missing_line">%1$s · %2$d missing</string>
+    <string name="goals_loading">Loading goals…</string>
+    <string name="goals_empty_title">No goals</string>
+    <string name="goals_empty_message">Create a wishlist or a goal to plan your acquisitions. Adding a wanted card does not change your inventory.</string>
+    <string name="goals_set_line">Set: %1$s</string>
+    <string name="goals_edit">Edit</string>
+    <string name="goals_delete">Delete</string>
+    <string name="goals_notice_saved">Goal saved.</string>
+    <string name="goals_notice_deleted">Goal deleted.</string>
+    <string name="goals_delete_title">Delete this goal?</string>
+    <string name="goals_delete_message">\"%1$s\" will be deleted. Your inventory and your other goals do not change.</string>
+    <string name="goals_delete_confirm">Delete</string>
+    <string name="goals_deleting">Deleting…</string>
+    <string name="goal_kind_wishlist">Wishlist</string>
+    <string name="goal_kind_set">Set</string>
+    <string name="goal_kind_custom">Custom selection</string>
+    <string name="goal_priority_high">High</string>
+    <string name="goal_priority_medium">Medium</string>
+    <string name="goal_priority_low">Low</string>
+    <string name="goal_editor_create_title">New goal</string>
+    <string name="goal_editor_edit_title">Edit goal</string>
+    <string name="goal_editor_loading">Loading the goal…</string>
+    <string name="goal_editor_not_found">This goal no longer exists. Go back to the list.</string>
+    <string name="goal_editor_back">Back to goals</string>
+    <string name="goal_name_label">Name</string>
+    <string name="goal_name_error_required">Give the goal a name.</string>
+    <string name="goal_name_error_too_long">The name must be 100 characters or fewer.</string>
+    <string name="goal_kind_label">Type</string>
+    <string name="goal_set_label">Set</string>
+    <string name="goal_set_loading">Loading sets…</string>
+    <string name="goal_set_error_required">Choose a set.</string>
+    <string name="goal_set_error_not_found">This set no longer exists. Choose another one.</string>
+    <string name="goal_set_hint">The base set cards are added automatically, one of each. Secret cards are not included: add the ones you want below.</string>
+    <string name="goal_default_priority_label">Priority of the base set cards</string>
+    <string name="goal_targets_title">Wanted cards</string>
+    <string name="goal_targets_empty">No wanted cards yet.</string>
+    <string name="goal_targets_secret_title">Secret cards</string>
+    <string name="goal_targets_secret_note">Kept apart from the base set: they do not count in its progress.</string>
+    <string name="goal_targets_progress">Acquired: %1$d of %2$d</string>
+    <string name="goal_target_not_owned">Not owned</string>
+    <string name="goal_target_owned">Owned: %1$d</string>
+    <string name="goal_target_status_after_save">Ownership is checked after saving</string>
+    <string name="goal_target_quantity_label">Target quantity</string>
+    <string name="goal_target_priority_label">Priority</string>
+    <string name="goal_target_remove">Remove</string>
+    <string name="goal_target_error_invalid_priority">Choose High, Medium or Low.</string>
+    <string name="goal_target_error_duplicate">This card is already in the goal.</string>
+    <string name="goal_target_error_card_not_found">This card no longer exists. Remove it.</string>
+    <string name="goal_search_title">Add cards</string>
+    <string name="goal_search_label">Card name</string>
+    <string name="goal_search_action">Search</string>
+    <string name="goal_search_loading">Searching…</string>
+    <string name="goal_search_empty">No card found.</string>
+    <string name="goal_search_more">Show more cards</string>
+    <string name="goal_search_add">Add %1$s</string>
+    <string name="goal_add_short">Add</string>
+    <string name="goal_search_duplicate">\"%1$s\" is already in the goal. Raise its target quantity instead.</string>
+    <string name="goal_search_in_goal">Already added</string>
+    <string name="goal_save">Save</string>
+    <string name="goal_saving">Saving…</string>
 </resources>

@@ -1,0 +1,161 @@
+package ca.cstjean.pokeledger.data.common.mock
+
+import android.content.SharedPreferences
+import android.util.Log
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+/** Where the simulated server keeps its data between launches. */
+interface MockStorage {
+    fun read(): String?
+
+    fun write(text: String)
+}
+
+/** Nothing survives the process: for tests. */
+class InMemoryMockStorage(private var text: String? = null) : MockStorage {
+    override fun read(): String? = text
+
+    override fun write(text: String) {
+        this.text = text
+    }
+}
+
+/** A private preferences file of the debug app (backups are disabled for the whole app). */
+class PreferencesMockStorage(private val preferences: SharedPreferences) : MockStorage {
+    override fun read(): String? = preferences.getString(KEY, null)
+
+    override fun write(text: String) {
+        preferences.edit().putString(KEY, text).apply()
+    }
+
+    companion object {
+        const val FILE_NAME = "pokeledger_mock_server"
+        private const val KEY = "state"
+    }
+}
+
+@Serializable
+data class MockAccount(
+    val id: String,
+    val email: String,
+    val username: String,
+    val passwordHash: String,
+    val role: String
+) {
+    fun matches(identifier: String) = email == identifier || username.lowercase() == identifier
+
+    fun checks(password: String) = passwordHash == MockServer.hash(id, password)
+}
+
+@Serializable
+data class StoredPossession(
+    val id: String,
+    val cardId: String,
+    val finish: String,
+    val quantity: Int
+)
+
+@Serializable
+data class StoredGoal(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val setId: String?,
+    val targets: List<TargetRequestDto>
+)
+
+/** What one account owns on the simulated server. */
+@Serializable
+data class MockUserData(
+    val possessions: MutableList<StoredPossession> = mutableListOf(),
+    val localCards: MutableList<CatalogCardDto> = mutableListOf(),
+    val goals: MutableList<StoredGoal> = mutableListOf()
+)
+
+@Serializable
+data class MockState(
+    val accounts: MutableList<MockAccount> = mutableListOf(),
+    /** Open sessions: token to account id. */
+    val sessions: MutableMap<String, String> = mutableMapOf(),
+    val users: MutableMap<String, MockUserData> = mutableMapOf()
+) {
+    fun dataOf(userId: String): MockUserData = users.getOrPut(userId) { MockUserData() }
+}
+
+/**
+ * State shared by the simulated Auth and Core services, so that they answer like one backend: an account
+ * created by sign-up can sign in after the app restarts, its session is still accepted, and each account
+ * has its own inventory and goals. Saved in [storage] after every change; the first launch starts from
+ * [MockSeed]. Debug builds only (the `pokeledger.mock.*` switches); delete with the mocks.
+ */
+@Singleton
+class MockServer(
+    private val json: Json,
+    private val storage: MockStorage,
+    private val identities: MockIdentitySource,
+    private val seed: () -> MockState = MockSeed::initialState
+) {
+    @Inject
+    constructor(json: Json, storage: MockStorage, identities: MockIdentitySource) :
+        this(json, storage, identities, MockSeed::initialState)
+
+    private val mutex = Mutex()
+    private var loaded: MockState? = null
+
+    /** Runs [block] on the whole state, then saves it. */
+    suspend fun <T> transaction(block: (MockState) -> T): T = mutex.withLock {
+        val state = loaded ?: load().also { loaded = it }
+        val result = block(state)
+        storage.write(json.encodeToString(MockState.serializer(), state))
+        result
+    }
+
+    /**
+     * Runs [block] on the data of the signed-in account, or returns null when the request carries no
+     * open session: the caller answers `401`, like Core. With real Auth, the session manager supplies
+     * the account id; its mock data stays separate from simulated Auth accounts, even with the same id.
+     */
+    suspend fun <T> asUser(block: (MockUserData) -> T): T? {
+        val identity = identities.current()
+        return transaction { state ->
+            val userId = when (identity) {
+                is MockIdentity.Simulated -> state.sessions[identity.token]
+                is MockIdentity.Remote -> "remote:${identity.userId}"
+                null -> null
+            }
+            userId?.let { block(state.dataOf(it)) }
+        }
+    }
+
+    // Data that cannot be read starts over from the seed instead of crashing the debug app.
+    private fun load(): MockState {
+        val text = storage.read() ?: return seed()
+        return try {
+            json.decodeFromString(MockState.serializer(), text)
+        } catch (_: SerializationException) {
+            Log.w(TAG, "Simulated server data discarded")
+            seed()
+        } catch (_: IllegalArgumentException) {
+            Log.w(TAG, "Simulated server data discarded")
+            seed()
+        }
+    }
+
+    companion object {
+        private const val TAG = "MockServer"
+
+        /** The password is never kept as typed, even in the mock: the user may type a real one. */
+        fun hash(salt: String, password: String): String = MessageDigest.getInstance("SHA-256")
+            .digest("$salt:$password".encodeToByteArray())
+            .joinToString("") { "%02x".format(it) }
+    }
+}

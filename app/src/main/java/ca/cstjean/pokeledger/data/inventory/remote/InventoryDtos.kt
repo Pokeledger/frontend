@@ -18,7 +18,8 @@ data class RemovedItemDto(val id: String)
 data class LocalCardRequestDto(
     val name: String,
     val collectorNumber: String? = null,
-    val category: String,
+    /** `Pokémon`, `Trainer` or `Energy`, as the `supertype` of a catalog card. */
+    val supertype: String,
     val rarity: String? = null,
     val verificationId: String
 )

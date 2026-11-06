@@ -13,7 +13,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.auth.Account
+import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
+import ca.cstjean.pokeledger.domain.auth.LoginResult
+import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
+import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,7 +35,8 @@ class RegisterRouteTest {
     val composeRule = createComposeRule()
 
     private val repository = FakeAuthRepository()
-    private val viewModel = RegisterViewModel(repository, SavedStateHandle())
+    private val sessions = SessionManager(FakeSessionStore(), repository, MutableClock())
+    private val viewModel = RegisterViewModel(repository, sessions, SavedStateHandle())
 
     @Test
     fun fullSignUp_throughTheViewModel() {
@@ -54,6 +59,12 @@ class RegisterRouteTest {
         assertNull(registered)
 
         repository.answer(RegisterResult.Success(Account("6f1c", "ash@example.com", "ash_ketchum")))
+        // The automatic sign-in fails: the confirmation offers to continue to the sign-in form.
+        composeRule.waitForIdle()
+        repository.answerLogin(LoginResult.NetworkError)
+        composeRule.onNodeWithText(
+            "La connexion automatique n'a pas abouti : connectez-vous pour continuer."
+        ).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(RegisterTags.CONTINUE).performScrollTo().performClick()
 
         assertEquals("ash@example.com", registered)
@@ -67,7 +78,7 @@ class RegisterRouteTest {
         }
         composeRule.onNodeWithTag(RegisterTags.USERNAME).performTextInput("ash")
 
-        val other = RegisterViewModel(FakeAuthRepository(), SavedStateHandle())
+        val other = RegisterViewModel(FakeAuthRepository(), sessions, SavedStateHandle())
         current = other
         composeRule.onNodeWithTag(RegisterTags.USERNAME).performTextInput("misty")
 

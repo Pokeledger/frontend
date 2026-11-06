@@ -94,8 +94,10 @@ fun AddCardRoute(
     flowId: Int,
     onClose: () -> Unit,
     onAdded: () -> Unit,
-    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId")
+    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId"),
+    initialCard: CatalogCard? = null
 ) {
+    LaunchedEffect(initialCard) { initialCard?.let(viewModel::startWith) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.added) { if (state.added != null) onAdded() }
     val back = { if (!viewModel.onBack()) onClose() }

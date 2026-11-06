@@ -9,6 +9,9 @@ import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RefreshResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.SessionUserDto
+import ca.cstjean.pokeledger.data.common.mock.MockAccount
+import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.MockServer
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_CONFLICT
 import java.net.HttpURLConnection.HTTP_CREATED
@@ -27,96 +30,72 @@ import retrofit2.Response
 /**
  * Simulated Auth service, enabled by `pokeledger.mock.auth=true` (debug builds only).
  * It answers with the DTOs of docs/api/auth.md, so the real API is a drop-in replacement.
- * Scenarios are chosen with the values in [MockAuthScenarios]. Accounts and sessions live in memory:
- * an account created by sign-up can sign in until the process ends. Delete this package once the
- * real service is deployed.
+ * Scenarios are chosen with the values in [MockAuthScenarios]. Accounts and sessions are kept by
+ * [MockServer], like a real server: an account created by sign-up can sign in after a restart, and a
+ * saved session is still accepted at the next renewal. Delete this package once the real service is
+ * deployed.
  */
-class MockAuthApi(private val json: Json, private val latencyMillis: Long) : AuthApi {
+class MockAuthApi(
+    private val json: Json,
+    private val server: MockServer,
+    private val latencyMillis: Long
+) : AuthApi {
 
     @Inject
-    constructor(json: Json) : this(json, DEFAULT_LATENCY_MILLIS)
-
-    private class Account(
-        val id: String,
-        val email: String,
-        val username: String,
-        val password: String,
-        val role: String
-    ) {
-        fun matches(identifier: String) = email == identifier || username.lowercase() == identifier
-    }
-
-    private val accounts = mutableListOf(
-        Account(
-            newId(),
-            MockAuthScenarios.USER_EMAIL,
-            MockAuthScenarios.USER_USERNAME,
-            MockAuthScenarios.USER_PASSWORD,
-            "user"
-        ),
-        Account(
-            newId(),
-            MockAuthScenarios.ADMIN_EMAIL,
-            MockAuthScenarios.ADMIN_USERNAME,
-            MockAuthScenarios.ADMIN_PASSWORD,
-            "admin"
-        ),
-        Account(
-            newId(),
-            MockAuthScenarios.EXPIRING_EMAIL,
-            "Expire",
-            MockAuthScenarios.USER_PASSWORD,
-            "user"
-        )
-    )
-
-    // Tokens the "server" accepts. Sign-out removes one; the expiring account never gets one.
-    private val sessions = mutableSetOf<String>()
+    constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
 
     override suspend fun register(body: RegisterRequestDto): Response<AccountDto> {
         delay(latencyMillis)
-        val email = body.email.lowercase()
-        val username = body.username.lowercase()
-        val taken = buildList {
-            if (email == MockAuthScenarios.TAKEN_EMAIL) add(alreadyUsed("email"))
-            if (username == MockAuthScenarios.TAKEN_USERNAME) add(alreadyUsed("username"))
-        }
-        return when {
-            email == MockAuthScenarios.NETWORK_ERROR_EMAIL -> throw IOException("Simulated failure")
+        val email = body.email.trim().lowercase()
+        val username = body.username.trim()
+        return when (email) {
+            MockAuthScenarios.NETWORK_ERROR_EMAIL -> throw IOException("Simulated failure")
 
-            email == MockAuthScenarios.SERVER_ERROR_EMAIL ->
-                error(INTERNAL_ERROR)
+            MockAuthScenarios.SERVER_ERROR_EMAIL -> error(INTERNAL_ERROR)
 
-            email == MockAuthScenarios.TOO_MANY_REQUESTS_EMAIL ->
-                error(TOO_MANY_REQUESTS)
+            MockAuthScenarios.TOO_MANY_REQUESTS_EMAIL -> error(TOO_MANY_REQUESTS)
 
-            email == MockAuthScenarios.EMPTY_RESPONSE_EMAIL ->
+            MockAuthScenarios.EMPTY_RESPONSE_EMAIL ->
                 Response.success<AccountDto>(HTTP_CREATED, null)
 
-            taken.isNotEmpty() ->
-                error(
-                    ApiErrorDto(
-                        HTTP_CONFLICT,
-                        "ACCOUNT_CONFLICT",
-                        "Email or username already used.",
-                        taken
+            else -> server.transaction { state ->
+                val taken = buildList {
+                    val lower = username.lowercase()
+                    if (email == MockAuthScenarios.TAKEN_EMAIL ||
+                        state.accounts.any { it.email == email }
+                    ) {
+                        add(alreadyUsed("email"))
+                    }
+                    if (lower == MockAuthScenarios.TAKEN_USERNAME ||
+                        state.accounts.any { it.username.lowercase() == lower }
+                    ) {
+                        add(alreadyUsed("username"))
+                    }
+                }
+                if (taken.isNotEmpty()) {
+                    error(
+                        ApiErrorDto(
+                            HTTP_CONFLICT,
+                            "ACCOUNT_CONFLICT",
+                            "Email or username already used.",
+                            taken
+                        )
                     )
-                )
-
-            else -> {
-                val account = Account(newId(), email, body.username, body.password, "user")
-                synchronized(accounts) { accounts += account }
-                Response.success(
-                    HTTP_CREATED,
-                    AccountDto(account.id, email, body.username, createdAt = CREATED_AT)
-                )
+                } else {
+                    val id = UUID.randomUUID().toString()
+                    state.accounts += MockSeed.account(id, email, username, body.password, "user")
+                    Response.success(
+                        HTTP_CREATED,
+                        AccountDto(id, email, username, createdAt = CREATED_AT)
+                    )
+                }
             }
         }
     }
 
     override suspend fun login(body: LoginRequestDto): Response<LoginResponseDto> {
         delay(latencyMillis)
-        val identifier = body.identifier.lowercase()
+        val identifier = body.identifier.trim().lowercase()
         return when (identifier) {
             MockAuthScenarios.NETWORK_ERROR_EMAIL -> throw IOException("Simulated failure")
 
@@ -129,13 +108,17 @@ class MockAuthApi(private val json: Json, private val latencyMillis: Long) : Aut
                 null
             )
 
-            else -> {
-                val account =
-                    synchronized(accounts) { accounts.firstOrNull { it.matches(identifier) } }
-                if (account == null || account.password != body.password) {
+            else -> server.transaction { state ->
+                val account = state.accounts.firstOrNull { it.matches(identifier) }
+                if (account == null || !account.checks(body.password)) {
                     error(INVALID_CREDENTIALS)
                 } else {
-                    Response.success(HTTP_OK, sessionOf(account))
+                    val token = "mock-${UUID.randomUUID()}"
+                    // The expiring account never gets a session the server keeps.
+                    if (account.email != MockAuthScenarios.EXPIRING_EMAIL) {
+                        state.sessions[token] = account.id
+                    }
+                    Response.success(HTTP_OK, sessionOf(account, token))
                 }
             }
         }
@@ -143,8 +126,12 @@ class MockAuthApi(private val json: Json, private val latencyMillis: Long) : Aut
 
     override suspend fun refresh(bearer: String): Response<RefreshResponseDto> {
         delay(latencyMillis)
-        return if (isOpen(bearer)) {
-            Response.success(HTTP_OK, RefreshResponseDto(EXPIRES_AT))
+        val open = server.transaction { bearer.removePrefix(BEARER_PREFIX) in it.sessions }
+        return if (open) {
+            Response.success(
+                HTTP_OK,
+                RefreshResponseDto(EXPIRES_AT)
+            )
         } else {
             unauthorized()
         }
@@ -152,26 +139,15 @@ class MockAuthApi(private val json: Json, private val latencyMillis: Long) : Aut
 
     override suspend fun logout(bearer: String): Response<Unit> {
         delay(latencyMillis)
-        synchronized(sessions) { sessions -= bearer.removePrefix(BEARER_PREFIX) }
+        server.transaction { it.sessions.remove(bearer.removePrefix(BEARER_PREFIX)) }
         return Response.success(HTTP_NO_CONTENT, Unit)
     }
 
-    private fun sessionOf(account: Account): LoginResponseDto {
-        val token = "mock-${UUID.randomUUID()}"
-        if (account.email != MockAuthScenarios.EXPIRING_EMAIL) {
-            synchronized(sessions) { sessions += token }
-        }
-        return LoginResponseDto(
-            token = token,
-            expiresAt = EXPIRES_AT,
-            user = SessionUserDto(account.id, account.username, account.role)
-        )
-    }
-
-    private fun isOpen(bearer: String) =
-        synchronized(sessions) { bearer.removePrefix(BEARER_PREFIX) in sessions }
-
-    private fun newId() = UUID.randomUUID().toString()
+    private fun sessionOf(account: MockAccount, token: String) = LoginResponseDto(
+        token = token,
+        expiresAt = EXPIRES_AT,
+        user = SessionUserDto(account.id, account.username, account.role)
+    )
 
     private fun alreadyUsed(field: String) = ApiFieldErrorDto(field, "ALREADY_USED")
 

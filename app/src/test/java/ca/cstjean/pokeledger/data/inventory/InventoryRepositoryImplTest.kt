@@ -132,7 +132,7 @@ class InventoryRepositoryImplTest {
     fun createLocalCard_sendsTheDraftAndReturnsThePersonalCard() = runTest {
         http.enqueue(
             201,
-            """{"id":"l1","name":"Pikachu des Alpes","category":"trainer","availableFinishes":""" +
+            """{"id":"l1","name":"Pikachu des Alpes","supertype":"Trainer","availableFinishes":""" +
                 """["normal","holo","reverse"],"isLocal":true}"""
         )
         val draft = LocalCardDraft(
@@ -150,7 +150,7 @@ class InventoryRepositoryImplTest {
         assertEquals("/collection/local-cards", request.url.encodedPath)
         val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
         assertEquals("Pikachu des Alpes", sent.getValue("name").jsonPrimitive.content)
-        assertEquals("trainer", sent.getValue("category").jsonPrimitive.content)
+        assertEquals("Trainer", sent.getValue("supertype").jsonPrimitive.content)
         assertEquals("Rare", sent.getValue("rarity").jsonPrimitive.content)
         assertEquals("v1", sent.getValue("verificationId").jsonPrimitive.content)
         assertFalse("collectorNumber" in sent)
@@ -167,7 +167,7 @@ class InventoryRepositoryImplTest {
             CreateCardResult.Rejected(mapOf(LocalCardField.NAME to LocalCardError.TOO_LONG)),
             repository.createLocalCard(draft, "v")
         )
-        http.enqueueError(400, "VALIDATION_FAILED", "category" to "INVALID")
+        http.enqueueError(400, "VALIDATION_FAILED", "supertype" to "INVALID")
         assertEquals(
             CreateCardResult.Failed(RequestFailure.SERVER),
             repository.createLocalCard(draft, "v")

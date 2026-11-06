@@ -46,8 +46,9 @@ class CoreHttpTestSupport {
 
     companion object {
         const val CARD =
-            """{"id":"c1","name":"Eevee","collectorNumber":"133/165","setName":"151",""" +
-                """"category":"pokemon","rarity":"Common",""" +
+            """{"id":"c1","name":"Eevee","setId":"sv3pt5","setName":"151","number":"133",""" +
+                """"printedTotal":165,"supertype":"Pokémon","rarity":"Common",""" +
+                """"nationalPokedexNumbers":[133],"imageSmall":"https://img.test/c1.png",""" +
                 """"availableFinishes":["normal","holo"],"isLocal":false,"extra":true}"""
     }
 }
