@@ -1,8 +1,21 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
+import androidx.lifecycle.SavedStateHandle
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.catalog.SearchInputError
+import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.common.PagedResult
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
+import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -17,175 +30,189 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CatalogueViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = FakeCatalogRepository()
+    private val saved = SavedStateHandle()
+
     @Before
-    fun setMainDispatcher() {
-        Dispatchers.setMain(StandardTestDispatcher())
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
     }
 
     @After
-    fun resetMainDispatcher() {
+    fun tearDown() {
         Dispatchers.resetMain()
     }
 
+    private fun page(vararg ids: String, page: Int = 1, total: Int = ids.size) =
+        SearchResult.Success(PagedResult(ids.map { card(id = it) }, page, total))
+
+    private fun viewModel() = CatalogueViewModel(repository, saved)
+
     @Test
-    fun journey_retainsLoadedPagesAndCategoryWhenReturningFromDetails() = runTest {
-        val model = CatalogueViewModel()
-        assertTrue(model.extensions.loading)
-        model.loadExtensions()
+    fun atTheStart_theWholeCatalogAndTheExtensionsAreRead() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.isLoading)
         advanceUntilIdle()
-        assertEquals(3, model.extensions.items.size)
-        model.loadExtensions()
-        advanceUntilIdle()
-        model.loadExtensions()
-        assertEquals(4, model.extensions.items.size)
-        model.openExtension(model.extensions.items.first())
-        model.loadCards()
-        advanceUntilIdle()
-        model.loadCards()
-        advanceUntilIdle()
-        assertEquals(6, model.cards.items.size)
-        model.loadCards()
-        model.selectCategory(CardCategory.Pokemon)
-        advanceUntilIdle()
-        model.loadCards()
-        advanceUntilIdle()
-        val before = model.cards
-        val filters = CatalogueSearchFilters("flare", CardRarity.Rare, CardFinish.Holo)
-        model.updateFilters(filters)
-        assertTrue(model.filters.active)
-        model.openCard("mock-151-136")
-        assertTrue(model.detail.loading)
-        advanceUntilIdle()
-        assertEquals("Flareon", model.detail.card?.name)
-        model.back()
-        assertEquals(before, model.cards)
-        assertEquals(filters, model.filters)
-        assertEquals(CardCategory.Pokemon, model.category)
-        assertEquals("151", model.selectedExtension?.id)
-        model.back()
-        assertNull(model.selectedExtension)
-        assertEquals(4, model.extensions.items.size)
-        model.openExtension(MockExtensions[1])
-        advanceUntilIdle()
-        assertFalse(model.filters.active)
-        model.back()
-        model.loadCards()
-        model.openExtension(MockExtensions.last())
-        assertEquals(CatalogueError.Forbidden, model.extensions.error)
+
+        assertEquals(CardQuery() to 1, repository.queries.single())
+        assertEquals(1, viewModel.state.value.cards.size)
+        assertEquals(2, viewModel.state.value.sets.size)
+        assertFalse(viewModel.state.value.hasCriteria)
     }
 
     @Test
-    fun retry_preservesEarlierPagesAndDetailContext() = runTest {
-        val model = CatalogueViewModel(MockCatalogueRepository(MockScenario.Error))
+    fun theText_isSentAfterAPause_andTheFiltersAtOnce() = runTest(dispatcher) {
+        val viewModel = viewModel()
         advanceUntilIdle()
-        assertEquals(CatalogueError.Unavailable, model.extensions.error)
-        model.loadExtensions()
+
+        viewModel.onTextChange("e")
+        advanceTimeBy(100)
+        viewModel.onTextChange("ee")
         advanceUntilIdle()
-        model.loadExtensions()
+        viewModel.onSetChange("sv3pt5")
+        viewModel.onRarityChange("Rare")
+        viewModel.onFinishChange(Finish.HOLO)
+        viewModel.onCategoryChange(CardCategory.POKEMON)
         advanceUntilIdle()
-        assertEquals(3, model.extensions.items.size)
-        model.loadExtensions()
-        advanceUntilIdle()
-        model.openExtension(MockExtensions.first())
-        advanceUntilIdle()
-        assertTrue(model.cards.items.isEmpty())
-        assertEquals(CatalogueError.Unavailable, model.cards.error)
-        model.loadCards()
-        advanceUntilIdle()
-        model.loadCards()
-        advanceUntilIdle()
-        assertEquals(3, model.cards.items.size)
-        assertEquals(CatalogueError.Unavailable, model.cards.error)
-        model.loadCards()
-        advanceUntilIdle()
-        assertEquals(6, model.cards.items.size)
-        model.openCard("mock-151-133")
-        advanceUntilIdle()
-        assertEquals(CatalogueError.Unavailable, model.detail.error)
-        model.openCard("mock-151-133")
-        advanceUntilIdle()
-        assertEquals("Eevee", model.detail.card?.name)
+
+        assertEquals(
+            CardQuery("ee", SearchField.NAME, "sv3pt5", "Rare", Finish.HOLO, CardCategory.POKEMON),
+            repository.queries.last().first
+        )
+        assertEquals(3, repository.queries.size)
+        assertTrue(repository.queries.all { it.second == 1 })
+        assertTrue(viewModel.state.value.hasCriteria)
     }
 
     @Test
-    fun scenarioSwitchAndNavigation_cancelObsoleteRequests() = runTest {
-        val model = CatalogueViewModel()
-        model.selectScenario(MockScenario.Empty)
+    fun anInvalidText_sendsNothing_andShowsItsError() = runTest(dispatcher) {
+        val viewModel = viewModel()
         advanceUntilIdle()
-        assertTrue(model.extensions.items.isEmpty())
-        assertNull(model.extensions.nextPage)
-        model.loadExtensions()
-        assertTrue(model.extensions.loading)
+
+        viewModel.onFieldChange(SearchField.POKEDEX_NUMBER)
         advanceUntilIdle()
-        model.selectScenario(MockScenario.MissingData)
+        viewModel.onTextChange("2000")
         advanceUntilIdle()
-        model.openExtension(MockExtensions.first())
-        model.selectCategory(CardCategory.Trainer)
-        model.selectCategory(CardCategory.Energy)
+
+        assertEquals(SearchInputError.INVALID_POKEDEX_NUMBER, viewModel.state.value.inputError)
+        assertEquals(2, repository.queries.size)
+        viewModel.onTextChange("133")
         advanceUntilIdle()
-        assertEquals(CardCategory.Energy, model.cards.items.single().category)
-        model.openCard("mock-151-energy")
-        model.back()
-        advanceUntilIdle()
-        assertNull(model.detail.id)
-        model.openCard("mock-151-energy")
-        model.selectScenario(MockScenario.Success)
-        advanceUntilIdle()
-        assertNull(model.detail.id)
-        assertNull(model.selectedExtension)
-        assertEquals(MockScenario.Success, model.scenario)
-        model.openExtension(MockExtensions.first())
-        model.back()
-        advanceUntilIdle()
-        assertTrue(model.cards.items.isEmpty())
-        assertFalse(model.cards.loading)
+        assertNull(viewModel.state.value.inputError)
+        assertEquals(133, repository.queries.last().first.pokedexNumber)
     }
 
     @Test
-    fun invalidBackendResponses_areReportedWithoutLosingContext() = runTest {
-        val repository = object : CatalogueRepository {
-            override suspend fun extensionOptions() =
-                CatalogueResponse.Success(MockExtensions.filter { it.supported })
-
-            override suspend fun extensions(page: Int) =
-                CatalogueResponse.Success(CataloguePage(MockExtensions.take(1), page))
-
-            override suspend fun cards(extensionId: String, category: CardCategory?, page: Int) =
-                CatalogueResponse.Success(CataloguePage(MockCards.takeLast(1), null))
-
-            override suspend fun card(id: String) = CatalogueResponse.Success(MockCards.last())
-
-            override suspend fun search(query: CatalogueSearchQuery, page: Int) =
-                CatalogueResponse.Success(CataloguePage(MockCards, null))
-        }
-        val model = CatalogueViewModel(repository)
+    fun reset_clearsEveryCriterion() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onSetChange("sv3pt5")
         advanceUntilIdle()
-        assertEquals(CatalogueError.InvalidResponse, model.extensions.error)
-        model.openExtension(MockExtensions.first())
+
+        viewModel.reset()
         advanceUntilIdle()
-        assertEquals(CatalogueError.InvalidResponse, model.cards.error)
-        model.openCard("mock-151-133")
-        advanceUntilIdle()
-        assertEquals(CatalogueError.InvalidResponse, model.detail.error)
-        assertEquals("151", model.selectedExtension?.id)
+
+        assertEquals(CardQuery(), viewModel.state.value.query)
+        assertEquals(CardQuery(), repository.queries.last().first)
     }
 
     @Test
-    fun unsupportedExtension_afterTerminalPage_canBeRetried() = runTest {
-        val model = CatalogueViewModel()
+    fun anOlderAnswer_neverReplacesANewerSearch() = runTest(dispatcher) {
+        val viewModel = viewModel()
         advanceUntilIdle()
-        model.loadExtensions()
-        advanceUntilIdle()
-        assertNull(model.extensions.nextPage)
-        model.openExtension(MockExtensions.last())
-        assertEquals(CatalogueError.Forbidden, model.extensions.error)
-
-        model.loadExtensions()
+        repository.holdSearch()
+        viewModel.onSetChange("old")
         advanceUntilIdle()
 
-        assertNull(model.extensions.error)
-        assertEquals(MockExtensions.take(3), model.extensions.items)
-        assertEquals(2, model.extensions.nextPage)
-        assertNull(model.selectedExtension)
+        repository.searchResult = page("new")
+        viewModel.onSetChange(null)
+        repository.answerSearch(page("old"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("new"), viewModel.state.value.cards.map { it.id })
+    }
+
+    @Test
+    fun loadMore_appends_andAFailureKeepsThePages() = runTest(dispatcher) {
+        repository.searchResult = page("a", total = 25)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.hasMore)
+
+        repository.searchResult = page("b", page = 2, total = 25)
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), viewModel.state.value.cards.map { it.id })
+        assertEquals(2, repository.queries.last().second)
+
+        repository.searchResult = SearchResult.Failed(RequestFailure.SERVER)
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertEquals(RequestFailure.SERVER, viewModel.state.value.failure)
+        assertEquals(2, viewModel.state.value.cards.size)
+    }
+
+    @Test
+    fun loadMore_isIgnoredWithoutMorePages_orWhileLoading() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.loadMore()
+        advanceUntilIdle()
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.queries.size)
+    }
+
+    @Test
+    fun aNextPageOfAnOlderSearch_isDropped() = runTest(dispatcher) {
+        repository.searchResult = page("a", total = 25)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        repository.holdSearch()
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        repository.searchResult = page("z")
+        viewModel.onRarityChange("Rare")
+        repository.answerSearch(page("b", page = 2, total = 25))
+        advanceUntilIdle()
+
+        assertEquals(listOf("z"), viewModel.state.value.cards.map { it.id })
+    }
+
+    @Test
+    fun failures_areDistinctFromNoResult_andCanBeRetried() = runTest(dispatcher) {
+        repository.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
+        repository.setsResult = SetsResult.Failed(RequestFailure.NETWORK)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.setsFailure)
+
+        repository.searchResult = page()
+        repository.setsResult = SetsResult.Success(emptyList())
+        viewModel.retry()
+        viewModel.retrySets()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.failure)
+        assertNull(viewModel.state.value.setsFailure)
+        assertTrue(viewModel.state.value.cards.isEmpty())
+    }
+
+    @Test
+    fun theCriteria_surviveTheRecreationOfTheScreen() = runTest(dispatcher) {
+        val first = viewModel()
+        first.onFieldChange(SearchField.COLLECTOR_NUMBER)
+        first.onTextChange("133/165")
+        first.onSetChange("sv3pt5")
+        first.onRarityChange("Common")
+        first.onFinishChange(Finish.REVERSE)
+        first.onCategoryChange(CardCategory.TRAINER)
+        advanceUntilIdle()
+
+        val restored = viewModel()
+
+        assertEquals(first.state.value.query, restored.state.value.query)
     }
 }

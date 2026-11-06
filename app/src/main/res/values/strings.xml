@@ -3,65 +3,77 @@
     <string name="app_name" translatable="false">PokeLedger</string>
     <string name="catalogue_title">Catalogue</string>
     <string name="catalogue_search">Nom de la carte</string>
+    <string name="catalogue_loading">Chargement…</string>
+    <string name="catalogue_more">Charger la suite</string>
+    <string name="catalogue_empty_title">Aucune carte</string>
     <string name="filter_extension">Extension</string>
     <string name="filter_rarity">Rareté</string>
     <string name="filter_finish">Finition</string>
+    <string name="filter_category">Catégorie</string>
     <string name="filter_all">Tous</string>
+    <string name="filter_set_unsupported">non prise en charge</string>
+    <string name="filter_sets_retry">Extensions indisponibles. Réessayer</string>
+    <string name="rarity_common">Commune</string>
     <string name="rarity_uncommon">Peu commune</string>
     <string name="rarity_rare">Rare</string>
+    <string name="rarity_double_rare">Double rare</string>
+    <string name="rarity_illustration_rare">Illustration rare</string>
+    <string name="rarity_special_illustration_rare">Illustration spéciale rare</string>
+    <string name="rarity_promo">Promo</string>
     <string name="finish_normal">Normale</string>
     <string name="finish_holo">Holo</string>
     <string name="finish_reverse">Reverse</string>
-    <string name="catalogue_empty">Aucune carte correspondante dans les pages chargées.</string>
-    <string name="catalogue_card_metadata" translatable="false">%1$s · %2$s</string>
     <string name="category_pokemon">Pokémon</string>
     <string name="category_trainer">Dresseur</string>
     <string name="category_energy">Énergie</string>
-    <string name="category_promo">Promos</string>
-    <string name="filter_category">Catégorie</string>
-    <string name="catalogue_back">Retour</string>
-    <string name="catalogue_more">Charger la suite</string>
-    <string name="catalogue_retry">Réessayer</string>
-    <string name="catalogue_loading">Chargement…</string>
-    <string name="catalogue_extensions_empty">Aucune extension disponible.</string>
-    <string name="extension_unnamed">Extension sans nom</string>
-    <string name="extension_unsupported">Extension non prise en charge</string>
-    <string name="card_unnamed">Nom de carte indisponible</string>
-    <string name="card_number">Numéro de collection</string>
-    <string name="data_unavailable">Indisponible</string>
-    <string name="catalogue_image_unavailable">Image indisponible</string>
-    <string name="catalogue_mock_artwork">Illustration mock de %1$s — pas la carte réelle</string>
-    <string name="catalogue_loaded_filters">Les filtres nom, rareté et finition portent sur les pages chargées. Chargez la suite pour poursuivre la recherche.</string>
-    <string name="catalogue_local_filters">Filtrer les cartes chargées de cette extension</string>
-    <string name="catalogue_offline">Aucune connexion. Reconnectez-vous et réessayez; la consultation hors ligne est indisponible.</string>
-    <string name="catalogue_error">Catalogue indisponible. Veuillez réessayer.</string>
-    <string name="catalogue_forbidden">L’accès à ce contenu du catalogue est refusé.</string>
-    <string name="catalogue_invalid_request">Requête de catalogue invalide.</string>
-    <string name="catalogue_invalid_response">Réponse du catalogue invalide. Veuillez réessayer.</string>
+    <string name="card_no_set">Hors extension</string>
+    <!-- %1$s = finition, %2$d = exemplaires. -->
+    <string name="owned_finish_count">%1$s ×%2$d</string>
+    <!-- %1$d = total, %2$s = détail par finition. -->
+    <string name="owned_summary">%1$d (%2$s)</string>
     <!-- Recherche du catalogue (P2A26E1-77). %1$d = limite. -->
-    <string name="search_by">Rechercher par</string>
     <string name="search_field_name">Nom</string>
     <string name="search_field_pokedex">N° Pokédex</string>
     <string name="search_field_collection">N° de collection</string>
-    <string name="search_hint_name">Nom anglais de la carte</string>
     <string name="search_hint_pokedex">Numéro national du Pokédex</string>
     <string name="search_hint_collection">Numéro de collection (ex. 133/165)</string>
     <string name="search_reset">Réinitialiser la recherche</string>
-    <string name="search_extensions_loading">Chargement des extensions du filtre…</string>
-    <string name="search_extensions_retry">Extensions indisponibles. Réessayer</string>
     <string name="search_empty">Aucune carte ne correspond à cette recherche. Modifiez les critères ou réinitialisez la recherche.</string>
     <string name="search_error_name">Le nom compte au plus %1$d caractères.</string>
     <string name="search_error_pokedex">Entrez un numéro de Pokédex de 1 à %1$d.</string>
     <string name="search_error_collection">Utilisez seulement des lettres, des chiffres, « / » et « - », %1$d caractères au plus.</string>
-    <string name="mock_label">Scénario mock</string>
-    <string name="mock_success">Mock : succès</string>
-    <string name="mock_empty">Mock : vide</string>
-    <string name="mock_error">Mock : erreur</string>
-    <string name="mock_offline">Mock : sans connexion</string>
-    <string name="mock_forbidden">Mock : accès refusé</string>
-    <string name="mock_missing_data">Mock : données absentes</string>
 
-    <string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
+    <!-- Barre du bas (maquette Évoli). -->
+    <string name="tab_collection">Collection</string>
+    <string name="tab_catalogue">Catalogue</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_goals">Objectifs</string>
+    <string name="tab_more">Plus</string>
+
+    <!-- Fiche de la carte. -->
+    <string name="card_detail_title">Fiche de la carte</string>
+    <string name="card_loading">Chargement…</string>
+    <string name="card_not_found_title">Carte introuvable</string>
+    <string name="card_not_found_message">Cette carte n\'existe plus dans le catalogue.</string>
+    <string name="card_rarity">Rareté</string>
+    <string name="card_category">Catégorie</string>
+    <string name="card_owned">Possédées</string>
+    <string name="card_owned_none">0</string>
+    <string name="card_owned_unavailable">Indisponible</string>
+    <string name="card_binders">Classeurs</string>
+    <string name="card_binders_soon">Bientôt</string>
+    <string name="card_unknown">Inconnue</string>
+    <string name="card_add_to_collection">Ajouter à ma collection</string>
+    <string name="card_add_to_binder_soon">Ajouter à un classeur (bientôt)</string>
+
+    <!-- Scan et Plus : écrans provisoires. -->
+    <string name="scan_title">Scanner</string>
+    <string name="scan_soon">Placez une carte dans le cadre : le scan par caméra arrive bientôt. En attendant, utilisez la recherche manuelle.</string>
+    <string name="scan_manual_search">Recherche manuelle</string>
+    <string name="more_title">Plus</string>
+    <string name="more_profile">Profil</string>
+
+<string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
 
     <!-- Inscription (P2A26E1-65). Arguments : %1$d = longueur minimale, %2$d = longueur maximale. -->
     <string name="register_title">Créer un compte</string>
@@ -79,6 +91,7 @@
     <string name="register_success_title">Compte créé</string>
     <string name="register_success_message">Bienvenue, %1$s! Votre compte associé à %2$s est prêt.</string>
     <string name="register_continue">Continuer</string>
+    <string name="register_sign_in_needed">La connexion automatique n\'a pas abouti : connectez-vous pour continuer.</string>
 
     <string name="register_error_required">Ce champ est obligatoire.</string>
     <string name="register_error_invalid">Cette valeur n\'est pas acceptée.</string>
@@ -108,15 +121,20 @@
     <string name="action_back">Retour</string>
 
     <!-- Inventaire. -->
-    <string name="inventory_title">Mon inventaire</string>
-    <string name="home_open_inventory">Mon inventaire</string>
-    <string name="home_open_catalogue">Consulter le catalogue</string>
-    <string name="inventory_add">Ajouter une carte</string>
+    <string name="collection_title">Collection</string>
+    <string name="collection_tab_inventory">Inventaire</string>
+    <string name="collection_tab_binders">Classeur</string>
+    <string name="binders_soon_title">Bientôt disponible</string>
+    <string name="binders_soon_message">Les classeurs virtuels arrivent bientôt. Votre inventaire est dans l\'onglet Inventaire.</string>
+    <string name="inventory_search">Recherche dans ma collection</string>
+    <string name="inventory_add">+ Ajouter</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
     <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
+    <string name="inventory_no_match_title">Aucune carte</string>
+    <string name="inventory_no_match_message">Aucune carte de votre collection ne correspond à ces filtres.</string>
+    <string name="inventory_clear_filters">Effacer les filtres</string>
     <string name="inventory_load_more">Voir la suite</string>
-    <string name="inventory_quantity">Quantité : %1$d</string>
     <string name="inventory_change_finish">Changer la finition</string>
     <string name="inventory_finish_dialog_title">Finition de %1$s</string>
     <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
@@ -193,20 +211,28 @@
     <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
     <string name="forgot_back">Retour à la connexion</string>
 
-    <!-- Accueil privé (provisoire, jusqu'aux écrans de la collection). -->
+    <!-- Onglet Plus : profil. -->
     <string name="home_greeting">Bonjour, %1$s!</string>
     <string name="home_admin">Compte administrateur</string>
-    <string name="home_placeholder">Consultez le catalogue ou gérez votre inventaire.</string>
     <string name="home_sign_out">Se déconnecter</string>
 
-    <!-- Objectifs et wishlist (P2A26E1-37). -->
-    <string name="home_open_goals">Mes objectifs</string>
-    <string name="goals_title">Mes objectifs</string>
-    <string name="goals_create">Créer un objectif</string>
+    <!-- Objectifs et wishlist (P2A26E1-37), progression. -->
+    <string name="goals_title">Objectifs</string>
+    <string name="goals_create">+ Créer</string>
+    <!-- %1$d = cartes atteintes, %2$d = cartes comptées. -->
+    <string name="goals_progress_count">%1$d cartes sur %2$d</string>
+    <string name="goals_no_card">aucune carte</string>
+    <string name="goals_percent">%1$d %%</string>
+    <string name="goals_percent_none">—</string>
+    <!-- %1$s = type, %2$s = extension. -->
+    <string name="goals_kind_with_set">%1$s %2$s</string>
+    <string name="goals_missing_title">Cartes manquantes</string>
+    <string name="goals_missing_none">Aucune carte manquante : vos objectifs sont atteints.</string>
+    <!-- %1$s = extension, %2$d = exemplaires manquants. -->
+    <string name="goals_missing_line">%1$s · manque %2$d</string>
     <string name="goals_loading">Chargement des objectifs…</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
-    <string name="goals_target_count">Cartes recherchées : %1$d</string>
     <string name="goals_set_line">Extension : %1$s</string>
     <string name="goals_edit">Modifier</string>
     <string name="goals_delete">Supprimer</string>

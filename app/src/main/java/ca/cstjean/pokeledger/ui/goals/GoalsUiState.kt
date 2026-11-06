@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
+import ca.cstjean.pokeledger.domain.goals.MissingCard
 import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SetError
@@ -25,7 +26,10 @@ data class GoalsUiState(
     /** The goal the user is asked to confirm the deletion of. */
     val pendingDelete: GoalSummary? = null,
     val isDeleting: Boolean = false,
-    val deleteFailure: RequestFailure? = null
+    val deleteFailure: RequestFailure? = null,
+    /** The cards still missing across every goal; null until the server answered. */
+    val missing: List<MissingCard>? = null,
+    val missingFailure: RequestFailure? = null
 )
 
 /**

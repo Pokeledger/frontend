@@ -2,7 +2,8 @@ package ca.cstjean.pokeledger.data.auth.mock
 
 /**
  * Values that trigger each simulated response (case-insensitive, except passwords). Any other valid
- * sign-up succeeds; any other sign-in is refused unless it matches an account created since launch.
+ * sign-up succeeds; any other sign-in is refused unless it matches an account created by sign-up
+ * (kept on the device by the simulated server).
  */
 object MockAuthScenarios {
     const val TAKEN_EMAIL = "taken@pokeledger.test"

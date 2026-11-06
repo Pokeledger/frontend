@@ -584,4 +584,23 @@ class AddCardViewModelTest {
 
         assertEquals(AddStep.MANUAL, viewModel.state.value.step)
     }
+
+    @Test
+    fun aFlowStartedOnACard_opensItsDetails_andBackLeavesTheFlow() = runTest(dispatcher) {
+        val viewModel = AddCardViewModel(catalog, inventory, savedState)
+        val mew = card("mew", "Mew ex", finishes = listOf(Finish.HOLO))
+
+        viewModel.startWith(mew)
+        viewModel.startWith(card())
+
+        assertEquals(AddStep.DETAILS, viewModel.state.value.step)
+        assertEquals(mew, viewModel.state.value.selected)
+        assertEquals(Finish.HOLO, viewModel.state.value.finish)
+        assertFalse(viewModel.onBack())
+        inventory.holdAdd()
+        viewModel.confirm()
+        advanceUntilIdle()
+        // While the addition runs, back stays on the details.
+        assertTrue(viewModel.onBack())
+    }
 }

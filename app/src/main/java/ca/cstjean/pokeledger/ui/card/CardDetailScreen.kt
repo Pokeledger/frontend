@@ -1,0 +1,279 @@
+package ca.cstjean.pokeledger.ui.card
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.inventory.OwnedCard
+import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.common.CardArt
+import ca.cstjean.pokeledger.ui.common.DetailRow
+import ca.cstjean.pokeledger.ui.common.FailureWithRetry
+import ca.cstjean.pokeledger.ui.common.InfoPanel
+import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.LocalBadge
+import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.cardReference
+import ca.cstjean.pokeledger.ui.common.categoryLabel
+import ca.cstjean.pokeledger.ui.common.finishLabel
+import ca.cstjean.pokeledger.ui.common.ownedSummary
+import ca.cstjean.pokeledger.ui.common.rarityLabel
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+
+/** Test tags of the card detail. */
+object CardDetailTags {
+    const val BACK = "card_back"
+    const val NAME = "card_name"
+    const val OWNED = "card_owned"
+    const val ADD = "card_add"
+    const val BINDER = "card_binder"
+    const val LOADING = "card_loading"
+    const val ERROR = "card_error"
+    const val RETRY = "card_retry"
+    const val NOT_FOUND = "card_not_found"
+    const val DIALOG_ERROR = "card_dialog_error"
+    const val DIALOG_CANCEL = "card_dialog_cancel"
+
+    fun changeFinish(possessionId: String) = "card_change_finish_$possessionId"
+}
+
+data class CardDetailActions(
+    val onBack: () -> Unit = {},
+    val onAdd: (CatalogCard) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onEdit: (Possession) -> Unit = {},
+    val onDismissEdit: () -> Unit = {},
+    val onSelectFinish: (Finish) -> Unit = {}
+)
+
+@Composable
+fun CardDetailRoute(
+    viewModel: CardDetailViewModel,
+    onBack: () -> Unit,
+    onAdd: (CatalogCard) -> Unit
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CardDetailScreen(
+        state = state,
+        actions = CardDetailActions(
+            onBack = onBack,
+            onAdd = onAdd,
+            onRetry = viewModel::refresh,
+            onEdit = viewModel::startEditing,
+            onDismissEdit = viewModel::stopEditing,
+            onSelectFinish = viewModel::changeFinish
+        )
+    )
+}
+
+/** « Fiche de la carte » of the Évoli mock-up. */
+@Composable
+fun CardDetailScreen(
+    state: CardDetailUiState,
+    actions: CardDetailActions,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        TextButton(
+            onClick = actions.onBack,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(CardDetailTags.BACK)
+        ) {
+            Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
+        }
+        ScreenTitle(stringResource(R.string.card_detail_title))
+        val card = state.card
+        val failure = state.failure
+        when {
+            state.notFound -> InfoPanel(
+                title = stringResource(R.string.card_not_found_title),
+                message = stringResource(R.string.card_not_found_message),
+                tag = CardDetailTags.NOT_FOUND
+            )
+
+            card == null && failure != null ->
+                FailureWithRetry(
+                    failure,
+                    actions.onRetry,
+                    CardDetailTags.ERROR,
+                    CardDetailTags.RETRY
+                )
+
+            card == null ->
+                LoadingLine(stringResource(R.string.card_loading), CardDetailTags.LOADING)
+
+            else -> CardContent(card, state, actions)
+        }
+    }
+    state.editing?.let { FinishDialog(it, state, actions) }
+}
+
+@Composable
+private fun CardContent(card: CatalogCard, state: CardDetailUiState, actions: CardDetailActions) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CardArt(Modifier.width(150.dp))
+        Text(
+            text = card.name,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp).testTag(CardDetailTags.NAME)
+        )
+        Text(text = cardReference(card), style = MaterialTheme.typography.bodyMedium)
+        if (card.isLocal) LocalBadge(Modifier.padding(top = 4.dp))
+        Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            DetailRow(
+                stringResource(R.string.card_rarity),
+                card.rarity?.let { rarityLabel(it) } ?: stringResource(R.string.card_unknown)
+            )
+            DetailRow(
+                stringResource(R.string.card_category),
+                stringResource(categoryLabel(card.category))
+            )
+            OwnedRows(state, actions)
+            DetailRow(
+                stringResource(R.string.card_binders),
+                stringResource(R.string.card_binders_soon)
+            )
+        }
+        CardButtons(onAdd = { actions.onAdd(card) })
+    }
+}
+
+// « Ajouter à ma collection », and the binder button of the mock-up, disabled until binders exist.
+@Composable
+private fun CardButtons(onAdd: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onAdd,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+                .height(52.dp)
+                .testTag(CardDetailTags.ADD)
+        ) {
+            Text(stringResource(R.string.card_add_to_collection))
+        }
+        Button(
+            onClick = {},
+            enabled = false,
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+                .height(52.dp)
+                .testTag(CardDetailTags.BINDER)
+        ) {
+            Text(stringResource(R.string.card_add_to_binder_soon))
+        }
+    }
+}
+
+@Composable
+private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
+    val owned = state.owned
+    val failure = state.failure
+    val value = when {
+        owned != null && owned.possessions.isNotEmpty() -> ownedSummary(owned)
+        owned != null -> stringResource(R.string.card_owned_none)
+        failure != null -> stringResource(R.string.card_owned_unavailable)
+        else -> stringResource(R.string.card_loading)
+    }
+    Column(modifier = Modifier.testTag(CardDetailTags.OWNED)) {
+        DetailRow(stringResource(R.string.card_owned), value)
+        owned?.possessions?.forEach { possession ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.owned_finish_count,
+                        stringResource(finishLabel(possession.finish)),
+                        possession.quantity
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TextButton(
+                    onClick = { actions.onEdit(possession) },
+                    modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))
+                ) {
+                    Text(
+                        text = stringResource(R.string.inventory_change_finish),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val previewCard = CatalogCard(
+    id = "sv3pt5-133",
+    name = "Eevee",
+    collectorNumber = "133/165",
+    setName = "151",
+    category = CardCategory.POKEMON,
+    rarity = "Common",
+    availableFinishes = Finish.entries,
+    isLocal = false
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun CardDetailScreenPreview() {
+    PokeLedgerTheme {
+        CardDetailScreen(
+            state = CardDetailUiState(
+                card = previewCard,
+                owned = OwnedCard(
+                    previewCard,
+                    listOf(
+                        Possession("1", previewCard, Finish.NORMAL, 1),
+                        Possession("2", previewCard, Finish.HOLO, 1)
+                    )
+                ),
+                isLoading = false
+            ),
+            actions = CardDetailActions()
+        )
+    }
+}

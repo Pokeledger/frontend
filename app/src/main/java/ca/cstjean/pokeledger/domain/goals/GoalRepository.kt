@@ -78,8 +78,17 @@ sealed interface DeleteGoalResult {
     data class Failed(val failure: RequestFailure) : DeleteGoalResult
 }
 
+sealed interface MissingResult {
+    data class Success(val cards: List<MissingCard>) : MissingResult
+
+    data class Failed(val failure: RequestFailure) : MissingResult
+}
+
 interface GoalRepository {
     suspend fun list(): GoalsResult
+
+    /** The cards still missing across every goal of the account. */
+    suspend fun missing(): MissingResult
 
     suspend fun get(id: String): GoalResult
 

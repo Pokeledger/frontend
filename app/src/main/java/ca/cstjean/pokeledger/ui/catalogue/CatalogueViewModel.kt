@@ -1,183 +1,205 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardSet
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.catalog.SearchInputError
+import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class CatalogueListState<T>(
-    val items: List<T> = emptyList(),
-    val nextPage: Int? = 1,
-    val loading: Boolean = false,
-    val error: CatalogueError? = null
+/**
+ * State of the catalogue: the criteria, the pages loaded, and the extensions of the filter.
+ * Loading ([isLoading]), error ([failure] without [cards]) and no result are distinct.
+ */
+data class CatalogueUiState(
+    val query: CardQuery = CardQuery(),
+    val inputError: SearchInputError? = null,
+    val cards: List<CatalogCard> = emptyList(),
+    val isLoading: Boolean = true,
+    val isLoadingMore: Boolean = false,
+    val failure: RequestFailure? = null,
+    val page: Int = 0,
+    val hasMore: Boolean = false,
+    val sets: List<CardSet> = emptyList(),
+    val setsFailure: RequestFailure? = null
 ) {
-    val requestPage: Int?
-        get() = when {
-            loading -> null
-            nextPage != null -> nextPage
-            items.isEmpty() -> 1
-            else -> null
-        }
+    val hasCriteria: Boolean get() = query.trimmed.isNotEmpty() || query.hasFilter
 }
 
-data class CatalogueDetailState(
-    val id: String? = null,
-    val card: CatalogueCard? = null,
-    val loading: Boolean = false,
-    val error: CatalogueError? = null
-)
+/**
+ * The catalogue (P2A26E1-13, P2A26E1-77): the whole catalog page by page, searched and filtered by the
+ * server. Every change of criteria starts again from page 1; an answer is only applied if no newer search
+ * started since its request. The criteria survive the recreation of the activity.
+ */
+@HiltViewModel
+@Suppress("TooManyFunctions") // One function per criterion the user can change.
+class CatalogueViewModel @Inject constructor(
+    private val repository: CatalogRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
-data class CatalogueSearchFilters(
-    val query: String = "",
-    val rarity: CardRarity? = null,
-    val finish: CardFinish? = null
-) {
-    val active: Boolean get() = query.isNotBlank() || rarity != null || finish != null
-}
+    private val mutableState = MutableStateFlow(CatalogueUiState(query = restoredQuery()))
+    val state: StateFlow<CatalogueUiState> = mutableState.asStateFlow()
 
-class CatalogueViewModel(private var repository: CatalogueRepository = MockCatalogueRepository()) :
-    ViewModel() {
-    var extensions by mutableStateOf(CatalogueListState<CatalogueExtension>())
-        private set
-    var cards by mutableStateOf(CatalogueListState<CatalogueCard>())
-        private set
-    var detail by mutableStateOf(CatalogueDetailState())
-        private set
-    var selectedExtension by mutableStateOf<CatalogueExtension?>(null)
-        private set
-    var category by mutableStateOf<CardCategory?>(null)
-        private set
-    var scenario by mutableStateOf(MockScenario.Success)
-        private set
-    var filters by mutableStateOf(CatalogueSearchFilters())
-        private set
-    private var cardsJob: Job? = null
-    private var detailJob: Job? = null
-    private var extensionsJob: Job? = null
+    private var searchJob: Job? = null
+
+    // Incremented by each search: an older answer never replaces a newer search.
+    private var generation = 0
 
     init {
-        loadExtensions()
+        loadSets()
+        search(debounce = false)
     }
 
-    fun loadExtensions() {
-        val page = extensions.requestPage ?: if (extensions.error != null) 1 else return
-        extensions = extensions.copy(loading = true, error = null)
-        extensionsJob = viewModelScope.launch {
-            when (val response = repository.extensions(page)) {
-                is CatalogueResponse.Failure ->
-                    extensions =
-                        extensions.copy(loading = false, error = response.error)
+    fun onTextChange(value: String) = change(debounce = true) { copy(text = value) }
 
-                is CatalogueResponse.Success -> {
-                    val result = response.value
-                    val previous = if (page == 1) emptyList() else extensions.items
-                    extensions =
-                        if (result.isValid(page, previous.map { it.id }) { it.id }) {
-                            CatalogueListState(previous + result.items, result.nextPage)
-                        } else {
-                            extensions.copy(loading = false, error = CatalogueError.InvalidResponse)
-                        }
-                }
+    fun onFieldChange(field: SearchField) = change { copy(field = field) }
+
+    fun onSetChange(setId: String?) = change { copy(setId = setId) }
+
+    fun onRarityChange(rarity: String?) = change { copy(rarity = rarity) }
+
+    fun onFinishChange(finish: Finish?) = change { copy(finish = finish) }
+
+    fun onCategoryChange(category: CardCategory?) = change { copy(category = category) }
+
+    /** Clears the text and every filter: the whole catalog again. */
+    fun reset() = change { CardQuery() }
+
+    fun retry() = search(debounce = false)
+
+    fun retrySets() = loadSets()
+
+    private fun change(debounce: Boolean = false, edit: CardQuery.() -> CardQuery) {
+        val query = mutableState.value.query.edit()
+        save(query)
+        mutableState.update { it.copy(query = query) }
+        search(debounce)
+    }
+
+    private fun search(debounce: Boolean) {
+        searchJob?.cancel()
+        val query = mutableState.value.query
+        val error = query.validate()
+        val ticket = ++generation
+        if (error != null) {
+            // An invalid text sends nothing: the message is shown under the field.
+            mutableState.update {
+                it.copy(
+                    inputError = error,
+                    isLoading = false,
+                    isLoadingMore = false,
+                    failure = null
+                )
             }
-        }
-    }
-
-    fun openExtension(extension: CatalogueExtension) {
-        if (!extension.supported) {
-            extensions = extensions.copy(error = CatalogueError.Forbidden)
             return
         }
-        cardsJob?.cancel()
-        if (selectedExtension?.id != extension.id) filters = CatalogueSearchFilters()
-        selectedExtension = extension
-        category = null
-        cards = CatalogueListState()
-        loadCards()
-    }
-
-    fun selectCategory(selected: CardCategory?) {
-        cardsJob?.cancel()
-        category = selected
-        cards = CatalogueListState()
-        loadCards()
-    }
-
-    fun updateFilters(selected: CatalogueSearchFilters) {
-        filters = selected
-    }
-
-    fun loadCards() {
-        val extension = selectedExtension ?: return
-        val page = cards.requestPage ?: return
-        cards = cards.copy(loading = true, error = null)
-        cardsJob = viewModelScope.launch {
-            when (val response = repository.cards(extension.id, category, page)) {
-                is CatalogueResponse.Failure ->
-                    cards =
-                        cards.copy(loading = false, error = response.error)
-
-                is CatalogueResponse.Success -> {
-                    val result = response.value
-                    val valid = result.isValid(page, cards.items.map { it.id }) { it.id } &&
-                        result.items.all {
-                            it.extensionId == extension.id &&
-                                (category == null || it.category == category)
-                        }
-                    cards = if (valid) {
-                        CatalogueListState(cards.items + result.items, result.nextPage)
-                    } else {
-                        cards.copy(loading = false, error = CatalogueError.InvalidResponse)
-                    }
-                }
-            }
-        }
-    }
-
-    fun openCard(id: String) {
-        detailJob?.cancel()
-        detail = CatalogueDetailState(id = id, loading = true)
-        detailJob = viewModelScope.launch {
-            detail = when (val response = repository.card(id)) {
-                is CatalogueResponse.Failure -> CatalogueDetailState(
-                    id = id,
-                    error = response.error
+        mutableState.update { it.copy(inputError = null) }
+        searchJob = viewModelScope.launch {
+            if (debounce) delay(DEBOUNCE_MILLIS)
+            mutableState.update {
+                it.copy(
+                    cards = emptyList(),
+                    isLoading = true,
+                    isLoadingMore = false,
+                    failure = null
                 )
+            }
+            val result = repository.browse(query, FIRST_PAGE)
+            if (ticket != generation) return@launch
+            mutableState.update { it.withPage(result, append = false) }
+        }
+    }
 
-                is CatalogueResponse.Success -> if (response.value.id == id) {
-                    CatalogueDetailState(id = id, card = response.value)
-                } else {
-                    CatalogueDetailState(id = id, error = CatalogueError.InvalidResponse)
+    fun loadMore() {
+        val current = mutableState.value
+        if (!current.hasMore || current.isLoading || current.isLoadingMore) return
+        val ticket = generation
+        mutableState.update { it.copy(isLoadingMore = true, failure = null) }
+        searchJob = viewModelScope.launch {
+            val result = repository.browse(current.query, current.page + 1)
+            if (ticket != generation) return@launch
+            mutableState.update { it.withPage(result, append = true) }
+        }
+    }
+
+    private fun CatalogueUiState.withPage(result: SearchResult, append: Boolean) = when (result) {
+        is SearchResult.Success -> copy(
+            cards = if (append) cards + result.cards.items else result.cards.items,
+            isLoading = false,
+            isLoadingMore = false,
+            page = result.cards.page,
+            hasMore = result.cards.hasMore
+        )
+
+        // A failed next page keeps the pages already shown.
+        is SearchResult.Failed -> copy(
+            isLoading = false,
+            isLoadingMore = false,
+            failure = result.failure
+        )
+    }
+
+    private fun loadSets() {
+        mutableState.update { it.copy(setsFailure = null) }
+        viewModelScope.launch {
+            when (val result = repository.sets()) {
+                is SetsResult.Success -> mutableState.update { it.copy(sets = result.sets) }
+
+                is SetsResult.Failed -> mutableState.update {
+                    it.copy(setsFailure = result.failure)
                 }
             }
         }
     }
 
-    fun back() {
-        if (detail.id != null) {
-            detailJob?.cancel()
-            detail = CatalogueDetailState()
-        } else {
-            cardsJob?.cancel()
-            selectedExtension = null
-            cards = CatalogueListState()
-        }
+    private fun save(query: CardQuery) {
+        savedStateHandle[KEY_TEXT] = query.text
+        savedStateHandle[KEY_FIELD] = query.field.name
+        savedStateHandle[KEY_SET] = query.setId
+        savedStateHandle[KEY_RARITY] = query.rarity
+        savedStateHandle[KEY_FINISH] = query.finish?.name
+        savedStateHandle[KEY_CATEGORY] = query.category?.name
     }
 
-    fun selectScenario(selected: MockScenario) {
-        extensionsJob?.cancel()
-        cardsJob?.cancel()
-        detailJob?.cancel()
-        scenario = selected
-        repository = MockCatalogueRepository(selected)
-        selectedExtension = null
-        category = null
-        filters = CatalogueSearchFilters()
-        detail = CatalogueDetailState()
-        cards = CatalogueListState()
-        extensions = CatalogueListState()
-        loadExtensions()
+    private fun restoredQuery() = CardQuery(
+        text = savedStateHandle[KEY_TEXT] ?: "",
+        field = savedStateHandle.get<String>(KEY_FIELD)
+            ?.let { name -> SearchField.entries.firstOrNull { it.name == name } }
+            ?: SearchField.NAME,
+        setId = savedStateHandle[KEY_SET],
+        rarity = savedStateHandle[KEY_RARITY],
+        finish = savedStateHandle.get<String>(KEY_FINISH)
+            ?.let { name -> Finish.entries.firstOrNull { it.name == name } },
+        category = savedStateHandle.get<String>(KEY_CATEGORY)
+            ?.let { name -> CardCategory.entries.firstOrNull { it.name == name } }
+    )
+
+    private companion object {
+        const val FIRST_PAGE = 1
+        const val DEBOUNCE_MILLIS = 300L
+        const val KEY_TEXT = "catalogue_text"
+        const val KEY_FIELD = "catalogue_field"
+        const val KEY_SET = "catalogue_set"
+        const val KEY_RARITY = "catalogue_rarity"
+        const val KEY_FINISH = "catalogue_finish"
+        const val KEY_CATEGORY = "catalogue_category"
     }
 }

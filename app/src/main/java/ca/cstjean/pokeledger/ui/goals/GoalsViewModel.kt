@@ -6,9 +6,11 @@ import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalRepository
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
+import ca.cstjean.pokeledger.domain.goals.MissingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,11 +25,17 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
 
     private var loadJob: Job? = null
 
-    /** Reads the list again. The list on screen stays until the new one arrives. */
+    /**
+     * Reads the list and the missing cards again, so the progress follows the cards added since. What is
+     * on screen stays until the new answers arrive.
+     */
     fun refresh() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = it.goals.isEmpty(), failure = null) }
+            mutableState.update {
+                it.copy(isLoading = it.goals.isEmpty(), failure = null, missingFailure = null)
+            }
+            val missing = async { repository.missing() }
             when (val result = repository.list()) {
                 is GoalsResult.Success -> mutableState.update {
                     it.copy(goals = result.goals, isLoading = false)
@@ -35,6 +43,13 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
 
                 is GoalsResult.Failed -> mutableState.update {
                     it.copy(isLoading = false, failure = result.failure)
+                }
+            }
+            when (val result = missing.await()) {
+                is MissingResult.Success -> mutableState.update { it.copy(missing = result.cards) }
+
+                is MissingResult.Failed -> mutableState.update {
+                    it.copy(missingFailure = result.failure)
                 }
             }
         }

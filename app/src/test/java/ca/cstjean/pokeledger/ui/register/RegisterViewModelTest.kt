@@ -3,9 +3,18 @@ package ca.cstjean.pokeledger.ui.register
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.auth.Account
+import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
 import ca.cstjean.pokeledger.domain.auth.FieldError
+import ca.cstjean.pokeledger.domain.auth.LoginForm
+import ca.cstjean.pokeledger.domain.auth.LoginResult
+import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
+import ca.cstjean.pokeledger.domain.auth.Session
+import ca.cstjean.pokeledger.domain.auth.SessionManager
+import ca.cstjean.pokeledger.domain.auth.SessionState
+import ca.cstjean.pokeledger.domain.auth.SessionUser
+import ca.cstjean.pokeledger.domain.auth.UserRole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,6 +39,13 @@ class RegisterViewModelTest {
     private val repository = FakeAuthRepository()
     private val savedState = SavedStateHandle()
     private val account = Account("6f1c", "ash@example.com", "ash_ketchum")
+    private val store = FakeSessionStore()
+    private val sessions = SessionManager(store, repository, MutableClock())
+    private val session = Session(
+        token = "t1",
+        expiresAt = "2027-01-30T12:00:00.000Z",
+        user = SessionUser("6f1c", "ash_ketchum", UserRole.USER)
+    )
 
     @Before
     fun setUp() {
@@ -41,7 +57,7 @@ class RegisterViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = RegisterViewModel(repository, savedState)
+    private fun viewModel() = RegisterViewModel(repository, sessions, savedState)
 
     private fun RegisterViewModel.fillValidForm() {
         onEmailChange("ash@example.com")
@@ -132,15 +148,39 @@ class RegisterViewModelTest {
 
         repository.answer(RegisterResult.Success(account))
         advanceUntilIdle()
+        repository.answerLogin(LoginResult.NetworkError)
+        advanceUntilIdle()
         viewModel.submit()
         advanceUntilIdle()
 
         val state = viewModel.state.value
         assertEquals(account, state.account)
+        assertFalse(sessions.state.value is SessionState.SignedIn)
         assertFalse(state.isSubmitting)
         assertEquals("", state.password)
         assertEquals("", state.passwordConfirmation)
         assertEquals(1, repository.forms.size)
+    }
+
+    @Test
+    fun success_signsTheNewAccountIn_withWhatWasTyped() = runTest(dispatcher) {
+        sessions.restore()
+        val viewModel = viewModel()
+        viewModel.fillValidForm()
+        viewModel.submit()
+        advanceUntilIdle()
+
+        repository.answer(RegisterResult.Success(account))
+        advanceUntilIdle()
+        // Still busy until the session is opened: the form cannot be sent twice.
+        assertTrue(viewModel.state.value.isSubmitting)
+        repository.answerLogin(LoginResult.Success(session))
+        advanceUntilIdle()
+
+        assertEquals(LoginForm("ash@example.com", "Pikachu25"), repository.logins.single())
+        assertEquals(SessionState.SignedIn(session.user), sessions.state.value)
+        assertEquals(session, store.saved?.session)
+        assertEquals("", viewModel.state.value.password)
     }
 
     @Test
@@ -234,6 +274,8 @@ class RegisterViewModelTest {
         first.submit()
         advanceUntilIdle()
         repository.answer(RegisterResult.Success(account))
+        advanceUntilIdle()
+        repository.answerLogin(LoginResult.InvalidCredentials)
         advanceUntilIdle()
 
         val restored = viewModel()

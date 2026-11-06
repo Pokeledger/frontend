@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.data.auth.mock
 
 import ca.cstjean.pokeledger.data.auth.AuthRepositoryImpl
+import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
@@ -16,9 +17,10 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MockAuthApiTest {
     private val json = NetworkModule.json()
-    private val repository = AuthRepositoryImpl(MockAuthApi(json, latencyMillis = 0), json)
+    private val repository =
+        AuthRepositoryImpl(MockAuthApi(json, TestServer().server, latencyMillis = 0), json)
 
-    private fun form(email: String = "ash@example.com", username: String = "ash_ketchum") =
+    private fun form(email: String = "misty@example.com", username: String = "misty_w") =
         RegistrationForm(
             email,
             username,
@@ -28,12 +30,12 @@ class MockAuthApiTest {
 
     @Test
     fun anyOtherValue_succeeds() = runTest {
-        val result = repository.register(form(email = "Ash@Example.com"))
+        val result = repository.register(form(email = "Misty@Example.com"))
 
         assertTrue(result is RegisterResult.Success)
         val account = (result as RegisterResult.Success).account
-        assertEquals("ash@example.com", account.email)
-        assertEquals("ash_ketchum", account.username)
+        assertEquals("misty@example.com", account.email)
+        assertEquals("misty_w", account.username)
         assertTrue(account.id.isNotBlank())
     }
 
@@ -104,7 +106,7 @@ class MockAuthApiTest {
 
     @Test
     fun injectedConstructor_simulatesLatency() = runTest {
-        val api = MockAuthApi(json)
+        val api = MockAuthApi(json, TestServer().server)
         val start = testScheduler.currentTime
 
         AuthRepositoryImpl(api, json).register(form())

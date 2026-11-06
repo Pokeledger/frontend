@@ -1,105 +1,260 @@
 package ca.cstjean.pokeledger.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
-import ca.cstjean.pokeledger.ui.catalogue.CatalogueScreen
+import ca.cstjean.pokeledger.ui.card.CardDetailRoute
+import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
-import ca.cstjean.pokeledger.ui.home.HomeScreen
+import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.more.MoreScreen
+import ca.cstjean.pokeledger.ui.scan.ScanScreen
 import java.util.UUID
-
-private enum class PrivateScreen { HOME, INVENTORY, ADD_CARD, CATALOGUE, GOALS, GOAL_EDITOR }
+import kotlin.random.Random
 
 /**
- * Minimal navigation between the private screens that exist, without a navigation library: the home,
- * the catalogue, the inventory, the add-a-card flow and the goals. From the home, "back" leaves the app
- * (see [AppRoot]).
+ * The private screens, without a navigation library: the bottom bar chooses a tab; the card detail opens
+ * over a tab (the bar stays), the addition of a card and the goal form take the whole screen. « Back »
+ * closes what is open, then returns to Collection; from Collection it leaves the app (see [AppRoot]).
+ * The ViewModels of the tabs are keyed by this session, so another account never sees the previous one's
+ * criteria or lists.
  */
 @Composable
-@Suppress("LongMethod") // A flat routing table: one branch per screen.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // A flat routing table: one branch per screen.
 fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
-    var screen by rememberSaveable { mutableStateOf(PrivateScreen.HOME) }
-    // Each visit to the add-card flow gets its own ViewModel, so it always starts from a blank search.
-    var addFlow by rememberSaveable { mutableIntStateOf(0) }
-    var catalogueVisit by rememberSaveable { mutableStateOf("") }
-    // Same for the goal form; null means a new goal. The list announces a save only once it is confirmed.
-    var editorVisit by rememberSaveable { mutableIntStateOf(0) }
+    val session = rememberSaveable { UUID.randomUUID().toString() }
+    var tab by rememberSaveable { mutableStateOf(MainTab.COLLECTION) }
+    // The card detail open over the tab, if any.
+    var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
+    var detailVisit by rememberSaveable { mutableIntStateOf(0) }
+    // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
+    var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var addCard by remember { mutableStateOf<CatalogCard?>(null) }
+    var editorVisit by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
+    var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var goalSaved by rememberSaveable { mutableStateOf(false) }
-    BackHandler(
-        enabled = screen == PrivateScreen.INVENTORY ||
-            screen == PrivateScreen.CATALOGUE ||
-            screen == PrivateScreen.GOALS
-    ) { screen = PrivateScreen.HOME }
-    BackHandler(enabled = screen == PrivateScreen.GOAL_EDITOR) {
-        goalSaved = false
-        screen = PrivateScreen.GOALS
+
+    val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
+    val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
+    val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
+
+    fun openCard(card: CatalogCard) {
+        detailVisit++
+        detailCard = card
+        detailCardId = card.id
     }
-    when (screen) {
-        PrivateScreen.HOME -> HomeScreen(
-            user = user,
-            onSignOut = onSignOut,
-            onOpenInventory = { screen = PrivateScreen.INVENTORY },
-            onOpenCatalogue = {
-                catalogueVisit = UUID.randomUUID().toString()
-                screen = PrivateScreen.CATALOGUE
-            },
-            onOpenGoals = {
-                goalSaved = false
-                screen = PrivateScreen.GOALS
-            }
-        )
 
-        PrivateScreen.CATALOGUE -> CatalogueScreen(visitId = catalogueVisit)
+    fun openAdd(card: CatalogCard?) {
+        addFlow++
+        addCard = card
+        addOpen = true
+    }
 
-        PrivateScreen.INVENTORY -> InventoryRoute(
-            onAdd = {
-                addFlow++
-                screen = PrivateScreen.ADD_CARD
-            }
-        )
+    fun select(next: MainTab) {
+        detailCardId = null
+        goalSaved = false
+        tab = next
+    }
 
-        PrivateScreen.ADD_CARD -> AddCardRoute(
-            flowId = addFlow,
-            onClose = { screen = PrivateScreen.INVENTORY },
-            onAdded = { screen = PrivateScreen.INVENTORY }
-        )
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId != null) { detailCardId = null }
+    BackHandler(
+        enabled =
+            !addOpen && !editorOpen && detailCardId == null && tab != MainTab.COLLECTION
+    ) {
+        select(MainTab.COLLECTION)
+    }
+    BackHandler(enabled = editorOpen) {
+        goalSaved = false
+        editorOpen = false
+    }
 
-        PrivateScreen.GOALS -> GoalsRoute(
-            saved = goalSaved,
-            onCreate = {
-                editorVisit++
-                editedGoal = null
-                goalSaved = false
-                screen = PrivateScreen.GOAL_EDITOR
-            },
-            onEdit = {
-                editorVisit++
-                editedGoal = it.id
-                goalSaved = false
-                screen = PrivateScreen.GOAL_EDITOR
-            }
-        )
-
-        PrivateScreen.GOAL_EDITOR -> GoalEditorRoute(
+    when {
+        editorOpen -> GoalEditorRoute(
             editorKey = editorVisit,
             goalId = editedGoal,
             onClose = {
                 goalSaved = false
-                screen = PrivateScreen.GOALS
+                editorOpen = false
             },
             onSaved = {
                 goalSaved = true
-                screen = PrivateScreen.GOALS
+                editorOpen = false
             }
         )
+
+        addOpen -> AddCardRoute(
+            flowId = addFlow,
+            initialCard = addCard,
+            onClose = { addOpen = false },
+            onAdded = { addOpen = false }
+        )
+
+        else -> MainScaffold(tab = tab, onSelect = ::select) {
+            val cardId = detailCardId
+            if (cardId != null) {
+                val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
+                // Also when coming back from an addition: the copies owned are read again.
+                LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
+                CardDetailRoute(
+                    viewModel = detail,
+                    onBack = { detailCardId = null },
+                    onAdd = { openAdd(it) }
+                )
+            } else {
+                when (tab) {
+                    MainTab.COLLECTION -> {
+                        LaunchedEffect(Unit) { inventory.refresh() }
+                        InventoryRoute(
+                            viewModel = inventory,
+                            onAdd = { openAdd(null) },
+                            onOpenCard = { openCard(it.card) }
+                        )
+                    }
+
+                    MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
+
+                    MainTab.SCAN -> ScanScreen(onManualSearch = { openAdd(null) })
+
+                    MainTab.GOALS -> {
+                        LaunchedEffect(Unit) { goals.open(goalSaved) }
+                        GoalsRoute(
+                            viewModel = goals,
+                            onCreate = {
+                                editorVisit++
+                                editedGoal = null
+                                goalSaved = false
+                                editorOpen = true
+                            },
+                            onEdit = {
+                                editorVisit++
+                                editedGoal = it.id
+                                goalSaved = false
+                                editorOpen = true
+                            }
+                        )
+                    }
+
+                    MainTab.MORE -> MoreScreen(user = user, onSignOut = onSignOut)
+                }
+            }
+        }
+    }
+}
+
+/** A tab and the bottom bar of the mock-up. */
+@Composable
+private fun MainScaffold(
+    tab: MainTab,
+    onSelect: (MainTab) -> Unit,
+    content: @Composable () -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        ) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
+            BottomBar(tab, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                )
+            )
+            .padding(vertical = 8.dp)
+            .testTag(AppTags.BOTTOM_BAR),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        MainTab.entries.forEach { tab ->
+            val isSelected = tab == selected
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.medium)
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(vertical = 4.dp)
+                    .testTag(tab.tag)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(
+                        painter = painterResource(tab.icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Text(
+                    text = stringResource(tab.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
     }
 }

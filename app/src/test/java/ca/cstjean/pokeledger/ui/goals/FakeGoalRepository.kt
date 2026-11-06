@@ -5,11 +5,13 @@ import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalDraft
 import ca.cstjean.pokeledger.domain.goals.GoalKind
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalRepository
 import ca.cstjean.pokeledger.domain.goals.GoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.GoalTarget
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
+import ca.cstjean.pokeledger.domain.goals.MissingResult
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SaveGoalResult
 import ca.cstjean.pokeledger.domain.goals.SetOption
@@ -36,13 +38,15 @@ fun goal(
     targets: List<GoalTarget> = listOf(target())
 ) = Goal(id, name, kind, setId, setName, targets)
 
+@Suppress("LongParameterList") // A test builder: every field has a default.
 fun summary(
     id: String = "g1",
     name: String = "Ma wishlist",
     kind: GoalKind = GoalKind.WISHLIST,
     setName: String? = null,
-    count: Int = 1
-) = GoalSummary(id, name, kind, setName, count)
+    count: Int = 1,
+    completed: Int = 0
+) = GoalSummary(id, name, kind, setName, count, GoalProgress(completed, count))
 
 val setOptions =
     listOf(SetOption("151", "151"), SetOption("prismatic-evolutions", "Prismatic Evolutions"))
@@ -53,6 +57,9 @@ class FakeGoalRepository : GoalRepository {
     var setsResult: SetOptionsResult = SetOptionsResult.Success(setOptions)
     var saveResult: SaveGoalResult = SaveGoalResult.Saved(goal())
     var deleteResult: DeleteGoalResult = DeleteGoalResult.Deleted
+    var missingResult: MissingResult = MissingResult.Success(emptyList())
+    var missingCalls = 0
+        private set
 
     val created = mutableListOf<GoalDraft>()
     val updated = mutableListOf<Triple<String, String, List<TargetInput>>>()
@@ -81,6 +88,11 @@ class FakeGoalRepository : GoalRepository {
     override suspend fun list(): GoalsResult {
         listCalls++
         return listHold.awaitOr { listResult }
+    }
+
+    override suspend fun missing(): MissingResult {
+        missingCalls++
+        return missingResult
     }
 
     override suspend fun get(id: String): GoalResult = getResult

@@ -11,12 +11,21 @@ enum class Finish(val apiValue: String) {
     }
 }
 
+/**
+ * Category of a card. [apiValue] is the `supertype` of the backend catalog (`catalog.cards`), written as
+ * the provider does: `Pokémon`, `Trainer`, `Energy`. Read without regard to case or accent.
+ */
 enum class CardCategory(val apiValue: String) {
-    POKEMON("pokemon"),
-    TRAINER("trainer"),
-    ENERGY("energy");
+    POKEMON("Pokémon"),
+    TRAINER("Trainer"),
+    ENERGY("Energy");
 
     companion object {
-        fun fromApi(value: String): CardCategory? = entries.firstOrNull { it.apiValue == value }
+        fun fromApi(value: String?): CardCategory? {
+            val key = value?.let(::normalize) ?: return null
+            return entries.firstOrNull { normalize(it.apiValue) == key }
+        }
+
+        private fun normalize(value: String) = value.lowercase().replace('é', 'e')
     }
 }

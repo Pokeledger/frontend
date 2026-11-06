@@ -17,6 +17,7 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
@@ -29,9 +30,17 @@ class InventoryRepositoryImpl @Inject constructor(
     private val caller: ApiCaller
 ) : InventoryRepository {
 
-    override suspend fun list(page: Int): InventoryResult = when (
+    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult = when (
         val outcome = caller.execute {
-            api.listItems(page, PagedResult.PAGE_SIZE)
+            api.listItems(
+                page = page,
+                pageSize = PagedResult.PAGE_SIZE,
+                name = filter.name.trim().ifEmpty { null },
+                setId = filter.setId,
+                rarity = filter.rarity,
+                finish = filter.finish?.apiValue,
+                cardId = filter.cardId
+            )
         }
     ) {
         is ApiOutcome.Success -> {
@@ -64,7 +73,7 @@ class InventoryRepositoryImpl @Inject constructor(
         val request = LocalCardRequestDto(
             name = draft.name.trim(),
             collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
-            category = draft.category.apiValue,
+            supertype = draft.category.apiValue,
             rarity = draft.rarity.trim().ifEmpty { null },
             verificationId = verificationId
         )

@@ -1,7 +1,11 @@
 package ca.cstjean.pokeledger.ui.goals
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -10,6 +14,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
+import ca.cstjean.pokeledger.domain.goals.MissingCard
+import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -25,7 +32,8 @@ class GoalsScreenTest {
     val composeRule = createComposeRule()
 
     private val wishlist = summary("g1", "Ma wishlist", count = 3)
-    private val set = summary("g2", "Compléter 151", GoalKind.SET, setName = "151", count = 7)
+    private val set =
+        summary("g2", "Compléter 151", GoalKind.SET, setName = "151", count = 7, completed = 5)
 
     private fun show(
         state: GoalsUiState,
@@ -77,15 +85,67 @@ class GoalsScreenTest {
     }
 
     @Test
-    fun theGoals_areListedWithTheirKindExtensionAndCardCount() {
-        show(GoalsUiState(goals = listOf(wishlist, set), isLoading = false))
+    fun theGoals_areListedWithTheirKindExtensionAndProgress() {
+        val empty = summary("g3", "Vide", GoalKind.CUSTOM, count = 0)
+        show(GoalsUiState(goals = listOf(wishlist, set, empty), isLoading = false))
 
         composeRule.onNodeWithTag(GoalsTags.item("g1")).assertIsDisplayed()
         composeRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
-        composeRule.onNodeWithText("Cartes recherchées : 3").assertIsDisplayed()
-        composeRule.onNodeWithTag(GoalsTags.item("g2")).assertIsDisplayed()
-        composeRule.onNodeWithText("Extension : 151").assertIsDisplayed()
-        composeRule.onNodeWithText("Cartes recherchées : 7").assertIsDisplayed()
+        composeRule.onNodeWithText("Wishlist · 0 cartes sur 3").assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            GoalsTags.percent("g1"),
+            useUnmergedTree = true
+        ).assertTextEquals("0 %")
+        composeRule.onNodeWithText("Extension 151 · 5 cartes sur 7").assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            GoalsTags.percent("g2"),
+            useUnmergedTree = true
+        ).assertTextEquals("71 %")
+        // RM-GOL-07: an empty goal has nothing to complete, so no percentage.
+        composeRule.onNodeWithText("Sélection personnelle · aucune carte").assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            GoalsTags.percent("g3"),
+            useUnmergedTree = true
+        ).assertTextEquals("—")
+    }
+
+    @Test
+    fun theMissingCards_showTheirShortfallAndPriority() {
+        val umbreon = card("sv8pt5-60", "Umbreon")
+        show(
+            GoalsUiState(
+                goals = listOf(wishlist),
+                isLoading = false,
+                missing = listOf(
+                    MissingCard(umbreon, 2, Priority.HIGH),
+                    MissingCard(card(), 1, Priority.LOW)
+                )
+            )
+        )
+
+        composeRule.onNodeWithText("Cartes manquantes").assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.missing("sv8pt5-60")).assertIsDisplayed()
+        composeRule.onNodeWithText("151 · manque 2").assertIsDisplayed()
+        composeRule.onNodeWithText("Haute").assertIsDisplayed()
+        composeRule.onNodeWithText("Basse").assertIsDisplayed()
+    }
+
+    @Test
+    fun noMissingCard_orTheirFailure_areSaid() {
+        var state by mutableStateOf(GoalsUiState(goals = listOf(wishlist), isLoading = false))
+        composeRule.setContent { PokeLedgerTheme { GoalsScreen(state, GoalsActions()) } }
+
+        composeRule.onNodeWithTag("${GoalsTags.MISSING}_loading").assertExists()
+        state = state.copy(missing = emptyList())
+        composeRule.onNodeWithTag(GoalsTags.MISSING_NONE).assertExists()
+        state = state.copy(missingFailure = RequestFailure.NETWORK)
+        composeRule.onNodeWithTag(GoalsTags.MISSING_ERROR).assertExists()
+        state =
+            state.copy(
+                missingFailure = null,
+                missing = listOf(MissingCard(card(), 1, Priority.MEDIUM))
+            )
+        composeRule.onNodeWithText("Moyenne").assertExists()
     }
 
     @Test

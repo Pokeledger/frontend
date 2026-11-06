@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
+import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
@@ -17,6 +18,7 @@ class ModulesTest {
     private val json = NetworkModule.json()
     private val client = NetworkModule.okHttpClient { error("not used in this test") }
     private val retrofit = NetworkModule.authRetrofit(client, json)
+    private val server = TestServer().server
 
     @Test
     fun authRetrofit_targetsTheAuthService() {
@@ -44,7 +46,7 @@ class ModulesTest {
 
     @Test
     fun authApi_followsTheMockSwitch() {
-        val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json) })
+        val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json, server) })
 
         assertEquals(BuildConfig.MOCK_AUTH, api is MockAuthApi)
     }
@@ -68,22 +70,35 @@ class ModulesTest {
             Provider { MockCatalogApi(json) }
         )
         val inventory =
-            CollectionModule.inventoryApi(Provider { core }, Provider { MockInventoryApi(json) })
+            CollectionModule.inventoryApi(
+                Provider {
+                    core
+                },
+                Provider { MockInventoryApi(json, server) }
+            )
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
         assertEquals(BuildConfig.MOCK_INVENTORY, inventory is MockInventoryApi)
     }
 
     @Test
+    fun mockModule_readsTheTokenOfTheCurrentSession() {
+        val source = MockModule.mockTokenSource { error("no session manager in this test") }
+
+        assertEquals(
+            "no session manager in this test",
+            runCatching { source.token() }.exceptionOrNull()?.message
+        )
+    }
+
+    @Test
     fun goalsApi_followsItsMockSwitch() {
         val core = NetworkModule.coreRetrofit(client, json)
-        val inventory = MockInventoryApi(json)
-
         val goals = GoalsModule.goalsApi(
             Provider {
                 core
             },
-            Provider { MockGoalsApi(json, inventory) }
+            Provider { MockGoalsApi(json, server) }
         )
 
         assertEquals(BuildConfig.MOCK_GOALS, goals is MockGoalsApi)

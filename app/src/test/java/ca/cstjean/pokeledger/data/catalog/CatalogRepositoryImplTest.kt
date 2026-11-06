@@ -5,11 +5,16 @@ import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardResult
+import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.LocalCardError
 import ca.cstjean.pokeledger.domain.catalog.LocalCardField
+import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import kotlinx.coroutines.test.runTest
@@ -53,22 +58,105 @@ class CatalogRepositoryImplTest {
 
         val request = http.server.takeRequest()
         assertEquals("GET", request.method)
-        assertEquals("/catalog/cards", request.url.encodedPath)
-        assertEquals("eevee", request.url.queryParameter("query"))
+        assertEquals("/cards", request.url.encodedPath)
+        assertEquals("eevee", request.url.queryParameter("name"))
         assertEquals("1", request.url.queryParameter("page"))
         assertEquals("10", request.url.queryParameter("pageSize"))
+        assertEquals(setOf("name", "page", "pageSize"), request.url.queryParameterNames)
         val card = page.items.single()
         assertEquals("c1", card.id)
+        assertEquals("133/165", card.collectorNumber)
+        assertEquals("sv3pt5", card.setId)
+        assertEquals(listOf(133), card.pokedexNumbers)
+        assertEquals("https://img.test/c1.png", card.imageUrl)
         assertEquals(CardCategory.POKEMON, card.category)
         assertEquals(listOf(Finish.NORMAL, Finish.HOLO), card.availableFinishes)
         assertTrue(page.hasMore)
     }
 
     @Test
+    fun browse_sendsEveryCriterionUnderTheNamesOfCore() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":2,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.browse(
+            CardQuery(
+                text = "x",
+                setId = "sv3pt5",
+                rarity = "Rare",
+                finish = Finish.REVERSE,
+                category = CardCategory.TRAINER
+            ),
+            1
+        )
+        repository.browse(CardQuery(text = " 0133 ", field = SearchField.POKEDEX_NUMBER), 2)
+        repository.browse(CardQuery(text = "133/165", field = SearchField.COLLECTOR_NUMBER), 1)
+
+        val first = http.server.takeRequest().url
+        assertEquals("x", first.queryParameter("name"))
+        assertEquals("sv3pt5", first.queryParameter("setId"))
+        assertEquals("Rare", first.queryParameter("rarity"))
+        assertEquals("reverse", first.queryParameter("finish"))
+        assertEquals("Trainer", first.queryParameter("supertype"))
+        val pokedex = http.server.takeRequest().url
+        assertEquals("133", pokedex.queryParameter("nationalPokedexNumber"))
+        assertNull(pokedex.queryParameter("name"))
+        assertEquals("2", pokedex.queryParameter("page"))
+        assertEquals("133/165", http.server.takeRequest().url.queryParameter("number"))
+    }
+
+    @Test
+    fun card_readsOneCard_andAnUnknownOneIsNotFound() = runTest {
+        http.enqueue(200, CoreHttpTestSupport.CARD)
+        http.enqueueError(404, "CARD_NOT_FOUND")
+        http.enqueueError(400, "VALIDATION_FAILED")
+        http.enqueue(500, "{}")
+
+        assertEquals("Eevee", (repository.card("sv3pt5-133") as CardResult.Success).card.name)
+        assertEquals("/cards/sv3pt5-133", http.server.takeRequest().url.encodedPath)
+        assertEquals(CardResult.NotFound, repository.card("x"))
+        assertEquals(CardResult.Failed(RequestFailure.SERVER), repository.card("x"))
+        assertEquals(CardResult.Failed(RequestFailure.SERVER), repository.card("x"))
+    }
+
+    @Test
+    fun sets_listsTheExtensions_withTheirSupport() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[{"id":"sv3pt5","name":"151","printedTotal":165},""" +
+                """{"id":"old","name":"Old","supported":false}]}"""
+        )
+        http.enqueueError(404, "NOT_FOUND")
+        http.enqueue(500, "{}")
+
+        val sets = (repository.sets() as SetsResult.Success).sets
+
+        assertEquals(listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old", false)), sets)
+        assertEquals("/sets", http.server.takeRequest().url.encodedPath)
+        assertEquals(SetsResult.Failed(RequestFailure.SERVER), repository.sets())
+        assertEquals(SetsResult.Failed(RequestFailure.SERVER), repository.sets())
+    }
+
+    @Test
+    fun aNumberAlreadyWithItsTotal_isKeptAsPrinted() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[{"id":"l","name":"Mine","number":"12/99","printedTotal":165,""" +
+                """"supertype":"energy"}],"page":1,"pageSize":10,"total":1}"""
+        )
+
+        val card = (repository.search("", 1) as SearchResult.Success).cards.items.single()
+
+        assertEquals("12/99", card.collectorNumber)
+        assertEquals(CardCategory.ENERGY, card.category)
+    }
+
+    @Test
     fun aCardWithoutFinishes_offersTheThree() = runTest {
         http.enqueue(
             200,
-            """{"items":[{"id":"c2","name":"Odd","category":"mystery",""" +
+            """{"items":[{"id":"c2","name":"Odd","supertype":"mystery",""" +
                 """"availableFinishes":["promo"]}],""" +
                 """"page":1,"pageSize":10,"total":1}"""
         )

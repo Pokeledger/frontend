@@ -12,9 +12,14 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
+import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.MainTab
+import ca.cstjean.pokeledger.ui.addcard.AddCardTags
+import ca.cstjean.pokeledger.ui.card.CardDetailTags
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
 import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
-import ca.cstjean.pokeledger.ui.home.HomeTags
+import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.LoginTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,21 +47,50 @@ class GoalsFlowTest {
         activityRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
-    // "Wanted cards: 1" only exists on the list: the name also sits in the form while it closes.
-    private fun waitForListedGoal() = waitForText("Cartes recherchées : 1")
+    // The progress line only exists on the list: the name also sits in the form while it closes.
+    private fun waitForListedGoal() = waitForText("Wishlist · 0 cartes sur 1")
 
-    private fun openGoals() {
+    private fun signIn(identifier: String, password: String) {
         waitForTag(LoginTags.IDENTIFIER)
-        activityRule.onNodeWithTag(
-            LoginTags.IDENTIFIER
-        ).performTextInput(MockAuthScenarios.USER_EMAIL)
-        activityRule.onNodeWithTag(
-            LoginTags.PASSWORD
-        ).performTextInput(MockAuthScenarios.USER_PASSWORD)
+        activityRule.onNodeWithTag(LoginTags.IDENTIFIER).performTextInput(identifier)
+        activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput(password)
         activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
-        waitForTag(HomeTags.GOALS)
-        activityRule.onNodeWithTag(HomeTags.GOALS).performScrollTo().performClick()
+        waitForTag(AppTags.BOTTOM_BAR)
+    }
+
+    // The administrator of the seed has no goal yet.
+    private fun openGoals() {
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        activityRule.onNodeWithTag(MainTab.GOALS.tag).performClick()
         waitForTag(GoalsTags.EMPTY)
+    }
+
+    @Test
+    fun addingAWantedCard_raisesTheProgressOfTheGoal() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        activityRule.onNodeWithTag(MainTab.GOALS.tag).performClick()
+        waitForText("Sélection personnelle · 6 cartes sur 9")
+        activityRule.onNodeWithText("67 %").assertIsDisplayed()
+        waitForTag(GoalsTags.missing(UMBREON))
+
+        activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).performClick()
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("umbreon")
+        waitForTag(CatalogueTags.card(UMBREON))
+        activityRule.onNodeWithTag(CatalogueTags.card(UMBREON)).performClick()
+        waitForTag(CardDetailTags.ADD)
+        activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
+        waitForTag(AddCardTags.CONFIRM)
+        activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
+        waitForText("1 (Normale ×1)")
+
+        activityRule.onNodeWithTag(MainTab.GOALS.tag).performClick()
+        waitForText("Sélection personnelle · 7 cartes sur 9")
+        activityRule.onNodeWithText("78 %").assertIsDisplayed()
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(GoalsTags.missing(UMBREON)).fetchSemanticsNodes().size
+        )
     }
 
     private fun createWishlist(name: String) {
@@ -65,9 +99,9 @@ class GoalsFlowTest {
         activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput(name)
         activityRule.onNodeWithTag(GoalEditorTags.QUERY).performTextInput("eevee")
         activityRule.onNodeWithTag(GoalEditorTags.SEARCH).performClick()
-        waitForTag(GoalEditorTags.add("mock-card-eevee"))
-        activityRule.onNodeWithTag(GoalEditorTags.add("mock-card-eevee")).performClick()
-        waitForTag(GoalEditorTags.target("mock-card-eevee"))
+        waitForTag(GoalEditorTags.add(EEVEE))
+        activityRule.onNodeWithTag(GoalEditorTags.add(EEVEE)).performClick()
+        waitForTag(GoalEditorTags.target(EEVEE))
     }
 
     @Test
@@ -85,7 +119,7 @@ class GoalsFlowTest {
         // A new Activity: the goal comes back from the (simulated) server, not from the screen.
         activityRule.activityRule.scenario.recreate()
         waitForText("Ma wishlist")
-        activityRule.onNodeWithText("Cartes recherchées : 1").assertIsDisplayed()
+        activityRule.onNodeWithText("Wishlist · 0 cartes sur 1").assertIsDisplayed()
     }
 
     @Test
@@ -93,9 +127,9 @@ class GoalsFlowTest {
         openGoals()
         createWishlist("Ma wishlist")
         activityRule.onNodeWithTag(
-            GoalEditorTags.quantity("mock-card-eevee")
+            GoalEditorTags.quantity(EEVEE)
         ).performTextClearance()
-        activityRule.onNodeWithTag(GoalEditorTags.quantity("mock-card-eevee")).performTextInput("0")
+        activityRule.onNodeWithTag(GoalEditorTags.quantity(EEVEE)).performTextInput("0")
 
         activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
 
@@ -117,7 +151,7 @@ class GoalsFlowTest {
             .assertIsDisplayed()
         activityRule.onNodeWithText("servererror").assertIsDisplayed()
         assertEquals(0, activityRule.onAllNodesWithTag(GoalsTags.NOTICE).fetchSemanticsNodes().size)
-        activityRule.onNodeWithTag(GoalEditorTags.target("mock-card-eevee")).assertIsDisplayed()
+        activityRule.onNodeWithTag(GoalEditorTags.target(EEVEE)).assertIsDisplayed()
     }
 
     @Test
@@ -129,12 +163,12 @@ class GoalsFlowTest {
         waitForListedGoal()
 
         activityRule.onNodeWithText("Modifier").performClick()
-        waitForTag(GoalEditorTags.target("mock-card-eevee"))
+        waitForTag(GoalEditorTags.target(EEVEE))
         waitForText("Non possédée")
         activityRule.onNodeWithTag(
-            GoalEditorTags.quantity("mock-card-eevee")
+            GoalEditorTags.quantity(EEVEE)
         ).performTextClearance()
-        activityRule.onNodeWithTag(GoalEditorTags.quantity("mock-card-eevee")).performTextInput("4")
+        activityRule.onNodeWithTag(GoalEditorTags.quantity(EEVEE)).performTextInput("4")
         activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
         waitForTag(GoalsTags.NOTICE)
         waitForListedGoal()
@@ -164,7 +198,7 @@ class GoalsFlowTest {
     }
 
     @Test
-    fun back_leavesTheEditorWithoutSaving_thenTheGoalsForTheHome() {
+    fun back_leavesTheEditorWithoutSaving_thenTheGoalsForTheCollection() {
         openGoals()
         activityRule.onNodeWithTag(GoalsTags.CREATE).performClick()
         waitForTag(GoalEditorTags.NAME)
@@ -173,10 +207,12 @@ class GoalsFlowTest {
         waitForTag(GoalsTags.EMPTY)
         activityRule.activity.onBackPressedDispatcher.onBackPressed()
 
-        waitForTag(HomeTags.GREETING)
+        waitForTag(InventoryTags.SEARCH)
     }
 
     private companion object {
         const val WAIT_MILLIS = 15_000L
+        const val EEVEE = "sv3pt5-133"
+        const val UMBREON = "sv8pt5-60"
     }
 }

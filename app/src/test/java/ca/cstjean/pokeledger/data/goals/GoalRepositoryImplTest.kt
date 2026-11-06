@@ -2,14 +2,17 @@ package ca.cstjean.pokeledger.data.goals
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.goals.remote.GoalsApi
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalDraft
 import ca.cstjean.pokeledger.domain.goals.GoalKind
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
+import ca.cstjean.pokeledger.domain.goals.MissingResult
 import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SaveGoalResult
@@ -39,6 +42,7 @@ class GoalRepositoryImplTest {
     private val http = CoreHttpTestSupport()
     private val repository get() = GoalRepositoryImpl(
         http.retrofit().create<GoalsApi>(),
+        http.retrofit().create<CatalogApi>(),
         ApiCaller(http.json)
     )
     private val target =
@@ -122,13 +126,62 @@ class GoalRepositoryImplTest {
     }
 
     @Test
-    fun setOptions_readsTheExtensions() = runTest {
-        http.enqueue(200, """{"items":[{"id":"151","name":"151"}]}""")
+    fun setOptions_areTheSupportedExtensionsOfTheCatalog() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[{"id":"sv3pt5","name":"151","printedTotal":165},
+                {"id":"old","name":"Old","supported":false}]}"""
+        )
 
         val options = (repository.setOptions() as SetOptionsResult.Success).options
 
-        assertEquals(listOf("151"), options.map { it.id })
-        assertEquals("/goals/set-options", http.server.takeRequest().url.encodedPath)
+        assertEquals(listOf("sv3pt5"), options.map { it.id })
+        assertEquals("/sets", http.server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun list_readsTheProgress_andWithoutOneCountsNothingReached() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[
+                {"id":"g1","name":"A","kind":"custom","targetCount":9,"progress":{"completed":6,"total":9}},
+                {"id":"g2","name":"B","kind":"wishlist","targetCount":2}
+            ]}"""
+        )
+
+        val goals = (repository.list() as GoalsResult.Success).goals
+
+        assertEquals(GoalProgress(6, 9), goals[0].progress)
+        assertEquals(67, goals[0].progress.percent)
+        assertEquals(GoalProgress(0, 2), goals[1].progress)
+    }
+
+    @Test
+    fun missing_readsTheCards_andLeavesOutAnUnknownPriority() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[
+                {"card":${CoreHttpTestSupport.CARD},"missing":2,"priority":"high","goalCount":2},
+                {"card":${CoreHttpTestSupport.CARD},"missing":1,"priority":"urgent"}
+            ]}"""
+        )
+        http.enqueue(500, "{}")
+
+        val cards = (repository.missing() as MissingResult.Success).cards
+
+        assertEquals(1, cards.size)
+        assertEquals(2, cards.single().missing)
+        assertEquals(Priority.HIGH, cards.single().priority)
+        assertEquals(2, cards.single().goalCount)
+        assertEquals("/goals/missing", http.server.takeRequest().url.encodedPath)
+        assertEquals(MissingResult.Failed(RequestFailure.SERVER), repository.missing())
+    }
+
+    @Test
+    fun missing_refusedOrUnreachable_isAFailure() = runTest {
+        http.enqueueError(404, "NOT_FOUND")
+
+        assertEquals(MissingResult.Failed(RequestFailure.SERVER), repository.missing())
     }
 
     @Test
