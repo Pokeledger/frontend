@@ -688,4 +688,51 @@ class InventoryViewModelTest {
         assertEquals(listOf("new"), viewModel.state.value.sets.map { it.id })
         assertEquals(3, catalog.setsCalls)
     }
+
+    @Test
+    fun aVeryDeepList_isReadAgainInFiveRequestsAtMost_thenThePaginationGoesOn() =
+        runTest(dispatcher) {
+            val viewModel = scrolledTo(pages = 30, total = 400)
+            val calls = repository.listCalls.size
+
+            repository.listResult =
+                InventoryResult.Success(PagedResult(possessions(1, 50), 1, 400))
+            viewModel.pullToRefresh()
+            advanceUntilIdle()
+
+            assertEquals(listOf(1, 2, 3, 4, 5), repository.listCalls.drop(calls))
+            assertTrue(repository.pageSizes.drop(calls).all { it == 50 })
+            assertEquals(250, viewModel.state.value.items.size)
+            assertEquals(25, viewModel.state.value.page)
+            assertTrue(viewModel.state.value.hasMore)
+
+            repository.listResult =
+                InventoryResult.Success(PagedResult(possessions(251, 10), 26, 400))
+            viewModel.loadMore()
+            advanceUntilIdle()
+            assertEquals(26, repository.listCalls.last())
+            assertEquals(260, viewModel.state.value.items.size)
+        }
+
+    @Test
+    fun aChangeDuringARefresh_restartsIt_keepingTheCardsAndThePosition() = runTest(dispatcher) {
+        val viewModel = loaded(page(holo))
+        val listId = viewModel.state.value.listId
+        repository.holdList()
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isRefreshing)
+
+        changes.changed()
+        val more = holo.copy(quantity = 5, duplicates = 4)
+        repository.listResult = page(more)
+        viewModel.onShown()
+        advanceUntilIdle()
+        repository.answerList(page(normal))
+        advanceUntilIdle()
+
+        assertEquals(listOf(more), viewModel.state.value.items)
+        assertEquals(listId, viewModel.state.value.listId)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
 }

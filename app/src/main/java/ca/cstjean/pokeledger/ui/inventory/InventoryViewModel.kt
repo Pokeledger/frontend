@@ -83,11 +83,15 @@ abstract class CollectionListViewModel(
     fun onShown() {
         val current = mutableState.value
         val stale = loadedVersion != changes.version
-        val busy = current.isLoading || current.isRefreshing
         val failedWithoutCards = current.items.isEmpty() && current.failure != null
         when {
             loadedVersion == null || failedWithoutCards -> refresh()
-            stale && current.items.isNotEmpty() && !busy -> pullToRefresh()
+
+            // A refresh still running started before the change: it is restarted, the cards stay.
+            stale && current.items.isNotEmpty() && !current.isLoading -> pullToRefresh(
+                restart = true
+            )
+
             stale -> refresh()
         }
     }
@@ -104,14 +108,16 @@ abstract class CollectionListViewModel(
     }
 
     /**
-     * « Pull to refresh », or the list shown again after a change made in the app: reads again every page
-     * already loaded (in pages of [RELOAD_PAGE_SIZE]) and the summary, while the cards stay on screen, so
-     * the pages and the scroll position stay. A failure keeps the cards and shows the error. Without
-     * cards, it is a plain [refresh]. A pull also reads the extensions again.
+     * « Pull to refresh », or the list shown again after a change made in the app: reads again the pages
+     * already loaded, up to [MAX_RELOADED] possessions (in pages of [RELOAD_PAGE_SIZE], so at most
+     * [MAX_RELOAD_REQUESTS] requests), and the summary, while the cards stay on screen: the pages and the
+     * scroll position stay. Beyond [MAX_RELOADED], « Voir la suite » reads the rest again. A failure keeps
+     * the cards and shows the error. Without cards, it is a plain [refresh]. A pull also reads the
+     * extensions again. A pull while one runs is ignored, unless [restart] (a change made meanwhile).
      */
-    fun pullToRefresh() {
+    fun pullToRefresh(restart: Boolean = false) {
         val current = mutableState.value
-        if (current.isLoading || current.isRefreshing) return
+        if (current.isLoading || (current.isRefreshing && !restart)) return
         if (current.items.isEmpty() || current.inputError != null) {
             refresh()
             return
@@ -123,7 +129,8 @@ abstract class CollectionListViewModel(
         mutableState.update { it.copy(isRefreshing = true, isLoadingMore = false, failure = null) }
         val request = requestFilter()
         loadSummary(ticket, request)
-        val wanted = current.page.coerceAtLeast(FIRST_PAGE) * PagedResult.PAGE_SIZE
+        val wanted = (current.page.coerceAtLeast(FIRST_PAGE) * PagedResult.PAGE_SIZE)
+            .coerceAtMost(MAX_RELOADED)
         loadJob = viewModelScope.launch {
             val result = reload(request, wanted)
             if (ticket != generation) return@launch
@@ -300,6 +307,13 @@ abstract class CollectionListViewModel(
 
         /** Largest page of the contract: the fewest requests to read the loaded pages again. */
         const val RELOAD_PAGE_SIZE = 50
+
+        /**
+         * At most 5 requests per refresh: on 10 000 cards scrolled to the end, reading everything again
+         * would chain 200 requests (and risk `429`).
+         */
+        const val MAX_RELOAD_REQUESTS = 5
+        const val MAX_RELOADED = MAX_RELOAD_REQUESTS * RELOAD_PAGE_SIZE
         const val DEBOUNCE_MILLIS = 300L
 
         fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor

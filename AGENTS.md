@@ -62,7 +62,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   l'inventaire a changé dans l'app depuis sa lecture (ajout, modification, changement de finition ou retrait
   de P2A26E1-25, compté par `InventoryChanges`, même quand la réponse est perdue). Sinon, au retour d'une
   fiche par exemple, les pages chargées et la position de défilement restent (10 000 cartes, Q29). Une
-  relecture après changement relit toutes les pages déjà chargées (requêtes de 50) en gardant les cartes et
+  relecture après changement relit les pages déjà chargées (requêtes de 50, 5 au plus, soit 250 possessions; au-delà « Voir la suite »
+  reprend) en gardant les cartes et
   la position à l'écran jusqu'à la réponse. Les changements faits sur un autre
   téléphone se lisent par « tirer pour rafraîchir » (Q28), qui relit la page 1 en gardant les cartes, et un
   échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`), et relues en tirant pour rafraîchir.
