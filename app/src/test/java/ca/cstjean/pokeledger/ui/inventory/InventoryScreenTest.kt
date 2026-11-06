@@ -1,22 +1,35 @@
 package ca.cstjean.pokeledger.ui.inventory
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.FilterTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,17 +46,53 @@ class InventoryScreenTest {
     private val holo = Possession("p1", card(), Finish.HOLO, 1)
     private val normal = Possession("p2", card(), Finish.NORMAL, 1)
     private val mine =
-        Possession("p3", card("mine", "Pikachu des Alpes", isLocal = true), Finish.NORMAL, 12_000)
+        Possession(
+            "p3",
+            card("mine", "Pikachu des Alpes", isLocal = true),
+            Finish.NORMAL,
+            12_000,
+            11_999
+        )
+    private val jolteonHolo =
+        Possession("p4", card("jolteon", "Jolteon"), Finish.HOLO, 3, duplicates = 2)
+    private val jolteonReverse =
+        Possession("p5", card("jolteon", "Jolteon"), Finish.REVERSE, 2, duplicates = 1)
+    private val inventoryTags = CollectionControlTags(InventoryTags.INVENTORY)
+    private val duplicateTags = CollectionControlTags(InventoryTags.DUPLICATES)
 
     private fun show(
-        state: InventoryUiState,
+        inventory: InventoryUiState = InventoryUiState(isLoading = false),
         actions: InventoryActions = InventoryActions(),
-        dark: Boolean = false
+        duplicates: InventoryUiState = InventoryUiState(isLoading = false),
+        dark: Boolean = false,
+        start: CollectionTab = CollectionTab.INVENTORY
     ) {
         composeRule.setContent {
-            PokeLedgerTheme(darkTheme = dark) { InventoryScreen(state = state, actions = actions) }
+            var tab by remember { mutableStateOf(start) }
+            PokeLedgerTheme(darkTheme = dark) {
+                InventoryScreen(
+                    tab = tab,
+                    inventory = inventory,
+                    duplicates = duplicates,
+                    actions = actions.copy(
+                        onSelectTab = {
+                            tab = it
+                            actions.onSelectTab(it)
+                        }
+                    )
+                )
+            }
         }
     }
+
+    private fun showDuplicates(
+        state: InventoryUiState,
+        actions: CollectionListActions = CollectionListActions()
+    ) = show(
+        duplicates = state,
+        actions = InventoryActions(duplicates = actions),
+        start = CollectionTab.DUPLICATES
+    )
 
     @Test
     fun loading_isAnnounced() {
@@ -57,7 +106,7 @@ class InventoryScreenTest {
     @Test
     fun empty_invitesToAddACard() {
         var added = 0
-        show(InventoryUiState(isLoading = false), InventoryActions(onAdd = { added++ }))
+        show(actions = InventoryActions(onAdd = { added++ }))
 
         composeRule.onNodeWithTag(InventoryTags.EMPTY).assertIsDisplayed()
         composeRule.onNodeWithText("Votre inventaire est vide").assertIsDisplayed()
@@ -70,7 +119,7 @@ class InventoryScreenTest {
         var cleared = 0
         show(
             InventoryUiState(isLoading = false, filter = InventoryFilter(finish = Finish.HOLO)),
-            InventoryActions(onClearFilters = { cleared++ })
+            InventoryActions(inventory = CollectionListActions(onClearFilters = { cleared++ }))
         )
 
         composeRule.onNodeWithTag(InventoryTags.NO_MATCH).assertIsDisplayed()
@@ -83,7 +132,7 @@ class InventoryScreenTest {
         var retries = 0
         show(
             InventoryUiState(isLoading = false, failure = RequestFailure.NETWORK),
-            InventoryActions(onRetry = { retries++ })
+            InventoryActions(inventory = CollectionListActions(onRetry = { retries++ }))
         )
 
         composeRule.onNodeWithTag(InventoryTags.ERROR).assertIsDisplayed()
@@ -96,7 +145,7 @@ class InventoryScreenTest {
         var opened: OwnedCard? = null
         show(
             InventoryUiState(isLoading = false, items = listOf(holo, normal, mine)),
-            InventoryActions(onOpenCard = { opened = it })
+            InventoryActions(inventory = CollectionListActions(onOpenCard = { opened = it }))
         )
 
         composeRule.onNodeWithText("2 (Normale ×1, Holo ×1)").assertIsDisplayed()
@@ -106,22 +155,44 @@ class InventoryScreenTest {
     }
 
     @Test
+    fun aTileShowsItsDoubles_butOneNormalAndOneHoloAreNotADouble() {
+        show(InventoryUiState(isLoading = false, items = listOf(holo, normal, jolteonHolo, mine)))
+
+        composeRule.onNodeWithTag("${InventoryTags.card("eevee")}_badge").assertDoesNotExist()
+        composeRule.onNodeWithText("2 doubles").assertIsDisplayed()
+        composeRule.onNodeWithText("11999 doubles").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSingleDouble_isSingular() {
+        show(InventoryUiState(isLoading = false, items = listOf(jolteonReverse)))
+
+        composeRule.onNodeWithText("1 double").assertIsDisplayed()
+    }
+
+    @Test
     fun theSearchAndTheFilters_reachTheirActions() {
-        val names = mutableListOf<String>()
+        val texts = mutableListOf<String>()
         var set: String? = null
         var rarity: String? = null
         var finish: Finish? = null
+        var field: SearchField? = null
         show(
             InventoryUiState(isLoading = false, sets = listOf(CardSet("sv3pt5", "151"))),
             InventoryActions(
-                onNameChange = { names += it },
-                onSetChange = { set = it },
-                onRarityChange = { rarity = it },
-                onFinishChange = { finish = it }
+                inventory = CollectionListActions(
+                    onTextChange = { texts += it },
+                    onFieldChange = { field = it },
+                    onSetChange = { set = it },
+                    onRarityChange = { rarity = it },
+                    onFinishChange = { finish = it }
+                )
             )
         )
 
         composeRule.onNodeWithTag(InventoryTags.SEARCH).performTextInput("eev")
+        composeRule.onNodeWithTag(inventoryTags.field).performClick()
+        composeRule.onNodeWithTag("${inventoryTags.field}_POKEDEX_NUMBER").performClick()
         composeRule.onNodeWithTag(FilterTags.SET).performClick()
         composeRule.onNodeWithTag("${FilterTags.SET}_sv3pt5").performClick()
         composeRule.onNodeWithTag(FilterTags.RARITY).performClick()
@@ -129,10 +200,140 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(FilterTags.FINISH).performClick()
         composeRule.onNodeWithTag("${FilterTags.FINISH}_HOLO").performClick()
 
-        assertEquals(listOf("eev"), names)
+        assertEquals(listOf("eev"), texts)
+        assertEquals(SearchField.POKEDEX_NUMBER, field)
         assertEquals("sv3pt5", set)
         assertEquals("Rare", rarity)
         assertEquals(Finish.HOLO, finish)
+    }
+
+    @Test
+    fun theInventoryHasNoCollectorNumberSearch() {
+        show()
+
+        composeRule.onNodeWithTag(inventoryTags.field).performClick()
+        composeRule.onNodeWithTag("${inventoryTags.field}_NAME").assertExists()
+        composeRule.onNodeWithTag("${inventoryTags.field}_COLLECTOR_NUMBER").assertDoesNotExist()
+    }
+
+    @Test
+    fun anInvalidPokedexNumber_isExplainedUnderTheField_andNothingElseIsShown() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                filter = InventoryFilter(text = "2000", field = SearchField.POKEDEX_NUMBER),
+                inputError = SearchInputError.INVALID_POKEDEX_NUMBER
+            )
+        )
+
+        composeRule.onNodeWithText("Entrez un numéro de Pokédex de 1 à 1025.").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.EMPTY).assertDoesNotExist()
+        composeRule.onNodeWithTag(InventoryTags.NO_MATCH).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSort_offersNameAndSetThenNumber() {
+        var sort: InventorySort? = null
+        show(
+            actions = InventoryActions(
+                inventory = CollectionListActions(onSortChange = {
+                    sort = it
+                })
+            )
+        )
+
+        composeRule.onNodeWithText("Tri : Nom (A → Z)").assertIsDisplayed()
+        composeRule.onNodeWithTag(inventoryTags.sort).performClick()
+        composeRule.onNodeWithText("Extension, puis numéro").assertIsDisplayed()
+        composeRule.onNodeWithTag(inventoryTags.sortOption(InventorySort.SET)).performClick()
+        assertEquals(InventorySort.SET, sort)
+    }
+
+    // The form is tested on its own: under Robolectric, a dialog window with a text field never gets idle.
+    private fun showForm(current: QuantityFilter?, chosen: MutableList<QuantityFilter?>) {
+        composeRule.setContent {
+            PokeLedgerTheme { QuantityForm(current = current, onApply = { chosen += it }) }
+        }
+    }
+
+    @Test
+    fun theQuantityForm_refusesAnInvalidNumber_thenAppliesAtLeast() {
+        val chosen = mutableListOf<QuantityFilter?>()
+        showForm(null, chosen)
+
+        composeRule.onNodeWithText(
+            "Exemplaires d'une même carte dans une même finition."
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextInput("0")
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertIsDisplayed()
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("1.5")
+        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertDoesNotExist()
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithText("La quantité doit être un nombre entier, sans décimale.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("")
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithText("Entrez une quantité.").assertIsDisplayed()
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("99999999999")
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithText("Cette quantité est trop grande.").assertIsDisplayed()
+        assertTrue(chosen.isEmpty())
+
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("2")
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+
+        assertEquals(listOf<QuantityFilter?>(QuantityFilter.AtLeast(2)), chosen)
+    }
+
+    @Test
+    fun theQuantityForm_startsFromTheCurrentFilter_andAppliesExactly() {
+        val chosen = mutableListOf<QuantityFilter?>()
+        showForm(QuantityFilter.AtLeast(5), chosen)
+
+        composeRule.onNodeWithText("5").assertIsDisplayed()
+        composeRule.onNodeWithTag(QuantityDialogTags.EXACTLY).performClick()
+        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("1")
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithTag(QuantityDialogTags.AT_LEAST).performClick()
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+
+        assertEquals(listOf(QuantityFilter.Exactly(1), QuantityFilter.AtLeast(1)), chosen)
+    }
+
+    @Test
+    fun theQuantityForm_keepsAnExactFilter_andClearRemovesIt() {
+        val chosen = mutableListOf<QuantityFilter?>()
+        showForm(QuantityFilter.Exactly(3), chosen)
+
+        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
+        composeRule.onNodeWithTag(QuantityDialogTags.CLEAR).performClick()
+
+        assertEquals(listOf(QuantityFilter.Exactly(3), null), chosen)
+    }
+
+    @Test
+    fun theQuantityChip_showsTheFilter() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                filter = InventoryFilter(quantity = QuantityFilter.AtLeast(5))
+            )
+        )
+
+        composeRule.onNodeWithText("Quantité ≥ 5").assertIsDisplayed()
+    }
+
+    @Test
+    fun anExactQuantity_isShownOnTheChip() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                filter = InventoryFilter(quantity = QuantityFilter.Exactly(1))
+            )
+        )
+
+        composeRule.onNodeWithText("Quantité = 1").assertIsDisplayed()
     }
 
     @Test
@@ -144,7 +345,7 @@ class InventoryScreenTest {
                 filter = InventoryFilter(setId = "sv3pt5"),
                 sets = listOf(CardSet("sv3pt5", "151"))
             ),
-            InventoryActions(onSetChange = { set = it })
+            InventoryActions(inventory = CollectionListActions(onSetChange = { set = it }))
         )
 
         composeRule.onNodeWithText("151").assertIsDisplayed()
@@ -154,7 +355,7 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun moreAndAFailureOfTheNextPage_areShownUnderTheGrid() {
+    fun moreAndAFailureWithCards_areShownWithTheCardsKept() {
         var more = 0
         show(
             InventoryUiState(
@@ -163,22 +364,151 @@ class InventoryScreenTest {
                 hasMore = true,
                 failure = RequestFailure.SERVER
             ),
-            InventoryActions(onLoadMore = { more++ })
+            InventoryActions(inventory = CollectionListActions(onLoadMore = { more++ }))
         )
 
         composeRule.onNodeWithText("Une erreur est survenue sur le serveur. Réessayez plus tard.")
-            .assertExists()
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.MORE).performClick()
         assertEquals(1, more)
     }
 
     @Test
-    fun theBinderTab_isAnnouncedAsComingSoon_inTheDarkTheme() {
-        show(InventoryUiState(isLoading = false, items = listOf(holo)), dark = true)
+    fun pullingDown_refreshesTheList_evenWhenItIsEmpty() {
+        var pulls = 0
+        show(
+            actions = InventoryActions(
+                inventory = CollectionListActions(onPullToRefresh = {
+                    pulls++
+                })
+            )
+        )
+
+        composeRule.onNodeWithTag(InventoryTags.of(InventoryTags.INVENTORY, "refresh"))
+            .performTouchInput { swipeDown() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, pulls)
+    }
+
+    @Test
+    fun theTabs_reportTheirChoice_andTheBinderTabIsComingSoon_inTheDarkTheme() {
+        val tabs = mutableListOf<CollectionTab>()
+        show(
+            InventoryUiState(isLoading = false, items = listOf(holo)),
+            InventoryActions(onSelectTab = { tabs += it }),
+            dark = true
+        )
 
         composeRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
         composeRule.onNodeWithTag(InventoryTags.BINDERS_SOON).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.TAB_DUPLICATES).performClick()
+        composeRule.onNodeWithText("Aucun double").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
         composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
+        assertEquals(
+            listOf(CollectionTab.BINDERS, CollectionTab.DUPLICATES, CollectionTab.INVENTORY),
+            tabs
+        )
+    }
+
+    @Test
+    fun theDuplicates_showTheExtraCopiesPerFinish_andTheirSummary() {
+        var opened: OwnedCard? = null
+        showDuplicates(
+            InventoryUiState(
+                isLoading = false,
+                items = listOf(jolteonHolo, jolteonReverse),
+                summary = CollectionSummary(copies = 5, distinctCards = 1, duplicates = 3)
+            ),
+            CollectionListActions(onOpenCard = { opened = it })
+        )
+
+        composeRule.onNodeWithText("3 doubles · sur 1 carte").assertIsDisplayed()
+        composeRule.onNodeWithText("+2 Holo · +1 Reverse").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).performClick()
+        assertEquals(3, opened?.duplicates)
+    }
+
+    @Test
+    fun theDuplicateSummary_isPluralOverSeveralCards() {
+        showDuplicates(
+            InventoryUiState(
+                isLoading = false,
+                items = listOf(jolteonHolo),
+                summary = CollectionSummary(copies = 412, distinctCards = 25, duplicates = 38)
+            )
+        )
+
+        composeRule.onNodeWithText("38 doubles · sur 25 cartes").assertIsDisplayed()
+    }
+
+    @Test
+    fun theDuplicates_haveNoQuantityFilter_butTheirOwnSearchAndSort() {
+        var sort: InventorySort? = null
+        showDuplicates(
+            InventoryUiState(isLoading = false),
+            CollectionListActions(onSortChange = {
+                sort =
+                    it
+            })
+        )
+
+        composeRule.onNodeWithTag(duplicateTags.quantity).assertDoesNotExist()
+        composeRule.onNodeWithTag(duplicateTags.search).assertIsDisplayed()
+        composeRule.onNodeWithTag(duplicateTags.sort).performClick()
+        composeRule.onNodeWithTag(duplicateTags.sortOption(InventorySort.SET)).performClick()
+        assertEquals(InventorySort.SET, sort)
+    }
+
+    @Test
+    fun noDuplicates_isItsOwnEmptyState_andExplainsTheRule() {
+        showDuplicates(InventoryUiState(isLoading = false))
+
+        composeRule.onNodeWithTag(
+            InventoryTags.of(InventoryTags.DUPLICATES, "empty")
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Aucune carte n'est en plus d'un exemplaire dans la même finition. " +
+                "Une normale et une holo de la même carte ne font pas un double."
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun duplicatesLoadingNoMatchAndError_areDistinct() {
+        var retries = 0
+        showDuplicates(
+            InventoryUiState(isLoading = false, failure = RequestFailure.NETWORK),
+            CollectionListActions(onRetry = { retries++ })
+        )
+        composeRule.onNodeWithTag(
+            InventoryTags.of(InventoryTags.DUPLICATES, "retry")
+        ).performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun duplicatesLoading_isAnnounced() {
+        showDuplicates(InventoryUiState(isLoading = true))
+
+        composeRule.onNodeWithText("Chargement des doubles…").assertIsDisplayed()
+    }
+
+    @Test
+    fun duplicatesNoMatch_saysSo() {
+        showDuplicates(InventoryUiState(isLoading = false, filter = InventoryFilter(setId = "sv1")))
+
+        composeRule.onNodeWithText("Aucun double ne correspond à ces filtres.").assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnavailableSummary_doesNotHideTheDuplicates() {
+        showDuplicates(
+            InventoryUiState(isLoading = false, items = listOf(jolteonHolo), summaryFailed = true)
+        )
+
+        composeRule.onNodeWithTag(InventoryTags.SUMMARY_FAILED).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).assertIsDisplayed()
     }
 }

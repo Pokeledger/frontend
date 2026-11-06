@@ -50,6 +50,7 @@ import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
+import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
@@ -83,6 +84,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var goalSaved by rememberSaveable { mutableStateOf(false) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
+    val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
 
@@ -150,14 +152,12 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 )
             } else {
                 when (tab) {
-                    MainTab.COLLECTION -> {
-                        LaunchedEffect(Unit) { inventory.refresh() }
-                        InventoryRoute(
-                            viewModel = inventory,
-                            onAdd = { openAdd(null) },
-                            onOpenCard = { openCard(it.card) }
-                        )
-                    }
+                    MainTab.COLLECTION -> InventoryRoute(
+                        inventory = inventory,
+                        duplicates = duplicates,
+                        onAdd = { openAdd(null) },
+                        onOpenCard = { openCard(it.card) }
+                    )
 
                     MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
 

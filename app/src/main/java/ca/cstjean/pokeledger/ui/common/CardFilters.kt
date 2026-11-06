@@ -40,14 +40,16 @@ data class CardFilterActions(
 )
 
 /**
- * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue). An extension
- * that is not supported is shown, but cannot be chosen (RM-CAT-09).
+ * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue), then [extra]
+ * controls (the quantity and the order of the inventory). An extension that is not supported is shown,
+ * but cannot be chosen (RM-CAT-09).
  */
 @Composable
 fun CardFilterRow(
     values: CardFilterValues,
     actions: CardFilterActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extra: @Composable () -> Unit = {}
 ) {
     val all = stringResource(R.string.filter_all)
     val unsupported = stringResource(R.string.filter_set_unsupported)
@@ -99,5 +101,6 @@ fun CardFilterRow(
                 tag = FilterTags.CATEGORY
             )
         }
+        extra()
     }
 }

@@ -228,14 +228,16 @@ fun CardArt(modifier: Modifier = Modifier, dashed: Boolean = false) {
     )
 }
 
-/** A card of the inventory grid: its picture, its name and [subtitle]. */
+/** A card of the inventory grid: its picture, its name, [subtitle] and an optional [badge]. */
 @Composable
+@Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
 fun CardTile(
     card: CatalogCard,
     subtitle: String,
     onClick: () -> Unit,
     tag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    badge: String? = null
 ) {
     Column(
         modifier = modifier
@@ -260,6 +262,7 @@ fun CardTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+        badge?.let { InfoBadge(it, Modifier.testTag("${tag}_badge")) }
         if (card.isLocal) LocalBadge()
     }
 }
