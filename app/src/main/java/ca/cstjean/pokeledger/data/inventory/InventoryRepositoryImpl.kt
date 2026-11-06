@@ -38,32 +38,33 @@ class InventoryRepositoryImpl @Inject constructor(
     private val changes: InventoryChanges
 ) : InventoryRepository {
 
-    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult = when (
-        val outcome = caller.execute {
-            api.listItems(
-                page = page,
-                pageSize = PagedResult.PAGE_SIZE,
-                name = filter.name,
-                setId = filter.setId,
-                rarity = filter.rarity,
-                finish = filter.finish?.apiValue,
-                cardId = filter.cardId,
-                nationalPokedexNumber = filter.pokedexNumber,
-                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
-                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
-                sort = filter.sort.apiValue
-            )
-        }
-    ) {
-        is ApiOutcome.Success -> {
-            val items = outcome.body.items.mapNotNull { it.toDomain() }
-            InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
-        }
+    override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
+        when (
+            val outcome = caller.execute {
+                api.listItems(
+                    page = page,
+                    pageSize = pageSize,
+                    name = filter.name,
+                    setId = filter.setId,
+                    rarity = filter.rarity,
+                    finish = filter.finish?.apiValue,
+                    cardId = filter.cardId,
+                    nationalPokedexNumber = filter.pokedexNumber,
+                    quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                    minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                    sort = filter.sort.apiValue
+                )
+            }
+        ) {
+            is ApiOutcome.Success -> {
+                val items = outcome.body.items.mapNotNull { it.toDomain() }
+                InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
+            }
 
-        is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
+            is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
 
-        is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
-    }
+            is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+        }
 
     override suspend fun summary(filter: InventoryFilter): SummaryResult = when (
         val outcome = caller.execute {

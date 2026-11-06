@@ -6,11 +6,13 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
+import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -102,8 +104,10 @@ abstract class CollectionListViewModel(
     }
 
     /**
-     * « Pull to refresh »: reads page 1 and the summary again while the cards stay on screen; a failure
-     * keeps them and shows the error. Without cards, it is a plain [refresh].
+     * « Pull to refresh », or the list shown again after a change made in the app: reads again every page
+     * already loaded (in pages of [RELOAD_PAGE_SIZE]) and the summary, while the cards stay on screen, so
+     * the pages and the scroll position stay. A failure keeps the cards and shows the error. Without
+     * cards, it is a plain [refresh]. A pull also reads the extensions again.
      */
     fun pullToRefresh() {
         val current = mutableState.value
@@ -112,23 +116,25 @@ abstract class CollectionListViewModel(
             refresh()
             return
         }
-        if (!setsLoaded) loadSets()
+        loadSets(force = true)
         loadJob?.cancel()
         val ticket = ++generation
         loadedVersion = changes.version
         mutableState.update { it.copy(isRefreshing = true, isLoadingMore = false, failure = null) }
         val request = requestFilter()
         loadSummary(ticket, request)
+        val wanted = current.page.coerceAtLeast(FIRST_PAGE) * PagedResult.PAGE_SIZE
         loadJob = viewModelScope.launch {
-            val result = repository.list(FIRST_PAGE, request)
+            val result = reload(request, wanted)
             if (ticket != generation) return@launch
             when (result) {
                 is InventoryResult.Success -> mutableState.update {
+                    val items = result.possessions.items
                     it.copy(
-                        items = result.possessions.items,
+                        items = items,
                         isRefreshing = false,
-                        page = result.possessions.page,
-                        hasMore = result.possessions.hasMore
+                        page = ceil(items.size, PagedResult.PAGE_SIZE).coerceAtLeast(FIRST_PAGE),
+                        hasMore = items.size < result.possessions.total
                     )
                 }
 
@@ -137,6 +143,26 @@ abstract class CollectionListViewModel(
                 }
             }
         }
+    }
+
+    // The first [wanted] possessions, in as few requests as the contract allows; the total is the last one.
+    private suspend fun reload(request: InventoryFilter, wanted: Int): InventoryResult {
+        val items = mutableListOf<Possession>()
+        var total = 0
+        var chunk = FIRST_PAGE
+        while (items.size < wanted) {
+            when (val result = repository.list(chunk, request, RELOAD_PAGE_SIZE)) {
+                is InventoryResult.Failed -> return result
+
+                is InventoryResult.Success -> {
+                    items += result.possessions.items
+                    total = result.possessions.total
+                    if (result.possessions.items.size < RELOAD_PAGE_SIZE) break
+                }
+            }
+            chunk++
+        }
+        return InventoryResult.Success(PagedResult(items.take(wanted), FIRST_PAGE, total))
     }
 
     fun onTextChange(value: String) = change(debounce = true) { copy(text = value) }
@@ -258,9 +284,10 @@ abstract class CollectionListViewModel(
     }
 
     // The extension filter works without them: it is only empty until they arrive.
-    private fun loadSets() {
+    // A forced read (a pull) that fails keeps the extensions already shown.
+    private fun loadSets(force: Boolean = false) {
         viewModelScope.launch {
-            val result = sets.get()
+            val result = sets.get(force)
             if (result is SetsResult.Success) {
                 setsLoaded = true
                 mutableState.update { it.copy(sets = result.sets) }
@@ -270,6 +297,11 @@ abstract class CollectionListViewModel(
 
     private companion object {
         const val FIRST_PAGE = 1
+
+        /** Largest page of the contract: the fewest requests to read the loaded pages again. */
+        const val RELOAD_PAGE_SIZE = 50
         const val DEBOUNCE_MILLIS = 300L
+
+        fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
     }
 }

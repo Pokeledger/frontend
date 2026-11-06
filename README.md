@@ -165,7 +165,7 @@ Créer une carte personnelle avec l'un des noms ci-dessous, l'ajouter, puis tent
 | `inventory-servererror` | Erreur serveur; possession inchangée |
 | `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; possession obsolète retirée de la fiche |
 
-La Collection est relue au retour de la fiche; les objectifs et cartes manquantes sont recalculés à
+Au retour de la fiche, la Collection relit les pages déjà chargées si une possession a changé (en gardant la position); sinon, « tirer pour rafraîchir » relit les changements faits sur un autre téléphone; les objectifs et cartes manquantes sont recalculés à
 l'ouverture de leur onglet, sans supprimer les cibles recherchées. Les associations aux classeurs restent
 une dépendance non implémentée. Les vérifications sur téléphone réel, la CI et la revue par un pair restent
 à effectuer avant de déclarer le récit terminé.

@@ -154,8 +154,11 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerRemove(result: RemoveResult) = removeHold.release(result)
 
-    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult {
+    val pageSizes = mutableListOf<Int>()
+
+    override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult {
         listCalls += page
+        pageSizes += pageSize
         filters += filter
         return listHold.awaitOr { listResult }
     }

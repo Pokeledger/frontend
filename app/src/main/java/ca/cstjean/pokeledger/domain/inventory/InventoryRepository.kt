@@ -81,7 +81,15 @@ sealed interface RemoveResult {
 }
 
 interface InventoryRepository {
-    suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
+    /**
+     * One page of [pageSize] possessions (50 at most). [PagedResult.hasMore] counts pages of
+     * [PagedResult.PAGE_SIZE]: with another size, compare the items read with the total.
+     */
+    suspend fun list(
+        page: Int,
+        filter: InventoryFilter = InventoryFilter(),
+        pageSize: Int = PagedResult.PAGE_SIZE
+    ): InventoryResult
 
     /** Totals of the possessions matching [filter] (its order is ignored). */
     suspend fun summary(filter: InventoryFilter = InventoryFilter()): SummaryResult

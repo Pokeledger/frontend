@@ -382,4 +382,15 @@ class InventoryRepositoryImplTest {
 
         assertEquals(4, changes.version)
     }
+
+    @Test
+    fun list_sendsTheAskedPageSize() = runTest {
+        http.enqueue(200, """{"items":[],"page":2,"pageSize":50,"total":0}""")
+
+        repository.list(2, InventoryFilter(), pageSize = 50)
+
+        val url = http.server.takeRequest().url
+        assertEquals("2", url.queryParameter("page"))
+        assertEquals("50", url.queryParameter("pageSize"))
+    }
 }

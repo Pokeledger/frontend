@@ -313,7 +313,7 @@ Un corps illisible ou un identifiant différent est une erreur, jamais un succè
 
 Après succès ou `404`, la fiche corrige les possessions affichées puis les relit. Un échec de relecture
 conserve le résultat confirmé avec un message d'erreur et une action Réessayer. Les lectures antérieures
-sont annulées et leurs réponses ignorées. La Collection est relue au retour à son onglet.
+sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collection relit les pages déjà chargées si l'inventaire a changé dans l'application (pages de 50, `pageSize` de ce contrat), en gardant la position; les changements faits sur un autre téléphone se lisent en tirant pour rafraîchir.
 
 Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
 leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.

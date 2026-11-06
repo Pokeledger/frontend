@@ -62,9 +62,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   l'inventaire a changé dans l'app depuis sa lecture (ajout, modification, changement de finition ou retrait
   de P2A26E1-25, compté par `InventoryChanges`, même quand la réponse est perdue). Sinon, au retour d'une
   fiche par exemple, les pages chargées et la position de défilement restent (10 000 cartes, Q29). Une
-  relecture après changement garde les cartes à l'écran jusqu'à la réponse. Les changements faits sur un autre
+  relecture après changement relit toutes les pages déjà chargées (requêtes de 50) en gardant les cartes et
+  la position à l'écran jusqu'à la réponse. Les changements faits sur un autre
   téléphone se lisent par « tirer pour rafraîchir » (Q28), qui relit la page 1 en gardant les cartes, et un
-  échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`).
+  échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`), et relues en tirant pour rafraîchir.
   Chargement, vide, aucun résultat, erreur et texte invalide sont des états distincts.
 - **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143) : liste avec pourcentage, ligne « Sélection
   personnelle · 6 cartes sur 9 » et barre de progression, puis « Cartes manquantes » de tous les objectifs

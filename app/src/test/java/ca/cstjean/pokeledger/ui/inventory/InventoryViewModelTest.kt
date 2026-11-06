@@ -598,4 +598,94 @@ class InventoryViewModelTest {
 
         assertEquals(1, catalog.setsCalls)
     }
+
+    private fun possessions(from: Int, count: Int) = (from until from + count).map {
+        Possession("p$it", card(id = "c$it", name = "Card $it"), Finish.NORMAL, 1)
+    }
+
+    // Shows the inventory, then loads [pages] pages of 10 possessions out of [total].
+    private fun TestScope.scrolledTo(pages: Int, total: Int) =
+        InventoryViewModel(repository, sets, changes).also { viewModel ->
+            repository.listResult =
+                InventoryResult.Success(PagedResult(possessions(1, 10), 1, total))
+            viewModel.onShown()
+            advanceUntilIdle()
+            for (page in 2..pages) {
+                repository.listResult = InventoryResult.Success(
+                    PagedResult(possessions((page - 1) * 10 + 1, 10), page, total)
+                )
+                viewModel.loadMore()
+                advanceUntilIdle()
+            }
+        }
+
+    @Test
+    fun afterAChange_everyLoadedPageIsReadAgain_andTheNextPageFollows() = runTest(dispatcher) {
+        val viewModel = scrolledTo(pages = 3, total = 100)
+        assertEquals(30, viewModel.state.value.items.size)
+
+        changes.changed()
+        val updated = possessions(1, 30).map { it.copy(quantity = 2, duplicates = 1) }
+        repository.listResult = InventoryResult.Success(PagedResult(updated, 1, 100))
+        viewModel.onShown()
+        advanceUntilIdle()
+
+        assertEquals(50, repository.pageSizes.last())
+        assertEquals(updated, viewModel.state.value.items)
+        assertEquals(3, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.hasMore)
+
+        repository.listResult = InventoryResult.Success(PagedResult(possessions(31, 10), 4, 100))
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertEquals(4, repository.listCalls.last())
+        assertEquals(10, repository.pageSizes.last())
+        assertEquals(40, viewModel.state.value.items.size)
+    }
+
+    @Test
+    fun aDeepList_isReadAgainInPagesOf50_keepingOnlyWhatWasLoaded() = runTest(dispatcher) {
+        val viewModel = scrolledTo(pages = 6, total = 200)
+        val calls = repository.listCalls.size
+
+        repository.listResult = InventoryResult.Success(PagedResult(possessions(1, 50), 1, 200))
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1, 2), repository.listCalls.drop(calls))
+        assertEquals(listOf(50, 50), repository.pageSizes.drop(calls))
+        assertEquals(60, viewModel.state.value.items.size)
+        assertEquals(6, viewModel.state.value.page)
+    }
+
+    @Test
+    fun aListThatShrank_endsWhereTheServerEnds() = runTest(dispatcher) {
+        val viewModel = scrolledTo(pages = 3, total = 30)
+
+        // Cards removed on another phone: 25 left.
+        repository.listResult = InventoryResult.Success(PagedResult(possessions(1, 25), 1, 25))
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+
+        assertEquals(25, viewModel.state.value.items.size)
+        assertEquals(3, viewModel.state.value.page)
+        assertFalse(viewModel.state.value.hasMore)
+    }
+
+    @Test
+    fun aPull_readsTheExtensionsAgain_andAFailureKeepsThem() = runTest(dispatcher) {
+        val viewModel = loaded(page(holo))
+        assertEquals(1, catalog.setsCalls)
+
+        catalog.setsResult = SetsResult.Success(listOf(CardSet("new", "New Set")))
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        assertEquals(listOf("new"), viewModel.state.value.sets.map { it.id })
+
+        catalog.setsResult = SetsResult.Failed(RequestFailure.NETWORK)
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        assertEquals(listOf("new"), viewModel.state.value.sets.map { it.id })
+        assertEquals(3, catalog.setsCalls)
+    }
 }
