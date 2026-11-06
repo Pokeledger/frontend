@@ -2,11 +2,15 @@ package ca.cstjean.pokeledger.data.inventory
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.StoredGoal
 import ca.cstjean.pokeledger.data.common.mock.TestServer
+import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,6 +38,7 @@ class MockInventoryApiTest {
         assertEquals(401, api.listItems(1, 10).code())
         assertEquals(401, api.addItem(add("sv3pt5-133", "normal")).code())
         assertEquals(401, api.changeFinish("x", ChangeFinishRequestDto("holo")).code())
+        assertEquals(401, api.removeItem("x").code())
         val local = LocalCardRequestDto("X", supertype = "Pokémon", verificationId = id("X"))
         assertEquals(401, api.createLocalCard(local).code())
     }
@@ -201,6 +206,123 @@ class MockInventoryApiTest {
 
         val eevee = items.items.filter { it.card.id == "sv3pt5-133" }
         assertEquals(setOf("holo", "normal"), eevee.map { it.finish }.toSet())
+    }
+
+    @Test
+    fun editing_replacesQuantityBeforeMergingIntoTheOwnedFinish() = runTest {
+        test.signIn()
+        val source = api.addItem(add("sv3pt5-133", "holo", 2)).body()!!
+        val target = api.addItem(add("sv3pt5-133", "normal", 3)).body()!!
+        assertEquals(400, api.changeFinish(source.id, ChangeFinishRequestDto("normal", 0)).code())
+        val merged = api.changeFinish(source.id, ChangeFinishRequestDto("normal", 8)).body()!!
+        assertEquals(target.id, merged.id)
+        assertEquals(11, merged.quantity)
+        assertEquals(listOf(merged), api.listItems(1, 10).body()!!.items)
+        assertEquals(
+            12000,
+            api.changeFinish(merged.id, ChangeFinishRequestDto("normal", 12000)).body()!!.quantity
+        )
+    }
+
+    @Test
+    fun invalidFinishAndOverflow_leaveBothPossessionsUntouched() = runTest {
+        test.signIn()
+        val source = api.addItem(add("sv3pt5-133", "normal", 2)).body()!!
+        api.addItem(add("sv3pt5-133", "holo", Int.MAX_VALUE))
+        val before = api.listItems(1, 10).body()!!.items
+        assertEquals(400, api.changeFinish(source.id, ChangeFinishRequestDto("promo", 1)).code())
+        assertEquals(409, api.changeFinish(source.id, ChangeFinishRequestDto("holo", 1)).code())
+        assertEquals(before, api.listItems(1, 10).body()!!.items)
+    }
+
+    @Test
+    fun removing_deletesOnlyTheSelectedFinishAndReportsAnAbsentItem() = runTest {
+        test.signIn()
+        val source = api.addItem(add("sv3pt5-133", "normal", 2)).body()!!
+        val other = api.addItem(add("sv3pt5-133", "holo", 3)).body()!!
+        assertEquals(source.id, api.removeItem(source.id).body()!!.id)
+        assertEquals(listOf(other), api.listItems(1, 10).body()!!.items)
+        assertEquals(404, api.removeItem(source.id).code())
+        assertEquals(404, api.changeFinish(source.id, ChangeFinishRequestDto("holo", 1)).code())
+        assertEquals(200, api.removeItem(other.id).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
+    }
+
+    private suspend fun scenario(name: String): PossessionDto {
+        val card = api.createLocalCard(
+            LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
+        ).body()!!
+        return api.addItem(add(card.id, "normal", 2)).body()!!
+    }
+
+    @Test
+    fun serverAndNetworkFailures_saveAndRemoveNothing() = runTest {
+        test.signIn()
+        val server = scenario("inventory-servererror")
+        assertEquals(500, api.changeFinish(server.id, ChangeFinishRequestDto("holo", 8)).code())
+        assertEquals(500, api.removeItem(server.id).code())
+        val offline = scenario("inventory-offline")
+        assertTrue(
+            runCatching { api.changeFinish(offline.id, ChangeFinishRequestDto("holo", 8)) }
+                .exceptionOrNull() is IOException
+        )
+        assertTrue(runCatching { api.removeItem(offline.id) }.exceptionOrNull() is IOException)
+        assertEquals(setOf(server, offline), api.listItems(1, 10).body()!!.items.toSet())
+    }
+
+    @Test
+    fun missingScenario_simulatesAnExternalRemoval() = runTest {
+        test.signIn()
+        val editing = scenario("inventory-missing")
+        assertEquals(404, api.changeFinish(editing.id, ChangeFinishRequestDto("holo", 8)).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
+        val removing = scenario("inventory-missing")
+        assertEquals(404, api.removeItem(removing.id).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
+    }
+
+    @Test
+    fun mutations_belongToTheAccountAndSurviveARestart() = runTest {
+        test.signIn()
+        val source = api.addItem(add("sv3pt5-133", "normal", 2)).body()!!
+        test.signIn(MockSeed.ADMIN_ID)
+        assertEquals(404, api.changeFinish(source.id, ChangeFinishRequestDto("holo", 8)).code())
+        assertEquals(404, api.removeItem(source.id).code())
+        test.signIn()
+        api.changeFinish(source.id, ChangeFinishRequestDto("normal", 8))
+        val restarted = TestServer(storage = test.storage)
+        restarted.signIn()
+        val again = MockInventoryApi(restarted.json, restarted.server, 0)
+        assertEquals(8, again.listItems(1, 10).body()!!.items.single().quantity)
+        again.removeItem(source.id)
+        val last = TestServer(storage = test.storage)
+        last.signIn()
+        assertTrue(
+            MockInventoryApi(last.json, last.server, 0).listItems(1, 10).body()!!.items.isEmpty()
+        )
+    }
+
+    @Test
+    fun removingTheLastPossession_preservesGoalTargetsAndRecalculatesWishlist() = runTest {
+        test.signIn()
+        test.server.asUser {
+            it.goals += StoredGoal(
+                "g1",
+                "Wanted Eevee",
+                "custom",
+                null,
+                listOf(TargetRequestDto("sv3pt5-133", 2, "high"))
+            )
+        }
+        val goals = MockGoalsApi(test.json, test.server, 0)
+        val source = api.addItem(add("sv3pt5-133", "normal", 2)).body()!!
+        assertTrue(goals.missingCards().body()!!.items.isEmpty())
+        api.changeFinish(source.id, ChangeFinishRequestDto("holo", 1))
+        assertEquals(1, goals.missingCards().body()!!.items.single().missing)
+        api.removeItem(source.id)
+        assertEquals(2, goals.missingCards().body()!!.items.single().missing)
+        assertEquals(1, goals.getGoal("g1").body()!!.targets.size)
+        assertEquals(1, goals.listGoals().body()!!.items.size)
     }
 
     private fun id(name: String) = MockCatalogData.verificationIdFor(name)

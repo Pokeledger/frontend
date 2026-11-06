@@ -47,7 +47,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
   dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
   Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec
-  « Changer la finition », « Retirer », classeurs, « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
+  « Modifier » et « Retirer », classeurs, « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
   « Ajouter à un classeur ». Scan : écran provisoire avec « Recherche manuelle » (l'ajout existant).
   Plus : nom d'utilisateur, mention administrateur, déconnexion. Retour : ferme ce qui est ouvert, puis revient
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
@@ -74,6 +74,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   catalogue (vérification `POST /catalog/verify`, puis création d'une carte personnelle), puis finition et
   quantité (entier ≥ 1, sans plafond de 10 000). Ouvert depuis « + Ajouter », Scan ou la fiche (qui le démarre
   sur sa carte : « retour » revient alors à la fiche).
+- **Édition et retrait de possessions** (P2A26E1-25) : dans la fiche, chaque finition possédée permet
+  d'éditer quantité et finition ensemble, avec les valeurs courantes et les seules finitions applicables.
+  La quantité saisie remplace celle de la source avant fusion avec une finition déjà possédée
+  (proposition à confirmer avec le backend). Le retrait complet exige confirmation; le retrait partiel
+  passe par l'édition. Après succès ou `404`, les possessions affichées sont corrigées puis relues;
+  un échec ne simule aucune sauvegarde. Les objectifs/wishlist conservent leurs cibles et relisent
+  les quantités possédées à l'ouverture; les classeurs restent non implémentés. Scénarios de cartes
+  personnelles : `inventory-offline`, `inventory-servererror`, `inventory-missing` (README).
 - **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
   anglaises prêtes dans `values-en/`, pas encore livrées). Une inscription réussie **connecte aussitôt** :
   Auth crée le compte sans session (`docs/api/auth.md`), l'application appelle `POST /auth/login` avec le

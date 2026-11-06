@@ -228,36 +228,46 @@ la fiche de la carte).
 
 ### `PATCH /collection/items/{id}`
 
-Change la finition d'une possession (RM-INV-05). Si le compte possède déjà cette carte dans la finition
+Change la finition et/ou la quantité d'une possession (RM-INV-05, P2A26E1-25). `quantity`, si fournie,
+est le **total souhaité**, pas un incrément. Sans elle, le total courant est conservé pour l'ancien
+parcours. L'écran d'édition envoie toujours les deux champs en une requête atomique.
+Si le compte possède déjà cette carte dans la finition
 visée, les deux possessions sont **fusionnées** et les quantités s'additionnent. 🟡 *Règle RM-INV-08 à écrire
 côté backend : cette somme est la proposition du frontend.*
 
 ```json
-{ "finish": "reverse" }
+{ "finish": "reverse", "quantity": 3 }
 ```
 
 `200 OK` : la possession résultante (même corps que `POST /collection/items`). Si la fusion a eu lieu, `id`
 est celui de la possession conservée.
+La quantité saisie remplace celle de la source **avant** fusion : 2 holo + 4 reverse,
+saisie 3 reverse → 7 reverse. Cette sémantique reste proposée, à confirmer avec le backend.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE` |
+| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE`; `quantity` : `NOT_INTEGER`, `NOT_POSITIVE`, `TOO_LARGE` |
 | `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
 | `409` | `QUANTITY_OVERFLOW` | la fusion donnerait un total au-delà de 2 147 483 647 |
 
-### `DELETE /collection/items/{id}` (proposé)
+### `DELETE /collection/items/{id}`
 
-Retire **toute** la possession (carte + finition, quelle que soit la quantité) : RM-INV-09. Ses **associations aux
-classeurs sont retirées avec elle** (`binders-contract.md`), la carte du catalogue est conservée, et les
-**objectifs et la wishlist ne changent pas** (scénario S5). L'application demande une confirmation qui nomme les
-classeurs concernés. Le retrait d'une partie de la quantité n'est pas dans ce contrat.
+Retire tous les exemplaires de la possession (carte + finition), sans toucher aux autres finitions.
+Pour un retrait partiel, utiliser `PATCH` avec une quantité entière d'au moins 1.
+`200 OK` : `{ "id": "identifiant-retiré" }`; l'application exige cet acquittement.
+Un corps illisible ou un identifiant différent est une erreur, jamais un succès.
+`404 ITEM_NOT_FOUND` : possession déjà retirée, inconnue ou appartenant à un autre compte.
 
-`200 OK` : `{ "id": "7b1e4d2a-…" }`.
+Après succès ou `404`, la fiche corrige les possessions affichées puis les relit. Un échec de relecture
+conserve le résultat confirmé avec un message d'erreur et une action Réessayer. Les lectures antérieures
+sont annulées et leurs réponses ignorées. La Collection est relue au retour à son onglet.
 
-| Statut | `code` | Quand |
-| --- | --- | --- |
-| `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte (le client la traite comme déjà retirée) |
-
+Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
+leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
+Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `binders-contract.md`) : la
+confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
+serveur simulé retire ces associations.
+La résolution des modifications simultanées reste à confirmer avec le client.
 
 ## Erreurs communes
 
@@ -288,5 +298,5 @@ classeurs concernés. Le retrait d'une partie de la quantité n'est pas dans ce 
   espace de données simulées distinct de celui des comptes Auth simulés.
 - Écrans : Collection (grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
-  Finition, Catégorie), fiche de la carte (possessions par finition, changement de finition, ajout), ajout
+  Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.

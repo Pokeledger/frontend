@@ -44,18 +44,12 @@ object CardBinderTags {
     const val PICKER_LOADING = "card_binder_picker_loading"
     const val PICKER_FAILURE = "card_binder_picker_failure"
     const val PICKER_RETRY = "card_binder_picker_retry"
-    const val REMOVE_DIALOG = "card_remove_dialog"
-    const val REMOVE_CONFIRM = "card_remove_confirm"
-    const val REMOVE_CANCEL = "card_remove_cancel"
-    const val REMOVE_ERROR = "card_remove_error"
     const val UNOWNED_NOTE = "card_unowned_note"
     const val OPEN_GOALS = "card_open_goals"
 
     fun place(binderId: String) = "card_binder_place_$binderId"
 
     fun inBinder(binderId: String) = "card_binder_in_$binderId"
-
-    fun removePossession(possessionId: String) = "card_remove_$possessionId"
 }
 
 /** Callbacks of the binder part of the card detail. */
@@ -202,72 +196,11 @@ private fun PickerBinders(
 }
 
 /**
- * Asks before removing a possession from the inventory (RM-INV-09). It says what follows: the places in
- * binders go with it, the goals and the wishlist stay. [holding] is how many binders are known to hold it, or
- * null when that could not be read.
+ * What follows a removal for the binders (RM-INV-09): the places in binders go with the possession.
+ * [holding] is the binders known to hold it, or null when that could not be read.
  */
 @Composable
-internal fun RemovePossessionDialog(
-    possession: Possession,
-    holding: List<BinderSummary>?,
-    state: CardDetailUiState,
-    actions: CardDetailActions
-) {
-    AlertDialog(
-        onDismissRequest = actions.onCancelRemove,
-        modifier = Modifier.testTag(CardBinderTags.REMOVE_DIALOG),
-        title = { Text(stringResource(R.string.card_remove_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(
-                        R.string.card_remove_message,
-                        possession.card.name,
-                        stringResource(finishLabel(possession.finish)),
-                        possession.quantity
-                    )
-                )
-                Text(bindersConsequence(holding))
-                Text(stringResource(R.string.card_remove_goals_kept))
-                state.removeFailure?.let {
-                    Column(modifier = Modifier.testTag(CardBinderTags.REMOVE_ERROR)) {
-                        ErrorBanner(stringResource(requestFailureMessage(it)))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = actions.onConfirmRemove,
-                enabled = !state.isRemoving,
-                modifier = Modifier.testTag(CardBinderTags.REMOVE_CONFIRM)
-            ) {
-                Text(
-                    stringResource(
-                        if (state.isRemoving) {
-                            R.string.card_removing
-                        } else {
-                            R.string.card_remove_confirm
-                        }
-                    )
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = actions.onCancelRemove,
-                enabled = !state.isRemoving,
-                modifier = Modifier.testTag(CardBinderTags.REMOVE_CANCEL)
-            ) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
-    )
-}
-
-@Composable
-private fun bindersConsequence(holding: List<BinderSummary>?): String = when {
+internal fun bindersConsequence(holding: List<BinderSummary>?): String = when {
     holding == null -> stringResource(R.string.card_remove_binders_unknown)
 
     holding.isEmpty() -> stringResource(R.string.card_remove_binders_none)

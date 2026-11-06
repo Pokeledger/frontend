@@ -345,17 +345,17 @@ class BindersFlowTest {
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
 
         // Removing the normal copy from the inventory says what follows, then takes it out of the binder.
-        activityRule.onNodeWithTag(CardBinderTags.removePossession("seed-possession-4"))
+        activityRule.onNodeWithTag(CardDetailTags.remove("seed-possession-4"))
             .performScrollTo().performClick()
-        waitForTag(CardBinderTags.REMOVE_DIALOG)
+        waitForTag(CardDetailTags.REMOVE_CONFIRM)
         activityRule.onNodeWithText("Elle sera aussi retirée de 1 classeur : « À échanger ».")
             .assertIsDisplayed()
         activityRule.onNodeWithText(
             "Vos objectifs et votre wishlist ne changent pas."
         ).assertIsDisplayed()
-        activityRule.onNodeWithTag(CardBinderTags.REMOVE_CONFIRM).performClick()
+        activityRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
         waitForText("1 (Holo ×1)")
-        waitForNoTag(CardBinderTags.REMOVE_DIALOG)
+        waitForNoTag(CardDetailTags.REMOVE_CONFIRM)
 
         activityRule.activity.onBackPressedDispatcher.onBackPressed()
         waitForTag(InventoryTags.TAB_BINDERS)

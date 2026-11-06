@@ -51,17 +51,17 @@ sealed interface ChangeFinishResult {
     /** Merging into the possession of the target finish would exceed the largest quantity. */
     data object QuantityOverflow : ChangeFinishResult
 
+    data class InvalidQuantity(val error: QuantityError) : ChangeFinishResult
+
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
-sealed interface RemoveItemResult {
-    /** The possession is gone, and with it its places in binders (RM-INV-09). */
-    data object Removed : RemoveItemResult
+sealed interface RemoveResult {
+    data object Success : RemoveResult
 
-    /** Already gone: the screen reads the possessions again. */
-    data object NotFound : RemoveItemResult
+    data object NotFound : RemoveResult
 
-    data class Failed(val failure: RequestFailure) : RemoveItemResult
+    data class Failed(val failure: RequestFailure) : RemoveResult
 }
 
 /** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
@@ -88,9 +88,8 @@ interface InventoryRepository {
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
 
-    /**
-     * Removes a possession whole (RM-INV-09): its places in binders go with it; the card stays in the
-     * catalog and the goals and wishlist are not touched.
-     */
-    suspend fun remove(possessionId: String): RemoveItemResult
+    /** Replaces the source quantity before a possible merge into the target finish. */
+    suspend fun update(possessionId: String, finish: Finish, quantity: Int): ChangeFinishResult
+
+    suspend fun remove(possessionId: String): RemoveResult
 }

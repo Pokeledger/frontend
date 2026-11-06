@@ -171,19 +171,16 @@ Remplace l'ordre personnel. La liste doit contenir **exactement** les entrées d
 
 ## Inventaire : retrait d'une possession (RM-INV-09)
 
-### `DELETE /collection/items/{id}` (proposé)
+### `DELETE /collection/items/{id}`
 
-Retire **toute** la possession (carte + finition, quelle que soit la quantité). Ses **entrées de classeur sont
-retirées avec elle**; la carte du catalogue est conservée; les **objectifs et la wishlist ne changent pas**
-(scénario S5). `200` `{ "id" }`; `404 ITEM_NOT_FOUND` si la possession n'existe pas (le client la traite comme
-déjà retirée).
+Route décrite dans `docs/api/inventory.md` (P2A26E1-25). Ce que les classeurs y ajoutent : les **entrées de
+classeur de la possession sont retirées avec elle** (RM-INV-09), la carte du catalogue est conservée et les
+**objectifs et la wishlist ne changent pas** (scénario S5). L'application demande une confirmation qui nomme les
+classeurs concernés (elle les lit avec `GET /binders?cardId=`).
 
-L'application demande une confirmation qui nomme les classeurs concernés (elle les lit avec `GET
-/binders?cardId=`). Le retrait partiel d'une quantité n'est pas dans ces récits.
+### Modification d'une possession (`PATCH /collection/items/{id}`, finition et quantité)
 
-### Changement de finition (`PATCH /collection/items/{id}`)
-
-Quand la fusion de deux possessions a lieu (RM-INV-08, voir `docs/api/inventory.md`), les entrées de classeur de
+Modifier la quantité d'une possession ne change pas ses entrées de classeur. Quand la fusion de deux possessions a lieu (RM-INV-08, voir `docs/api/inventory.md`), les entrées de classeur de
 la possession absorbée **passent à la possession conservée**; un classeur qui contenait les deux n'en garde
 qu'une (jamais de doublon, RM-BND-04). Proposition du frontend, à confirmer avec RM-INV-08.
 

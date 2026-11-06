@@ -257,11 +257,11 @@ class CardBinderDialogsTest {
         val asked = mutableListOf<String>()
         show(
             owned(holo, normal),
-            actions = CardDetailActions(onAskRemove = { asked += it.id })
+            actions = CardDetailActions(onRemove = { asked += it.id })
         )
 
         composeRule.onNodeWithTag(
-            CardBinderTags.removePossession("p-normal")
+            CardDetailTags.remove("p-normal")
         ).performScrollTo().performClick()
 
         assertEquals(listOf("p-normal"), asked)
@@ -272,25 +272,29 @@ class CardBinderDialogsTest {
         var confirmed = 0
         var cancelled = 0
         show(
-            owned(holo).copy(pendingRemove = holo, removeFailure = RequestFailure.SERVER),
+            owned(holo).copy(
+                removing = holo,
+                removeError = FinishError.Request(RequestFailure.SERVER)
+            ),
             CardBindersUiState(cardId = "eevee", binders = listOf(family, trade)),
             actions = CardDetailActions(
                 onConfirmRemove = { confirmed++ },
-                onCancelRemove = { cancelled++ }
+                onDismissRemove = { cancelled++ }
             )
         )
 
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_DIALOG).assertIsDisplayed()
-        composeRule.onNodeWithText("Retirer de l'inventaire?").assertIsDisplayed()
-        composeRule.onNodeWithText("« Eevee » (Holo ×2) sera retirée de votre collection.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Retirer les 2 exemplaires de Eevee (Holo) de votre inventaire? " +
+                "Pour en conserver une partie, annulez et modifiez la quantité."
+        ).assertIsDisplayed()
         composeRule.onNodeWithText("Elle sera aussi retirée de 1 classeur : « Famille Évoli ».")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Vos objectifs et votre wishlist ne changent pas.")
             .assertIsDisplayed()
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_ERROR).assertIsDisplayed()
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_CONFIRM).performClick()
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_CANCEL).performClick()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_ERROR).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).performClick()
 
         assertEquals(1, confirmed)
         assertEquals(1, cancelled)
@@ -299,7 +303,7 @@ class CardBinderDialogsTest {
     @Test
     fun theRemoveDialog_saysWhenNoBinderHoldsTheCard() {
         show(
-            owned(normal).copy(pendingRemove = normal),
+            owned(normal).copy(removing = normal),
             CardBindersUiState(cardId = "eevee", binders = listOf(family, trade))
         )
 
@@ -309,7 +313,7 @@ class CardBinderDialogsTest {
     @Test
     fun theRemoveDialog_staysHonestWhenTheBindersCouldNotBeRead() {
         show(
-            owned(holo).copy(pendingRemove = holo),
+            owned(holo).copy(removing = holo),
             CardBindersUiState(cardId = "eevee", failure = RequestFailure.NETWORK)
         )
 
@@ -320,7 +324,7 @@ class CardBinderDialogsTest {
     fun theRemoveDialog_pluralisesTheBinders() {
         val both = BinderSummary("b2", "À échanger", 1, setOf("p-holo"))
         show(
-            owned(holo).copy(pendingRemove = holo),
+            owned(holo).copy(removing = holo),
             CardBindersUiState(cardId = "eevee", binders = listOf(family, both))
         )
 
@@ -331,11 +335,10 @@ class CardBinderDialogsTest {
 
     @Test
     fun aRemovalInProgress_cannotBeConfirmedAgainNorCancelled() {
-        show(owned(holo).copy(pendingRemove = holo, isRemoving = true))
+        show(owned(holo).copy(removing = holo, isRemoving = true))
 
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_CONFIRM).assertIsNotEnabled()
-        composeRule.onNodeWithTag(CardBinderTags.REMOVE_CANCEL).assertIsNotEnabled()
-        composeRule.onNodeWithText("Retrait…").assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).assertIsNotEnabled()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).assertIsNotEnabled()
     }
 
     @Test

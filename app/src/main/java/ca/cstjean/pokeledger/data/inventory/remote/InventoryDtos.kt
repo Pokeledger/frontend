@@ -9,7 +9,10 @@ import kotlinx.serialization.Serializable
 data class AddItemRequestDto(val cardId: String, val finish: String, val quantity: Int)
 
 @Serializable
-data class ChangeFinishRequestDto(val finish: String)
+data class ChangeFinishRequestDto(val finish: String, val quantity: Int? = null)
+
+@Serializable
+data class RemovedItemDto(val id: String)
 
 @Serializable
 data class LocalCardRequestDto(
@@ -36,7 +39,3 @@ data class PossessionPageDto(
     val pageSize: Int,
     val total: Int
 )
-
-/** `DELETE /collection/items/{id}`: the possession removed. */
-@Serializable
-data class RemovedItemDto(val id: String)

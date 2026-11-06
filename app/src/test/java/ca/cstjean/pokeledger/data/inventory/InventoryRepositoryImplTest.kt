@@ -15,6 +15,7 @@ import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -221,5 +222,46 @@ class InventoryRepositoryImplTest {
             ChangeFinishResult.Failed(RequestFailure.SERVER),
             repository.changeFinish("p1", Finish.HOLO)
         )
+    }
+
+    @Test
+    fun update_sendsAnAbsoluteQuantityWithTheFinish() = runTest {
+        http.enqueue(200, possession)
+        val result = repository.update("p1", Finish.HOLO, 5) as ChangeFinishResult.Success
+        assertEquals(5, result.possession.quantity)
+        val request = http.server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/collection/items/p1", request.url.encodedPath)
+        val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(setOf("finish", "quantity"), sent.keys)
+        assertEquals("5", sent.getValue("quantity").jsonPrimitive.content)
+        http.enqueueError(400, "VALIDATION_FAILED", "quantity" to "NOT_POSITIVE")
+        assertEquals(
+            ChangeFinishResult.InvalidQuantity(QuantityError.NOT_POSITIVE),
+            repository.update("p1", Finish.HOLO, 0)
+        )
+    }
+
+    @Test
+    fun remove_checksTheAcknowledgementAndMapsRefusals() = runTest {
+        http.enqueue(200, """{"id":"p1"}""")
+        assertEquals(RemoveResult.Success, repository.remove("p1"))
+        val request = http.server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/collection/items/p1", request.url.encodedPath)
+        http.enqueue(200, """{"id":"another"}""")
+        assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+        http.enqueue(200, "{}")
+        assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+        http.enqueueError(404, "ITEM_NOT_FOUND")
+        assertEquals(RemoveResult.NotFound, repository.remove("p1"))
+        http.enqueueError(409, "SOMETHING_ELSE")
+        assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+        http.enqueueError(401, "UNAUTHORIZED")
+        assertEquals(RemoveResult.Failed(RequestFailure.SESSION_EXPIRED), repository.remove("p1"))
+        http.enqueueError(429, "TOO_MANY_REQUESTS")
+        assertEquals(RemoveResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.remove("p1"))
+        http.enqueueError(500, "INTERNAL_ERROR")
+        assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
     }
 }
