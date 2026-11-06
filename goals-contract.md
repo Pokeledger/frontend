@@ -2,7 +2,8 @@
 
 Récit P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-13, backend BE-12). Service : **Core**.
 
-> **Statut : proposé par le frontend, à valider par le backend.** Core n'a encore aucune route d'objectifs.
+> **Statut : proposé par le frontend, à valider par le backend.** Core n'a encore aucune route d'objectifs
+> (relevé de toutes les branches le 2026-11-05).
 > Le frontend les propose en suivant l'architecture (schéma `goals`, `docs/` du dépôt d'infrastructure) et les
 > règles RM-GOL-01 à 12. Le mock `MockGoalsApi` répond exactement comme ce document; toute modification est
 > reportée ici, puis dans les DTO et les tests.
@@ -28,9 +29,17 @@ Récit P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-
 - **Cartes secrètes (RM-GOL-09)** : `isSecret` est calculé par le serveur (classement par rareté, RM-CAT-05). Un
   objectif d'extension n'inclut **que les cartes du set de base** à sa création; une secrète n'y entre que si
   l'utilisateur l'ajoute explicitement. L'application présente les secrètes à part et ne les compte jamais avec
-  le set de base. Aucun pourcentage de complétion n'est calculé ici (RM-GOL-11 est ouverte; progression : P2A26E1-40).
+  le set de base.
 - **Objectif vide (RM-GOL-07, règle proposée)** : un objectif sans carte est valide (`targets: []`) ; l'écran
-  l'affiche explicitement.
+  l'affiche explicitement, sans pourcentage (« — »).
+- **Progression (règle choisie avec la PO, RM-GOL-11 toujours ouverte avec le client)** : une carte est
+  **atteinte** quand `owned` (toutes finitions confondues) est au moins `targetQuantity`. `progress` =
+  `{ completed, total }` : cartes atteintes sur cartes comptées. Un objectif d'extension ne compte pas ses
+  secrètes (RM-GOL-09); une wishlist ou une sélection compte toutes ses cartes. Le serveur la calcule à chaque
+  lecture (RM-GOL-12) : ajouter une carte recherchée à l'inventaire la fait monter. L'application affiche
+  `round(completed / total × 100)` %, jamais 100 % avant que toutes les cartes soient atteintes (6 sur 9 :
+  67 %, 112 sur 165 : 68 %, comme la maquette). Si le client tranche « toutes les finitions », seule la
+  définition d'« atteinte » change côté serveur.
 - Une opération refusée n'a **aucun effet**.
 - Format d'erreur commun : `{ "statusCode", "code", "message", "errors": [{ "field", "code" }] }`. L'application
   traduit `code`; elle n'affiche jamais `message`.
@@ -39,9 +48,10 @@ Récit P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-
 
 | Étape | L'application fait | Le serveur répond |
 | --- | --- | --- |
-| Voir les objectifs | `GET /goals` | `200` avec la liste (sans pagination : 100 objectifs au plus par compte) |
+| Voir les objectifs | `GET /goals` | `200` avec la liste et la progression (sans pagination : 100 objectifs au plus par compte) |
+| Voir les cartes manquantes | `GET /goals/missing` | `200` avec les cartes manquantes de tous les objectifs |
 | Ouvrir un objectif | `GET /goals/{id}` | `200` avec ses cartes recherchées |
-| Choisir une extension | `GET /goals/set-options` | `200` avec les extensions proposées |
+| Choisir une extension | `GET /sets` (catalogue, `docs/api/inventory.md`) | `200` avec les extensions; l'application garde celles qui sont prises en charge |
 | Créer | `POST /goals` | `201` avec l'objectif complet |
 | Modifier | `PATCH /goals/{id}` (nom et cartes) | `200` avec l'objectif complet |
 | Supprimer | `DELETE /goals/{id}` | `200` avec `{ "id" }` |
@@ -55,17 +65,33 @@ L'application n'affiche un succès **qu'après** la réponse `2xx`; elle relit e
 ```json
 {
   "items": [
-    { "id": "5d0c…", "name": "Ma wishlist", "kind": "wishlist", "setId": null, "setName": null, "targetCount": 3 },
-    { "id": "7a1e…", "name": "Compléter 151", "kind": "set", "setId": "151", "setName": "151", "targetCount": 4 }
+    { "id": "5d0c…", "name": "Ma wishlist", "kind": "wishlist", "setId": null, "setName": null, "targetCount": 3,
+      "progress": { "completed": 1, "total": 3 } },
+    { "id": "7a1e…", "name": "Compléter 151", "kind": "set", "setId": "sv3pt5", "setName": "151", "targetCount": 10,
+      "progress": { "completed": 6, "total": 10 } }
   ]
 }
 ```
 
-Trié par nom. `targetCount` compte toutes les cartes recherchées (base et secrètes).
+Trié par nom. `targetCount` compte toutes les cartes recherchées (base et secrètes); `progress` suit la règle
+des principes. Sans `progress`, l'application ne compte aucune carte atteinte (aucun succès inventé).
 
-### `GET /goals/set-options`
+### `GET /goals/missing`
 
-Extensions parmi lesquelles choisir pour un objectif d'extension : `{ "items": [{ "id": "151", "name": "151" }] }`.
+Les cartes encore manquantes de **tous** les objectifs du compte, pour la section « Cartes manquantes » :
+chaque carte une seule fois, avec son plus grand manque et sa priorité la plus haute (une carte recherchée par
+deux objectifs ne manque pas deux fois : les exemplaires possédés ne sont jamais réservés, RM-GOL-05).
+Triées par priorité (Haute d'abord), puis par nom.
+
+```json
+{
+  "items": [
+    { "card": { "id": "sv8pt5-60", "name": "Umbreon", "...": "..." }, "missing": 1, "priority": "high", "goalCount": 1 }
+  ]
+}
+```
+
+Une carte d'une priorité inconnue est ignorée.
 
 ### `GET /goals/{id}`
 
@@ -74,12 +100,14 @@ Extensions parmi lesquelles choisir pour un objectif d'extension : `{ "items": [
   "id": "7a1e…",
   "name": "Compléter 151",
   "kind": "set",
-  "setId": "151",
+  "setId": "sv3pt5",
   "setName": "151",
+  "progress": { "completed": 0, "total": 1 },
   "targets": [
     {
-      "card": { "id": "9a5d…", "name": "Eevee", "collectorNumber": "133/165", "setName": "151",
-                "category": "pokemon", "rarity": "Common", "availableFinishes": ["normal", "holo"], "isLocal": false },
+      "card": { "id": "sv3pt5-133", "name": "Eevee", "setId": "sv3pt5", "setName": "151", "number": "133",
+                "printedTotal": 165, "supertype": "Pokémon", "rarity": "Common",
+                "availableFinishes": ["normal", "holo"], "isLocal": false },
       "targetQuantity": 2,
       "priority": "high",
       "owned": 1,
@@ -97,10 +125,10 @@ Extensions parmi lesquelles choisir pour un objectif d'extension : `{ "items": [
 {
   "name": "Compléter 151",
   "kind": "set",
-  "setId": "151",
+  "setId": "sv3pt5",
   "defaultPriority": "medium",
   "targets": [
-    { "cardId": "9a5d…", "targetQuantity": 1, "priority": "high" }
+    { "cardId": "sv3pt5-133", "targetQuantity": 1, "priority": "high" }
   ]
 }
 ```
@@ -109,7 +137,7 @@ Extensions parmi lesquelles choisir pour un objectif d'extension : `{ "items": [
 | --- | --- |
 | `name` | Obligatoire. 100 caractères au plus. Le serveur retire les espaces autour |
 | `kind` | Obligatoire : `wishlist`, `set` ou `custom` |
-| `setId` | Obligatoire si `kind` = `set` (identifiant de `set-options`), sinon ignoré |
+| `setId` | Obligatoire si `kind` = `set` (identifiant d'une extension prise en charge de `GET /sets`), sinon ignoré |
 | `defaultPriority` | Optionnelle (défaut `medium`). Pour `kind` = `set` : priorité des cartes de base ajoutées par le serveur |
 | `targets` | Optionnel. Cartes recherchées explicites. Pour `kind` = `set`, le serveur ajoute **toutes les cartes du set de base** avec `targetQuantity` 1 et `defaultPriority` (l'utilisateur ne les saisit pas une à une, RM-GOL-02); une entrée explicite pour la même carte remplace la valeur par défaut |
 
@@ -126,7 +154,7 @@ Chaque entrée : `cardId` (carte du catalogue ou carte locale **du même compte*
 Remplace le nom et la liste des cartes recherchées (le `kind` et l'extension ne changent plus) :
 
 ```json
-{ "name": "Ma wishlist", "targets": [{ "cardId": "9a5d…", "targetQuantity": 3, "priority": "low" }] }
+{ "name": "Ma wishlist", "targets": [{ "cardId": "sv3pt5-133", "targetQuantity": 3, "priority": "low" }] }
 ```
 
 Mêmes règles et mêmes erreurs que `POST`. `200 OK` : l'objectif complet. `404 GOAL_NOT_FOUND` : objectif inconnu ou d'un autre compte.
@@ -146,12 +174,18 @@ Supprime l'objectif et ses cartes recherchées; **l'inventaire et les autres obj
 
 ## État dans l'application
 
-- Écran « Objectifs » (accueil → « Mes objectifs ») : liste (chargement, vide, erreur), création, modification,
-  suppression avec confirmation. Rien n'est écrit localement : tout est relu depuis le serveur.
-- Le mock (`pokeledger.mock.goals=true`) garde les objectifs en mémoire et lit la quantité possédée dans
-  l'inventaire (réel ou simulé), donc `owned` suit les ajouts de cartes.
+- Onglet « Objectifs » de la barre du bas : les objectifs avec leur pourcentage, leur ligne « Sélection
+  personnelle · 6 cartes sur 9 » et leur barre de progression, puis « Cartes manquantes » (priorité Haute,
+  Moyenne, Basse). Création, modification, suppression avec confirmation. Rien n'est écrit localement : la
+  liste et les cartes manquantes sont relues à chaque ouverture de l'onglet, donc la progression suit les
+  cartes ajoutées depuis.
+- Le mock (`pokeledger.mock.goals=true`) garde les objectifs du compte connecté dans le serveur simulé
+  (`MockServer`, persistant), lit `owned` dans l'inventaire simulé et calcule la progression avec la même règle
+  que l'application (`GoalRules.progress`). Le compte de démo Ash démarre avec « Famille Évoli » (6 cartes sur
+  9) et « Extension 151 » (`MockSeed`).
 - Points à confirmer avec le backend (P2A26E1-17) : unicité de la wishlist, règle de doublon, plafonds
-  (100 objectifs, nombre de cartes par objectif), route des extensions (`set-options` ou route du catalogue).
+  (100 objectifs, nombre de cartes par objectif), routes `GET /goals/missing` et `GET /sets`, règle de
+  progression (RM-GOL-11 avec le client).
 
 ## Couverture des règles RM-GOL
 
@@ -159,9 +193,10 @@ Core n'a encore aucune route ni aucun modèle d'objectifs : seules les règles d
 sont décidées. Le contrat et le mock ci-dessus sont une proposition du frontend.
 
 - **Décidées et appliquées** : RM-GOL-01 à 06, 09 et 12.
-- **« À écrire » côté backend, règle proposée ici** : RM-GOL-07 (objectif vide valide) et RM-GOL-08
-  (doublon refusé, `DUPLICATE_CARD`).
-- **Ouverte** : RM-GOL-11 (complétion d'un set, toutes les finitions ou une seule). Aucun pourcentage n'est affiché.
-- **Non mise en œuvre** : RM-GOL-10 (cartes locales). Seules les cartes du catalogue officiel sont proposables
-  dans le formulaire; une carte locale ne peut donc pas augmenter la complétion d'une extension officielle.
-  Le contrat prévoit déjà `cardId` « carte du catalogue ou carte locale du même compte » : à traiter avec la progression (P2A26E1-40).
+- **« À écrire » côté backend, règle proposée ici** : RM-GOL-07 (objectif vide valide, sans pourcentage) et
+  RM-GOL-08 (doublon refusé, `DUPLICATE_CARD`).
+- **Ouverte avec le client, règle provisoire choisie avec la PO** : RM-GOL-11 (une carte compte quand ses
+  exemplaires, toutes finitions confondues, atteignent la cible).
+- **Non mise en œuvre** : RM-GOL-10 (cartes locales). Le formulaire ne propose que les cartes du catalogue
+  officiel; une carte locale ne peut donc pas augmenter la complétion d'une extension officielle. Le mock
+  accepte déjà une carte locale du même compte dans un objectif, comme le prévoit le contrat.
