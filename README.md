@@ -2,11 +2,13 @@
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
-saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), avec réponses
-simulées pour les services Auth et Core.
+saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), consultation de
+l'inventaire et des doubles (P2A26E1-28), avec réponses simulées pour les services Auth et Core.
 Depuis P2A26E1-143, les écrans suivent la maquette Évoli (`docs/maquettes/`) : après la connexion (ou
-l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire et
-Classeur « bientôt »; grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
+l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire, Doubles et
+Classeur « bientôt »; grille d'une vignette par carte avec ses doubles, recherche par nom ou n° Pokédex,
+filtres Extension, Rareté, Finition, Quantité, tri par nom ou par extension puis numéro, « tirer pour
+rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (provisoire : recherche manuelle), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
 (profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
@@ -142,6 +144,9 @@ finition cumule les quantités.
 | Ajout des cartes `Offline Test Card`, `ServerError Test Card`, `TooMany Test Card`, `Unauthorized Test Card` | Mêmes échecs que ci-dessus |
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
 | Filtre sur l'extension `Unsupported Set` | Proposée « (non prise en charge) », impossible à choisir; le serveur répond 403 |
+| Recherche dans la Collection (Inventaire ou Doubles) `offline`, `servererror`, `toomany`, `unauthorized` | Mêmes échecs pour la liste et le résumé des doubles : état d'erreur avec « Réessayer » |
+| Compte `admin@pokeledger.test` | Collection vide (Inventaire et Doubles) |
+| Compte `ash@pokeledger.test`, onglet Doubles | 7 doubles sur 4 cartes; Eevee (1 normale + 1 holo) n'y est pas |
 | Toute autre saisie valide | Succès, avec le total cumulé |
 
 ### Scénarios du mock Objectifs
@@ -276,7 +281,7 @@ app/
     di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
     ui/register/              Écran, ViewModel et état de l'inscription
     ui/catalogue/             Catalogue : recherche, filtres, pagination
-    ui/inventory/             Collection : inventaire en grille, filtres, onglet Classeur
+    ui/inventory/             Collection : onglets Inventaire et Doubles (grille, filtres, tri), Classeur
     ui/card/                  Fiche de la carte, changement de finition
     ui/goals/                 Objectifs : liste, progression, cartes manquantes, formulaire
     ui/scan/, ui/more/        Onglets Scan (provisoire) et Plus (profil, déconnexion)

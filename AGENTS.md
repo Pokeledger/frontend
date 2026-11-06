@@ -52,6 +52,17 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Plus : nom d'utilisateur, mention administrateur, déconnexion. Retour : ferme ce qui est ouvert, puis revient
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
   ne voit jamais les critères ni les listes du précédent.
+- **Inventaire et doubles** (P2A26E1-28) : la Collection a trois onglets, Inventaire | Doubles | Classeur
+  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : badge « n doubles » sur la
+  vignette, recherche par nom ou n° Pokédex (sélecteur dans le champ; pas de n° de collection), filtres
+  Extension, Rareté, Finition, Quantité (dialogue « Exactement » / « Au moins », entier ≥ 1) et tri « Nom
+  (A → Z) » ou « Extension, puis numéro ». Doubles : mêmes contrôles sans la quantité, critères propres à
+  l'onglet, « +2 Holo · +1 Reverse » par vignette, résumé « 38 doubles · sur 25 cartes » qui suit les filtres.
+  La liste de l'onglet affiché est relue à chaque affichage de la Collection et de l'onglet (après un ajout ou
+  un changement de finition, ou un changement fait sur un autre téléphone); « tirer pour rafraîchir » relit
+  la page 1 en gardant les cartes à l'écran, et un échec les garde avec le message. Chargement, vide, aucun
+  résultat, erreur et texte invalide sont des états distincts. Le retrait (P2A26E1-25) n'est pas encore
+  fusionné : il profitera du même rafraîchissement.
 - **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143) : liste avec pourcentage, ligne « Sélection
   personnelle · 6 cartes sur 9 » et barre de progression, puis « Cartes manquantes » de tous les objectifs
   (une fois chacune, plus grand manque, priorité la plus haute, triées Haute → Basse). Création, modification et
@@ -104,6 +115,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Carte hors catalogue | Le formulaire vérifie d'abord la carte auprès du catalogue (`found` : proposer la carte du catalogue; `absent` : créer la carte personnelle; `unavailable` : refuser, jamais « non répertoriée »). Aucun choix d'extension officielle, bandeau « non validée par Cardex » | RM-CAT-12 et RM-CAT-14. Aucune maquette ne dessine ce formulaire : il réutilise les composants d'Évoli (à valider avec l'UX) |
 | Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
 | Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
+| Doubles | Calculés par le serveur : champ `duplicates` = `max(quantité − 1, 0)` par possession, filtre `minQuantity=2`, totaux par `GET /collection/summary`. L'application ne recalcule rien | Q7 (par carte **et** finition, confirmé). Avec 10 000 cartes paginées (Q29), seul le serveur voit toute la collection : une vue Doubles calculée sur les pages chargées serait incomplète. Décision de la PO, P2A26E1-28 |
+| Filtre de quantité | Porte sur la quantité **d'une possession** (une finition), exacte (`quantity`) ou minimale (`minQuantity`), jamais sur le total de la carte | Q15 (« filtres nom, numéro et quantité »); cohérent avec la règle des doubles : 1 normale + 1 holo ne sort pas avec « au moins 2 ». Décision de la PO |
+| Tri de l'inventaire | `sort=name` (défaut) ou `sort=set` : extension A → Z (cartes personnelles à la fin), puis numéro de collection | Q15 (« tris par extension et nom alphabétique »). Décision de la PO, P2A26E1-28 |
+| Dialogue de quantité en test | `QuantityForm` est testé seul; le dialogue (`QuantityDialog`) ne l'est pas sous Robolectric | Une fenêtre de dialogue avec un champ texte n'atteint jamais l'état de repos sous Robolectric (`AppNotIdleException`, vérifié) |
 | Doublon dans un objectif | Une même carte n'apparaît qu'une fois dans un objectif : un doublon est **refusé** et nommé (`DUPLICATE_CARD`), jamais fusionné ni additionné; on augmente la quantité cible | RM-GOL-08 est « à écrire » côté backend : règle **proposée**, à confirmer. Aucun double comptage possible |
 | Routes du catalogue | `GET /cards` avec les noms de paramètres de la route de Core (`name`, `setId`, `rarity`, `supertype`), `GET /cards/{cardId}` (proposé par Core), `GET /sets`; les champs de la carte reprennent la table `catalog.cards` (`number`, `supertype`, `imageSmall`…). Pagination, réponse complète et filtres en plus : proposés | Les mocks doivent rester compatibles avec les routes du backend (relevé de toutes les branches le 2026-11-05). Décision de la PO, P2A26E1-143 |
 | Progression d'un objectif | Une carte est atteinte quand ses exemplaires, toutes finitions confondues, atteignent la cible; % = cartes atteintes / cartes comptées, arrondi, jamais 100 % avant la fin; secrètes hors % d'un objectif d'extension; objectif vide sans % | RM-GOL-11 (une ou toutes les finitions) est **encore ouverte avec le client** : règle provisoire choisie par la PO, qui suit la maquette (« 6 cartes sur 9 · 67 % »). Calculée par le serveur (`progress`), même règle dans le mock (`GoalRules.progress`) |
