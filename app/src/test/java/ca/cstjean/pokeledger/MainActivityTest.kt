@@ -1,5 +1,9 @@
 package ca.cstjean.pokeledger
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -10,9 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
+import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
+import ca.cstjean.pokeledger.domain.auth.MutableClock
+import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
@@ -20,13 +28,20 @@ import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
+import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
+import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginTags
 import ca.cstjean.pokeledger.ui.more.MoreTags
+import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
+import ca.cstjean.pokeledger.ui.register.RegisterRoute
 import ca.cstjean.pokeledger.ui.register.RegisterTags
+import ca.cstjean.pokeledger.ui.register.RegisterViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanTags
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -321,6 +336,77 @@ class MainActivityTest {
         back()
 
         waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    @Test
+    fun aCreatedAccountRestoredWithoutASession_continuesToPrefilledSignIn() {
+        waitForTag(LoginTags.CREATE_ACCOUNT)
+        activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.runOnUiThread {
+            val activity = activityRule.activity
+            val key = activity.viewModelStore.keys().filterIsInstance<String>()
+                .single { it.startsWith("register-") }
+            val repository = FakeAuthRepository()
+            val restored = SavedStateHandle(
+                mapOf(
+                    "register_account_id" to "restored-account",
+                    "register_account_email" to "misty@pokeledger.test",
+                    "register_account_username" to "Misty"
+                )
+            )
+            activity.viewModelStore.put(
+                key,
+                RegisterViewModel(
+                    repository,
+                    SessionManager(FakeSessionStore(), repository, MutableClock()),
+                    restored
+                )
+            )
+        }
+        activityRule.activityRule.scenario.recreate()
+        waitForTag(RegisterTags.CONTINUE)
+        activityRule.onNodeWithTag(RegisterTags.CONTINUE).performScrollTo().performClick()
+
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithText("misty@pokeledger.test").assertIsDisplayed()
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
+    }
+
+    @Test
+    fun publicAndGoalRoutes_resolveTheirDefaultHiltViewModels() {
+        var route by mutableStateOf(0)
+        activityRule.runOnUiThread {
+            activityRule.activity.setContent {
+                PokeLedgerTheme {
+                    when (route) {
+                        0 -> RegisterRoute(onRegistered = {})
+
+                        1 -> LoginRoute(
+                            sessionLost = false,
+                            prefilledIdentifier = "",
+                            onForgotPassword = {},
+                            onCreateAccount = {}
+                        )
+
+                        else -> GoalEditorRoute(
+                            editorKey = 1,
+                            goalId = null,
+                            onClose = {},
+                            onSaved = {}
+                        )
+                    }
+                }
+            }
+        }
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.onNodeWithTag(RegisterTags.SIGN_IN).performScrollTo().performClick()
+        activityRule.runOnUiThread { route = 1 }
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.runOnUiThread { route = 2 }
+        waitForTag(GoalEditorTags.NAME)
+        activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
+        activityRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
     }
 
     @Test
