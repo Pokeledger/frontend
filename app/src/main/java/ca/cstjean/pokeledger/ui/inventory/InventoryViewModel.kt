@@ -35,7 +35,7 @@ class InventoryViewModel @Inject constructor(
     private var generation = 0
     private var setsLoaded = false
 
-    /** Loads the first page again (each time the tab is shown). The list stays until the new page. */
+    /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
     fun refresh() {
         if (!setsLoaded) loadSets()
         load(debounce = false)
@@ -59,9 +59,18 @@ class InventoryViewModel @Inject constructor(
     private fun load(debounce: Boolean) {
         loadJob?.cancel()
         val ticket = ++generation
+        mutableState.update {
+            it.copy(
+                items = emptyList(),
+                isLoading = true,
+                isLoadingMore = false,
+                page = 0,
+                hasMore = false,
+                failure = null
+            )
+        }
         loadJob = viewModelScope.launch {
             if (debounce) delay(DEBOUNCE_MILLIS)
-            mutableState.update { it.copy(isLoading = it.items.isEmpty(), failure = null) }
             val result = repository.list(FIRST_PAGE, mutableState.value.filter)
             if (ticket != generation) return@launch
             when (result) {

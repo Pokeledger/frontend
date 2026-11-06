@@ -104,6 +104,9 @@ class CatalogueViewModel @Inject constructor(
             mutableState.update {
                 it.copy(
                     inputError = error,
+                    cards = emptyList(),
+                    page = 0,
+                    hasMore = false,
                     isLoading = false,
                     isLoadingMore = false,
                     failure = null
@@ -111,17 +114,19 @@ class CatalogueViewModel @Inject constructor(
             }
             return
         }
-        mutableState.update { it.copy(inputError = null) }
+        mutableState.update {
+            it.copy(
+                inputError = null,
+                cards = emptyList(),
+                page = 0,
+                hasMore = false,
+                isLoading = true,
+                isLoadingMore = false,
+                failure = null
+            )
+        }
         searchJob = viewModelScope.launch {
             if (debounce) delay(DEBOUNCE_MILLIS)
-            mutableState.update {
-                it.copy(
-                    cards = emptyList(),
-                    isLoading = true,
-                    isLoadingMore = false,
-                    failure = null
-                )
-            }
             val result = repository.browse(query, FIRST_PAGE)
             if (ticket != generation) return@launch
             mutableState.update { it.withPage(result, append = false) }

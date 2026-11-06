@@ -133,6 +133,46 @@ class CatalogueViewModelTest {
     }
 
     @Test
+    fun changingText_blocksPaginationUntilTheFirstPageArrives() = runTest(dispatcher) {
+        repository.searchResult = page("old", total = 25)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        repository.holdSearch()
+        viewModel.onTextChange("new")
+        viewModel.loadMore()
+        advanceUntilIdle()
+        viewModel.loadMore()
+
+        assertEquals(listOf(1, 1), repository.queries.map { it.second })
+        assertTrue(viewModel.state.value.cards.isEmpty())
+        assertTrue(viewModel.state.value.isLoading)
+        repository.answerSearch(page("new", total = 25))
+        advanceUntilIdle()
+        repository.searchResult = page("next", page = 2, total = 25)
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(listOf("new", "next"), viewModel.state.value.cards.map { it.id })
+    }
+
+    @Test
+    fun aFailedNewSearch_cannotContinueThePreviousPagination() = runTest(dispatcher) {
+        repository.searchResult = page("old", total = 25)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        repository.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
+        viewModel.onSetChange("new")
+        advanceUntilIdle()
+        viewModel.loadMore()
+
+        assertEquals(listOf(1, 1), repository.queries.map { it.second })
+        assertFalse(viewModel.state.value.hasMore)
+        assertTrue(viewModel.state.value.cards.isEmpty())
+    }
+
+    @Test
     fun loadMore_appends_andAFailureKeepsThePages() = runTest(dispatcher) {
         repository.searchResult = page("a", total = 25)
         val viewModel = viewModel()

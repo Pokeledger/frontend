@@ -76,8 +76,8 @@ class CardDetailViewModel @Inject constructor(
     fun refresh() {
         val id = cardId ?: return
         loadJob?.cancel()
+        mutableState.update { it.copy(owned = null, isLoading = true, failure = null) }
         loadJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = it.owned == null, failure = null) }
             val possessions = possessionsOf(id)
             if (possessions == null) return@launch
             val card = possessions.firstOrNull()?.card ?: mutableState.value.card ?: fetch(id)

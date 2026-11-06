@@ -169,6 +169,50 @@ class InventoryViewModelTest {
     }
 
     @Test
+    fun changingFilters_blocksPaginationUntilTheNewFirstPageArrives() = runTest(dispatcher) {
+        val viewModel = loaded(page(holo, total = 25))
+        repository.holdList()
+
+        viewModel.onNameChange("Jolteon")
+        viewModel.loadMore()
+        advanceUntilIdle()
+        viewModel.loadMore()
+
+        assertEquals(listOf(1, 1), repository.listCalls)
+        assertTrue(viewModel.state.value.items.isEmpty())
+        assertTrue(viewModel.state.value.isLoading)
+        repository.answerList(page(other, total = 25))
+        advanceUntilIdle()
+        repository.listResult = page(normal, page = 2, total = 25)
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(other, normal), viewModel.state.value.items)
+    }
+
+    @Test
+    fun aFailedFilterAfterCancellingPagination_canRetryPageOne() = runTest(dispatcher) {
+        val viewModel = loaded(page(holo, total = 25))
+        repository.holdList()
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        viewModel.onSetChange("new")
+        advanceUntilIdle()
+        viewModel.loadMore()
+        assertEquals(listOf(1, 2, 1), repository.listCalls)
+        assertFalse(viewModel.state.value.isLoadingMore)
+        assertFalse(viewModel.state.value.hasMore)
+
+        repository.listResult = page(other)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf(other), viewModel.state.value.items)
+        assertNull(viewModel.state.value.failure)
+    }
+
+    @Test
     fun loadMore_appendsTheNextPage_andMergesACardSplitOverTwoPages() = runTest(dispatcher) {
         val viewModel = loaded(page(holo, page = 1, total = 11))
         assertTrue(viewModel.state.value.hasMore)

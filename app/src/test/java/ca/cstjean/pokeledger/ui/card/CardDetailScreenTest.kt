@@ -147,6 +147,26 @@ class CardDetailScreenTest {
     }
 
     @Test
+    fun aFailedRead_withPreviousPossessions_showsRetryAndHidesStaleFinishActions() {
+        var retries = 0
+        show(
+            CardDetailUiState(
+                card = eevee,
+                owned = OwnedCard(eevee, listOf(holo)),
+                isLoading = false,
+                failure = RequestFailure.NETWORK
+            ),
+            CardDetailActions(onRetry = { retries++ })
+        )
+
+        composeRule.onNodeWithText("Indisponible").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.ERROR).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.changeFinish("p1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(CardDetailTags.RETRY).performScrollTo().performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun loadingErrorAndNotFound_areDistinct() {
         var retries = 0
         var state by mutableStateOf(CardDetailUiState())

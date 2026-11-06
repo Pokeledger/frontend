@@ -23,9 +23,9 @@ Les routes, les champs et les écarts avec Core sont dans [`docs/api/inventory.m
 | Validation de la saisie | Nom ≤ 100 caractères; Pokédex 1 à 1025, 4 chiffres au plus (`0133` = 133); n° de collection : lettres, chiffres, `/`, `-`, 16 caractères au plus. Une saisie invalide affiche son message, sans requête |
 | Filtres rareté et finition | Envoyés au serveur (avant : seulement sur les pages chargées) |
 | Pagination | « Charger la suite »; une erreur de pagination garde les pages affichées |
-| Réponses périmées | Attente de 300 ms après la frappe; tout changement repart de la page 1; une réponse n'est appliquée que si aucune recherche plus récente n'a commencé (jeton de génération) |
+| Réponses périmées | Attente de 300 ms après la frappe; tout changement vide les résultats et bloque immédiatement la pagination jusqu'à la réponse de la page 1; une réponse n'est appliquée que si aucune recherche plus récente n'a commencé (jeton de génération) |
 | États | Chargement, aucun résultat (avec « Réinitialiser la recherche » quand un critère est actif), erreur avec « Réessayer », extensions indisponibles avec « Réessayer » |
-| Fiche | Rareté, catégorie, possédées par finition, classeurs (bientôt), « Ajouter à ma collection », « Ajouter à un classeur » désactivé |
+| Fiche | Rareté, catégorie, possédées par finition, classeurs (bientôt), « Ajouter à ma collection », « Ajouter à un classeur » désactivé. Chaque relecture retire les anciennes possessions; si elle échoue, « Réessayer » relit les quantités sans rejouer le changement de finition |
 | Contexte conservé | Les critères survivent à la recréation de l'activité; un autre compte ne retrouve jamais les critères du précédent (ViewModels par session) |
 
 Retiré : le sélecteur de scénarios en debug. Les scénarios passent maintenant, comme pour les autres mocks,

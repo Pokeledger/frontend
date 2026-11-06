@@ -167,6 +167,29 @@ class CardDetailViewModelTest {
     }
 
     @Test
+    fun aFailedReadAfterMerging_discardsOldPossessionsAndAllowsRetry() = runTest(dispatcher) {
+        val viewModel = opened()
+        val merged = normal.copy(quantity = 2)
+        inventory.changeResult = ChangeFinishResult.Success(merged)
+        inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+
+        viewModel.startEditing(holo)
+        viewModel.changeFinish(Finish.NORMAL)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.editing)
+        assertNull(viewModel.state.value.owned)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+        inventory.listResult = page(merged)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.failure)
+        assertEquals(listOf(merged), viewModel.state.value.owned?.possessions)
+        assertEquals(1, inventory.changes.size)
+    }
+
+    @Test
     fun aRefusedChange_keepsTheDialogOpenWithItsReason() = runTest(dispatcher) {
         val viewModel = opened()
         val cases = mapOf(

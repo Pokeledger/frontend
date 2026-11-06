@@ -208,8 +208,8 @@ private fun CardButtons(onAdd: () -> Unit) {
 
 @Composable
 private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
-    val owned = state.owned
     val failure = state.failure
+    val owned = state.owned.takeIf { failure == null && !state.isLoading }
     val value = when {
         owned != null && owned.possessions.isNotEmpty() -> ownedSummary(owned)
         owned != null -> stringResource(R.string.card_owned_none)
@@ -218,6 +218,9 @@ private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
     }
     Column(modifier = Modifier.testTag(CardDetailTags.OWNED)) {
         DetailRow(stringResource(R.string.card_owned), value)
+        if (failure != null) {
+            FailureWithRetry(failure, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
+        }
         owned?.possessions?.forEach { possession ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
