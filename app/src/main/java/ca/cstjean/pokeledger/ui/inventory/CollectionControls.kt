@@ -214,7 +214,8 @@ internal fun QuantityForm(
     onApply: (QuantityFilter?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var atLeast by rememberSaveable { mutableStateOf(current !is QuantityFilter.Exactly) }
+    // Without a filter, the first choice (« Exactement ») is selected.
+    var atLeast by rememberSaveable { mutableStateOf(current is QuantityFilter.AtLeast) }
     var text by rememberSaveable { mutableStateOf(current?.value?.toString() ?: "") }
     var showError by rememberSaveable { mutableStateOf(false) }
     val parsed = QuantityRules.parse(text)

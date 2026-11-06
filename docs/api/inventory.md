@@ -232,6 +232,8 @@ Filtres facultatifs (proposés), tous combinés, mêmes noms que `GET /cards` qu
 | `sort` | `name` (défaut) ou `set`, voir ci-dessous |
 
 Avec 1 normale + 1 holo d'une carte, `minQuantity=2` ne renvoie rien : la règle porte sur chaque finition.
+Un `setId` ou une `rarity` qu'aucune possession ne porte n'est pas une erreur : `200` avec une liste vide
+(le filtre porte sur les possessions du compte, pas sur le catalogue; contrairement à `GET /cards`).
 
 Ordre (`sort`) :
 
@@ -292,7 +294,8 @@ côté backend : cette somme est la proposition du frontend.*
 { "finish": "reverse", "quantity": 3 }
 ```
 
-`200 OK` : la possession résultante (même corps que `POST /collection/items`). Si la fusion a eu lieu, `id`
+`200 OK` : la possession résultante, même corps que `POST /collection/items`, `duplicates` compris :
+`{ "id": "...", "card": { "...": "..." }, "finish": "reverse", "quantity": 3, "duplicates": 2 }`. Si la fusion a eu lieu, `id`
 est celui de la possession conservée.
 La quantité saisie remplace celle de la source **avant** fusion : 2 holo + 4 reverse,
 saisie 3 reverse → 7 reverse. Cette sémantique reste proposée, à confirmer avec le backend.

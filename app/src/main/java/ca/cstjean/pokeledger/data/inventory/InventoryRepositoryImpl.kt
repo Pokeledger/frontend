@@ -43,7 +43,7 @@ class InventoryRepositoryImpl @Inject constructor(
             val outcome = caller.execute {
                 api.listItems(
                     page = page,
-                    pageSize = pageSize,
+                    pageSize = pageSize.coerceIn(1, MAX_PAGE_SIZE),
                     name = filter.name,
                     setId = filter.setId,
                     rarity = filter.rarity,
@@ -209,6 +209,8 @@ class InventoryRepositoryImpl @Inject constructor(
     }
 
     private companion object {
+        /** Largest `pageSize` of the contract. */
+        const val MAX_PAGE_SIZE = 50
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
         const val CODE_ITEM_NOT_FOUND = "ITEM_NOT_FOUND"
         const val CODE_QUANTITY_OVERFLOW = "QUANTITY_OVERFLOW"

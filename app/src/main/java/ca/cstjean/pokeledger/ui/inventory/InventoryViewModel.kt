@@ -313,7 +313,10 @@ abstract class CollectionListViewModel(
          * would chain 200 requests (and risk `429`).
          */
         const val MAX_RELOAD_REQUESTS = 5
-        const val MAX_RELOADED = MAX_RELOAD_REQUESTS * RELOAD_PAGE_SIZE
+
+        // Whole pages of PAGE_SIZE, so that « Voir la suite » goes on without skipping a possession.
+        const val MAX_RELOADED =
+            MAX_RELOAD_REQUESTS * RELOAD_PAGE_SIZE / PagedResult.PAGE_SIZE * PagedResult.PAGE_SIZE
         const val DEBOUNCE_MILLIS = 300L
 
         fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor

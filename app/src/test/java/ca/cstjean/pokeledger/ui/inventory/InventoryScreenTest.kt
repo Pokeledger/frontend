@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,13 +19,19 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
+import ca.cstjean.pokeledger.domain.catalog.SharedSets
+import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
+import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
+import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.FilterTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -264,6 +271,9 @@ class InventoryScreenTest {
         composeRule.onNodeWithText(
             "Exemplaires d'une même carte dans une même finition."
         ).assertIsDisplayed()
+        // Without a filter, the first choice is selected.
+        composeRule.onNodeWithTag(QuantityDialogTags.EXACTLY).assertIsSelected()
+        composeRule.onNodeWithTag(QuantityDialogTags.AT_LEAST).performClick()
         composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextInput("0")
         composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
         composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertIsDisplayed()
@@ -546,9 +556,59 @@ class InventoryScreenTest {
 
         composeRule.onNodeWithTag(InventoryTags.card("c1")).assertDoesNotExist()
         composeRule.onNodeWithTag(InventoryTags.card("c46")).assertIsDisplayed()
-        shown = false
+        composeRule.runOnUiThread { shown = false }
         composeRule.waitForIdle()
 
         assertEquals(listOf(Triple(4, 45, 0)), saved)
+    }
+
+    @Test
+    fun comingBackFromACard_keepsTheTab_andReadsTheListOnlyAfterAChange() {
+        val repository = FakeInventoryRepository().apply {
+            listResult = InventoryResult.Success(PagedResult(listOf(jolteonHolo), 1, 1))
+        }
+        val changes = InventoryChanges()
+        val sets = SharedSets(FakeCatalogRepository())
+        val inventory = InventoryViewModel(repository, sets, changes)
+        val duplicates = DuplicatesViewModel(repository, sets, changes)
+        var cardOpen by mutableStateOf(false)
+        var tab by mutableStateOf(CollectionTab.INVENTORY)
+        composeRule.setContent {
+            PokeLedgerTheme {
+                // As PrivateNavigation: an open card replaces the Collection, the tab is kept outside.
+                if (!cardOpen) {
+                    InventoryRoute(
+                        inventory = inventory,
+                        duplicates = duplicates,
+                        selected = tab,
+                        onSelectTab = { tab = it },
+                        onAdd = {},
+                        onOpenCard = { cardOpen = true }
+                    )
+                }
+            }
+        }
+        // Inventaire, then Doubles: one first read each.
+        composeRule.onNodeWithTag(InventoryTags.TAB_DUPLICATES).performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, repository.listCalls.size)
+
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).assertDoesNotExist()
+        composeRule.runOnUiThread { cardOpen = false }
+        composeRule.waitForIdle()
+        assertEquals(CollectionTab.DUPLICATES, tab)
+        assertEquals(2, repository.listCalls.size)
+
+        // A change made in the card: the list is read again on the way back.
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).assertDoesNotExist()
+        changes.changed()
+        composeRule.runOnUiThread { cardOpen = false }
+        composeRule.waitForIdle()
+        assertEquals(3, repository.listCalls.size)
+        composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).assertIsDisplayed()
     }
 }

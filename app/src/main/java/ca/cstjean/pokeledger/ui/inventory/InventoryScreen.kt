@@ -121,14 +121,15 @@ private fun CollectionListViewModel.actions(onOpenCard: (OwnedCard) -> Unit) =
  * position stay. Changes made on another phone are read by « tirer pour rafraîchir ».
  */
 @Composable
+@Suppress("LongParameterList") // Two ViewModels, the tab kept by the caller and the navigation.
 fun InventoryRoute(
     inventory: InventoryViewModel,
     duplicates: DuplicatesViewModel,
+    selected: CollectionTab,
+    onSelectTab: (CollectionTab) -> Unit,
     onAdd: () -> Unit,
     onOpenCard: (OwnedCard) -> Unit
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(CollectionTab.INVENTORY.ordinal) }
-    val selected = CollectionTab.entries[tab]
     LaunchedEffect(selected) {
         when (selected) {
             CollectionTab.INVENTORY -> inventory.onShown()
@@ -144,7 +145,7 @@ fun InventoryRoute(
         duplicates = duplicatesState,
         actions = InventoryActions(
             onAdd = onAdd,
-            onSelectTab = { tab = it.ordinal },
+            onSelectTab = onSelectTab,
             inventory = inventory.actions(onOpenCard),
             duplicates = duplicates.actions(onOpenCard)
         )

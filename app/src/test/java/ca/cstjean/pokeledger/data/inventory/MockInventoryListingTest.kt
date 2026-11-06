@@ -33,17 +33,21 @@ class MockInventoryListingTest {
         minQuantity: Int? = null,
         sort: String? = null,
         pageSize: Int = 50
-    ): List<PossessionDto> = api.listItems(
-        page = 1,
-        pageSize = pageSize,
-        name = name,
-        setId = setId,
-        finish = finish,
-        nationalPokedexNumber = pokedex,
-        quantity = quantity,
-        minQuantity = minQuantity,
-        sort = sort
-    ).body()!!.items
+    ): List<PossessionDto> {
+        val response = api.listItems(
+            page = 1,
+            pageSize = pageSize,
+            name = name,
+            setId = setId,
+            finish = finish,
+            nationalPokedexNumber = pokedex,
+            quantity = quantity,
+            minQuantity = minQuantity,
+            sort = sort
+        )
+        check(response.isSuccessful) { "HTTP ${response.code()}" }
+        return checkNotNull(response.body()).items
+    }
 
     private fun List<PossessionDto>.names() = map { "${it.card.name}/${it.finish}" }
 
@@ -242,6 +246,8 @@ class MockInventoryListingTest {
 
         val offline = runCatching { api.listItems(1, 10, name = "offline") }.exceptionOrNull()
         assertTrue(offline is IOException)
+        assertEquals(500, api.listItems(1, 10, name = "servererror").code())
+        // The scenario name is read as the search field sends it: trimmed, without regard to case.
         assertEquals(500, api.listItems(1, 10, name = " ServerError ").code())
         assertEquals(429, api.summary(name = "toomany").code())
         assertEquals(401, api.listItems(1, 10, name = "unauthorized").code())

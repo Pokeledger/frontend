@@ -50,6 +50,7 @@ import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
+import ca.cstjean.pokeledger.ui.inventory.CollectionTab
 import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
@@ -70,6 +71,9 @@ import kotlin.random.Random
 fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val session = rememberSaveable { UUID.randomUUID().toString() }
     var tab by rememberSaveable { mutableStateOf(MainTab.COLLECTION) }
+
+    // Kept here: the Collection leaves the composition while a card is open, its tab must not.
+    var collectionTab by rememberSaveable { mutableStateOf(CollectionTab.INVENTORY) }
     // The card detail open over the tab, if any.
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
@@ -155,6 +159,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     MainTab.COLLECTION -> InventoryRoute(
                         inventory = inventory,
                         duplicates = duplicates,
+                        selected = collectionTab,
+                        onSelectTab = { collectionTab = it },
                         onAdd = { openAdd(null) },
                         onOpenCard = { openCard(it.card) }
                     )
