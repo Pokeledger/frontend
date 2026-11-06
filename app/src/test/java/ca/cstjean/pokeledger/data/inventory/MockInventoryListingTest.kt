@@ -255,6 +255,15 @@ class MockInventoryListingTest {
     }
 
     @Test
+    fun withoutSession_theScenarioNamesAndInvalidCriteriaAnswer401() = runTest {
+        test.token = null
+
+        assertEquals(401, api.listItems(1, 10, name = "servererror").code())
+        assertEquals(401, api.listItems(1, 10, name = "offline").code())
+        assertEquals(401, api.summary(quantity = 0).code())
+    }
+
+    @Test
     fun aLastPageBeyondTheEnd_isEmpty() = runTest {
         test.signIn()
 

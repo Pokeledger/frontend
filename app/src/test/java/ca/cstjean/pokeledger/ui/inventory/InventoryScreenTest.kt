@@ -511,4 +511,44 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(InventoryTags.SUMMARY_FAILED).assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.duplicateCard("jolteon")).assertIsDisplayed()
     }
+
+    @Test
+    fun theGrid_startsFromTheSavedPosition_andSavesItWhenItLeaves() {
+        val many = (1..120).map {
+            Possession("p$it", card("c$it", "Card %03d".format(it)), Finish.NORMAL, 1)
+        }
+        val saved = mutableListOf<Triple<Int, Int, Int>>()
+        var shown by mutableStateOf(true)
+        composeRule.setContent {
+            PokeLedgerTheme {
+                if (shown) {
+                    InventoryScreen(
+                        tab = CollectionTab.INVENTORY,
+                        inventory = InventoryUiState(
+                            isLoading = false,
+                            items = many,
+                            listId = 4,
+                            scroll = GridScroll(4, 45, 0)
+                        ),
+                        duplicates = InventoryUiState(isLoading = false),
+                        actions = InventoryActions(
+                            inventory = CollectionListActions(
+                                onSaveScroll = { id, index, offset ->
+                                    saved +=
+                                        Triple(id, index, offset)
+                                }
+                            )
+                        )
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(InventoryTags.card("c1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(InventoryTags.card("c46")).assertIsDisplayed()
+        shown = false
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(Triple(4, 45, 0)), saved)
+    }
 }

@@ -15,6 +15,7 @@ import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
@@ -41,9 +42,11 @@ import retrofit2.create
 @RunWith(AndroidJUnit4::class)
 class InventoryRepositoryImplTest {
     private val http = CoreHttpTestSupport()
+    private val changes = InventoryChanges()
     private val repository get() = InventoryRepositoryImpl(
         http.retrofit().create<InventoryApi>(),
-        ApiCaller(http.json)
+        ApiCaller(http.json),
+        changes
     )
     private val possession =
         """{"id":"p1","card":${CoreHttpTestSupport.CARD},"finish":"holo","quantity":5,"duplicates":4}"""
@@ -358,5 +361,25 @@ class InventoryRepositoryImplTest {
         assertEquals(RemoveResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.remove("p1"))
         http.enqueueError(500, "INTERNAL_ERROR")
         assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+    }
+
+    @Test
+    fun everyChangeAsked_marksTheListsStale_evenWhenItFails_butReadingDoesNot() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"copies":0,"distinctCards":0,"duplicates":0}""")
+        repository.list(1)
+        repository.summary()
+        assertEquals(0, changes.version)
+
+        http.enqueue(201, possession)
+        add()
+        http.enqueueError(500, "INTERNAL_ERROR")
+        repository.update("p1", Finish.HOLO, 2)
+        http.enqueue(200, possession)
+        repository.changeFinish("p1", Finish.HOLO)
+        http.enqueueError(404, "ITEM_NOT_FOUND")
+        repository.remove("p1")
+
+        assertEquals(4, changes.version)
     }
 }

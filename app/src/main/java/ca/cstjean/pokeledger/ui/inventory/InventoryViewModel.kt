@@ -2,10 +2,11 @@ package ca.cstjean.pokeledger.ui.inventory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.catalog.SharedSets
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
@@ -26,8 +27,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class InventoryViewModel @Inject constructor(
     repository: InventoryRepository,
-    catalog: CatalogRepository
-) : CollectionListViewModel(repository, catalog, fixedQuantity = null, withSummary = false)
+    sets: SharedSets,
+    changes: InventoryChanges
+) : CollectionListViewModel(repository, sets, changes, fixedQuantity = null, withSummary = false)
 
 /**
  * The Doubles tab: the possessions that have a duplicate, i.e. at least 2 copies of one card in one
@@ -36,10 +38,12 @@ class InventoryViewModel @Inject constructor(
 @HiltViewModel
 class DuplicatesViewModel @Inject constructor(
     repository: InventoryRepository,
-    catalog: CatalogRepository
+    sets: SharedSets,
+    changes: InventoryChanges
 ) : CollectionListViewModel(
     repository,
-    catalog,
+    sets,
+    changes,
     fixedQuantity = QuantityFilter.DUPLICATES,
     withSummary = true
 )
@@ -52,7 +56,8 @@ class DuplicatesViewModel @Inject constructor(
 @Suppress("TooManyFunctions") // One function per control of the screen.
 abstract class CollectionListViewModel(
     private val repository: InventoryRepository,
-    private val catalog: CatalogRepository,
+    private val sets: SharedSets,
+    private val changes: InventoryChanges,
     private val fixedQuantity: QuantityFilter?,
     private val withSummary: Boolean
 ) : ViewModel() {
@@ -65,7 +70,32 @@ abstract class CollectionListViewModel(
     private var generation = 0
     private var setsLoaded = false
 
-    /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
+    // Version of the inventory changes when the list was asked; null before the first load.
+    private var loadedVersion: Long? = null
+
+    /**
+     * The tab is shown (again): the first time, after a change of the inventory made in this app, or after
+     * a failure without cards, the list is read again. Otherwise the pages loaded and the scroll position
+     * stay, such as when coming back from a card; changes made on another phone need a pull.
+     */
+    fun onShown() {
+        val current = mutableState.value
+        val stale = loadedVersion != changes.version
+        val busy = current.isLoading || current.isRefreshing
+        val failedWithoutCards = current.items.isEmpty() && current.failure != null
+        when {
+            loadedVersion == null || failedWithoutCards -> refresh()
+            stale && current.items.isNotEmpty() && !busy -> pullToRefresh()
+            stale -> refresh()
+        }
+    }
+
+    /** Remembers where the grid of the list [listId] was, to come back to it. */
+    fun saveScroll(listId: Int, index: Int, offset: Int) {
+        mutableState.update { it.copy(scroll = GridScroll(listId, index, offset)) }
+    }
+
+    /** Loads the first page again, blocking the previous pagination (« Réessayer »). */
     fun refresh() {
         if (!setsLoaded) loadSets()
         load(debounce = false)
@@ -85,6 +115,7 @@ abstract class CollectionListViewModel(
         if (!setsLoaded) loadSets()
         loadJob?.cancel()
         val ticket = ++generation
+        loadedVersion = changes.version
         mutableState.update { it.copy(isRefreshing = true, isLoadingMore = false, failure = null) }
         val request = requestFilter()
         loadSummary(ticket, request)
@@ -139,9 +170,11 @@ abstract class CollectionListViewModel(
         loadJob?.cancel()
         summaryJob?.cancel()
         val ticket = ++generation
+        loadedVersion = changes.version
         val error = mutableState.value.filter.validate()
         mutableState.update {
             it.copy(
+                listId = it.listId + 1,
                 items = emptyList(),
                 isLoading = error == null,
                 isRefreshing = false,
@@ -227,7 +260,7 @@ abstract class CollectionListViewModel(
     // The extension filter works without them: it is only empty until they arrive.
     private fun loadSets() {
         viewModelScope.launch {
-            val result = catalog.sets()
+            val result = sets.get()
             if (result is SetsResult.Success) {
                 setsLoaded = true
                 mutableState.update { it.copy(sets = result.sets) }

@@ -58,11 +58,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Extension, Rareté, Finition, Quantité (dialogue « Exactement » / « Au moins », entier ≥ 1) et tri « Nom
   (A → Z) » ou « Extension, puis numéro ». Doubles : mêmes contrôles sans la quantité, critères propres à
   l'onglet, « +2 Holo · +1 Reverse » par vignette, résumé « 38 doubles · sur 25 cartes » qui suit les filtres.
-  La liste de l'onglet affiché est relue à chaque affichage de la Collection et de l'onglet (après un ajout ou
-  un changement de finition, ou un changement fait sur un autre téléphone); « tirer pour rafraîchir » relit
-  la page 1 en gardant les cartes à l'écran, et un échec les garde avec le message. Chargement, vide, aucun
-  résultat, erreur et texte invalide sont des états distincts. Après une modification ou un retrait dans la
-  fiche (P2A26E1-25), le retour à la Collection relit l'onglet affiché : quantités et doubles à jour.
+  À l'affichage d'un onglet, sa liste n'est relue que la première fois, après un échec sans cartes, ou si
+  l'inventaire a changé dans l'app depuis sa lecture (ajout, modification, changement de finition ou retrait
+  de P2A26E1-25, compté par `InventoryChanges`, même quand la réponse est perdue). Sinon, au retour d'une
+  fiche par exemple, les pages chargées et la position de défilement restent (10 000 cartes, Q29). Une
+  relecture après changement garde les cartes à l'écran jusqu'à la réponse. Les changements faits sur un autre
+  téléphone se lisent par « tirer pour rafraîchir » (Q28), qui relit la page 1 en gardant les cartes, et un
+  échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`).
+  Chargement, vide, aucun résultat, erreur et texte invalide sont des états distincts.
 - **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143) : liste avec pourcentage, ligne « Sélection
   personnelle · 6 cartes sur 9 » et barre de progression, puis « Cartes manquantes » de tous les objectifs
   (une fois chacune, plus grand manque, priorité la plus haute, triées Haute → Basse). Création, modification et
@@ -124,6 +127,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
 | Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
 | Doubles | Calculés par le serveur : champ `duplicates` = `max(quantité − 1, 0)` par possession, filtre `minQuantity=2`, totaux par `GET /collection/summary`. L'application ne recalcule rien | Q7 (par carte **et** finition, confirmé). Avec 10 000 cartes paginées (Q29), seul le serveur voit toute la collection : une vue Doubles calculée sur les pages chargées serait incomplète. Décision de la PO, P2A26E1-28 |
+| Relecture de la Collection | Pas de relecture automatique à chaque affichage : seulement après un changement fait dans l'app (`InventoryChanges`); le reste par « tirer pour rafraîchir » | Relire la page 1 au retour de chaque fiche faisait perdre les pages chargées et la position sur une grande collection (revue de la PR P2A26E1-28). Q28 : pas de synchronisation en temps réel, le rafraîchissement suffit |
 | Filtre de quantité | Porte sur la quantité **d'une possession** (une finition), exacte (`quantity`) ou minimale (`minQuantity`), jamais sur le total de la carte | Q15 (« filtres nom, numéro et quantité »); cohérent avec la règle des doubles : 1 normale + 1 holo ne sort pas avec « au moins 2 ». Décision de la PO |
 | Tri de l'inventaire | `sort=name` (défaut) ou `sort=set` : extension A → Z (cartes personnelles à la fin), puis numéro de collection | Q15 (« tris par extension et nom alphabétique »). Décision de la PO, P2A26E1-28 |
 | Dialogue de quantité en test | `QuantityForm` est testé seul; le dialogue (`QuantityDialog`) ne l'est pas sous Robolectric | Une fenêtre de dialogue avec un champ texte n'atteint jamais l'état de repos sous Robolectric (`AppNotIdleException`, vérifié) |

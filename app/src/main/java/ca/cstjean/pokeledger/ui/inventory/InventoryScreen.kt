@@ -86,7 +86,8 @@ data class CollectionListActions(
     val onFinishChange: (Finish?) -> Unit = {},
     val onQuantityChange: (QuantityFilter?) -> Unit = {},
     val onSortChange: (InventorySort) -> Unit = {},
-    val onClearFilters: () -> Unit = {}
+    val onClearFilters: () -> Unit = {},
+    val onSaveScroll: (listId: Int, index: Int, offset: Int) -> Unit = { _, _, _ -> }
 )
 
 /** Callbacks of [InventoryScreen], grouped so the screen stays independent from the ViewModels. */
@@ -110,13 +111,14 @@ private fun CollectionListViewModel.actions(onOpenCard: (OwnedCard) -> Unit) =
         onFinishChange = ::onFinishChange,
         onQuantityChange = ::onQuantityChange,
         onSortChange = ::onSortChange,
-        onClearFilters = ::clearFilters
+        onClearFilters = ::clearFilters,
+        onSaveScroll = ::saveScroll
     )
 
 /**
- * The Collection tab bound to its ViewModels. The list of the selected tab is read again each time the
- * Collection is shown or the tab changes: after an addition, a change of finish (or a removal) made here
- * or on another phone, the new quantities and doubles are shown.
+ * The Collection tab bound to its ViewModels. Each time the Collection or a tab is shown, its list is read
+ * again if the inventory changed in this app (addition, edit, removal); otherwise its pages and its scroll
+ * position stay. Changes made on another phone are read by « tirer pour rafraîchir ».
  */
 @Composable
 fun InventoryRoute(
@@ -129,8 +131,8 @@ fun InventoryRoute(
     val selected = CollectionTab.entries[tab]
     LaunchedEffect(selected) {
         when (selected) {
-            CollectionTab.INVENTORY -> inventory.refresh()
-            CollectionTab.DUPLICATES -> duplicates.refresh()
+            CollectionTab.INVENTORY -> inventory.onShown()
+            CollectionTab.DUPLICATES -> duplicates.onShown()
             CollectionTab.BINDERS -> Unit
         }
     }

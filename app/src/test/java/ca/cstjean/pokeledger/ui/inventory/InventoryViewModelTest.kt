@@ -5,9 +5,11 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
@@ -39,6 +41,8 @@ class InventoryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeInventoryRepository()
     private val catalog = FakeCatalogRepository()
+    private val sets = SharedSets(catalog)
+    private val changes = InventoryChanges()
     private val holo = Possession("p1", card(), Finish.HOLO, 2)
     private val normal = Possession("p2", card(), Finish.NORMAL, 3)
     private val other = Possession("p3", card(id = "jolteon", name = "Jolteon"), Finish.NORMAL, 1)
@@ -57,7 +61,7 @@ class InventoryViewModelTest {
         InventoryResult.Success(PagedResult(items.toList(), page, total))
 
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
-        InventoryViewModel(repository, catalog).also {
+        InventoryViewModel(repository, sets, changes).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -66,7 +70,7 @@ class InventoryViewModelTest {
     @Test
     fun beforeTheFirstAnswer_itIsLoading() = runTest(dispatcher) {
         repository.holdList()
-        val viewModel = InventoryViewModel(repository, catalog)
+        val viewModel = InventoryViewModel(repository, sets, changes)
 
         viewModel.refresh()
         advanceUntilIdle()
@@ -407,7 +411,7 @@ class InventoryViewModelTest {
     }
 
     private fun TestScope.duplicates(result: InventoryResult = page(holo, normal)) =
-        DuplicatesViewModel(repository, catalog).also {
+        DuplicatesViewModel(repository, sets, changes).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -471,5 +475,127 @@ class InventoryViewModelTest {
 
         assertEquals(listOf(1, 2), repository.listCalls)
         assertEquals(QuantityFilter.DUPLICATES, repository.filters.last().quantity)
+    }
+
+    @Test
+    fun theFirstShow_readsTheList_andShowingAgainKeepsThePagesAndTheScroll() = runTest(dispatcher) {
+        val viewModel = InventoryViewModel(repository, sets, changes)
+        repository.listResult = page(holo, total = 25)
+        viewModel.onShown()
+        advanceUntilIdle()
+        repository.listResult = page(normal, page = 2, total = 25)
+        viewModel.loadMore()
+        advanceUntilIdle()
+        val listId = viewModel.state.value.listId
+        viewModel.saveScroll(listId, index = 7, offset = 12)
+
+        // Coming back from a card: nothing changed in the app.
+        viewModel.onShown()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1, 2), repository.listCalls)
+        assertEquals(listOf(holo, normal), viewModel.state.value.items)
+        assertEquals(GridScroll(listId, 7, 12), viewModel.state.value.initialScroll)
+    }
+
+    @Test
+    fun aChangeMadeInTheApp_isReadWhenTheListIsShownAgain_keepingTheCardsMeanwhile() =
+        runTest(dispatcher) {
+            val viewModel = InventoryViewModel(repository, sets, changes)
+            repository.listResult = page(holo)
+            viewModel.onShown()
+            advanceUntilIdle()
+
+            changes.changed()
+            repository.holdList()
+            viewModel.onShown()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.isRefreshing)
+            assertEquals(listOf(holo), viewModel.state.value.items)
+
+            val more = holo.copy(quantity = 4, duplicates = 3)
+            repository.answerList(page(more))
+            advanceUntilIdle()
+            assertEquals(listOf(more), viewModel.state.value.items)
+
+            viewModel.onShown()
+            advanceUntilIdle()
+            assertEquals(listOf(1, 1), repository.listCalls)
+        }
+
+    @Test
+    fun aChangeWithoutCards_orAFailure_readsTheListFromScratch() = runTest(dispatcher) {
+        val viewModel = InventoryViewModel(repository, sets, changes)
+        repository.listResult = page()
+        viewModel.onShown()
+        advanceUntilIdle()
+
+        changes.changed()
+        repository.listResult = page(holo)
+        viewModel.onShown()
+        advanceUntilIdle()
+        assertEquals(listOf(holo), viewModel.state.value.items)
+
+        val failed = InventoryViewModel(repository, sets, changes)
+        repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        failed.onShown()
+        advanceUntilIdle()
+        repository.listResult = page(normal)
+        failed.onShown()
+        advanceUntilIdle()
+        assertEquals(listOf(normal), failed.state.value.items)
+    }
+
+    @Test
+    fun aChangeDuringALoad_readsTheListAgain() = runTest(dispatcher) {
+        val viewModel = InventoryViewModel(repository, sets, changes)
+        repository.holdList()
+        viewModel.onShown()
+        advanceUntilIdle()
+
+        changes.changed()
+        repository.listResult = page(normal)
+        viewModel.onShown()
+        advanceUntilIdle()
+        repository.answerList(page(holo))
+        advanceUntilIdle()
+
+        assertEquals(listOf(normal), viewModel.state.value.items)
+    }
+
+    @Test
+    fun newCriteria_startAtTheTop() = runTest(dispatcher) {
+        val viewModel = loaded()
+        val first = viewModel.state.value.listId
+        viewModel.saveScroll(first, 9, 3)
+
+        viewModel.onSetChange("sv1")
+        advanceUntilIdle()
+        // The grid of the old list saves its position while it leaves: it is not reused.
+        viewModel.saveScroll(first, 9, 3)
+
+        val state = viewModel.state.value
+        assertTrue(state.listId > first)
+        assertEquals(GridScroll(state.listId), state.initialScroll)
+    }
+
+    @Test
+    fun aPull_keepsTheScrollPosition() = runTest(dispatcher) {
+        val viewModel = loaded(page(holo, normal))
+        val listId = viewModel.state.value.listId
+        viewModel.saveScroll(listId, 1, 0)
+
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+
+        assertEquals(GridScroll(listId, 1, 0), viewModel.state.value.initialScroll)
+    }
+
+    @Test
+    fun theTwoTabs_readTheExtensionsOnce() = runTest(dispatcher) {
+        loaded()
+        duplicates()
+
+        assertEquals(1, catalog.setsCalls)
     }
 }

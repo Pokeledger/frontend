@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -186,8 +189,10 @@ private fun CardGrid(state: InventoryUiState, actions: CollectionListActions, pr
                 Modifier.padding(horizontal = 16.dp).testTag(InventoryTags.of(prefix, "error"))
             )
         }
+        val gridState = rememberSavedGridState(state, actions)
         LazyVerticalGrid(
             columns = GridCells.Fixed(GRID_COLUMNS),
+            state = gridState,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -228,6 +233,29 @@ private fun CardGrid(state: InventoryUiState, actions: CollectionListActions, pr
             }
         }
     }
+}
+
+/**
+ * The grid position of this list, restored from the one saved when the grid left the screen (a card was
+ * opened), and saved again when it leaves.
+ */
+@Composable
+private fun rememberSavedGridState(
+    state: InventoryUiState,
+    actions: CollectionListActions
+): LazyGridState {
+    val listId = state.listId
+    val gridState = rememberLazyGridState(state.initialScroll.index, state.initialScroll.offset)
+    DisposableEffect(gridState, listId) {
+        onDispose {
+            actions.onSaveScroll(
+                listId,
+                gridState.firstVisibleItemIndex,
+                gridState.firstVisibleItemScrollOffset
+            )
+        }
+    }
+    return gridState
 }
 
 /** « +1 Holo · +2 Reverse »: the extra copies of each finish that has some (Q7). */

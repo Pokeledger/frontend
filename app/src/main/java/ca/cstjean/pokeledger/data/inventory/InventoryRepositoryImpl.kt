@@ -18,6 +18,7 @@ import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
@@ -27,11 +28,14 @@ import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
+import retrofit2.Response
 
 /** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
+@Suppress("TooManyFunctions") // One function per route, plus the mapping of its errors.
 class InventoryRepositoryImpl @Inject constructor(
     private val api: InventoryApi,
-    private val caller: ApiCaller
+    private val caller: ApiCaller,
+    private val changes: InventoryChanges
 ) : InventoryRepository {
 
     override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult = when (
@@ -85,7 +89,7 @@ class InventoryRepositoryImpl @Inject constructor(
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
         val request = AddItemRequestDto(cardId, finish.apiValue, quantity)
-        return when (val outcome = caller.execute { api.addItem(request) }) {
+        return when (val outcome = changing { api.addItem(request) }) {
             is ApiOutcome.Success ->
                 outcome.body.toDomain()?.let { AddResult.Success(it) }
                     ?: AddResult.Failed(RequestFailure.SERVER)
@@ -135,7 +139,7 @@ class InventoryRepositoryImpl @Inject constructor(
         possessionId: String,
         request: ChangeFinishRequestDto
     ): ChangeFinishResult = when (
-        val outcome = caller.execute {
+        val outcome = changing {
             api.changeFinish(possessionId, request)
         }
     ) {
@@ -160,7 +164,7 @@ class InventoryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun remove(possessionId: String): RemoveResult =
-        when (val outcome = caller.execute { api.removeItem(possessionId) }) {
+        when (val outcome = changing { api.removeItem(possessionId) }) {
             is ApiOutcome.Success -> if (outcome.body.id == possessionId) {
                 RemoveResult.Success
             } else {
@@ -175,6 +179,13 @@ class InventoryRepositoryImpl @Inject constructor(
 
             is ApiOutcome.Failed -> RemoveResult.Failed(outcome.failure)
         }
+
+    // A change was asked: whatever the answer, the lists read before it may be stale.
+    private suspend fun <T> changing(call: suspend () -> Response<T>): ApiOutcome<T> = try {
+        caller.execute(call)
+    } finally {
+        changes.changed()
+    }
 
     private fun ApiErrorDto.toAddResult(): AddResult = when {
         code == CODE_CARD_NOT_FOUND -> AddResult.CardNotFound

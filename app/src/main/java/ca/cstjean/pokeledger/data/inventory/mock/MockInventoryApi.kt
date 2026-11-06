@@ -110,10 +110,19 @@ class MockInventoryApi(
         } ?: unauthorized()
     }
 
-    // An invalid criterion, then the failures of the scenario names (`offline`, `servererror`…).
-    private fun <T> listFailure(criteria: MockInventoryCriteria): Response<T>? {
-        criteria.invalidField()?.let { (field, code) -> return responses.invalid(field, code) }
-        return when (criteria.name?.trim()?.lowercase()) {
+    // No session first (as the real server), then an invalid criterion, then the failures of the
+    // scenario names (`offline`, `servererror`…).
+    private suspend fun <T> listFailure(criteria: MockInventoryCriteria): Response<T>? {
+        val invalid = criteria.invalidField()
+        return when {
+            server.asUser { true } == null -> unauthorized()
+            invalid != null -> responses.invalid(invalid.first, invalid.second)
+            else -> scenarioListFailure(criteria.name)
+        }
+    }
+
+    private fun <T> scenarioListFailure(name: String?): Response<T>? =
+        when (name?.trim()?.lowercase()) {
             MockCatalogData.OFFLINE -> throw IOException("Simulated failure")
 
             MockCatalogData.SERVER_ERROR ->
@@ -126,7 +135,6 @@ class MockInventoryApi(
 
             else -> null
         }
-    }
 
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
         delay(latencyMillis)
