@@ -9,7 +9,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -20,8 +19,8 @@ import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
-import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.RemoveItemResult
 import javax.inject.Inject
 
 /** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
@@ -110,6 +109,20 @@ class InventoryRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun remove(possessionId: String): RemoveItemResult =
+        when (val outcome = caller.execute { api.removeItem(possessionId) }) {
+            is ApiOutcome.Success -> RemoveItemResult.Removed
+
+            is ApiOutcome.Rejected ->
+                if (outcome.error.code == CODE_ITEM_NOT_FOUND) {
+                    RemoveItemResult.NotFound
+                } else {
+                    RemoveItemResult.Failed(RequestFailure.SERVER)
+                }
+
+            is ApiOutcome.Failed -> RemoveItemResult.Failed(outcome.failure)
+        }
+
     private fun ApiErrorDto.toAddResult(): AddResult = when {
         code == CODE_CARD_NOT_FOUND -> AddResult.CardNotFound
         code == CODE_QUANTITY_OVERFLOW -> AddResult.QuantityOverflow
@@ -124,11 +137,6 @@ class InventoryRepositoryImpl @Inject constructor(
     private fun ApiErrorDto.quantityError(): QuantityError {
         val code = errors.first { it.field == "quantity" }.code
         return QuantityError.entries.firstOrNull { it.name == code } ?: QuantityError.NOT_POSITIVE
-    }
-
-    // A possession whose finish the app does not know cannot be shown: it is left out.
-    private fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let {
-        Possession(id = id, card = card.toDomain(), finish = it, quantity = quantity)
     }
 
     private companion object {

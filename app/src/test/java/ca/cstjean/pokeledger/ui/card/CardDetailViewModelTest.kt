@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.RemoveItemResult
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -240,5 +241,81 @@ class CardDetailViewModelTest {
         advanceUntilIdle()
 
         assertTrue(inventory.listCalls.isEmpty())
+    }
+
+    @Test
+    fun removing_asksFirst_andNothingIsRemovedBeforeTheConfirmation() = runTest(dispatcher) {
+        val viewModel = opened()
+
+        viewModel.askRemove(holo)
+        assertEquals(holo, viewModel.state.value.pendingRemove)
+        assertTrue(inventory.removals.isEmpty())
+        viewModel.cancelRemove()
+
+        assertNull(viewModel.state.value.pendingRemove)
+        assertTrue(inventory.removals.isEmpty())
+        viewModel.confirmRemove() // nothing pending any more
+        assertTrue(inventory.removals.isEmpty())
+    }
+
+    @Test
+    fun confirmingTheRemoval_readsThePossessionsAgain_onceTheServerAnswered() =
+        runTest(dispatcher) {
+            val viewModel = opened()
+            inventory.holdRemove()
+            viewModel.askRemove(holo)
+
+            viewModel.confirmRemove()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.isRemoving)
+            // One removal at a time, and the dialog cannot be closed meanwhile.
+            viewModel.confirmRemove()
+            viewModel.cancelRemove()
+            viewModel.askRemove(normal)
+            assertEquals(listOf("p1"), inventory.removals)
+            assertEquals(holo, viewModel.state.value.pendingRemove)
+
+            inventory.listResult = page(normal)
+            inventory.answerRemove(RemoveItemResult.Removed)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.pendingRemove)
+            assertFalse(viewModel.state.value.isRemoving)
+            assertEquals(listOf(normal), viewModel.state.value.owned!!.possessions)
+        }
+
+    @Test
+    fun aPossessionAlreadyGone_countsAsRemoved() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.removeResult = RemoveItemResult.NotFound
+        viewModel.askRemove(holo)
+        inventory.listResult = page(normal)
+
+        viewModel.confirmRemove()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.pendingRemove)
+        assertEquals(listOf(normal), viewModel.state.value.owned!!.possessions)
+    }
+
+    @Test
+    fun aFailedRemoval_keepsTheDialogAndThePossession_andAnotherTryWorks() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.removeResult = RemoveItemResult.Failed(RequestFailure.NETWORK)
+        viewModel.askRemove(holo)
+
+        viewModel.confirmRemove()
+        advanceUntilIdle()
+
+        assertEquals(holo, viewModel.state.value.pendingRemove)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.removeFailure)
+        assertEquals(listOf(normal, holo), viewModel.state.value.owned!!.possessions)
+
+        inventory.removeResult = RemoveItemResult.Removed
+        inventory.listResult = page(normal)
+        viewModel.confirmRemove()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.pendingRemove)
+        assertNull(viewModel.state.value.removeFailure)
     }
 }

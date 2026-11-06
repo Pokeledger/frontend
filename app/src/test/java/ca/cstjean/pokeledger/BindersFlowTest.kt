@@ -1,0 +1,399 @@
+package ca.cstjean.pokeledger
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
+import ca.cstjean.pokeledger.domain.binders.BinderSort
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.MainTab
+import ca.cstjean.pokeledger.ui.binders.BinderDetailTags
+import ca.cstjean.pokeledger.ui.binders.BindersTags
+import ca.cstjean.pokeledger.ui.card.CardBinderTags
+import ca.cstjean.pokeledger.ui.card.CardDetailTags
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.common.finishChipTag
+import ca.cstjean.pokeledger.ui.inventory.InventoryTags
+import ca.cstjean.pokeledger.ui.login.LoginTags
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * The binders journey through the real activity, wired by Hilt as in production with the simulated
+ * services: create, rename and delete a binder, sort and place its cards, place a card in several binders,
+ * remove a possession. Each success is announced only once the (simulated) server answered.
+ */
+@RunWith(AndroidJUnit4::class)
+// English device on purpose: the app ships French only, whatever the phone language.
+@Config(qualifiers = "en-w411dp-h4000dp")
+class BindersFlowTest {
+    @get:Rule
+    val activityRule = createAndroidComposeRule<MainActivity>()
+
+    private fun waitForTag(tag: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitForText(text: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitForNoTag(tag: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+    }
+
+    private fun signIn(identifier: String, password: String) {
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithTag(LoginTags.IDENTIFIER).performTextInput(identifier)
+        activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput(password)
+        activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
+        waitForTag(AppTags.BOTTOM_BAR)
+    }
+
+    private fun openBinders(identifier: String, password: String) {
+        signIn(identifier, password)
+        waitForTag(InventoryTags.TAB_BINDERS)
+        activityRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
+    }
+
+    // The administrator of the seed has no binder yet; Ash has two, with cards.
+    private fun openAsAdmin() =
+        openBinders(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+
+    private fun openAsAsh() =
+        openBinders(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+
+    private fun createBinder(name: String) {
+        activityRule.onNodeWithTag(BindersTags.NEW).performClick()
+        waitForTag(BindersTags.FORM_NAME)
+        activityRule.onNodeWithTag(BindersTags.FORM_NAME).performTextInput(name)
+        activityRule.onNodeWithTag(BindersTags.FORM_SAVE).performClick()
+    }
+
+    private fun y(tag: String) =
+        activityRule.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+
+    // The row, or null while the list is being replaced by the server's answer.
+    private fun yOrNull(tag: String): Float? =
+        activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes()
+            .firstOrNull()?.positionInRoot?.y
+
+    private fun waitUntilAbove(first: String, second: String) =
+        activityRule.waitUntil(WAIT_MILLIS) {
+            val a = yOrNull(BinderDetailTags.entry(first))
+            val b = yOrNull(BinderDetailTags.entry(second))
+            a != null && b != null && a < b
+        }
+
+    private fun assertOrder(entryIds: List<String>) {
+        val positions = entryIds.map { y(BinderDetailTags.entry(it)) }
+        assertEquals("rows are not in the order $entryIds", positions.sorted(), positions)
+        assertEquals(entryIds.size, positions.distinct().size)
+    }
+
+    private fun openFamily() {
+        waitForTag(BindersTags.item(FAMILY))
+        activityRule.onNodeWithTag(BindersTags.item(FAMILY)).performClick()
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
+    }
+
+    @Test
+    fun creatingABinder_isConfirmedByTheServer_andVisibleAfterReloading() {
+        openAsAdmin()
+        waitForTag(BindersTags.EMPTY)
+
+        createBinder("  Mes holos ")
+        waitForTag(BindersTags.NOTICE)
+        waitForText("0 cartes")
+
+        activityRule.onNodeWithText("Classeur créé.").assertIsDisplayed()
+        activityRule.onNodeWithText("Mes holos").assertIsDisplayed()
+        // A new Activity: the binder comes back from the (simulated) server, not from the screen.
+        activityRule.activityRule.scenario.recreate()
+        waitForText("Mes holos")
+    }
+
+    @Test
+    fun anInvalidName_isFlagged_andAServerErrorKeepsWhatWasTyped_withNoSuccessShown() {
+        openAsAdmin()
+        waitForTag(BindersTags.EMPTY)
+
+        activityRule.onNodeWithTag(BindersTags.NEW).performClick()
+        waitForTag(BindersTags.FORM_NAME)
+        activityRule.onNodeWithTag(BindersTags.FORM_SAVE).performClick()
+        waitForText("Donnez un nom au classeur.")
+
+        // The simulated server fails for a binder named "servererror".
+        activityRule.onNodeWithTag(BindersTags.FORM_NAME).performTextInput("servererror")
+        activityRule.onNodeWithTag(BindersTags.FORM_SAVE).performClick()
+        waitForTag(BindersTags.FORM_ERROR)
+
+        activityRule.onNodeWithText("Une erreur est survenue sur le serveur. Réessayez plus tard.")
+            .assertIsDisplayed()
+        activityRule.onNodeWithText("servererror").assertIsDisplayed()
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(BindersTags.NOTICE).fetchSemanticsNodes().size
+        )
+        assertEquals(
+            1,
+            activityRule.onAllNodesWithTag(BindersTags.EMPTY).fetchSemanticsNodes().size
+        )
+    }
+
+    @Test
+    fun renaming_thenDeleting_askFirst_andTheCardsStayInTheInventory() {
+        openAsAsh()
+        waitForTag(BindersTags.item(FAMILY))
+
+        activityRule.onNodeWithTag(BindersTags.rename(FAMILY)).performClick()
+        waitForTag(BindersTags.FORM_NAME)
+        activityRule.onNodeWithTag(BindersTags.FORM_NAME).performTextClearance()
+        activityRule.onNodeWithTag(BindersTags.FORM_NAME).performTextInput("Eeveelutions")
+        activityRule.onNodeWithTag(BindersTags.FORM_SAVE).performClick()
+        waitForText("Classeur renommé.")
+        waitForText("Eeveelutions")
+
+        activityRule.onNodeWithTag(BindersTags.delete(FAMILY)).performClick()
+        waitForTag(BindersTags.DELETE_DIALOG)
+        activityRule.onNodeWithTag(BindersTags.DELETE_CANCEL).performClick()
+        waitForNoTag(BindersTags.DELETE_DIALOG)
+        activityRule.onNodeWithText("Eeveelutions").assertIsDisplayed()
+
+        activityRule.onNodeWithTag(BindersTags.delete(FAMILY)).performClick()
+        waitForTag(BindersTags.DELETE_CONFIRM)
+        activityRule.onNodeWithText(
+            "« Eeveelutions » sera supprimé. Vos cartes restent dans votre inventaire : " +
+                "seule l'organisation du classeur disparaît."
+        ).assertIsDisplayed()
+        activityRule.onNodeWithTag(BindersTags.DELETE_CONFIRM).performClick()
+        waitForText("Classeur supprimé. Vos cartes sont toujours dans l'inventaire.")
+        waitForNoTag(BindersTags.item(FAMILY))
+
+        activityRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
+        waitForTag(InventoryTags.card(FLAREON))
+    }
+
+    @Test
+    fun theSorts_areViews_andThePersonalOrderIsRestoredAfterThem() {
+        openAsAsh()
+        openFamily()
+
+        // The personal order of the seed is not the order of the numbers.
+        assertOrder(PERSONAL)
+
+        activityRule.onNodeWithTag(BinderDetailTags.sort(BinderSort.NUMBER)).performClick()
+        waitUntilAbove("seed-entry-8", "seed-entry-7")
+        assertOrder(BY_NUMBER)
+
+        activityRule.onNodeWithTag(BinderDetailTags.sort(BinderSort.LINEAGE)).performClick()
+        waitForTag(BinderDetailTags.COVERAGE)
+        activityRule.onNodeWithText(
+            "Lignée d'évolution connue pour 6 carte(s) sur 6. Les autres sont classées par " +
+                "numéro : aucune évolution n'est supposée sans donnée."
+        ).assertIsDisplayed()
+        assertOrder(BY_LINEAGE)
+
+        activityRule.onNodeWithTag(BinderDetailTags.sort(BinderSort.CUSTOM)).performClick()
+        waitUntilAbove("seed-entry-7", "seed-entry-8")
+        assertOrder(PERSONAL)
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(BinderDetailTags.COVERAGE).fetchSemanticsNodes().size
+        )
+        // The sorts are reloaded from the server: a new Activity gives the saved order back too.
+        activityRule.activityRule.scenario.recreate()
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
+        assertOrder(PERSONAL)
+    }
+
+    @Test
+    fun draggingACard_savesThePersonalOrder_whichComesBackAfterReloading() {
+        openAsAsh()
+        openFamily()
+        activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
+        waitForTag(BinderDetailTags.handle("seed-entry-7"))
+        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.height.toFloat()
+
+        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, rowHeight * 0.6f))
+        }
+        activityRule.waitForIdle()
+        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+            moveBy(Offset(0f, rowHeight * 0.6f))
+            up()
+        }
+        activityRule.waitForIdle()
+        assertOrder(AFTER_DRAG)
+        // Nothing is saved before « Enregistrer le placement ».
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(BinderDetailTags.NOTICE).fetchSemanticsNodes().size
+        )
+
+        activityRule.onNodeWithTag(BinderDetailTags.SAVE).performClick()
+        waitForText("Placement enregistré.")
+        assertOrder(AFTER_DRAG)
+
+        activityRule.activityRule.scenario.recreate()
+        waitForTag(BinderDetailTags.entry("seed-entry-5"))
+        assertOrder(AFTER_DRAG)
+    }
+
+    @Test
+    fun cancellingAPlacementWithMoves_asksFirst_andKeepsTheSavedOrder() {
+        openAsAsh()
+        openFamily()
+        activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
+        waitForTag(BinderDetailTags.handle("seed-entry-7"))
+        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.height.toFloat()
+        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, rowHeight * 0.6f))
+        }
+        activityRule.waitForIdle()
+        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+            moveBy(Offset(0f, rowHeight * 0.6f))
+            up()
+        }
+        activityRule.waitForIdle()
+
+        activityRule.onNodeWithTag(BinderDetailTags.CANCEL).performClick()
+        waitForTag(BinderDetailTags.DISCARD_DIALOG)
+        activityRule.onNodeWithTag(BinderDetailTags.DISCARD_KEEP).performClick()
+        waitForNoTag(BinderDetailTags.DISCARD_DIALOG)
+        activityRule.onNodeWithTag(BinderDetailTags.CANCEL).performClick()
+        waitForTag(BinderDetailTags.DISCARD_CONFIRM)
+        activityRule.onNodeWithTag(BinderDetailTags.DISCARD_CONFIRM).performClick()
+        waitForTag(BinderDetailTags.EDIT)
+
+        assertOrder(PERSONAL)
+    }
+
+    @Test
+    fun removingACardFromABinder_asksFirst_andItStaysInTheInventory() {
+        openAsAsh()
+        openFamily()
+
+        activityRule.onNodeWithTag(BinderDetailTags.remove("seed-entry-7")).performClick()
+        waitForTag(BinderDetailTags.REMOVE_DIALOG)
+        activityRule.onNodeWithText(
+            "« Flareon » sera retirée du classeur « Famille Évoli ». Elle reste dans votre inventaire."
+        ).assertIsDisplayed()
+        activityRule.onNodeWithTag(BinderDetailTags.REMOVE_CANCEL).performClick()
+        waitForNoTag(BinderDetailTags.REMOVE_DIALOG)
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).assertIsDisplayed()
+
+        activityRule.onNodeWithTag(BinderDetailTags.remove("seed-entry-7")).performClick()
+        waitForTag(BinderDetailTags.REMOVE_CONFIRM)
+        activityRule.onNodeWithTag(BinderDetailTags.REMOVE_CONFIRM).performClick()
+        waitForText("Carte retirée du classeur. Elle reste dans l'inventaire.")
+        waitForNoTag(BinderDetailTags.entry("seed-entry-7"))
+
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag(BindersTags.item(FAMILY))
+        waitForText("5 cartes")
+        activityRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
+        waitForTag(InventoryTags.card(FLAREON))
+    }
+
+    @Test
+    fun aCardInTwoFinishes_goesInSeveralBinders_keepsItsQuantity_andLeavesThemWhenRemoved() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForTag(CardDetailTags.BINDER)
+        waitForText("Famille Évoli")
+        activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
+
+        // The holo copy is in « Famille Évoli » already; the normal one goes in « À échanger ».
+        activityRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().performClick()
+        waitForTag(CardBinderTags.PICKER)
+        waitForTag(CardBinderTags.place(FAMILY)) // the normal copy, first in the list, is in none
+        activityRule.onNodeWithTag(finishChipTag(Finish.HOLO)).performClick()
+        waitForTag(CardBinderTags.inBinder(FAMILY))
+        activityRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
+        waitForTag(CardBinderTags.place(FAMILY))
+        activityRule.onNodeWithTag(CardBinderTags.place(TRADE)).performClick()
+        waitForTag(CardBinderTags.PICKER_PLACED)
+        activityRule.onNodeWithText(
+            "Ajoutée au classeur « À échanger ». Votre quantité ne change pas."
+        )
+            .assertIsDisplayed()
+        // Placed there, and shown as such: the button is replaced by the mention.
+        waitForTag(CardBinderTags.inBinder(TRADE))
+        activityRule.onNodeWithTag(CardBinderTags.PICKER_CLOSE).performClick()
+        waitForNoTag(CardBinderTags.PICKER)
+        waitForText("Famille Évoli, À échanger")
+        activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
+
+        // Removing the normal copy from the inventory says what follows, then takes it out of the binder.
+        activityRule.onNodeWithTag(CardBinderTags.removePossession("seed-possession-4"))
+            .performScrollTo().performClick()
+        waitForTag(CardBinderTags.REMOVE_DIALOG)
+        activityRule.onNodeWithText("Elle sera aussi retirée de 1 classeur : « À échanger ».")
+            .assertIsDisplayed()
+        activityRule.onNodeWithText(
+            "Vos objectifs et votre wishlist ne changent pas."
+        ).assertIsDisplayed()
+        activityRule.onNodeWithTag(CardBinderTags.REMOVE_CONFIRM).performClick()
+        waitForText("1 (Holo ×1)")
+        waitForNoTag(CardBinderTags.REMOVE_DIALOG)
+
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag(InventoryTags.TAB_BINDERS)
+        activityRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
+        waitForTag(BindersTags.item(TRADE))
+        activityRule.onNodeWithText("0 cartes").assertIsDisplayed()
+        activityRule.onNodeWithText("6 cartes").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardNotOwned_cannotEnterABinder_andPointsToTheWishlist() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).performClick()
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("umbreon")
+        waitForTag(CatalogueTags.card(UMBREON))
+        activityRule.onNodeWithTag(CatalogueTags.card(UMBREON)).performClick()
+        waitForTag(CardDetailTags.BINDER)
+        waitForTag(CardBinderTags.UNOWNED_NOTE)
+
+        activityRule.onNodeWithTag(CardBinderTags.OPEN_GOALS).performScrollTo().performClick()
+        waitForText("Sélection personnelle · 6 cartes sur 9")
+    }
+
+    private companion object {
+        const val WAIT_MILLIS = 15_000L
+        const val FAMILY = "seed-binder-eevee"
+        const val TRADE = "seed-binder-trade"
+        const val EEVEE = "sv3pt5-133"
+        const val FLAREON = "sv3pt5-136"
+        const val UMBREON = "sv8pt5-60"
+
+        private fun entries(vararg numbers: Int) = numbers.map { "seed-entry-$it" }
+
+        // The seed gives « Famille Évoli » a personal order that is not the order of the numbers.
+        val PERSONAL = entries(7, 5, 6, 3, 9, 8)
+        val BY_NUMBER = entries(8, 9, 3, 5, 6, 7)
+        val BY_LINEAGE = entries(3, 8, 9, 5, 6, 7)
+        val AFTER_DRAG = entries(5, 7, 6, 3, 9, 8)
+    }
+}

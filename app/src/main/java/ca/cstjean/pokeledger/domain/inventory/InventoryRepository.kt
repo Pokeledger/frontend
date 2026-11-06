@@ -54,6 +54,16 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
+sealed interface RemoveItemResult {
+    /** The possession is gone, and with it its places in binders (RM-INV-09). */
+    data object Removed : RemoveItemResult
+
+    /** Already gone: the screen reads the possessions again. */
+    data object NotFound : RemoveItemResult
+
+    data class Failed(val failure: RequestFailure) : RemoveItemResult
+}
+
 /** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
 data class InventoryFilter(
     val name: String = "",
@@ -77,4 +87,10 @@ interface InventoryRepository {
     suspend fun createLocalCard(draft: LocalCardDraft, verificationId: String): CreateCardResult
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
+
+    /**
+     * Removes a possession whole (RM-INV-09): its places in binders go with it; the card stays in the
+     * catalog and the goals and wishlist are not touched.
+     */
+    suspend fun remove(possessionId: String): RemoveItemResult
 }

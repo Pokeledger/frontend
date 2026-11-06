@@ -66,6 +66,7 @@ object MockSeed {
                 quantity = quantity
             )
         }.toMutableList(),
+        binders = ashBinders(),
         goals = mutableListOf(
             StoredGoal(
                 id = "seed-goal-eevee",
@@ -95,6 +96,18 @@ object MockSeed {
                     .map { target(it.id, 1, "medium") }
             )
         )
+    )
+
+    // The Eevee family in a personal order that is not the order of the numbers, and an empty binder.
+    private fun ashBinders() = mutableListOf(
+        StoredBinder(
+            id = "seed-binder-eevee",
+            name = "Famille Évoli",
+            entries = listOf(7, 5, 6, 3, 9, 8).map {
+                StoredBinderEntry("seed-entry-$it", "seed-possession-$it")
+            }
+        ),
+        StoredBinder(id = "seed-binder-trade", name = "À échanger")
     )
 
     private fun target(cardId: String, quantity: Int, priority: String) =

@@ -17,7 +17,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -33,6 +37,8 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.binders.CardBindersUiState
+import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
 import ca.cstjean.pokeledger.ui.common.CardArt
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
@@ -54,6 +60,7 @@ object CardDetailTags {
     const val OWNED = "card_owned"
     const val ADD = "card_add"
     const val BINDER = "card_binder"
+    const val BINDERS = "card_binders"
     const val LOADING = "card_loading"
     const val ERROR = "card_error"
     const val RETRY = "card_retry"
@@ -70,16 +77,30 @@ data class CardDetailActions(
     val onRetry: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
     val onDismissEdit: () -> Unit = {},
-    val onSelectFinish: (Finish) -> Unit = {}
+    val onSelectFinish: (Finish) -> Unit = {},
+    val onAskRemove: (Possession) -> Unit = {},
+    val onCancelRemove: () -> Unit = {},
+    val onConfirmRemove: () -> Unit = {},
+    /** A card that is not owned is followed in the wishlist, which lives in the goals. */
+    val onOpenGoals: () -> Unit = {}
 )
 
 @Composable
+@Suppress("LongParameterList") // The route wires two ViewModels and the exits.
 fun CardDetailRoute(
     viewModel: CardDetailViewModel,
+    bindersViewModel: CardBindersViewModel,
     onBack: () -> Unit,
-    onAdd: (CatalogCard) -> Unit
+    onAdd: (CatalogCard) -> Unit,
+    onOpenGoals: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val bindersState by bindersViewModel.state.collectAsStateWithLifecycle()
+    // The binders are read again each time the possessions were: a removal or a merge changes them.
+    val cardId = state.card?.id
+    LaunchedEffect(cardId, state.owned) {
+        if (cardId != null && state.owned != null) bindersViewModel.load(cardId)
+    }
     CardDetailScreen(
         state = state,
         actions = CardDetailActions(
@@ -88,7 +109,17 @@ fun CardDetailRoute(
             onRetry = viewModel::refresh,
             onEdit = viewModel::startEditing,
             onDismissEdit = viewModel::stopEditing,
-            onSelectFinish = viewModel::changeFinish
+            onSelectFinish = viewModel::changeFinish,
+            onAskRemove = viewModel::askRemove,
+            onCancelRemove = viewModel::cancelRemove,
+            onConfirmRemove = viewModel::confirmRemove,
+            onOpenGoals = onOpenGoals
+        ),
+        bindersState = bindersState,
+        binderActions = CardBinderActions(
+            onPlace = bindersViewModel::place,
+            onRetry = bindersViewModel::retry,
+            onClose = bindersViewModel::clearMessages
         )
     )
 }
@@ -98,8 +129,11 @@ fun CardDetailRoute(
 fun CardDetailScreen(
     state: CardDetailUiState,
     actions: CardDetailActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bindersState: CardBindersUiState = CardBindersUiState(),
+    binderActions: CardBinderActions = CardBinderActions()
 ) {
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
         TextButton(
             onClick = actions.onBack,
@@ -128,14 +162,43 @@ fun CardDetailScreen(
             card == null ->
                 LoadingLine(stringResource(R.string.card_loading), CardDetailTags.LOADING)
 
-            else -> CardContent(card, state, actions)
+            else -> CardContent(
+                card = card,
+                state = state,
+                actions = actions,
+                bindersState = bindersState,
+                onOpenPicker = { pickerOpen = true }
+            )
         }
     }
     state.editing?.let { FinishDialog(it, state, actions) }
+    val possessions = state.owned?.possessions.orEmpty()
+    if (pickerOpen && possessions.isNotEmpty()) {
+        AddToBinderDialog(
+            possessions = possessions,
+            state = bindersState,
+            actions = binderActions.copy(
+                onClose = {
+                    pickerOpen = false
+                    binderActions.onClose()
+                }
+            )
+        )
+    }
+    state.pendingRemove?.let { possession ->
+        val known = bindersState.takeIf { it.failure == null && !it.isLoading }
+        RemovePossessionDialog(possession, known?.holding(possession), state, actions)
+    }
 }
 
 @Composable
-private fun CardContent(card: CatalogCard, state: CardDetailUiState, actions: CardDetailActions) {
+private fun CardContent(
+    card: CatalogCard,
+    state: CardDetailUiState,
+    actions: CardDetailActions,
+    bindersState: CardBindersUiState,
+    onOpenPicker: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -165,16 +228,43 @@ private fun CardContent(card: CatalogCard, state: CardDetailUiState, actions: Ca
             OwnedRows(state, actions)
             DetailRow(
                 stringResource(R.string.card_binders),
-                stringResource(R.string.card_binders_soon)
+                bindersSummary(bindersState),
+                modifier = Modifier.testTag(CardDetailTags.BINDERS)
             )
         }
-        CardButtons(onAdd = { actions.onAdd(card) })
+        val owned = state.owned.takeIf { state.failure == null && !state.isLoading }
+        CardButtons(
+            onAdd = { actions.onAdd(card) },
+            binder = BinderButton(
+                enabled = owned?.possessions?.isNotEmpty() == true,
+                unowned = owned != null && owned.possessions.isEmpty(),
+                onOpenPicker = onOpenPicker,
+                onOpenGoals = actions.onOpenGoals
+            )
+        )
     }
 }
 
-// « Ajouter à ma collection », and the binder button of the mock-up, disabled until binders exist.
+/** The binder button of the mock-up: only for a card that is owned (RM-BND-07). */
+private data class BinderButton(
+    val enabled: Boolean,
+    val unowned: Boolean,
+    val onOpenPicker: () -> Unit,
+    val onOpenGoals: () -> Unit
+)
+
+// The binders holding the card, by name, or why they are not known.
 @Composable
-private fun CardButtons(onAdd: () -> Unit) {
+private fun bindersSummary(state: CardBindersUiState): String = when {
+    state.failure != null -> stringResource(R.string.card_binders_unavailable)
+    state.isLoading && state.binders.isEmpty() -> stringResource(R.string.card_loading)
+    state.holdingAny.isEmpty() -> stringResource(R.string.card_binders_none)
+    else -> state.holdingAny.joinToString(", ") { it.name }
+}
+
+// « Ajouter à ma collection », and « Ajouter à un classeur » of the mock-up.
+@Composable
+private fun CardButtons(onAdd: () -> Unit, binder: BinderButton) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = onAdd,
@@ -188,8 +278,8 @@ private fun CardButtons(onAdd: () -> Unit) {
             Text(stringResource(R.string.card_add_to_collection))
         }
         Button(
-            onClick = {},
-            enabled = false,
+            onClick = binder.onOpenPicker,
+            enabled = binder.enabled,
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -197,11 +287,36 @@ private fun CardButtons(onAdd: () -> Unit) {
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp)
+                .padding(top = 12.dp, bottom = if (binder.unowned) 8.dp else 12.dp)
                 .height(52.dp)
                 .testTag(CardDetailTags.BINDER)
         ) {
-            Text(stringResource(R.string.card_add_to_binder_soon))
+            Text(stringResource(R.string.card_add_to_binder))
+        }
+        if (binder.unowned) UnownedNote(binder.onOpenGoals)
+    }
+}
+
+// RM-BND-07: a card not owned never enters a binder (no quantity 0); it is followed in the wishlist.
+@Composable
+private fun UnownedNote(onOpenGoals: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.card_unowned_note),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag(CardBinderTags.UNOWNED_NOTE)
+        )
+        TextButton(
+            onClick = onOpenGoals,
+            modifier = Modifier.testTag(CardBinderTags.OPEN_GOALS)
+        ) {
+            Text(
+                text = stringResource(R.string.card_open_goals),
+                color = MaterialTheme.colorScheme.secondary
+            )
         }
     }
 }
@@ -235,14 +350,25 @@ private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                TextButton(
-                    onClick = { actions.onEdit(possession) },
-                    modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))
-                ) {
-                    Text(
-                        text = stringResource(R.string.inventory_change_finish),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+                Row {
+                    TextButton(
+                        onClick = { actions.onEdit(possession) },
+                        modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.inventory_change_finish),
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    TextButton(
+                        onClick = { actions.onAskRemove(possession) },
+                        modifier = Modifier.testTag(CardBinderTags.removePossession(possession.id))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.card_remove),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }

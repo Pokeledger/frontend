@@ -13,6 +13,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.RemoveItemResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -42,7 +43,11 @@ data class CardDetailUiState(
     val notFound: Boolean = false,
     val editing: Possession? = null,
     val isChangingFinish: Boolean = false,
-    val finishError: FinishError? = null
+    val finishError: FinishError? = null,
+    /** The possession the user is asked to confirm the removal of. */
+    val pendingRemove: Possession? = null,
+    val isRemoving: Boolean = false,
+    val removeFailure: RequestFailure? = null
 )
 
 /**
@@ -50,6 +55,7 @@ data class CardDetailUiState(
  * server, never kept locally). The finish of each possession can be changed here (RM-INV-05).
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // Reading, changing the finish and removing: one function per step.
 class CardDetailViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val inventory: InventoryRepository
@@ -151,6 +157,40 @@ class CardDetailViewModel @Inject constructor(
             // The result can merge two possessions: they are read again, not patched.
             if (result is ChangeFinishResult.Success || result is ChangeFinishResult.NotFound) {
                 refresh()
+            }
+        }
+    }
+
+    fun askRemove(possession: Possession) {
+        if (mutableState.value.isRemoving) return
+        mutableState.update { it.copy(pendingRemove = possession, removeFailure = null) }
+    }
+
+    fun cancelRemove() {
+        if (mutableState.value.isRemoving) return
+        mutableState.update { it.copy(pendingRemove = null, removeFailure = null) }
+    }
+
+    /**
+     * Removes the possession once the user confirmed (RM-INV-09): its places in binders go with it, the
+     * goals and wishlist stay. The possessions are read again from the server, never patched.
+     */
+    fun confirmRemove() {
+        val current = mutableState.value
+        val possession = current.pendingRemove ?: return
+        if (current.isRemoving) return
+        mutableState.update { it.copy(isRemoving = true, removeFailure = null) }
+        viewModelScope.launch {
+            when (val result = inventory.remove(possession.id)) {
+                // Already gone counts as removed.
+                RemoveItemResult.Removed, RemoveItemResult.NotFound -> {
+                    mutableState.update { it.copy(isRemoving = false, pendingRemove = null) }
+                    refresh()
+                }
+
+                is RemoveItemResult.Failed -> mutableState.update {
+                    it.copy(isRemoving = false, removeFailure = result.failure)
+                }
             }
         }
     }

@@ -21,6 +21,11 @@ data class CatalogCardDto(
     val types: List<String> = emptyList(),
     val nationalPokedexNumbers: List<Int> = emptyList(),
     val imageSmall: String? = null,
+    /**
+     * Name of the card this one evolves from (`"Eevee"` for Vaporeon), when the provider gives it. Proposed:
+     * Core keeps it only in the card detail (RM-BND-06). Absent means unknown, never "no evolution".
+     */
+    val evolvesFrom: String? = null,
     val availableFinishes: List<String> = emptyList(),
     val isLocal: Boolean = false
 )

@@ -43,6 +43,9 @@ object MockCatalogData {
         CardSetDto(SET_UNSUPPORTED, "Unsupported Set", supported = false)
     )
 
+    // The one family the simulated catalog gives lineage for; the other cards are honestly "unknown".
+    private const val EEVEE = "Eevee"
+
     private val all = listOf("normal", "holo", "reverse")
     private val noHolo = listOf("normal", "reverse")
     private val holoOnly = listOf("holo")
@@ -55,7 +58,8 @@ object MockCatalogData {
         rarity: String,
         pokedex: Int? = null,
         finishes: List<String> = all,
-        supertype: String = "Pokémon"
+        supertype: String = "Pokémon",
+        evolvesFrom: String? = null
     ): CatalogCardDto {
         val info = sets.first { it.id == set }
         return CatalogCardDto(
@@ -68,6 +72,7 @@ object MockCatalogData {
             rarity = rarity,
             supertype = supertype,
             nationalPokedexNumbers = listOfNotNull(pokedex),
+            evolvesFrom = evolvesFrom,
             availableFinishes = finishes
         )
     }
@@ -89,9 +94,9 @@ object MockCatalogData {
         card(SET_151, "007", "Squirtle", "Common", 7),
         card(SET_151, "025", "Pikachu", "Common", 25),
         card(SET_151, "133", "Eevee", "Common", 133),
-        card(SET_151, "134", "Vaporeon", "Uncommon", 134, noHolo),
-        card(SET_151, "135", "Jolteon", "Uncommon", 135, noHolo),
-        card(SET_151, "136", "Flareon", "Uncommon", 136, noHolo),
+        card(SET_151, "134", "Vaporeon", "Uncommon", 134, noHolo, evolvesFrom = EEVEE),
+        card(SET_151, "135", "Jolteon", "Uncommon", 135, noHolo, evolvesFrom = EEVEE),
+        card(SET_151, "136", "Flareon", "Uncommon", 136, noHolo, evolvesFrom = EEVEE),
         card(SET_151, "151", "Mew ex", "Double Rare", 151, holoOnly),
         card(
             SET_151,
@@ -102,13 +107,21 @@ object MockCatalogData {
             supertype = "Trainer"
         ),
         card(SET_151, "199", "Charizard ex", "Special Illustration Rare", 6, holoOnly),
-        card(SET_PRISMATIC, "011", "Leafeon", "Rare", 470),
-        card(SET_PRISMATIC, "026", "Glaceon", "Rare", 471),
-        card(SET_PRISMATIC, "034", "Espeon", "Rare", 196),
-        card(SET_PRISMATIC, "040", "Sylveon", "Rare", 700),
-        card(SET_PRISMATIC, "060", "Umbreon", "Rare", 197),
+        card(SET_PRISMATIC, "011", "Leafeon", "Rare", 470, evolvesFrom = EEVEE),
+        card(SET_PRISMATIC, "026", "Glaceon", "Rare", 471, evolvesFrom = EEVEE),
+        card(SET_PRISMATIC, "034", "Espeon", "Rare", 196, evolvesFrom = EEVEE),
+        card(SET_PRISMATIC, "040", "Sylveon", "Rare", 700, evolvesFrom = EEVEE),
+        card(SET_PRISMATIC, "060", "Umbreon", "Rare", 197, evolvesFrom = EEVEE),
         card(SET_PRISMATIC, "075", "Eevee ex", "Double Rare", 133, holoOnly),
-        card(SET_PRISMATIC, "161", "Umbreon ex", "Special Illustration Rare", 197, holoOnly),
+        card(
+            SET_PRISMATIC,
+            "161",
+            "Umbreon ex",
+            "Special Illustration Rare",
+            197,
+            holoOnly,
+            evolvesFrom = EEVEE
+        ),
         card(
             SET_SCARLET_VIOLET,
             "189",
@@ -128,7 +141,7 @@ object MockCatalogData {
             availableFinishes = listOf("normal")
         ),
         card(SET_PROMOS, "173", "Eevee", "Promo", 133, holoOnly),
-        card(SET_PROMOS, "174", "Glaceon", "Promo", 471, holoOnly),
+        card(SET_PROMOS, "174", "Glaceon", "Promo", 471, holoOnly, evolvesFrom = EEVEE),
         scenario(CARD_OFFLINE, "Offline Test Card"),
         scenario(CARD_SERVER_ERROR, "ServerError Test Card"),
         scenario(CARD_TOO_MANY_REQUESTS, "TooMany Test Card"),

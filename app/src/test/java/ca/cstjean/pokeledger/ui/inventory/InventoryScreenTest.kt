@@ -1,5 +1,11 @@
 package ca.cstjean.pokeledger.ui.inventory
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -173,11 +179,24 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun theBinderTab_isAnnouncedAsComingSoon_inTheDarkTheme() {
-        show(InventoryUiState(isLoading = false, items = listOf(holo)), dark = true)
+    fun theTabs_switchBetweenTheInventoryAndTheBinders_inTheDarkTheme() {
+        var section by mutableStateOf(CollectionSection.INVENTORY)
+        composeRule.setContent {
+            PokeLedgerTheme(darkTheme = true) {
+                InventoryScreen(
+                    state = InventoryUiState(
+                        isLoading = false,
+                        items = listOf(holo),
+                        section = section
+                    ),
+                    actions = InventoryActions(onSelectSection = { section = it }),
+                    bindersContent = { Text("binders here", Modifier.testTag("binders_slot")) }
+                )
+            }
+        }
 
         composeRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
-        composeRule.onNodeWithTag(InventoryTags.BINDERS_SOON).assertIsDisplayed()
+        composeRule.onNodeWithTag("binders_slot").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
         composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
     }

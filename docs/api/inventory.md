@@ -36,6 +36,7 @@ backend BE-07), P2A26E1-13 et P2A26E1-77 (catalogue). Service : **Core**.
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres facultatifs) | `200` avec une page de possessions |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
+| Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
 ## Cartes du catalogue
 
@@ -244,6 +245,20 @@ est celui de la possession conservée.
 | `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
 | `409` | `QUANTITY_OVERFLOW` | la fusion donnerait un total au-delà de 2 147 483 647 |
 
+### `DELETE /collection/items/{id}` (proposé)
+
+Retire **toute** la possession (carte + finition, quelle que soit la quantité) : RM-INV-09. Ses **associations aux
+classeurs sont retirées avec elle** (`binders-contract.md`), la carte du catalogue est conservée, et les
+**objectifs et la wishlist ne changent pas** (scénario S5). L'application demande une confirmation qui nomme les
+classeurs concernés. Le retrait d'une partie de la quantité n'est pas dans ce contrat.
+
+`200 OK` : `{ "id": "7b1e4d2a-…" }`.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte (le client la traite comme déjà retirée) |
+
+
 ## Erreurs communes
 
 | Statut | `code` | Quand |
@@ -257,8 +272,8 @@ est celui de la possession conservée.
   (`/:userId/binder`, `binder/:binderId/cards`…). Son modèle porte une quantité et des états
   `normal`/`holographique`/`reverse-holo`/`full-holo` par carte de classeur, et l'utilisateur dans le chemin.
   Cela diffère des règles (RM-BND-03 : un classeur associe des possessions sans dupliquer les quantités;
-  RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs ne sont
-  pas encore dans l'application (onglet « Classeur » annoncé « bientôt disponible »).
+  RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs de l'application suivent
+  les règles : voir `binders-contract.md`.
 
 ## État dans l'application
 

@@ -18,6 +18,7 @@ import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.RemoveItemResult
 import kotlinx.coroutines.CompletableDeferred
 
 fun card(
@@ -111,6 +112,7 @@ class FakeInventoryRepository : InventoryRepository {
     val additions = mutableListOf<Addition>()
     val created = mutableListOf<Pair<LocalCardDraft, String>>()
     val changes = mutableListOf<Pair<String, Finish>>()
+    val removals = mutableListOf<String>()
     val listCalls = mutableListOf<Int>()
     val filters = mutableListOf<InventoryFilter>()
     var listResult: InventoryResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
@@ -119,8 +121,10 @@ class FakeInventoryRepository : InventoryRepository {
         card("local", "Mine", isLocal = true)
     )
     var changeResult: ChangeFinishResult = ChangeFinishResult.NotFound
+    var removeResult: RemoveItemResult = RemoveItemResult.Removed
     private val addHold = Hold<AddResult>()
     private val changeHold = Hold<ChangeFinishResult>()
+    private val removeHold = Hold<RemoveItemResult>()
     private val listHold = Hold<InventoryResult>()
 
     fun holdAdd() = addHold.arm()
@@ -130,6 +134,10 @@ class FakeInventoryRepository : InventoryRepository {
     fun holdChange() = changeHold.arm()
 
     fun answerChange(result: ChangeFinishResult) = changeHold.release(result)
+
+    fun holdRemove() = removeHold.arm()
+
+    fun answerRemove(result: RemoveItemResult) = removeHold.release(result)
 
     fun holdList() = listHold.arm()
 
@@ -157,5 +165,10 @@ class FakeInventoryRepository : InventoryRepository {
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
         changes += possessionId to finish
         return changeHold.awaitOr { changeResult }
+    }
+
+    override suspend fun remove(possessionId: String): RemoveItemResult {
+        removals += possessionId
+        return removeHold.awaitOr { removeResult }
     }
 }

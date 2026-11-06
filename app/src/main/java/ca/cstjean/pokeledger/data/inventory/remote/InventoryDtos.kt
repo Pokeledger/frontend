@@ -36,3 +36,7 @@ data class PossessionPageDto(
     val pageSize: Int,
     val total: Int
 )
+
+/** `DELETE /collection/items/{id}`: the possession removed. */
+@Serializable
+data class RemovedItemDto(val id: String)

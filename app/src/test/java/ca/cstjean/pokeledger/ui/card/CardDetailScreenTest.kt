@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -55,7 +55,7 @@ class CardDetailScreenTest {
         composeRule.onNodeWithText("151 · 133/165").assertIsDisplayed()
         composeRule.onNodeWithText("Commune").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsEnabled()
     }
 
     @Test

@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
  * reads page 1 again; an older answer never replaces a newer one.
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // One function per filter, plus the paging.
 class InventoryViewModel @Inject constructor(
     private val repository: InventoryRepository,
     private val catalog: CatalogRepository
@@ -39,6 +40,10 @@ class InventoryViewModel @Inject constructor(
     fun refresh() {
         if (!setsLoaded) loadSets()
         load(debounce = false)
+    }
+
+    fun selectSection(section: CollectionSection) = mutableState.update {
+        it.copy(section = section)
     }
 
     fun onNameChange(value: String) = change(debounce = true) { copy(name = value) }

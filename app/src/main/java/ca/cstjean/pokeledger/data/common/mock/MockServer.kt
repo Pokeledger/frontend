@@ -73,13 +73,62 @@ data class StoredGoal(
     val targets: List<TargetRequestDto>
 )
 
+/** A possession placed in a binder; the order of the entries of a binder is the personal order. */
+@Serializable
+data class StoredBinderEntry(val id: String, val possessionId: String)
+
+@Serializable
+data class StoredBinder(
+    val id: String,
+    val name: String,
+    val entries: List<StoredBinderEntry> = emptyList()
+)
+
 /** What one account owns on the simulated server. */
 @Serializable
 data class MockUserData(
     val possessions: MutableList<StoredPossession> = mutableListOf(),
     val localCards: MutableList<CatalogCardDto> = mutableListOf(),
-    val goals: MutableList<StoredGoal> = mutableListOf()
-)
+    val goals: MutableList<StoredGoal> = mutableListOf(),
+    val binders: MutableList<StoredBinder> = mutableListOf()
+) {
+    /**
+     * Removes a possession whole and its places in binders (RM-INV-09). The goals and wishlist are not
+     * touched. False when the account has no such possession.
+     */
+    fun removePossession(id: String): Boolean {
+        if (!possessions.removeAll { it.id == id }) return false
+        binders.replaceAll { binder ->
+            binder.copy(entries = binder.entries.filterNot { it.possessionId == id })
+        }
+        return true
+    }
+
+    /**
+     * A possession merged into another (same card, finish changed): its places in binders move to the
+     * one kept, and a binder that already held both keeps a single place, so nothing is doubled (RM-BND-04).
+     */
+    fun foldPossession(from: String, into: String) {
+        binders.replaceAll { binder ->
+            val holdsTarget = binder.entries.any { it.possessionId == into }
+            var kept = holdsTarget
+            binder.copy(
+                entries = binder.entries.mapNotNull { entry ->
+                    when {
+                        entry.possessionId != from -> entry
+
+                        kept -> null
+
+                        else -> {
+                            kept = true
+                            entry.copy(possessionId = into)
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
 
 @Serializable
 data class MockState(

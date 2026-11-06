@@ -20,9 +20,6 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,7 +55,6 @@ object InventoryTags {
     const val SEARCH = "inventory_search"
     const val TAB_INVENTORY = "collection_tab_inventory"
     const val TAB_BINDERS = "collection_tab_binders"
-    const val BINDERS_SOON = "collection_binders_soon"
     const val LOADING = "inventory_loading"
     const val EMPTY = "inventory_empty"
     const val NO_MATCH = "inventory_no_match"
@@ -80,7 +76,8 @@ data class InventoryActions(
     val onSetChange: (String?) -> Unit = {},
     val onRarityChange: (String?) -> Unit = {},
     val onFinishChange: (Finish?) -> Unit = {},
-    val onClearFilters: () -> Unit = {}
+    val onClearFilters: () -> Unit = {},
+    val onSelectSection: (CollectionSection) -> Unit = {}
 )
 
 /** The Collection tab bound to [InventoryViewModel]. The caller reads the list again when it shows it. */
@@ -88,7 +85,8 @@ data class InventoryActions(
 fun InventoryRoute(
     viewModel: InventoryViewModel,
     onAdd: () -> Unit,
-    onOpenCard: (OwnedCard) -> Unit
+    onOpenCard: (OwnedCard) -> Unit,
+    bindersContent: @Composable () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     InventoryScreen(
@@ -102,8 +100,10 @@ fun InventoryRoute(
             onSetChange = viewModel::onSetChange,
             onRarityChange = viewModel::onRarityChange,
             onFinishChange = viewModel::onFinishChange,
-            onClearFilters = viewModel::clearFilters
-        )
+            onClearFilters = viewModel::clearFilters,
+            onSelectSection = viewModel::selectSection
+        ),
+        bindersContent = bindersContent
     )
 }
 
@@ -112,9 +112,9 @@ fun InventoryRoute(
 fun InventoryScreen(
     state: InventoryUiState,
     actions: InventoryActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bindersContent: @Composable () -> Unit = {}
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(
             text = stringResource(R.string.collection_title),
@@ -126,15 +126,14 @@ fun InventoryScreen(
                 )
             }
         )
-        CollectionTabs(selected = tab, onSelect = { tab = it })
-        if (tab == 0) {
+        CollectionTabs(
+            selected = state.section.ordinal,
+            onSelect = { actions.onSelectSection(CollectionSection.entries[it]) }
+        )
+        if (state.section == CollectionSection.INVENTORY) {
             InventoryTab(state, actions)
         } else {
-            InfoPanel(
-                title = stringResource(R.string.binders_soon_title),
-                message = stringResource(R.string.binders_soon_message),
-                tag = InventoryTags.BINDERS_SOON
-            )
+            bindersContent()
         }
     }
 }

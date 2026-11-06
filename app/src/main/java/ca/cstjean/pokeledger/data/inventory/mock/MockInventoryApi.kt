@@ -12,6 +12,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
+import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
@@ -205,11 +206,27 @@ class MockInventoryApi(
             possessions[index] = moved
             Response.success(dtoOf(moved, card))
         } else {
-            // Merge into the possession already held; the moved one disappears if it worked.
+            // Merge into the possession already held; the moved one disappears if it worked, and
+            // its places in binders move to the one kept.
+            val keptId = possessions[other].id
             addTo(other, current.quantity, card).also {
-                if (it.isSuccessful) possessions.removeAt(index)
+                if (it.isSuccessful) {
+                    possessions.removeAt(index)
+                    foldPossession(current.id, keptId)
+                }
             }
         }
+    }
+
+    override suspend fun removeItem(id: String): Response<RemovedItemDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            if (data.removePossession(id)) {
+                Response.success(RemovedItemDto(id))
+            } else {
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            }
+        } ?: unauthorized()
     }
 
     private fun scenarioFailure(cardId: String): Response<PossessionDto>? = when (cardId) {
