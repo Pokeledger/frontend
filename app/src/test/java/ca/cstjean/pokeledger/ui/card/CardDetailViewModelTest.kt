@@ -8,6 +8,8 @@ import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -152,10 +154,11 @@ class CardDetailViewModelTest {
         inventory.changeResult = ChangeFinishResult.Success(holo.copy(finish = Finish.REVERSE))
 
         viewModel.startEditing(holo)
-        viewModel.changeFinish(Finish.HOLO)
+        viewModel.selectFinish(Finish.HOLO)
         assertTrue(inventory.changes.isEmpty())
         inventory.listResult = page(holo.copy(finish = Finish.REVERSE), normal)
-        viewModel.changeFinish(Finish.REVERSE)
+        viewModel.selectFinish(Finish.REVERSE)
+        viewModel.saveEdits()
         advanceUntilIdle()
 
         assertEquals(listOf("p1" to Finish.REVERSE), inventory.changes)
@@ -167,18 +170,19 @@ class CardDetailViewModelTest {
     }
 
     @Test
-    fun aFailedReadAfterMerging_discardsOldPossessionsAndAllowsRetry() = runTest(dispatcher) {
+    fun aFailedReadAfterMerging_keepsTheConfirmedAnswerAndAllowsRetry() = runTest(dispatcher) {
         val viewModel = opened()
         val merged = normal.copy(quantity = 2)
         inventory.changeResult = ChangeFinishResult.Success(merged)
         inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
 
         viewModel.startEditing(holo)
-        viewModel.changeFinish(Finish.NORMAL)
+        viewModel.selectFinish(Finish.NORMAL)
+        viewModel.saveEdits()
         advanceUntilIdle()
 
         assertNull(viewModel.state.value.editing)
-        assertNull(viewModel.state.value.owned)
+        assertEquals(listOf(merged), viewModel.state.value.owned?.possessions)
         assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
         inventory.listResult = page(merged)
         viewModel.refresh()
@@ -203,7 +207,8 @@ class CardDetailViewModelTest {
         cases.forEach { (result, error) ->
             inventory.changeResult = result
             viewModel.startEditing(holo)
-            viewModel.changeFinish(Finish.REVERSE)
+            viewModel.selectFinish(Finish.REVERSE)
+            viewModel.saveEdits()
             advanceUntilIdle()
             assertEquals(error, viewModel.state.value.finishError)
             assertEquals(holo, viewModel.state.value.editing)
@@ -215,12 +220,14 @@ class CardDetailViewModelTest {
         val viewModel = opened()
         inventory.holdChange()
         viewModel.startEditing(holo)
-        viewModel.changeFinish(Finish.REVERSE)
+        viewModel.selectFinish(Finish.REVERSE)
+        viewModel.saveEdits()
         advanceUntilIdle()
 
         viewModel.stopEditing()
         viewModel.startEditing(normal)
-        viewModel.changeFinish(Finish.HOLO)
+        viewModel.selectFinish(Finish.HOLO)
+        viewModel.saveEdits()
 
         assertEquals(holo, viewModel.state.value.editing)
         assertEquals(1, inventory.changes.size)
@@ -228,7 +235,8 @@ class CardDetailViewModelTest {
         advanceUntilIdle()
         viewModel.stopEditing()
         assertNull(viewModel.state.value.editing)
-        viewModel.changeFinish(Finish.HOLO)
+        viewModel.selectFinish(Finish.HOLO)
+        viewModel.saveEdits()
         assertEquals(1, inventory.changes.size)
     }
 
@@ -240,5 +248,160 @@ class CardDetailViewModelTest {
         advanceUntilIdle()
 
         assertTrue(inventory.listCalls.isEmpty())
+    }
+
+    @Test
+    fun editing_prefillsTheValuesAndChangesNothingBeforeSaving() = runTest(dispatcher) {
+        val viewModel = opened()
+        viewModel.startEditing(holo)
+        assertEquals("1", viewModel.state.value.quantity)
+        assertEquals(Finish.HOLO, viewModel.state.value.selectedFinish)
+        viewModel.changeQuantity("12000")
+        viewModel.selectFinish(Finish.NORMAL)
+        assertTrue(inventory.updates.isEmpty())
+        viewModel.stopEditing()
+        viewModel.saveEdits()
+        assertTrue(inventory.updates.isEmpty())
+    }
+
+    @Test
+    fun invalidQuantitiesAndFinishes_neverReachTheRepository() = runTest(dispatcher) {
+        val viewModel = opened()
+        viewModel.startEditing(holo)
+        listOf("", "0", "-1", "1.5", "2147483648").forEach {
+            viewModel.changeQuantity(it)
+            viewModel.saveEdits()
+            assertTrue(viewModel.state.value.quantityError != null)
+        }
+        viewModel.startEditing(holo.copy(card = card(finishes = listOf(Finish.HOLO))))
+        viewModel.selectFinish(Finish.NORMAL)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+        assertEquals(FinishError.NotAvailable, viewModel.state.value.finishError)
+        assertTrue(inventory.updates.isEmpty())
+    }
+
+    @Test
+    fun aServerQuantityRefusal_keepsTheDraftAndOriginalPossessions() = runTest(dispatcher) {
+        val viewModel = opened()
+        viewModel.startEditing(holo)
+        viewModel.changeQuantity("9")
+        inventory.changeResult = ChangeFinishResult.InvalidQuantity(QuantityError.TOO_LARGE)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+        assertEquals("9", viewModel.state.value.quantity)
+        assertEquals(QuantityError.TOO_LARGE, viewModel.state.value.quantityError)
+        assertEquals(listOf(normal, holo), viewModel.state.value.owned?.possessions)
+        assertEquals(holo, viewModel.state.value.editing)
+    }
+
+    @Test
+    fun cancellingRemoval_preservesThePossessionWithoutARequest() = runTest(dispatcher) {
+        val viewModel = opened()
+        viewModel.startRemoving(holo)
+        assertEquals(holo, viewModel.state.value.removing)
+        viewModel.stopRemoving()
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.removing)
+        assertTrue(inventory.removals.isEmpty())
+        assertEquals(2, viewModel.state.value.owned?.total)
+    }
+
+    @Test
+    fun confirmedRemoval_isSingleFlightAndSurvivesARefreshFailure() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.holdRemove()
+        inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        viewModel.startRemoving(holo)
+        viewModel.confirmRemoval()
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        viewModel.stopRemoving()
+        viewModel.startEditing(normal)
+        viewModel.startRemoving(normal)
+        viewModel.refresh()
+        viewModel.open("other", card("other"))
+        viewModel.changeQuantity("9")
+        viewModel.selectFinish(Finish.REVERSE)
+        assertTrue(viewModel.state.value.isRemoving)
+        assertEquals(holo, viewModel.state.value.removing)
+        inventory.answerRemove(RemoveResult.Success)
+        advanceUntilIdle()
+        assertEquals(listOf("p1"), inventory.removals)
+        assertEquals(listOf(normal), viewModel.state.value.owned?.possessions)
+        assertNull(viewModel.state.value.removing)
+        assertFalse(viewModel.state.value.isRemoving)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+    }
+
+    @Test
+    fun aFailedRemoval_keepsThePossessionAndCanBeRetried() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.removeResult = RemoveResult.Failed(RequestFailure.SERVER)
+        viewModel.startRemoving(holo)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertEquals(2, viewModel.state.value.owned?.total)
+        assertEquals(FinishError.Request(RequestFailure.SERVER), viewModel.state.value.removeError)
+        inventory.removeResult = RemoveResult.Success
+        inventory.listResult = page(normal)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertEquals(listOf(normal), viewModel.state.value.owned?.possessions)
+    }
+
+    @Test
+    fun absentPossessions_areRemovedEvenWhenRefreshFails() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+        inventory.changeResult = ChangeFinishResult.NotFound
+        viewModel.startEditing(holo)
+        viewModel.saveEdits()
+        advanceUntilIdle()
+        assertEquals(listOf(normal), viewModel.state.value.owned?.possessions)
+        assertEquals(FinishError.NotFound, viewModel.state.value.finishError)
+        viewModel.saveEdits()
+        assertEquals(1, inventory.updates.size)
+        viewModel.stopEditing()
+        viewModel.startRemoving(normal)
+        inventory.removeResult = RemoveResult.NotFound
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        assertEquals(0, viewModel.state.value.owned?.total)
+        assertEquals(FinishError.NotFound, viewModel.state.value.removeError)
+        viewModel.confirmRemoval()
+        assertEquals(1, inventory.removals.size)
+    }
+
+    @Test
+    fun anOlderRead_cannotRestoreARemovedPossession() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.holdList()
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.startRemoving(holo)
+        inventory.listResult = page(normal)
+        viewModel.confirmRemoval()
+        advanceUntilIdle()
+        inventory.answerList(page(holo, normal))
+        advanceUntilIdle()
+        assertEquals(listOf(normal), viewModel.state.value.owned?.possessions)
+    }
+
+    @Test
+    fun openingAnotherCard_doesNotReusePreviousDetails() = runTest(dispatcher) {
+        val viewModel = opened()
+        inventory.listResult = page()
+        catalog.cardResult = CardResult.NotFound
+        viewModel.open("unknown", null)
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.card)
+        assertTrue(viewModel.state.value.notFound)
+        catalog.cardResult = CardResult.Success(card("unknown"))
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.notFound)
+        assertEquals("unknown", viewModel.state.value.card?.id)
     }
 }

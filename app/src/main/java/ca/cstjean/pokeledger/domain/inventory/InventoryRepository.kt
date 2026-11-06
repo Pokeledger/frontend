@@ -51,6 +51,8 @@ sealed interface ChangeFinishResult {
     /** Merging into the possession of the target finish would exceed the largest quantity. */
     data object QuantityOverflow : ChangeFinishResult
 
+    data class InvalidQuantity(val error: QuantityError) : ChangeFinishResult
+
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
@@ -70,6 +72,14 @@ sealed interface SummaryResult {
     data class Failed(val failure: RequestFailure) : SummaryResult
 }
 
+sealed interface RemoveResult {
+    data object Success : RemoveResult
+
+    data object NotFound : RemoveResult
+
+    data class Failed(val failure: RequestFailure) : RemoveResult
+}
+
 interface InventoryRepository {
     suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
 
@@ -82,4 +92,9 @@ interface InventoryRepository {
     suspend fun createLocalCard(draft: LocalCardDraft, verificationId: String): CreateCardResult
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
+
+    /** Replaces the source quantity before a possible merge into the target finish. */
+    suspend fun update(possessionId: String, finish: Finish, quantity: Int): ChangeFinishResult
+
+    suspend fun remove(possessionId: String): RemoveResult
 }

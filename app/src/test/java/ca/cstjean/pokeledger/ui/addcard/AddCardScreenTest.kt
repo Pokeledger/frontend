@@ -86,6 +86,19 @@ class AddCardScreenTest {
     }
 
     @Test
+    fun manual_verificationExpired_requiresANewVerification() {
+        show(
+            AddCardUiState(
+                step = AddStep.MANUAL,
+                manual = ManualUiState(notice = ManualNotice.VERIFICATION_EXPIRED)
+            )
+        )
+        composeRule.onNodeWithText(
+            "La vérification a expiré. Vérifiez la carte à nouveau."
+        ).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun search_typingAndSubmittingFromTheKeyboard_callTheActions() {
         show(AddCardUiState())
 

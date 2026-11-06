@@ -60,8 +60,15 @@ object CardDetailTags {
     const val NOT_FOUND = "card_not_found"
     const val DIALOG_ERROR = "card_dialog_error"
     const val DIALOG_CANCEL = "card_dialog_cancel"
+    const val QUANTITY = "card_edit_quantity"
+    const val SAVE = "card_edit_save"
+    const val REMOVE_CONFIRM = "card_remove_confirm"
+    const val REMOVE_CANCEL = "card_remove_cancel"
+    const val REMOVE_ERROR = "card_remove_error"
 
     fun changeFinish(possessionId: String) = "card_change_finish_$possessionId"
+
+    fun remove(possessionId: String) = "card_remove_$possessionId"
 }
 
 data class CardDetailActions(
@@ -70,7 +77,12 @@ data class CardDetailActions(
     val onRetry: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
     val onDismissEdit: () -> Unit = {},
-    val onSelectFinish: (Finish) -> Unit = {}
+    val onSelectFinish: (Finish) -> Unit = {},
+    val onChangeQuantity: (String) -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onRemove: (Possession) -> Unit = {},
+    val onDismissRemove: () -> Unit = {},
+    val onConfirmRemove: () -> Unit = {}
 )
 
 @Composable
@@ -88,7 +100,12 @@ fun CardDetailRoute(
             onRetry = viewModel::refresh,
             onEdit = viewModel::startEditing,
             onDismissEdit = viewModel::stopEditing,
-            onSelectFinish = viewModel::changeFinish
+            onSelectFinish = viewModel::selectFinish,
+            onChangeQuantity = viewModel::changeQuantity,
+            onSave = viewModel::saveEdits,
+            onRemove = viewModel::startRemoving,
+            onDismissRemove = viewModel::stopRemoving,
+            onConfirmRemove = viewModel::confirmRemoval
         )
     )
 }
@@ -132,6 +149,7 @@ fun CardDetailScreen(
         }
     }
     state.editing?.let { FinishDialog(it, state, actions) }
+    state.removing?.let { RemovalDialog(it, state, actions) }
 }
 
 @Composable
@@ -168,16 +186,17 @@ private fun CardContent(card: CatalogCard, state: CardDetailUiState, actions: Ca
                 stringResource(R.string.card_binders_soon)
             )
         }
-        CardButtons(onAdd = { actions.onAdd(card) })
+        CardButtons(onAdd = { actions.onAdd(card) }, enabled = !state.isMutating)
     }
 }
 
 // « Ajouter à ma collection », and the binder button of the mock-up, disabled until binders exist.
 @Composable
-private fun CardButtons(onAdd: () -> Unit) {
+private fun CardButtons(onAdd: () -> Unit, enabled: Boolean) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = onAdd,
+            enabled = enabled,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -209,7 +228,7 @@ private fun CardButtons(onAdd: () -> Unit) {
 @Composable
 private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
     val failure = state.failure
-    val owned = state.owned.takeIf { failure == null && !state.isLoading }
+    val owned = state.owned.takeIf { !state.isLoading }
     val value = when {
         owned != null && owned.possessions.isNotEmpty() -> ownedSummary(owned)
         owned != null -> stringResource(R.string.card_owned_none)
@@ -240,8 +259,17 @@ private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
                     modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))
                 ) {
                     Text(
-                        text = stringResource(R.string.inventory_change_finish),
+                        text = stringResource(R.string.inventory_edit),
                         color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                TextButton(
+                    onClick = { actions.onRemove(possession) },
+                    modifier = Modifier.testTag(CardDetailTags.remove(possession.id))
+                ) {
+                    Text(
+                        stringResource(R.string.inventory_remove),
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }

@@ -24,6 +24,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
 
@@ -121,23 +122,59 @@ class InventoryRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
-        val request = ChangeFinishRequestDto(finish.apiValue)
-        return when (val outcome = caller.execute { api.changeFinish(possessionId, request) }) {
-            is ApiOutcome.Success ->
-                outcome.body.toDomain()?.let { ChangeFinishResult.Success(it) }
-                    ?: ChangeFinishResult.Failed(RequestFailure.SERVER)
+    override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult =
+        patch(possessionId, ChangeFinishRequestDto(finish.apiValue))
 
-            is ApiOutcome.Rejected -> when {
-                outcome.error.code == CODE_ITEM_NOT_FOUND -> ChangeFinishResult.NotFound
-                outcome.error.code == CODE_QUANTITY_OVERFLOW -> ChangeFinishResult.QuantityOverflow
-                outcome.error.hasFieldError("finish") -> ChangeFinishResult.FinishNotAvailable
-                else -> ChangeFinishResult.Failed(RequestFailure.SERVER)
+    override suspend fun update(
+        possessionId: String,
+        finish: Finish,
+        quantity: Int
+    ): ChangeFinishResult = patch(possessionId, ChangeFinishRequestDto(finish.apiValue, quantity))
+
+    private suspend fun patch(
+        possessionId: String,
+        request: ChangeFinishRequestDto
+    ): ChangeFinishResult = when (
+        val outcome = caller.execute {
+            api.changeFinish(possessionId, request)
+        }
+    ) {
+        is ApiOutcome.Success ->
+            outcome.body.toDomain()?.let { ChangeFinishResult.Success(it) }
+                ?: ChangeFinishResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Rejected -> when {
+            outcome.error.code == CODE_ITEM_NOT_FOUND -> ChangeFinishResult.NotFound
+
+            outcome.error.code == CODE_QUANTITY_OVERFLOW -> ChangeFinishResult.QuantityOverflow
+
+            outcome.error.hasFieldError("quantity") ->
+                ChangeFinishResult.InvalidQuantity(outcome.error.quantityError())
+
+            outcome.error.hasFieldError("finish") -> ChangeFinishResult.FinishNotAvailable
+
+            else -> ChangeFinishResult.Failed(RequestFailure.SERVER)
+        }
+
+        is ApiOutcome.Failed -> ChangeFinishResult.Failed(outcome.failure)
+    }
+
+    override suspend fun remove(possessionId: String): RemoveResult =
+        when (val outcome = caller.execute { api.removeItem(possessionId) }) {
+            is ApiOutcome.Success -> if (outcome.body.id == possessionId) {
+                RemoveResult.Success
+            } else {
+                RemoveResult.Failed(RequestFailure.SERVER)
             }
 
-            is ApiOutcome.Failed -> ChangeFinishResult.Failed(outcome.failure)
+            is ApiOutcome.Rejected -> if (outcome.error.code == CODE_ITEM_NOT_FOUND) {
+                RemoveResult.NotFound
+            } else {
+                RemoveResult.Failed(RequestFailure.SERVER)
+            }
+
+            is ApiOutcome.Failed -> RemoveResult.Failed(outcome.failure)
         }
-    }
 
     private fun ApiErrorDto.toAddResult(): AddResult = when {
         code == CODE_CARD_NOT_FOUND -> AddResult.CardNotFound
@@ -146,13 +183,6 @@ class InventoryRepositoryImpl @Inject constructor(
         hasFieldError("finish") -> AddResult.FinishNotAvailable
         hasFieldError("cardId") -> AddResult.CardNotFound
         else -> AddResult.Failed(RequestFailure.SERVER)
-    }
-
-    private fun ApiErrorDto.hasFieldError(field: String) = errors.any { it.field == field }
-
-    private fun ApiErrorDto.quantityError(): QuantityError {
-        val code = errors.first { it.field == "quantity" }.code
-        return QuantityError.entries.firstOrNull { it.name == code } ?: QuantityError.NOT_POSITIVE
     }
 
     // A possession whose finish the app does not know cannot be shown: it is left out.
@@ -172,4 +202,11 @@ class InventoryRepositoryImpl @Inject constructor(
         const val CODE_QUANTITY_OVERFLOW = "QUANTITY_OVERFLOW"
         const val CODE_VERIFICATION_REQUIRED = "VERIFICATION_REQUIRED"
     }
+}
+
+private fun ApiErrorDto.hasFieldError(field: String) = errors.any { it.field == field }
+
+private fun ApiErrorDto.quantityError(): QuantityError {
+    val code = errors.first { it.field == "quantity" }.code
+    return QuantityError.entries.firstOrNull { it.name == code } ?: QuantityError.NOT_POSITIVE
 }

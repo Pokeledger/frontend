@@ -12,7 +12,7 @@ rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (provisoire : recherche manuelle), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
 (profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
-changement de finition, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
+édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
 l'application ne redemande pas la connexion.
 
 Les mocks forment un seul serveur simulé, gardé sur l'appareil (voir « Serveur simulé commun » plus bas) :
@@ -148,6 +148,27 @@ finition cumule les quantités.
 | Compte `admin@pokeledger.test` | Collection vide (Inventaire et Doubles) |
 | Compte `ash@pokeledger.test`, onglet Doubles | 7 doubles sur 4 cartes; Eevee (1 normale + 1 holo) n'y est pas |
 | Toute autre saisie valide | Succès, avec le total cumulé |
+
+**Édition et retrait (P2A26E1-25)** : toucher une carte dans Collection ou Catalogue ouvre sa fiche.
+« Modifier », à côté d'une finition possédée, préremplit la quantité et la finition; « Enregistrer »
+envoie les deux champs ensemble. La quantité remplace le total de la source avant une éventuelle
+fusion avec la finition cible (proposition à confirmer avec le backend).
+« Retirer » demande confirmation pour tous les exemplaires de cette possession; annuler ne change rien.
+Pour en conserver une partie, modifier la quantité. Les données restent sur le serveur simulé commun,
+persistantes et séparées par compte. Une erreur conserve la saisie sans annoncer de succès.
+
+Créer une carte personnelle avec l'un des noms ci-dessous, l'ajouter, puis tenter une édition ou un retrait :
+
+| Nom | Résultat simulé |
+| --- | --- |
+| `inventory-offline` | Erreur réseau; possession inchangée |
+| `inventory-servererror` | Erreur serveur; possession inchangée |
+| `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; possession obsolète retirée de la fiche |
+
+La Collection est relue au retour de la fiche; les objectifs et cartes manquantes sont recalculés à
+l'ouverture de leur onglet, sans supprimer les cibles recherchées. Les associations aux classeurs restent
+une dépendance non implémentée. Les vérifications sur téléphone réel, la CI et la revue par un pair restent
+à effectuer avant de déclarer le récit terminé.
 
 ### Scénarios du mock Objectifs
 

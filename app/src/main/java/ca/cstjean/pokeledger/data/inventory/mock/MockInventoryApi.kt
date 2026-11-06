@@ -13,6 +13,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
+import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
@@ -220,25 +221,38 @@ class MockInventoryApi(
         body: ChangeFinishRequestDto
     ): Response<PossessionDto> {
         delay(latencyMillis)
-        return server.asUser { data -> data.change(id, body.finish) } ?: unauthorized()
+        return server.asUser { data ->
+            data.mutationFailure<PossessionDto>(id) ?: data.change(id, body)
+        } ?: unauthorized()
     }
 
-    private fun MockUserData.change(id: String, target: String): Response<PossessionDto> {
+    private fun MockUserData.change(
+        id: String,
+        body: ChangeFinishRequestDto
+    ): Response<PossessionDto> {
         val index = possessions.indexOfFirst { it.id == id }
         val current = possessions.getOrNull(index)
         val card = current?.let { cardOf(it.cardId) }
+        val target = body.finish
         val finish = Finish.fromApi(target)
+        val quantity = body.quantity ?: current?.quantity
         return when {
             current == null || card == null ->
                 responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+
+            quantity == null || quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
 
             finish == null -> responses.invalid("finish", "INVALID")
 
             target !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
 
-            target == current.finish -> Response.success(dtoOf(current, card))
+            target == current.finish -> {
+                val updated = current.copy(quantity = quantity)
+                possessions[index] = updated
+                Response.success(dtoOf(updated, card))
+            }
 
-            else -> move(index, finish, card)
+            else -> move(index, finish, card, quantity)
         }
     }
 
@@ -246,21 +260,52 @@ class MockInventoryApi(
     private fun MockUserData.move(
         index: Int,
         finish: Finish,
-        card: CatalogCardDto
+        card: CatalogCardDto,
+        quantity: Int
     ): Response<PossessionDto> {
         val current = possessions[index]
         val other = possessions.indexOfFirst {
             it.cardId == current.cardId && it.finish == finish.apiValue
         }
         return if (other < 0) {
-            val moved = current.copy(finish = finish.apiValue)
+            val moved = current.copy(finish = finish.apiValue, quantity = quantity)
             possessions[index] = moved
             Response.success(dtoOf(moved, card))
         } else {
             // Merge into the possession already held; the moved one disappears if it worked.
-            addTo(other, current.quantity, card).also {
+            addTo(other, quantity, card).also {
                 if (it.isSuccessful) possessions.removeAt(index)
             }
+        }
+    }
+
+    override suspend fun removeItem(id: String): Response<RemovedItemDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            data.mutationFailure<RemovedItemDto>(id)?.let { return@asUser it }
+            if (data.possessions.removeAll { it.id == id }) {
+                Response.success(RemovedItemDto(id))
+            } else {
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            }
+        } ?: unauthorized()
+    }
+
+    private fun <T> MockUserData.mutationFailure(id: String): Response<T>? {
+        val current = possessions.find { it.id == id } ?: return null
+        return when (cardOf(current.cardId)?.name?.lowercase()) {
+            "inventory-offline" -> throw IOException("Simulated inventory failure")
+
+            "inventory-servererror" ->
+                responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+            "inventory-missing" -> {
+                // Another phone removed the possession before the request reached the server.
+                possessions.remove(current)
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            }
+
+            else -> null
         }
     }
 

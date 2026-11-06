@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.inventory.remote
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -54,4 +55,7 @@ interface InventoryApi {
         @Path("id") id: String,
         @Body body: ChangeFinishRequestDto
     ): Response<PossessionDto>
+
+    @DELETE("collection/items/{id}")
+    suspend fun removeItem(@Path("id") id: String): Response<RemovedItemDto>
 }

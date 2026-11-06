@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.CompletableDeferred
 
@@ -115,6 +116,10 @@ class FakeInventoryRepository : InventoryRepository {
     val changes = mutableListOf<Pair<String, Finish>>()
     val listCalls = mutableListOf<Int>()
     val filters = mutableListOf<InventoryFilter>()
+    val updates = mutableListOf<Triple<String, Finish, Int>>()
+    val removals = mutableListOf<String>()
+    var removeResult: RemoveResult = RemoveResult.Success
+    private val removeHold = Hold<RemoveResult>()
     var listResult: InventoryResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
     var addResult: AddResult? = null
     var createResult: CreateCardResult = CreateCardResult.Created(
@@ -145,6 +150,10 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerSummary(result: SummaryResult) = summaryHold.release(result)
 
+    fun holdRemove() = removeHold.arm()
+
+    fun answerRemove(result: RemoveResult) = removeHold.release(result)
+
     override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult {
         listCalls += page
         filters += filter
@@ -172,5 +181,19 @@ class FakeInventoryRepository : InventoryRepository {
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
         changes += possessionId to finish
         return changeHold.awaitOr { changeResult }
+    }
+
+    override suspend fun update(
+        possessionId: String,
+        finish: Finish,
+        quantity: Int
+    ): ChangeFinishResult {
+        updates += Triple(possessionId, finish, quantity)
+        return changeFinish(possessionId, finish)
+    }
+
+    override suspend fun remove(possessionId: String): RemoveResult {
+        removals += possessionId
+        return removeHold.awaitOr { removeResult }
     }
 }

@@ -196,6 +196,22 @@ class MockInventoryListingTest {
     }
 
     @Test
+    fun afterARemovalOrAQuantityEdit_theDoublesAndTheSummaryFollow() = runTest {
+        test.signIn()
+        val pikachu = list(name = "pikachu").single()
+        val energy = list(name = "water").single()
+
+        api.removeItem(pikachu.id)
+        api.changeFinish(energy.id, ChangeFinishRequestDto("normal", quantity = 1))
+
+        assertEquals(
+            listOf("Jolteon/normal", "Professor's Research/normal"),
+            list(minQuantity = 2).names()
+        )
+        assertEquals(CollectionSummaryDto(4, 2, 2), api.summary(minQuantity = 2).body())
+    }
+
+    @Test
     fun invalidCriteria_areRefusedWith400() = runTest {
         test.signIn()
 
