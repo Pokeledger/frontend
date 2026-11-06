@@ -16,12 +16,15 @@ import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
 
 /** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
@@ -35,11 +38,15 @@ class InventoryRepositoryImpl @Inject constructor(
             api.listItems(
                 page = page,
                 pageSize = PagedResult.PAGE_SIZE,
-                name = filter.name.trim().ifEmpty { null },
+                name = filter.name,
                 setId = filter.setId,
                 rarity = filter.rarity,
                 finish = filter.finish?.apiValue,
-                cardId = filter.cardId
+                cardId = filter.cardId,
+                nationalPokedexNumber = filter.pokedexNumber,
+                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                sort = filter.sort.apiValue
             )
         }
     ) {
@@ -51,6 +58,28 @@ class InventoryRepositoryImpl @Inject constructor(
         is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
 
         is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+    }
+
+    override suspend fun summary(filter: InventoryFilter): SummaryResult = when (
+        val outcome = caller.execute {
+            api.summary(
+                name = filter.name,
+                setId = filter.setId,
+                rarity = filter.rarity,
+                finish = filter.finish?.apiValue,
+                nationalPokedexNumber = filter.pokedexNumber,
+                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value
+            )
+        }
+    ) {
+        is ApiOutcome.Success -> with(outcome.body) {
+            SummaryResult.Success(CollectionSummary(copies, distinctCards, duplicates))
+        }
+
+        is ApiOutcome.Rejected -> SummaryResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Failed -> SummaryResult.Failed(outcome.failure)
     }
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
@@ -128,7 +157,13 @@ class InventoryRepositoryImpl @Inject constructor(
 
     // A possession whose finish the app does not know cannot be shown: it is left out.
     private fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let {
-        Possession(id = id, card = card.toDomain(), finish = it, quantity = quantity)
+        Possession(
+            id = id,
+            card = card.toDomain(),
+            finish = it,
+            quantity = quantity,
+            duplicates = duplicates
+        )
     }
 
     private companion object {

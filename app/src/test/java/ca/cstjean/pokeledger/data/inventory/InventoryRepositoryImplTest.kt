@@ -9,12 +9,18 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.LocalCardError
 import ca.cstjean.pokeledger.domain.catalog.LocalCardField
+import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -22,6 +28,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,7 +45,7 @@ class InventoryRepositoryImplTest {
         ApiCaller(http.json)
     )
     private val possession =
-        """{"id":"p1","card":${CoreHttpTestSupport.CARD},"finish":"holo","quantity":5}"""
+        """{"id":"p1","card":${CoreHttpTestSupport.CARD},"finish":"holo","quantity":5,"duplicates":4}"""
 
     @Before
     fun setUp() = http.start()
@@ -221,5 +228,93 @@ class InventoryRepositoryImplTest {
             ChangeFinishResult.Failed(RequestFailure.SERVER),
             repository.changeFinish("p1", Finish.HOLO)
         )
+    }
+
+    @Test
+    fun list_sendsEveryCriterion_andReadsTheDoublesOfTheServer() = runTest {
+        http.enqueue(200, """{"items":[$possession],"page":1,"pageSize":10,"total":1}""")
+        val filter = InventoryFilter(
+            text = " 133 ",
+            field = SearchField.POKEDEX_NUMBER,
+            setId = "sv3pt5",
+            rarity = "Rare",
+            finish = Finish.HOLO,
+            quantity = QuantityFilter.AtLeast(2),
+            sort = InventorySort.SET
+        )
+
+        val page = (repository.list(1, filter) as InventoryResult.Success).possessions
+
+        assertEquals(4, page.items.single().duplicates)
+        val url = http.server.takeRequest().url
+        assertEquals("133", url.queryParameter("nationalPokedexNumber"))
+        assertEquals("sv3pt5", url.queryParameter("setId"))
+        assertEquals("Rare", url.queryParameter("rarity"))
+        assertEquals("holo", url.queryParameter("finish"))
+        assertEquals("2", url.queryParameter("minQuantity"))
+        assertEquals("set", url.queryParameter("sort"))
+        assertEquals("10", url.queryParameter("pageSize"))
+        assertNull(url.queryParameter("name"))
+        assertNull(url.queryParameter("quantity"))
+    }
+
+    @Test
+    fun list_withoutCriteria_sendsOnlyThePageAndTheOrder() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        val page = (repository.list(1) as InventoryResult.Success).possessions
+
+        assertTrue(page.items.isEmpty())
+        val url = http.server.takeRequest().url
+        assertEquals(setOf("page", "pageSize", "sort"), url.queryParameterNames)
+        assertEquals("name", url.queryParameter("sort"))
+    }
+
+    @Test
+    fun list_sendsAnExactQuantity_andATrimmedName() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.list(1, InventoryFilter(text = " eev ", quantity = QuantityFilter.Exactly(1)))
+
+        val url = http.server.takeRequest().url
+        assertEquals("eev", url.queryParameter("name"))
+        assertEquals("1", url.queryParameter("quantity"))
+        assertNull(url.queryParameter("minQuantity"))
+    }
+
+    @Test
+    fun aPossessionWithoutItsDoubles_breaksTheContract() = runTest {
+        val withoutDuplicates = possession.replace(",\"duplicates\":4", "")
+        http.enqueue(200, """{"items":[$withoutDuplicates],"page":1,"pageSize":10,"total":1}""")
+
+        assertEquals(InventoryResult.Failed(RequestFailure.SERVER), repository.list(1))
+    }
+
+    @Test
+    fun summary_sendsTheFiltersWithoutTheOrder_andReadsTheTotals() = runTest {
+        http.enqueue(200, """{"copies":412,"distinctCards":25,"duplicates":38}""")
+
+        val result = repository.summary(
+            InventoryFilter(
+                setId = "sv3pt5",
+                quantity = QuantityFilter.DUPLICATES,
+                sort = InventorySort.SET
+            )
+        )
+
+        assertEquals(SummaryResult.Success(CollectionSummary(412, 25, 38)), result)
+        val request = http.server.takeRequest()
+        assertEquals("/collection/summary", request.url.encodedPath)
+        assertEquals(setOf("setId", "minQuantity"), request.url.queryParameterNames)
+    }
+
+    @Test
+    fun summary_failures_areSorted() = runTest {
+        http.enqueueError(401, "UNAUTHORIZED")
+        assertEquals(SummaryResult.Failed(RequestFailure.SESSION_EXPIRED), repository.summary())
+        http.enqueueError(400, "VALIDATION_FAILED", "minQuantity" to "NOT_POSITIVE")
+        assertEquals(SummaryResult.Failed(RequestFailure.SERVER), repository.summary())
+        http.enqueueError(429, "TOO_MANY_REQUESTS")
+        assertEquals(SummaryResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.summary())
     }
 }

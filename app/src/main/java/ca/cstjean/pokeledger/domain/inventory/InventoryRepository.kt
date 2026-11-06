@@ -54,22 +54,27 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
-/** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
-data class InventoryFilter(
-    val name: String = "",
-    val setId: String? = null,
-    val rarity: String? = null,
-    val finish: Finish? = null,
-    /** The possessions of one card, in every finish (the card detail). */
-    val cardId: String? = null
-) {
-    val isEmpty: Boolean
-        get() = name.isBlank() && setId == null && rarity == null && finish == null &&
-            cardId == null
+/** Totals of the possessions matching a filter, counted by the server (Q7, Q29). */
+data class CollectionSummary(
+    /** Copies, every finish. */
+    val copies: Long,
+    /** Different cards, a card owned in two finishes counting once. */
+    val distinctCards: Int,
+    /** Extra copies: the sum of max(quantity - 1, 0) per card and finish. */
+    val duplicates: Long
+)
+
+sealed interface SummaryResult {
+    data class Success(val summary: CollectionSummary) : SummaryResult
+
+    data class Failed(val failure: RequestFailure) : SummaryResult
 }
 
 interface InventoryRepository {
     suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
+
+    /** Totals of the possessions matching [filter] (its order is ignored). */
+    suspend fun summary(filter: InventoryFilter = InventoryFilter()): SummaryResult
 
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult

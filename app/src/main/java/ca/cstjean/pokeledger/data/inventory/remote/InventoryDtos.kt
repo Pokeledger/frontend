@@ -26,7 +26,9 @@ data class PossessionDto(
     val id: String,
     val card: CatalogCardDto,
     val finish: String,
-    val quantity: Int
+    val quantity: Int,
+    /** `max(quantity - 1, 0)`, counted by the server (Q7). */
+    val duplicates: Int
 )
 
 @Serializable
@@ -36,3 +38,6 @@ data class PossessionPageDto(
     val pageSize: Int,
     val total: Int
 )
+
+@Serializable
+data class CollectionSummaryDto(val copies: Long, val distinctCards: Int, val duplicates: Long)
