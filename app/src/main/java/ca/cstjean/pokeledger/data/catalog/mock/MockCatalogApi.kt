@@ -1,0 +1,180 @@
+package ca.cstjean.pokeledger.data.catalog.mock
+
+import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
+import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
+import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
+import ca.cstjean.pokeledger.data.common.mock.MockResponses
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
+import java.io.IOException
+import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import retrofit2.Response
+
+/**
+ * Simulated catalog, enabled by `pokeledger.mock.catalog=true` (debug builds only). It answers with the
+ * DTOs of docs/api/inventory.md on the paths of Core (`GET /cards`, `GET /cards/{cardId}`), so the real
+ * API is a drop-in replacement. Scenarios are chosen with the values in [MockCatalogData]. Delete this
+ * package once the real service is deployed.
+ */
+class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : CatalogApi {
+    private val responses = MockResponses(json)
+
+    @Inject
+    constructor(json: Json) : this(json, DEFAULT_LATENCY_MILLIS)
+
+    override suspend fun cards(
+        name: String?,
+        setId: String?,
+        rarity: String?,
+        supertype: String?,
+        number: String?,
+        nationalPokedexNumber: Int?,
+        finish: String?,
+        page: Int,
+        pageSize: Int
+    ): Response<CatalogPageDto> {
+        delay(latencyMillis)
+        val word = name?.trim()?.lowercase().orEmpty()
+        failureFor<CatalogPageDto>(word)?.let { return it }
+        val set = setId?.let { id -> MockCatalogData.sets.firstOrNull { it.id == id } }
+        return when {
+            page < 1 || pageSize < 1 || word.length > NAME_MAX -> responses.invalid(
+                "page",
+                "INVALID"
+            )
+
+            setId != null && set == null -> responses.invalid("setId", "NOT_FOUND")
+
+            set?.supported == false -> responses.error(HTTP_FORBIDDEN, "SET_NOT_SUPPORTED")
+
+            else -> {
+                val filter = Filter(setId, rarity, supertype, number, nationalPokedexNumber, finish)
+                page(ranked(word).filter(filter::matches), page, pageSize)
+            }
+        }
+    }
+
+    /** The filters of `GET /cards`, each compared like Core (exactly, without regard to case). */
+    private data class Filter(
+        val setId: String?,
+        val rarity: String?,
+        val supertype: String?,
+        val number: String?,
+        val pokedex: Int?,
+        val finish: String?
+    ) {
+        fun matches(card: CatalogCardDto): Boolean = listOf(
+            setId == null || card.setId == setId,
+            rarity == null || card.rarity.equals(rarity, ignoreCase = true),
+            supertype == null || sameCategory(card.supertype, supertype),
+            number == null || sameCollectorNumber(number, card.number),
+            pokedex == null || pokedex in card.nationalPokedexNumbers,
+            finish == null || finish in card.availableFinishes
+        ).all { it }
+    }
+
+    private fun page(
+        matches: List<CatalogCardDto>,
+        page: Int,
+        pageSize: Int
+    ): Response<CatalogPageDto> {
+        val size = pageSize.coerceAtMost(MAX_PAGE_SIZE)
+        val offset = (page.toLong() - 1) * size
+        val items = if (offset >=
+            matches.size
+        ) {
+            emptyList()
+        } else {
+            matches.drop(offset.toInt()).take(size)
+        }
+        return Response.success(CatalogPageDto(items, page, size, matches.size))
+    }
+
+    // Relevance: the name starts with the words, then a word of the name does, then the name contains
+    // them (earlier first). Without words, the catalog order (set, then number). The scenario cards are
+    // only found by their name.
+    private fun ranked(word: String): List<CatalogCardDto> {
+        if (word.isEmpty()) return MockCatalogData.cards.filter { !it.isScenario() }
+        fun rank(name: String): Int = when {
+            name.startsWith(word) -> 0
+            name.split(" ").any { it.startsWith(word) } -> 1
+            else -> 2
+        }
+        return MockCatalogData.cards
+            .filter { it.name.lowercase().contains(word) }
+            .sortedWith(
+                compareBy({ rank(it.name.lowercase()) }, { it.name.lowercase().indexOf(word) })
+            )
+    }
+
+    override suspend fun card(cardId: String): Response<CatalogCardDto> {
+        delay(latencyMillis)
+        return MockCatalogData.find(cardId)?.let { Response.success(it) }
+            ?: responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
+    }
+
+    override suspend fun sets(): Response<CardSetListDto> {
+        delay(latencyMillis)
+        return Response.success(CardSetListDto(MockCatalogData.sets))
+    }
+
+    override suspend fun verify(body: VerifyRequestDto): Response<VerifyResponseDto> {
+        delay(latencyMillis)
+        val name = body.name.trim()
+        return when {
+            name.isEmpty() -> responses.invalid("name", "REQUIRED")
+
+            name.length > NAME_MAX -> responses.invalid("name", "TOO_LONG")
+
+            else -> failureFor<VerifyResponseDto>(name.lowercase())
+                ?: Response.success(verdictFor(name))
+        }
+    }
+
+    private fun verdictFor(name: String): VerifyResponseDto {
+        val known = MockCatalogData.cards.filter { it.name.equals(name, ignoreCase = true) }
+        return when {
+            known.isNotEmpty() -> VerifyResponseDto("found", matches = known)
+
+            name.equals(MockCatalogData.UNAVAILABLE_NAME, ignoreCase = true) ->
+                VerifyResponseDto("unavailable")
+
+            else -> VerifyResponseDto(
+                "absent",
+                verificationId = MockCatalogData.verificationIdFor(name)
+            )
+        }
+    }
+
+    private fun <T> failureFor(word: String): Response<T>? = when (word) {
+        MockCatalogData.OFFLINE -> throw IOException("Simulated failure")
+
+        MockCatalogData.SERVER_ERROR ->
+            responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+        MockCatalogData.TOO_MANY_REQUESTS ->
+            responses.error(MockResponses.HTTP_TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS")
+
+        MockCatalogData.UNAUTHORIZED ->
+            responses.error(MockResponses.HTTP_UNAUTHORIZED, "UNAUTHORIZED")
+
+        else -> null
+    }
+
+    private companion object {
+        const val DEFAULT_LATENCY_MILLIS = 450L
+        const val MAX_PAGE_SIZE = 50
+        const val NAME_MAX = 100
+        const val HTTP_FORBIDDEN = 403
+
+        fun CatalogCardDto.isScenario() = setId == MockCatalogData.SET_SCENARIOS
+
+        fun sameCategory(a: String?, b: String) =
+            CardCategory.fromApi(a) != null && CardCategory.fromApi(a) == CardCategory.fromApi(b)
+    }
+}

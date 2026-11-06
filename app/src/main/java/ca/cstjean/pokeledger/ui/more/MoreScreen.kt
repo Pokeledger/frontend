@@ -1,0 +1,62 @@
+package ca.cstjean.pokeledger.ui.more
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.auth.SessionUser
+import ca.cstjean.pokeledger.domain.auth.UserRole
+import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+
+/** « Plus », provisional: the profile (username, role) and the sign-out. */
+@Composable
+fun MoreScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxSize()) {
+        ScreenTitle(stringResource(R.string.more_title))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.more_profile),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.home_greeting, user.username),
+                modifier = Modifier.testTag(MoreTags.USERNAME)
+            )
+            if (user.role == UserRole.ADMIN) {
+                Text(
+                    text = stringResource(R.string.home_admin),
+                    modifier = Modifier.testTag(MoreTags.ADMIN)
+                )
+            }
+            OutlinedButton(
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.SIGN_OUT)
+            ) {
+                Text(stringResource(R.string.home_sign_out))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MoreScreenPreview() {
+    PokeLedgerTheme { MoreScreen(SessionUser("1", "Ash_Ketchum", UserRole.ADMIN), onSignOut = {}) }
+}

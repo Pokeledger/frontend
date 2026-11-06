@@ -1,0 +1,164 @@
+package ca.cstjean.pokeledger.ui.addcard
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
+
+/** Test tags of the "add a card" screens. */
+object AddCardTags {
+    const val BACK = "add_back"
+    const val QUERY = "add_query"
+    const val SEARCH = "add_search"
+    const val SEARCH_FAILURE = "add_search_failure"
+    const val SEARCH_RETRY = "add_search_retry"
+    const val EMPTY = "add_empty"
+    const val MORE = "add_more"
+    const val MANUAL_OPEN = "add_manual_open"
+    const val CHANGE_CARD = "add_change_card"
+    const val QUANTITY = "add_quantity"
+    const val MINUS = "add_minus"
+    const val PLUS = "add_plus"
+    const val CONFIRM = "add_confirm"
+    const val FAILURE = "add_failure"
+    const val MANUAL_NOTICE = "manual_notice"
+    const val MANUAL_NAME = "manual_name"
+    const val MANUAL_NUMBER = "manual_number"
+    const val MANUAL_RARITY = "manual_rarity"
+    const val MANUAL_SUBMIT = "manual_submit"
+    const val MANUAL_FAILURE = "manual_failure"
+    const val MANUAL_UNAVAILABLE = "manual_unavailable"
+    const val MANUAL_FOUND = "manual_found"
+
+    fun card(id: String) = "add_card_$id"
+
+    fun match(id: String) = "manual_match_$id"
+
+    fun category(category: CardCategory) = "manual_category_${category.apiValue}"
+}
+
+/** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
+data class AddCardActions(
+    val onBack: () -> Unit = {},
+    val onQueryChange: (String) -> Unit = {},
+    val onSearch: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onSelectCard: (CatalogCard) -> Unit = {},
+    val onOpenManual: () -> Unit = {},
+    val onSelectFinish: (Finish) -> Unit = {},
+    val onQuantityChange: (String) -> Unit = {},
+    val onIncrease: () -> Unit = {},
+    val onDecrease: () -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onManualNameChange: (String) -> Unit = {},
+    val onManualNumberChange: (String) -> Unit = {},
+    val onManualRarityChange: (String) -> Unit = {},
+    val onManualCategoryChange: (CardCategory) -> Unit = {},
+    val onSubmitManual: () -> Unit = {}
+)
+
+/**
+ * The "add a card" flow bound to [AddCardViewModel]. [flowId] gives each flow its own ViewModel:
+ * leaving and coming back starts from an empty search. [onClose] leaves the flow without adding
+ * anything; [onAdded] is called once the possession exists.
+ */
+@Composable
+fun AddCardRoute(
+    flowId: Int,
+    onClose: () -> Unit,
+    onAdded: () -> Unit,
+    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId"),
+    initialCard: CatalogCard? = null
+) {
+    LaunchedEffect(initialCard) { initialCard?.let(viewModel::startWith) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.added) { if (state.added != null) onAdded() }
+    val back = { if (!viewModel.onBack()) onClose() }
+    BackHandler(onBack = back)
+    AddCardScreen(
+        state = state,
+        actions = AddCardActions(
+            onBack = back,
+            onQueryChange = viewModel::onQueryChange,
+            onSearch = viewModel::search,
+            onLoadMore = viewModel::loadMore,
+            onSelectCard = viewModel::selectCard,
+            onOpenManual = viewModel::openManual,
+            onSelectFinish = viewModel::selectFinish,
+            onQuantityChange = viewModel::onQuantityChange,
+            onIncrease = viewModel::increaseQuantity,
+            onDecrease = viewModel::decreaseQuantity,
+            onConfirm = viewModel::confirm,
+            onManualNameChange = viewModel::onManualNameChange,
+            onManualNumberChange = viewModel::onManualNumberChange,
+            onManualRarityChange = viewModel::onManualRarityChange,
+            onManualCategoryChange = viewModel::onManualCategoryChange,
+            onSubmitManual = viewModel::submitManual
+        )
+    )
+}
+
+@Composable
+fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modifier = Modifier) {
+    val title = when (state.step) {
+        AddStep.SEARCH -> R.string.add_search_title
+        AddStep.DETAILS -> R.string.add_details_title
+        AddStep.MANUAL -> R.string.manual_title
+    }
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TextButton(onClick = actions.onBack, modifier = Modifier.testTag(AddCardTags.BACK)) {
+                Text(
+                    text = stringResource(R.string.action_back),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            Text(
+                text = stringResource(title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
+            when (state.step) {
+                AddStep.SEARCH -> SearchStep(state, actions)
+                AddStep.DETAILS -> DetailsStep(state, actions)
+                AddStep.MANUAL -> ManualStep(state.manual, actions)
+            }
+        }
+    }
+}

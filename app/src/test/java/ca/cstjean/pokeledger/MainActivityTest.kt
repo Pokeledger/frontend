@@ -1,0 +1,288 @@
+package ca.cstjean.pokeledger
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
+import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.MainTab
+import ca.cstjean.pokeledger.ui.addcard.AddCardTags
+import ca.cstjean.pokeledger.ui.card.CardDetailTags
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.inventory.InventoryTags
+import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
+import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.more.MoreTags
+import ca.cstjean.pokeledger.ui.register.RegisterTags
+import ca.cstjean.pokeledger.ui.scan.ScanTags
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+// Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator. The app is
+// wired by Hilt as in production, with the simulated services and their seed (Ash's collection).
+@RunWith(AndroidJUnit4::class)
+// English device on purpose: the app ships French only, whatever the phone language. A tall screen,
+// so that the lists show their first cards without scrolling.
+@Config(qualifiers = "en-w411dp-h1600dp")
+class MainActivityTest {
+    @get:Rule
+    val activityRule = createAndroidComposeRule<MainActivity>()
+
+    private fun waitForTag(tag: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitForText(text: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun back() = activityRule.activity.onBackPressedDispatcher.onBackPressed()
+
+    private fun signIn(identifier: String, password: String) {
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithTag(LoginTags.IDENTIFIER).performTextInput(identifier)
+        activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput(password)
+        activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
+    }
+
+    private fun signInAsAsh() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+    }
+
+    private fun open(tab: MainTab) {
+        activityRule.onNodeWithTag(tab.tag).performClick()
+    }
+
+    @Test
+    fun launch_withoutSession_showsSignIn() {
+        waitForTag(LoginTags.IDENTIFIER)
+
+        activityRule.onNodeWithText("PokeLedger").assertIsDisplayed()
+        activityRule.onNodeWithTag(LoginTags.SUBMIT).assertIsDisplayed()
+        assertEquals(0, count(AppTags.RESTORING))
+    }
+
+    @Test
+    fun emptySubmit_showsRequiredErrorsWithHilt() {
+        waitForTag(LoginTags.SUBMIT)
+
+        activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
+
+        activityRule.onAllNodesWithText("Ce champ est obligatoire.").fetchSemanticsNodes().let {
+            check(it.size == 2) { "Expected 2 required errors, got ${it.size}" }
+        }
+    }
+
+    @Test
+    fun signIn_opensTheCollection_withTheSeededCards() {
+        signInAsAsh()
+
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).assertIsSelected()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").assertIsDisplayed()
+    }
+
+    @Test
+    fun theCatalogue_opensACardDetail_andBackReturnsThroughTheTabs() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.card(EEVEE))
+        activityRule.onNodeWithTag(CatalogueTags.card(EEVEE)).performClick()
+        waitForText("2 (Normale ×1, Holo ×1)")
+        activityRule.onNodeWithTag(AppTags.BOTTOM_BAR).assertIsDisplayed()
+
+        back()
+        waitForTag(CatalogueTags.SEARCH)
+        back()
+        waitForTag(InventoryTags.SEARCH)
+        back()
+        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
+    }
+
+    @Test
+    fun addingFromTheCardDetail_updatesWhatIsOwned() {
+        signInAsAsh()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForText("2 (Normale ×1, Holo ×1)")
+
+        activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
+        waitForTag(AddCardTags.CONFIRM)
+        activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
+
+        waitForText("3 (Normale ×2, Holo ×1)")
+    }
+
+    @Test
+    fun leavingAnAdditionStartedFromTheDetail_returnsToTheDetail() {
+        signInAsAsh()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForTag(CardDetailTags.ADD)
+        activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
+        waitForTag(AddCardTags.BACK)
+
+        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+
+        waitForTag(CardDetailTags.NAME)
+    }
+
+    @Test
+    fun theScanTab_opensTheManualSearch() {
+        signInAsAsh()
+        open(MainTab.SCAN)
+        waitForTag(ScanTags.MANUAL)
+
+        activityRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
+        waitForTag(AddCardTags.QUERY)
+        back()
+
+        waitForTag(ScanTags.MANUAL)
+        back()
+        waitForTag(InventoryTags.SEARCH)
+    }
+
+    @Test
+    fun theInventoryAddButton_opensTheAddition_andBackReturns() {
+        signInAsAsh()
+        waitForTag(InventoryTags.ADD)
+        activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
+        waitForTag(AddCardTags.BACK)
+
+        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+
+        waitForTag(InventoryTags.ADD)
+    }
+
+    @Test
+    fun wrongPassword_staysOnSignInWithAMessage() {
+        signIn(MockAuthScenarios.USER_EMAIL, "wrong-password")
+
+        waitForTag(LoginTags.FAILURE)
+
+        activityRule.onNodeWithText("Courriel, nom d'utilisateur ou mot de passe incorrect.")
+            .assertIsDisplayed()
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
+    }
+
+    @Test
+    fun theMoreTab_greets_andSignOutBringsTheSignInBack() {
+        signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.MORE)
+        waitForTag(MoreTags.USERNAME)
+        activityRule.onNodeWithText("Bonjour, Ash_Ketchum!").assertIsDisplayed()
+
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+
+        waitForTag(LoginTags.IDENTIFIER)
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
+        // A fresh form: the previous user's input is not left behind.
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithText(
+                MockAuthScenarios.USER_USERNAME
+            ).fetchSemanticsNodes().size
+        )
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
+    }
+
+    @Test
+    fun anotherAccount_neverSeesThePreviousCriteria() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("zzz")
+        waitForTag(CatalogueTags.EMPTY)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        waitForTag(InventoryTags.EMPTY)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
+        open(MainTab.CATALOGUE)
+
+        waitForTag(CatalogueTags.card(EEVEE))
+    }
+
+    @Test
+    fun theOpenTab_survivesARecreationOfTheActivity() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.SEARCH)
+
+        activityRule.activityRule.scenario.recreate()
+
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).assertIsSelected()
+    }
+
+    @Test
+    fun signUp_signsTheNewAccountInAtOnce() {
+        waitForTag(LoginTags.CREATE_ACCOUNT)
+        activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.onNodeWithTag(RegisterTags.EMAIL).performTextInput("misty@pokeledger.test")
+        activityRule.onNodeWithTag(RegisterTags.USERNAME).performTextInput("Misty")
+        activityRule.onNodeWithTag(RegisterTags.PASSWORD).performTextInput("Staryu1234")
+        activityRule.onNodeWithTag(
+            RegisterTags.PASSWORD_CONFIRMATION
+        ).performTextInput("Staryu1234")
+        activityRule.onNodeWithTag(RegisterTags.SUBMIT).performScrollTo().performClick()
+
+        // No detour through the sign-in screen: the new account's (empty) collection opens.
+        waitForTag(AppTags.BOTTOM_BAR)
+        waitForTag(InventoryTags.EMPTY)
+        assertEquals(0, count(LoginTags.IDENTIFIER))
+        open(MainTab.MORE)
+        waitForText("Bonjour, Misty!")
+    }
+
+    @Test
+    fun registerScreen_hasALinkBackToSignIn_andSystemBackDoesToo() {
+        waitForTag(LoginTags.CREATE_ACCOUNT)
+        activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        waitForTag(RegisterTags.SIGN_IN)
+        activityRule.onNodeWithTag(RegisterTags.SIGN_IN).performScrollTo().performClick()
+        waitForTag(LoginTags.IDENTIFIER)
+
+        activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        waitForTag(RegisterTags.EMAIL)
+        back()
+
+        waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    @Test
+    fun forgotPassword_opensTheRecoveryScreen_andComesBack() {
+        waitForTag(LoginTags.FORGOT_PASSWORD)
+        activityRule.onNodeWithTag(LoginTags.FORGOT_PASSWORD).performScrollTo().performClick()
+
+        waitForTag(ForgotPasswordTags.BACK)
+        activityRule.onNodeWithTag(ForgotPasswordTags.BACK).performClick()
+
+        waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    private companion object {
+        const val WAIT_MILLIS = 10_000L
+        const val EEVEE = "sv3pt5-133"
+    }
+}

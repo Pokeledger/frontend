@@ -1,0 +1,55 @@
+package ca.cstjean.pokeledger.data.catalog.remote
+
+import kotlinx.serialization.Serializable
+
+// JSON shapes of the catalog contract (docs/api/inventory.md). Field names follow the `catalog.cards`
+// table of Core (id, setId, name, number, rarity, supertype, types, imageSmall); the other fields are
+// proposed by the frontend.
+
+@Serializable
+data class CatalogCardDto(
+    val id: String,
+    val name: String,
+    val setId: String? = null,
+    val setName: String? = null,
+    /** Number printed on the card, without the set size (`133`); for a personal card, as typed. */
+    val number: String? = null,
+    /** Size of the set printed after the number (`165`), when the set has one. */
+    val printedTotal: Int? = null,
+    val rarity: String? = null,
+    val supertype: String? = null,
+    val types: List<String> = emptyList(),
+    val nationalPokedexNumbers: List<Int> = emptyList(),
+    val imageSmall: String? = null,
+    val availableFinishes: List<String> = emptyList(),
+    val isLocal: Boolean = false
+)
+
+@Serializable
+data class CatalogPageDto(
+    val items: List<CatalogCardDto>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Int
+)
+
+@Serializable
+data class CardSetDto(
+    val id: String,
+    val name: String,
+    val printedTotal: Int? = null,
+    val supported: Boolean = true
+)
+
+@Serializable
+data class CardSetListDto(val items: List<CardSetDto>)
+
+@Serializable
+data class VerifyRequestDto(val name: String, val collectorNumber: String? = null)
+
+@Serializable
+data class VerifyResponseDto(
+    val verdict: String,
+    val verificationId: String? = null,
+    val matches: List<CatalogCardDto> = emptyList()
+)

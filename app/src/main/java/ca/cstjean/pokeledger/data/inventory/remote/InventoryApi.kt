@@ -1,0 +1,41 @@
+package ca.cstjean.pokeledger.data.inventory.remote
+
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/**
+ * Core inventory endpoints (docs/api/inventory.md, proposed: Core has no route for them yet).
+ * Implemented by Retrofit, or by MockInventoryApi. The filters of `GET /collection/items` reuse the
+ * names of `GET /cards`; a null filter is not sent.
+ */
+interface InventoryApi {
+    @Suppress("LongParameterList") // One parameter per filter of the route.
+    @GET("collection/items")
+    suspend fun listItems(
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int,
+        @Query("name") name: String? = null,
+        @Query("setId") setId: String? = null,
+        @Query("rarity") rarity: String? = null,
+        @Query("finish") finish: String? = null,
+        @Query("cardId") cardId: String? = null
+    ): Response<PossessionPageDto>
+
+    @POST("collection/items")
+    suspend fun addItem(@Body body: AddItemRequestDto): Response<PossessionDto>
+
+    @POST("collection/local-cards")
+    suspend fun createLocalCard(@Body body: LocalCardRequestDto): Response<CatalogCardDto>
+
+    @PATCH("collection/items/{id}")
+    suspend fun changeFinish(
+        @Path("id") id: String,
+        @Body body: ChangeFinishRequestDto
+    ): Response<PossessionDto>
+}

@@ -1,0 +1,292 @@
+<!-- Default language: French. English translations live in values-en/. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="app_name" translatable="false">PokeLedger</string>
+    <string name="catalogue_title">Catalogue</string>
+    <string name="catalogue_search">Nom de la carte</string>
+    <string name="catalogue_loading">Chargement…</string>
+    <string name="catalogue_more">Charger la suite</string>
+    <string name="catalogue_empty_title">Aucune carte</string>
+    <string name="filter_extension">Extension</string>
+    <string name="filter_rarity">Rareté</string>
+    <string name="filter_finish">Finition</string>
+    <string name="filter_category">Catégorie</string>
+    <string name="filter_all">Tous</string>
+    <string name="filter_set_unsupported">non prise en charge</string>
+    <string name="filter_sets_retry">Extensions indisponibles. Réessayer</string>
+    <string name="rarity_common">Commune</string>
+    <string name="rarity_uncommon">Peu commune</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_double_rare">Double rare</string>
+    <string name="rarity_illustration_rare">Illustration rare</string>
+    <string name="rarity_special_illustration_rare">Illustration spéciale rare</string>
+    <string name="rarity_promo">Promo</string>
+    <string name="finish_normal">Normale</string>
+    <string name="finish_holo">Holo</string>
+    <string name="finish_reverse">Reverse</string>
+    <string name="category_pokemon">Pokémon</string>
+    <string name="category_trainer">Dresseur</string>
+    <string name="category_energy">Énergie</string>
+    <string name="card_no_set">Hors extension</string>
+    <!-- %1$s = finition, %2$d = exemplaires. -->
+    <string name="owned_finish_count">%1$s ×%2$d</string>
+    <!-- %1$d = total, %2$s = détail par finition. -->
+    <string name="owned_summary">%1$d (%2$s)</string>
+    <!-- Recherche du catalogue (P2A26E1-77). %1$d = limite. -->
+    <string name="search_field_name">Nom</string>
+    <string name="search_field_pokedex">N° Pokédex</string>
+    <string name="search_field_collection">N° de collection</string>
+    <string name="search_hint_pokedex">Numéro national du Pokédex</string>
+    <string name="search_hint_collection">Numéro de collection (ex. 133/165)</string>
+    <string name="search_reset">Réinitialiser la recherche</string>
+    <string name="search_empty">Aucune carte ne correspond à cette recherche. Modifiez les critères ou réinitialisez la recherche.</string>
+    <string name="search_error_name">Le nom compte au plus %1$d caractères.</string>
+    <string name="search_error_pokedex">Entrez un numéro de Pokédex de 1 à %1$d.</string>
+    <string name="search_error_collection">Utilisez seulement des lettres, des chiffres, « / » et « - », %1$d caractères au plus.</string>
+
+    <!-- Barre du bas (maquette Évoli). -->
+    <string name="tab_collection">Collection</string>
+    <string name="tab_catalogue">Catalogue</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_goals">Objectifs</string>
+    <string name="tab_more">Plus</string>
+
+    <!-- Fiche de la carte. -->
+    <string name="card_detail_title">Fiche de la carte</string>
+    <string name="card_loading">Chargement…</string>
+    <string name="card_not_found_title">Carte introuvable</string>
+    <string name="card_not_found_message">Cette carte n\'existe plus dans le catalogue.</string>
+    <string name="card_rarity">Rareté</string>
+    <string name="card_category">Catégorie</string>
+    <string name="card_owned">Possédées</string>
+    <string name="card_owned_none">0</string>
+    <string name="card_owned_unavailable">Indisponible</string>
+    <string name="card_binders">Classeurs</string>
+    <string name="card_binders_soon">Bientôt</string>
+    <string name="card_unknown">Inconnue</string>
+    <string name="card_add_to_collection">Ajouter à ma collection</string>
+    <string name="card_add_to_binder_soon">Ajouter à un classeur (bientôt)</string>
+
+    <!-- Scan et Plus : écrans provisoires. -->
+    <string name="scan_title">Scanner</string>
+    <string name="scan_soon">Placez une carte dans le cadre : le scan par caméra arrive bientôt. En attendant, utilisez la recherche manuelle.</string>
+    <string name="scan_manual_search">Recherche manuelle</string>
+    <string name="more_title">Plus</string>
+    <string name="more_profile">Profil</string>
+
+<string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
+
+    <!-- Inscription (P2A26E1-65). Arguments : %1$d = longueur minimale, %2$d = longueur maximale. -->
+    <string name="register_title">Créer un compte</string>
+    <string name="register_required_note">Tous les champs sont obligatoires.</string>
+    <string name="register_label_email">Courriel</string>
+    <string name="register_label_username">Nom d\'utilisateur</string>
+    <string name="register_label_password">Mot de passe</string>
+    <string name="register_label_password_confirmation">Confirmer le mot de passe</string>
+    <string name="register_hint_username">%1$d à %2$d caractères : lettres, chiffres ou _</string>
+    <string name="register_hint_password">Au moins %1$d caractères, sans émoji</string>
+    <string name="register_show_password">Afficher</string>
+    <string name="register_hide_password">Masquer</string>
+    <string name="register_submit">Créer le compte</string>
+    <string name="register_submitting">Création du compte…</string>
+    <string name="register_success_title">Compte créé</string>
+    <string name="register_success_message">Bienvenue, %1$s! Votre compte associé à %2$s est prêt.</string>
+    <string name="register_continue">Continuer</string>
+    <string name="register_sign_in_needed">La connexion automatique n\'a pas abouti : connectez-vous pour continuer.</string>
+
+    <string name="register_error_required">Ce champ est obligatoire.</string>
+    <string name="register_error_invalid">Cette valeur n\'est pas acceptée.</string>
+    <string name="register_error_email_format">Entrez un courriel valide, par exemple nom@exemple.com.</string>
+    <string name="register_error_email_too_long">Le courriel doit contenir au plus %2$d caractères.</string>
+    <string name="register_error_email_taken">Ce courriel est déjà utilisé par un autre compte.</string>
+    <string name="register_error_username_too_short">Le nom d\'utilisateur doit contenir au moins %1$d caractères.</string>
+    <string name="register_error_username_too_long">Le nom d\'utilisateur doit contenir au plus %2$d caractères.</string>
+    <string name="register_error_username_characters">Utilisez seulement des lettres, des chiffres ou des traits de soulignement (_).</string>
+    <string name="register_error_username_taken">Ce nom d\'utilisateur est déjà pris. Essayez-en un autre.</string>
+    <string name="register_error_password_too_short">Le mot de passe doit contenir au moins %1$d caractères.</string>
+    <string name="register_error_password_too_long">Le mot de passe doit contenir au plus %2$d caractères.</string>
+    <string name="register_error_password_characters">Le mot de passe ne peut pas contenir d\'émojis, de pictogrammes ni de caractères invisibles.</string>
+    <string name="register_error_password_mismatch">Les mots de passe ne correspondent pas.</string>
+    <string name="register_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="register_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="register_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+
+    <!-- Ajout de cartes (P2A26E1-22) : communs. -->
+    <string name="card_local_badge">Carte personnelle</string>
+    <string name="request_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="request_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="request_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+    <string name="request_error_session_expired">Votre session a expiré. Reconnectez-vous pour continuer.</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_back">Retour</string>
+
+    <!-- Inventaire. -->
+    <string name="collection_title">Collection</string>
+    <string name="collection_tab_inventory">Inventaire</string>
+    <string name="collection_tab_binders">Classeur</string>
+    <string name="binders_soon_title">Bientôt disponible</string>
+    <string name="binders_soon_message">Les classeurs virtuels arrivent bientôt. Votre inventaire est dans l\'onglet Inventaire.</string>
+    <string name="inventory_search">Recherche dans ma collection</string>
+    <string name="inventory_add">+ Ajouter</string>
+    <string name="inventory_loading">Chargement de l\'inventaire…</string>
+    <string name="inventory_empty_title">Votre inventaire est vide</string>
+    <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
+    <string name="inventory_no_match_title">Aucune carte</string>
+    <string name="inventory_no_match_message">Aucune carte de votre collection ne correspond à ces filtres.</string>
+    <string name="inventory_clear_filters">Effacer les filtres</string>
+    <string name="inventory_load_more">Voir la suite</string>
+    <string name="inventory_change_finish">Changer la finition</string>
+    <string name="inventory_finish_dialog_title">Finition de %1$s</string>
+    <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
+    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. L\'inventaire a été actualisé.</string>
+    <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
+
+    <!-- Ajout : choix de la carte. -->
+    <string name="add_search_title">Ajouter une carte</string>
+    <string name="add_search_label">Rechercher par nom</string>
+    <string name="add_search_action">Rechercher</string>
+    <string name="add_search_loading">Recherche en cours…</string>
+    <string name="add_search_empty">Aucune carte du catalogue ne correspond à cette recherche.</string>
+    <string name="add_search_more">Voir la suite</string>
+    <string name="add_pick_card">Choisir %1$s</string>
+    <string name="add_manual_prompt">Votre carte n\'est pas dans la liste?</string>
+    <string name="add_manual_button">Saisir une carte hors catalogue</string>
+
+    <!-- Ajout : finition et quantité. -->
+    <string name="add_details_title">Ajouter à ma collection</string>
+    <string name="add_change_card">Changer de carte</string>
+    <string name="add_finish_label">Finition</string>
+    <string name="add_quantity_label">Quantité</string>
+    <string name="add_quantity_decrease">Diminuer la quantité</string>
+    <string name="add_quantity_increase">Augmenter la quantité</string>
+    <string name="add_confirm">Confirmer l\'ajout</string>
+    <string name="add_confirming">Ajout en cours…</string>
+    <string name="quantity_error_required">Entrez une quantité.</string>
+    <string name="quantity_error_not_integer">La quantité doit être un nombre entier, sans décimale.</string>
+    <string name="quantity_error_not_positive">La quantité doit être d\'au moins 1.</string>
+    <string name="quantity_error_too_large">Cette quantité est trop grande.</string>
+    <string name="add_error_card_not_found">Cette carte n\'existe plus dans le catalogue. Choisissez-en une autre.</string>
+    <string name="add_error_finish_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
+    <string name="add_error_overflow">Le total dépasserait la quantité maximale possible.</string>
+
+    <!-- Ajout : carte hors catalogue. Argument : %1$d = nombre maximal de caractères. -->
+    <string name="manual_title">Carte hors catalogue</string>
+    <string name="manual_notice">Cette carte est personnelle : elle n\'est pas validée par Cardex et n\'appartient à aucune extension officielle.</string>
+    <string name="manual_label_name">Nom de la carte</string>
+    <string name="manual_label_number">Numéro de collection (facultatif)</string>
+    <string name="manual_hint_number">Tel qu\'imprimé sur la carte, par exemple 133/165</string>
+    <string name="manual_label_category">Catégorie</string>
+    <string name="manual_label_rarity">Rareté (facultatif)</string>
+    <string name="manual_submit">Vérifier et continuer</string>
+    <string name="manual_checking">Vérification…</string>
+    <string name="manual_error_required">Le nom de la carte est obligatoire.</string>
+    <string name="manual_error_too_long">Trop long : %1$d caractères au plus.</string>
+    <string name="manual_error_invalid">Cette valeur n\'est pas acceptée.</string>
+    <string name="manual_found_title">Cette carte existe dans le catalogue</string>
+    <string name="manual_found_message">Choisissez-la plutôt que de créer une carte personnelle.</string>
+    <string name="manual_unavailable">Le catalogue ne répond pas pour le moment : impossible de savoir si cette carte y figure. Réessayez plus tard.</string>
+    <string name="manual_verification_expired">La vérification a expiré. Vérifiez la carte à nouveau.</string>
+    <string name="register_sign_in">Vous avez déjà un compte? Se connecter</string>
+
+    <!-- Connexion (P2A26E1-68). -->
+    <string name="login_title">Se connecter</string>
+    <string name="login_label_identifier">Courriel ou nom d\'utilisateur</string>
+    <string name="login_label_password">Mot de passe</string>
+    <string name="login_show_password">Afficher</string>
+    <string name="login_hide_password">Masquer</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_submitting">Connexion…</string>
+    <string name="login_forgot_password">Mot de passe oublié?</string>
+    <string name="login_no_account">Pas encore de compte?</string>
+    <string name="login_create_account">Créer un compte</string>
+    <string name="login_session_lost">Votre session a expiré ou n\'est plus valide. Connectez-vous de nouveau pour continuer.</string>
+    <string name="login_error_required">Ce champ est obligatoire.</string>
+    <string name="login_error_invalid_credentials">Courriel, nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="login_error_network">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
+    <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
+
+    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <string name="forgot_title">Mot de passe oublié</string>
+    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_back">Retour à la connexion</string>
+
+    <!-- Onglet Plus : profil. -->
+    <string name="home_greeting">Bonjour, %1$s!</string>
+    <string name="home_admin">Compte administrateur</string>
+    <string name="home_sign_out">Se déconnecter</string>
+
+    <!-- Objectifs et wishlist (P2A26E1-37), progression. -->
+    <string name="goals_title">Objectifs</string>
+    <string name="goals_create">+ Créer</string>
+    <!-- %1$d = cartes atteintes, %2$d = cartes comptées. -->
+    <string name="goals_progress_count">%1$d cartes sur %2$d</string>
+    <string name="goals_no_card">aucune carte</string>
+    <string name="goals_percent">%1$d %%</string>
+    <string name="goals_percent_none">—</string>
+    <!-- %1$s = type, %2$s = extension. -->
+    <string name="goals_kind_with_set">%1$s %2$s</string>
+    <string name="goals_missing_title">Cartes manquantes</string>
+    <string name="goals_missing_none">Aucune carte manquante : vos objectifs sont atteints.</string>
+    <!-- %1$s = extension, %2$d = exemplaires manquants. -->
+    <string name="goals_missing_line">%1$s · manque %2$d</string>
+    <string name="goals_loading">Chargement des objectifs…</string>
+    <string name="goals_empty_title">Aucun objectif</string>
+    <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
+    <string name="goals_set_line">Extension : %1$s</string>
+    <string name="goals_edit">Modifier</string>
+    <string name="goals_delete">Supprimer</string>
+    <string name="goals_notice_saved">Objectif enregistré.</string>
+    <string name="goals_notice_deleted">Objectif supprimé.</string>
+    <string name="goals_delete_title">Supprimer cet objectif?</string>
+    <string name="goals_delete_message">« %1$s » sera supprimé. Votre inventaire et vos autres objectifs ne changent pas.</string>
+    <string name="goals_delete_confirm">Supprimer</string>
+    <string name="goals_deleting">Suppression…</string>
+    <string name="goal_kind_wishlist">Wishlist</string>
+    <string name="goal_kind_set">Extension</string>
+    <string name="goal_kind_custom">Sélection personnelle</string>
+    <string name="goal_priority_high">Haute</string>
+    <string name="goal_priority_medium">Moyenne</string>
+    <string name="goal_priority_low">Basse</string>
+    <string name="goal_editor_create_title">Nouvel objectif</string>
+    <string name="goal_editor_edit_title">Modifier l\'objectif</string>
+    <string name="goal_editor_loading">Chargement de l\'objectif…</string>
+    <string name="goal_editor_not_found">Cet objectif n\'existe plus. Retournez à la liste.</string>
+    <string name="goal_editor_back">Retour aux objectifs</string>
+    <string name="goal_name_label">Nom</string>
+    <string name="goal_name_error_required">Donnez un nom à l\'objectif.</string>
+    <string name="goal_name_error_too_long">Le nom doit avoir 100 caractères au plus.</string>
+    <string name="goal_kind_label">Type</string>
+    <string name="goal_set_label">Extension</string>
+    <string name="goal_set_loading">Chargement des extensions…</string>
+    <string name="goal_set_error_required">Choisissez une extension.</string>
+    <string name="goal_set_error_not_found">Cette extension n\'existe plus. Choisissez-en une autre.</string>
+    <string name="goal_set_hint">Les cartes du set de base sont ajoutées automatiquement, une de chaque. Les cartes secrètes n\'y sont pas : ajoutez celles que vous cherchez ci-dessous.</string>
+    <string name="goal_default_priority_label">Priorité des cartes du set de base</string>
+    <string name="goal_targets_title">Cartes recherchées</string>
+    <string name="goal_targets_empty">Aucune carte recherchée pour l\'instant.</string>
+    <string name="goal_targets_secret_title">Cartes secrètes</string>
+    <string name="goal_targets_secret_note">Séparées du set de base : elles n\'entrent pas dans sa progression.</string>
+    <string name="goal_targets_progress">Acquises : %1$d sur %2$d</string>
+    <string name="goal_target_not_owned">Non possédée</string>
+    <string name="goal_target_owned">Possédée : %1$d</string>
+    <string name="goal_target_status_after_save">Possession vérifiée après l\'enregistrement</string>
+    <string name="goal_target_quantity_label">Quantité cible</string>
+    <string name="goal_target_priority_label">Priorité</string>
+    <string name="goal_target_remove">Retirer</string>
+    <string name="goal_target_error_invalid_priority">Choisissez Haute, Moyenne ou Basse.</string>
+    <string name="goal_target_error_duplicate">Cette carte est déjà dans l\'objectif.</string>
+    <string name="goal_target_error_card_not_found">Cette carte n\'existe plus. Retirez-la.</string>
+    <string name="goal_search_title">Ajouter des cartes</string>
+    <string name="goal_search_label">Nom de la carte</string>
+    <string name="goal_search_action">Rechercher</string>
+    <string name="goal_search_loading">Recherche…</string>
+    <string name="goal_search_empty">Aucune carte trouvée.</string>
+    <string name="goal_search_more">Voir plus de cartes</string>
+    <string name="goal_search_add">Ajouter %1$s</string>
+    <string name="goal_add_short">Ajouter</string>
+    <string name="goal_search_duplicate">« %1$s » est déjà dans l\'objectif. Augmentez plutôt sa quantité cible.</string>
+    <string name="goal_search_in_goal">Déjà ajoutée</string>
+    <string name="goal_save">Enregistrer</string>
+    <string name="goal_saving">Enregistrement…</string>
+</resources>

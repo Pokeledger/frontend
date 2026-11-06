@@ -1,0 +1,286 @@
+<!-- English translations of values/strings.xml (French, default language). -->
+<resources>
+    <string name="catalogue_title">Catalogue</string>
+    <string name="catalogue_search">Card name</string>
+    <string name="catalogue_loading">Loading…</string>
+    <string name="catalogue_more">Load more</string>
+    <string name="catalogue_empty_title">No cards</string>
+    <string name="filter_extension">Expansion</string>
+    <string name="filter_rarity">Rarity</string>
+    <string name="filter_finish">Finish</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_all">All</string>
+    <string name="filter_set_unsupported">not supported</string>
+    <string name="filter_sets_retry">Expansions unavailable. Retry</string>
+    <string name="rarity_common">Common</string>
+    <string name="rarity_uncommon">Uncommon</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_double_rare">Double Rare</string>
+    <string name="rarity_illustration_rare">Illustration Rare</string>
+    <string name="rarity_special_illustration_rare">Special Illustration Rare</string>
+    <string name="rarity_promo">Promo</string>
+    <string name="finish_normal">Normal</string>
+    <string name="finish_holo">Holo</string>
+    <string name="finish_reverse">Reverse</string>
+    <string name="category_pokemon">Pokémon</string>
+    <string name="category_trainer">Trainer</string>
+    <string name="category_energy">Energy</string>
+    <string name="card_no_set">No expansion</string>
+    <string name="owned_finish_count">%1$s ×%2$d</string>
+    <string name="owned_summary">%1$d (%2$s)</string>
+    <!-- Catalogue search (P2A26E1-77). %1$d = limit. -->
+    <string name="search_field_name">Name</string>
+    <string name="search_field_pokedex">Pokédex no.</string>
+    <string name="search_field_collection">Collection no.</string>
+    <string name="search_hint_pokedex">National Pokédex number</string>
+    <string name="search_hint_collection">Collection number (e.g. 133/165)</string>
+    <string name="search_reset">Reset search</string>
+    <string name="search_empty">No card matches this search. Change the criteria or reset the search.</string>
+    <string name="search_error_name">The name is at most %1$d characters long.</string>
+    <string name="search_error_pokedex">Enter a Pokédex number from 1 to %1$d.</string>
+    <string name="search_error_collection">Use only letters, digits, \"/\" and \"-\", at most %1$d characters.</string>
+
+    <!-- Bottom bar (Eevee mock-up). -->
+    <string name="tab_collection">Collection</string>
+    <string name="tab_catalogue">Catalogue</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_goals">Goals</string>
+    <string name="tab_more">More</string>
+
+    <!-- Card detail. -->
+    <string name="card_detail_title">Card details</string>
+    <string name="card_loading">Loading…</string>
+    <string name="card_not_found_title">Card not found</string>
+    <string name="card_not_found_message">This card no longer exists in the catalogue.</string>
+    <string name="card_rarity">Rarity</string>
+    <string name="card_category">Category</string>
+    <string name="card_owned">Owned</string>
+    <string name="card_owned_none">0</string>
+    <string name="card_owned_unavailable">Not available</string>
+    <string name="card_binders">Binders</string>
+    <string name="card_binders_soon">Coming soon</string>
+    <string name="card_unknown">Unknown</string>
+    <string name="card_add_to_collection">Add to my collection</string>
+    <string name="card_add_to_binder_soon">Add to a binder (coming soon)</string>
+
+    <!-- Scan and More: temporary screens. -->
+    <string name="scan_title">Scanner</string>
+    <string name="scan_soon">Place a card in the frame: camera scanning is coming soon. Meanwhile, use the manual search.</string>
+    <string name="scan_manual_search">Manual search</string>
+    <string name="more_title">More</string>
+    <string name="more_profile">Profile</string>
+
+<string name="app_tagline">Your Pokémon card collection, always up to date.</string>
+
+    <!-- Sign-up (P2A26E1-65). Format arguments: %1$d = minimum length, %2$d = maximum length. -->
+    <string name="register_title">Create an account</string>
+    <string name="register_required_note">All fields are required.</string>
+    <string name="register_label_email">Email</string>
+    <string name="register_label_username">Username</string>
+    <string name="register_label_password">Password</string>
+    <string name="register_label_password_confirmation">Confirm password</string>
+    <string name="register_hint_username">%1$d to %2$d characters: letters, digits or _</string>
+    <string name="register_hint_password">At least %1$d characters, no emoji</string>
+    <string name="register_show_password">Show</string>
+    <string name="register_hide_password">Hide</string>
+    <string name="register_submit">Create account</string>
+    <string name="register_submitting">Creating account…</string>
+    <string name="register_success_title">Account created</string>
+    <string name="register_success_message">Welcome, %1$s! Your account for %2$s is ready.</string>
+    <string name="register_continue">Continue</string>
+    <string name="register_sign_in_needed">The automatic sign-in did not work: sign in to continue.</string>
+
+    <string name="register_error_required">This field is required.</string>
+    <string name="register_error_invalid">This value is not accepted.</string>
+    <string name="register_error_email_format">Enter a valid email address, for example name@example.com.</string>
+    <string name="register_error_email_too_long">The email must be %2$d characters or fewer.</string>
+    <string name="register_error_email_taken">This email is already used by another account.</string>
+    <string name="register_error_username_too_short">The username must be at least %1$d characters.</string>
+    <string name="register_error_username_too_long">The username must be %2$d characters or fewer.</string>
+    <string name="register_error_username_characters">Use only letters, digits or underscores (_).</string>
+    <string name="register_error_username_taken">This username is already taken. Try another one.</string>
+    <string name="register_error_password_too_short">The password must be at least %1$d characters.</string>
+    <string name="register_error_password_too_long">The password must be %2$d characters or fewer.</string>
+    <string name="register_error_password_characters">The password cannot contain emoji, pictographs or invisible characters.</string>
+    <string name="register_error_password_mismatch">The passwords do not match.</string>
+    <string name="register_error_network">Unable to reach the server. Check your connection and try again.</string>
+    <string name="register_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="register_error_too_many_requests">Too many attempts. Try again later.</string>
+
+    <!-- Adding cards (P2A26E1-22): shared. -->
+    <string name="card_local_badge">Personal card</string>
+    <string name="request_error_network">Cannot reach the server. Check your connection and try again.</string>
+    <string name="request_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="request_error_too_many_requests">Too many attempts. Try again later.</string>
+    <string name="request_error_session_expired">Your session has expired. Sign in again to continue.</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+
+    <!-- Inventory. -->
+    <string name="collection_title">Collection</string>
+    <string name="collection_tab_inventory">Inventory</string>
+    <string name="collection_tab_binders">Binder</string>
+    <string name="binders_soon_title">Coming soon</string>
+    <string name="binders_soon_message">Virtual binders are coming soon. Your inventory is in the Inventory tab.</string>
+    <string name="inventory_search">Search my collection</string>
+    <string name="inventory_add">+ Add</string>
+    <string name="inventory_loading">Loading your inventory…</string>
+    <string name="inventory_empty_title">Your inventory is empty</string>
+    <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>
+    <string name="inventory_no_match_title">No cards</string>
+    <string name="inventory_no_match_message">No card in your collection matches these filters.</string>
+    <string name="inventory_clear_filters">Clear filters</string>
+    <string name="inventory_load_more">Show more</string>
+    <string name="inventory_change_finish">Change finish</string>
+    <string name="inventory_finish_dialog_title">Finish of %1$s</string>
+    <string name="inventory_finish_error_not_available">This finish is not offered for this card.</string>
+    <string name="inventory_finish_error_not_found">This item no longer exists. The inventory has been refreshed.</string>
+    <string name="inventory_finish_error_overflow">The total would exceed the maximum quantity.</string>
+
+    <!-- Adding: choosing the card. -->
+    <string name="add_search_title">Add a card</string>
+    <string name="add_search_label">Search by name</string>
+    <string name="add_search_action">Search</string>
+    <string name="add_search_loading">Searching…</string>
+    <string name="add_search_empty">No catalog card matches this search.</string>
+    <string name="add_search_more">Show more</string>
+    <string name="add_pick_card">Choose %1$s</string>
+    <string name="add_manual_prompt">Is your card not in the list?</string>
+    <string name="add_manual_button">Enter a card that is not in the catalog</string>
+
+    <!-- Adding: finish and quantity. -->
+    <string name="add_details_title">Add to my collection</string>
+    <string name="add_change_card">Change card</string>
+    <string name="add_finish_label">Finish</string>
+    <string name="add_quantity_label">Quantity</string>
+    <string name="add_quantity_decrease">Decrease quantity</string>
+    <string name="add_quantity_increase">Increase quantity</string>
+    <string name="add_confirm">Confirm addition</string>
+    <string name="add_confirming">Adding…</string>
+    <string name="quantity_error_required">Enter a quantity.</string>
+    <string name="quantity_error_not_integer">The quantity must be a whole number, with no decimals.</string>
+    <string name="quantity_error_not_positive">The quantity must be at least 1.</string>
+    <string name="quantity_error_too_large">This quantity is too large.</string>
+    <string name="add_error_card_not_found">This card no longer exists in the catalog. Choose another one.</string>
+    <string name="add_error_finish_not_available">This finish is not offered for this card.</string>
+    <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
+
+    <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
+    <string name="manual_title">Card not in the catalog</string>
+    <string name="manual_notice">This is a personal card: it is not validated by Cardex and belongs to no official set.</string>
+    <string name="manual_label_name">Card name</string>
+    <string name="manual_label_number">Collector number (optional)</string>
+    <string name="manual_hint_number">As printed on the card, for example 133/165</string>
+    <string name="manual_label_category">Category</string>
+    <string name="manual_label_rarity">Rarity (optional)</string>
+    <string name="manual_submit">Verify and continue</string>
+    <string name="manual_checking">Verifying…</string>
+    <string name="manual_error_required">The card name is required.</string>
+    <string name="manual_error_too_long">Too long: %1$d characters at most.</string>
+    <string name="manual_error_invalid">This value is not accepted.</string>
+    <string name="manual_found_title">This card exists in the catalog</string>
+    <string name="manual_found_message">Choose it instead of creating a personal card.</string>
+    <string name="manual_unavailable">The catalog is not answering right now: we cannot tell whether this card is listed. Try again later.</string>
+    <string name="manual_verification_expired">The verification has expired. Verify the card again.</string>
+    <string name="register_sign_in">Already have an account? Sign in</string>
+
+    <!-- Sign-in (P2A26E1-68). -->
+    <string name="login_title">Sign in</string>
+    <string name="login_label_identifier">Email or username</string>
+    <string name="login_label_password">Password</string>
+    <string name="login_show_password">Show</string>
+    <string name="login_hide_password">Hide</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_submitting">Signing in…</string>
+    <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="login_session_lost">Your session has expired or is no longer valid. Sign in again to continue.</string>
+    <string name="login_error_required">This field is required.</string>
+    <string name="login_error_invalid_credentials">Incorrect email, username or password.</string>
+    <string name="login_error_network">Unable to reach the server. Check your connection and try again.</string>
+    <string name="login_error_server">Something went wrong on the server. Try again later.</string>
+    <string name="login_error_too_many_requests">Too many attempts. Try again later.</string>
+
+    <!-- Password recovery: temporary screen (built in P2A26E1-130). -->
+    <string name="forgot_title">Forgot your password</string>
+    <string name="forgot_message">Password recovery will be offered soon. It is not available yet.</string>
+    <string name="forgot_back">Back to sign in</string>
+
+    <!-- More tab: profile. -->
+    <string name="home_greeting">Hello, %1$s!</string>
+    <string name="home_admin">Administrator account</string>
+    <string name="home_sign_out">Sign out</string>
+
+    <!-- Goals and wishlist (P2A26E1-37), progress. -->
+    <string name="goals_title">Goals</string>
+    <string name="goals_create">+ Create</string>
+    <string name="goals_progress_count">%1$d of %2$d cards</string>
+    <string name="goals_no_card">no cards</string>
+    <string name="goals_percent">%1$d%%</string>
+    <string name="goals_percent_none">—</string>
+    <string name="goals_kind_with_set">%1$s %2$s</string>
+    <string name="goals_missing_title">Missing cards</string>
+    <string name="goals_missing_none">No missing cards: your goals are reached.</string>
+    <string name="goals_missing_line">%1$s · %2$d missing</string>
+    <string name="goals_loading">Loading goals…</string>
+    <string name="goals_empty_title">No goals</string>
+    <string name="goals_empty_message">Create a wishlist or a goal to plan your acquisitions. Adding a wanted card does not change your inventory.</string>
+    <string name="goals_set_line">Set: %1$s</string>
+    <string name="goals_edit">Edit</string>
+    <string name="goals_delete">Delete</string>
+    <string name="goals_notice_saved">Goal saved.</string>
+    <string name="goals_notice_deleted">Goal deleted.</string>
+    <string name="goals_delete_title">Delete this goal?</string>
+    <string name="goals_delete_message">\"%1$s\" will be deleted. Your inventory and your other goals do not change.</string>
+    <string name="goals_delete_confirm">Delete</string>
+    <string name="goals_deleting">Deleting…</string>
+    <string name="goal_kind_wishlist">Wishlist</string>
+    <string name="goal_kind_set">Set</string>
+    <string name="goal_kind_custom">Custom selection</string>
+    <string name="goal_priority_high">High</string>
+    <string name="goal_priority_medium">Medium</string>
+    <string name="goal_priority_low">Low</string>
+    <string name="goal_editor_create_title">New goal</string>
+    <string name="goal_editor_edit_title">Edit goal</string>
+    <string name="goal_editor_loading">Loading the goal…</string>
+    <string name="goal_editor_not_found">This goal no longer exists. Go back to the list.</string>
+    <string name="goal_editor_back">Back to goals</string>
+    <string name="goal_name_label">Name</string>
+    <string name="goal_name_error_required">Give the goal a name.</string>
+    <string name="goal_name_error_too_long">The name must be 100 characters or fewer.</string>
+    <string name="goal_kind_label">Type</string>
+    <string name="goal_set_label">Set</string>
+    <string name="goal_set_loading">Loading sets…</string>
+    <string name="goal_set_error_required">Choose a set.</string>
+    <string name="goal_set_error_not_found">This set no longer exists. Choose another one.</string>
+    <string name="goal_set_hint">The base set cards are added automatically, one of each. Secret cards are not included: add the ones you want below.</string>
+    <string name="goal_default_priority_label">Priority of the base set cards</string>
+    <string name="goal_targets_title">Wanted cards</string>
+    <string name="goal_targets_empty">No wanted cards yet.</string>
+    <string name="goal_targets_secret_title">Secret cards</string>
+    <string name="goal_targets_secret_note">Kept apart from the base set: they do not count in its progress.</string>
+    <string name="goal_targets_progress">Acquired: %1$d of %2$d</string>
+    <string name="goal_target_not_owned">Not owned</string>
+    <string name="goal_target_owned">Owned: %1$d</string>
+    <string name="goal_target_status_after_save">Ownership is checked after saving</string>
+    <string name="goal_target_quantity_label">Target quantity</string>
+    <string name="goal_target_priority_label">Priority</string>
+    <string name="goal_target_remove">Remove</string>
+    <string name="goal_target_error_invalid_priority">Choose High, Medium or Low.</string>
+    <string name="goal_target_error_duplicate">This card is already in the goal.</string>
+    <string name="goal_target_error_card_not_found">This card no longer exists. Remove it.</string>
+    <string name="goal_search_title">Add cards</string>
+    <string name="goal_search_label">Card name</string>
+    <string name="goal_search_action">Search</string>
+    <string name="goal_search_loading">Searching…</string>
+    <string name="goal_search_empty">No card found.</string>
+    <string name="goal_search_more">Show more cards</string>
+    <string name="goal_search_add">Add %1$s</string>
+    <string name="goal_add_short">Add</string>
+    <string name="goal_search_duplicate">\"%1$s\" is already in the goal. Raise its target quantity instead.</string>
+    <string name="goal_search_in_goal">Already added</string>
+    <string name="goal_save">Save</string>
+    <string name="goal_saving">Saving…</string>
+</resources>

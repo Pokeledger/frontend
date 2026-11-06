@@ -1,0 +1,273 @@
+import java.net.URI
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+}
+
+// Developer settings: local.properties (not versioned) overrides gradle.properties.
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+
+fun optionalSetting(name: String): String? =
+    localProperties.getProperty(name) ?: providers.gradleProperty(name).orNull
+
+fun setting(name: String): String = optionalSetting(name) ?: error("Missing Gradle property $name")
+
+// One switch per feature: true serves the feature from its simulated API (data/<feature>/mock).
+// A typo (e.g. "ture") would otherwise silently turn the mock off.
+fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").also {
+    require(it == "true" || it == "false") {
+        "pokeledger.mock.$feature must be true or false (found $it)"
+    }
+}
+
+fun quoted(value: String): String = "\"$value\""
+
+// Host of a service URL; a forbidden character (a space, for example) gets a readable error.
+fun hostOf(name: String, url: String): String? = try {
+    URI(url).host
+} catch (e: java.net.URISyntaxException) {
+    throw IllegalArgumentException("$name is not a valid URL (found $url): ${e.reason}", e)
+}
+
+// Service URL, checked at build time: Retrofit refuses a base URL without a trailing slash at run
+// time, and the release network security config refuses cleartext traffic.
+fun checkServiceUrl(name: String, url: String, httpsOnly: Boolean) {
+    val schemes = if (httpsOnly) listOf("https://") else listOf("http://", "https://")
+    require(schemes.any(url::startsWith)) {
+        "$name must start with ${schemes.joinToString(" or ")} (found $url)"
+    }
+    require(url.endsWith("/")) { "$name must end with / (found $url)" }
+    // URI leaves the host null when it is not a valid host name (e.g. with an underscore).
+    requireNotNull(hostOf(name, url)) { "$name has no valid host name (found $url)" }
+}
+
+fun serviceUrl(name: String, httpsOnly: Boolean): String =
+    setting(name).also { checkServiceUrl(name, it, httpsOnly) }
+
+// Hosts allowed over cleartext HTTP in debug. Keep in sync with
+// app/src/debug/res/xml/network_security_config.xml, which enforces it at run time.
+val debugCleartextHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
+
+fun debugUrl(name: String) = serviceUrl(name, httpsOnly = false).also {
+    val host = hostOf(name, it)
+    require(!it.startsWith("http://") || host in debugCleartextHosts) {
+        "$name uses http:// toward $host, which Android refuses (only " +
+            "${debugCleartextHosts.joinToString()} allowed). On a phone, run " +
+            "`adb reverse tcp:<port> tcp:<port>` and use http://localhost:<port>/, or use https://."
+    }
+}
+
+// Release URLs are read as they are and only checked by checkReleaseUrls, so a typo in one of them
+// does not break the Gradle sync nor the debug builds.
+val releaseUrls = listOf("pokeledger.release.authBaseUrl", "pokeledger.release.coreBaseUrl")
+    .associateWith { optionalSetting(it).orEmpty() }
+
+// No release APK or bundle may target the placeholder servers (reserved .invalid domain).
+fun releaseUrlProblem(name: String, url: String): String? = runCatching {
+    require(url.isNotEmpty()) { "Missing Gradle property $name" }
+    checkServiceUrl(name, url, httpsOnly = true)
+    check(!hostOf(name, url).orEmpty().endsWith(".invalid")) {
+        "$name still points to the placeholder $url. Set the deployed server URL " +
+            "(gradle.properties or local.properties) before building a release."
+    }
+}.exceptionOrNull()?.message
+
+val releaseUrlProblems = releaseUrls.mapNotNull { (name, url) -> releaseUrlProblem(name, url) }
+
+android {
+    namespace = "ca.cstjean.pokeledger"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "ca.cstjean.pokeledger"
+        minSdk = 31
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        // French only for now (values/), whatever the phone language. The English translations stay in
+        // values-en/ and ship once the language choice task adds "en" back here.
+        // Libraries' other translations are dropped too. On a phone that is not in French, library
+        // texts (Compose and Material accessibility descriptions, for example) fall back to their
+        // English defaults: they mix with the French app until the language choice task sets the
+        // app locale.
+        localeFilters += listOf("fr")
+    }
+
+    // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
+    buildTypes {
+        debug {
+            buildConfigField("String", "AUTH_BASE_URL", quoted(debugUrl("pokeledger.authBaseUrl")))
+            buildConfigField("String", "CORE_BASE_URL", quoted(debugUrl("pokeledger.coreBaseUrl")))
+            buildConfigField("boolean", "MOCK_AUTH", mockSwitch("auth"))
+            buildConfigField("boolean", "MOCK_CATALOG", mockSwitch("catalog"))
+            buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
+            buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
+        }
+        release {
+            // A release build always talks to the real services, over HTTPS.
+            buildConfigField(
+                "String",
+                "AUTH_BASE_URL",
+                quoted(releaseUrls.getValue("pokeledger.release.authBaseUrl"))
+            )
+            buildConfigField(
+                "String",
+                "CORE_BASE_URL",
+                quoted(releaseUrls.getValue("pokeledger.release.coreBaseUrl"))
+            )
+            buildConfigField("boolean", "MOCK_AUTH", "false")
+            buildConfigField("boolean", "MOCK_CATALOG", "false")
+            buildConfigField("boolean", "MOCK_INVENTORY", "false")
+            buildConfigField("boolean", "MOCK_GOALS", "false")
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    testOptions {
+        // Robolectric needs the merged resources to run Compose tests on the JVM.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric reads JDK internals that Java 17+ no longer exports by default.
+            it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            // Robolectric keeps one simulated app per test: a bounded heap and a fresh JVM every
+            // 50 test classes keep the CI container (see bitbucket-pipelines.yml) within its memory.
+            it.maxHeapSize = "1g"
+            it.setForkEvery(50)
+        }
+    }
+    lint {
+        abortOnError = true
+        checkDependencies = true
+    }
+}
+
+// Release URLs must be valid HTTPS URLs of the deployed servers. Only the release packaging tasks
+// depend on this check: assembleRelease, bundleRelease and `build` (which runs assemble) are
+// blocked; the Gradle sync, lint, tests, `check`, the release compilation and every debug task are
+// not. The CI pipeline only runs debug tasks.
+val checkReleaseUrls = tasks.register("checkReleaseUrls") {
+    // The problems are found at configuration time and only reported here, so the task captures
+    // plain strings (configuration cache).
+    val problems = releaseUrlProblems
+    inputs.property("problems", problems)
+    doLast {
+        check(problems.isEmpty()) { problems.joinToString("\n") }
+    }
+}
+val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle")
+tasks.matching { it.name in releasePackagingTasks }.configureEach { dependsOn(checkReleaseUrls) }
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*.BuildConfig",
+                    "*.ComposableSingletons*",
+                    // Needs the Android Keystore, absent from the JVM: checked by androidTest.
+                    "*.AndroidKeystoreKey",
+                    // Code generated by Hilt and Dagger.
+                    "*_Factory",
+                    "*_Factory\$*",
+                    "*Module_*Factory",
+                    "*Module_*Factory\$*",
+                    "*_MembersInjector",
+                    "*_HiltModules*",
+                    "*_GeneratedInjector",
+                    "*_ComponentTreeDeps",
+                    "*_HiltComponents*",
+                    "Hilt_*",
+                    "*.Hilt_*",
+                    "hilt_aggregated_deps.*",
+                    "dagger.hilt.internal.*"
+                )
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
+        verify {
+            rule("Line coverage") {
+                minBound(90)
+            }
+        }
+    }
+}
+
+ktlint {
+    version.set(libs.versions.ktlint)
+    android.set(true)
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "21"
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.savedstate)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}

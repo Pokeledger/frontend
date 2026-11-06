@@ -1,0 +1,258 @@
+package ca.cstjean.pokeledger.data.inventory.mock
+
+import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.common.mock.MockResponses
+import ca.cstjean.pokeledger.data.common.mock.MockServer
+import ca.cstjean.pokeledger.data.common.mock.MockUserData
+import ca.cstjean.pokeledger.data.common.mock.StoredPossession
+import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
+import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
+import java.io.IOException
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import retrofit2.Response
+
+/**
+ * Simulated inventory, enabled by `pokeledger.mock.inventory=true` (debug builds only). The possessions
+ * belong to the signed-in account and are kept by [MockServer], so they survive a restart. It applies the
+ * rules of docs/api/inventory.md: additions accumulate per card and finish, a changed finish merges into
+ * an existing possession, invalid requests change nothing, no session answers `401`. Scenario cards are
+ * listed in [MockCatalogData]. Delete this package once the real service is deployed.
+ */
+@Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
+class MockInventoryApi(
+    json: Json,
+    private val server: MockServer,
+    private val latencyMillis: Long
+) : InventoryApi {
+    private val responses = MockResponses(json)
+
+    @Inject
+    constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
+
+    override suspend fun listItems(
+        page: Int,
+        pageSize: Int,
+        name: String?,
+        setId: String?,
+        rarity: String?,
+        finish: String?,
+        cardId: String?
+    ): Response<PossessionPageDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            val sorted = data.possessionDtos()
+                .filter { item ->
+                    val card = item.card
+                    (name.isNullOrBlank() || card.name.contains(name.trim(), ignoreCase = true)) &&
+                        (setId == null || card.setId == setId) &&
+                        (rarity == null || card.rarity.equals(rarity, ignoreCase = true)) &&
+                        (finish == null || item.finish == finish) &&
+                        (cardId == null || card.id == cardId)
+                }
+                .sortedWith(compareBy({ it.card.name.lowercase() }, { it.card.id }, { it.finish }))
+            val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
+            val offset = (page.toLong() - 1).coerceAtLeast(0) * size
+            val items = if (offset >= sorted.size) {
+                emptyList()
+            } else {
+                sorted.drop(offset.toInt()).take(size)
+            }
+            Response.success(PossessionPageDto(items, page, size, sorted.size))
+        } ?: unauthorized()
+    }
+
+    override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
+        delay(latencyMillis)
+        scenarioFailure(body.cardId)?.let { return it }
+        return server.asUser { data -> data.add(body) } ?: unauthorized()
+    }
+
+    private fun MockUserData.add(body: AddItemRequestDto): Response<PossessionDto> {
+        val card = cardOf(body.cardId)
+            ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
+        val finish = Finish.fromApi(body.finish)
+        return when {
+            body.quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
+            finish == null -> responses.invalid("finish", "INVALID")
+            body.finish !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
+            else -> accumulate(card, finish, body.quantity)
+        }
+    }
+
+    // Same card and finish: the quantities add up, atomically (the server lock is held).
+    private fun MockUserData.accumulate(
+        card: CatalogCardDto,
+        finish: Finish,
+        quantity: Int
+    ): Response<PossessionDto> {
+        val index = possessions.indexOfFirst {
+            it.cardId == card.id && it.finish == finish.apiValue
+        }
+        return if (index < 0) {
+            val created =
+                StoredPossession(UUID.randomUUID().toString(), card.id, finish.apiValue, quantity)
+            possessions += created
+            Response.success(
+                HTTP_CREATED,
+                PossessionDto(created.id, card, created.finish, quantity)
+            )
+        } else {
+            addTo(index, quantity, card)
+        }
+    }
+
+    // Adds copies to an existing possession, refusing a total beyond the largest quantity.
+    private fun MockUserData.addTo(
+        index: Int,
+        extra: Int,
+        card: CatalogCardDto
+    ): Response<PossessionDto> {
+        val total = possessions[index].quantity.toLong() + extra
+        if (total > Int.MAX_VALUE) {
+            return responses.error(MockResponses.HTTP_CONFLICT, "QUANTITY_OVERFLOW")
+        }
+        val updated = possessions[index].copy(quantity = total.toInt())
+        possessions[index] = updated
+        return Response.success(dtoOf(updated, card))
+    }
+
+    override suspend fun createLocalCard(body: LocalCardRequestDto): Response<CatalogCardDto> {
+        delay(latencyMillis)
+        val name = body.name.trim()
+        val category = CardCategory.fromApi(body.supertype)
+        return when {
+            name.isEmpty() -> responses.invalid("name", "REQUIRED")
+
+            name.length > LocalCardRules.NAME_MAX -> responses.invalid("name", "TOO_LONG")
+
+            category == null -> responses.invalid("supertype", "INVALID")
+
+            (body.collectorNumber?.trim()?.length ?: 0) > LocalCardRules.COLLECTOR_NUMBER_MAX ->
+                responses.invalid("collectorNumber", "TOO_LONG")
+
+            (body.rarity?.trim()?.length ?: 0) > LocalCardRules.RARITY_MAX ->
+                responses.invalid("rarity", "TOO_LONG")
+
+            body.verificationId != MockCatalogData.verificationIdFor(name) ->
+                responses.error(MockResponses.HTTP_CONFLICT, "VERIFICATION_REQUIRED")
+
+            else -> server.asUser { data ->
+                val card = CatalogCardDto(
+                    id = UUID.randomUUID().toString(),
+                    name = name,
+                    number = body.collectorNumber?.trim()?.ifEmpty { null },
+                    rarity = body.rarity?.trim()?.ifEmpty { null },
+                    supertype = category.apiValue,
+                    availableFinishes = Finish.entries.map { it.apiValue },
+                    isLocal = true
+                )
+                data.localCards += card
+                Response.success(HTTP_CREATED, card)
+            } ?: unauthorized()
+        }
+    }
+
+    override suspend fun changeFinish(
+        id: String,
+        body: ChangeFinishRequestDto
+    ): Response<PossessionDto> {
+        delay(latencyMillis)
+        return server.asUser { data -> data.change(id, body.finish) } ?: unauthorized()
+    }
+
+    private fun MockUserData.change(id: String, target: String): Response<PossessionDto> {
+        val index = possessions.indexOfFirst { it.id == id }
+        val current = possessions.getOrNull(index)
+        val card = current?.let { cardOf(it.cardId) }
+        val finish = Finish.fromApi(target)
+        return when {
+            current == null || card == null ->
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+
+            finish == null -> responses.invalid("finish", "INVALID")
+
+            target !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
+
+            target == current.finish -> Response.success(dtoOf(current, card))
+
+            else -> move(index, finish, card)
+        }
+    }
+
+    // RM-INV-08 is still to be written by the backend: the proposal is to add the quantities.
+    private fun MockUserData.move(
+        index: Int,
+        finish: Finish,
+        card: CatalogCardDto
+    ): Response<PossessionDto> {
+        val current = possessions[index]
+        val other = possessions.indexOfFirst {
+            it.cardId == current.cardId && it.finish == finish.apiValue
+        }
+        return if (other < 0) {
+            val moved = current.copy(finish = finish.apiValue)
+            possessions[index] = moved
+            Response.success(dtoOf(moved, card))
+        } else {
+            // Merge into the possession already held; the moved one disappears if it worked.
+            addTo(other, current.quantity, card).also {
+                if (it.isSuccessful) possessions.removeAt(index)
+            }
+        }
+    }
+
+    private fun scenarioFailure(cardId: String): Response<PossessionDto>? = when (cardId) {
+        MockCatalogData.CARD_OFFLINE -> throw IOException("Simulated failure")
+
+        MockCatalogData.CARD_SERVER_ERROR ->
+            responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+        MockCatalogData.CARD_TOO_MANY_REQUESTS ->
+            responses.error(MockResponses.HTTP_TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS")
+
+        MockCatalogData.CARD_UNAUTHORIZED -> unauthorized()
+
+        else -> null
+    }
+
+    private fun <T> unauthorized(): Response<T> =
+        responses.error(MockResponses.HTTP_UNAUTHORIZED, "UNAUTHORIZED")
+
+    companion object {
+        private const val DEFAULT_LATENCY_MILLIS = 450L
+        private const val HTTP_CREATED = 201
+        private const val MAX_PAGE_SIZE = 50
+
+        /** A card of the catalog, or a personal card of this account. */
+        fun MockUserData.cardOf(id: String): CatalogCardDto? =
+            MockCatalogData.find(id) ?: localCards.firstOrNull { it.id == id }
+
+        private fun dtoOf(stored: StoredPossession, card: CatalogCardDto): PossessionDto =
+            PossessionDto(stored.id, card, stored.finish, stored.quantity)
+
+        /** The possessions whose card is still known, as the API shows them. */
+        fun MockUserData.possessionDtos(): List<PossessionDto> = possessions.mapNotNull { stored ->
+            cardOf(stored.cardId)?.let {
+                PossessionDto(stored.id, it, stored.finish, stored.quantity)
+            }
+        }
+
+        /** Copies of each card, in every finish (RM-GOL-05: read, never reserved). */
+        fun MockUserData.ownedByCard(): Map<String, Int> = possessions
+            .groupBy { it.cardId }
+            .mapValues { (_, same) ->
+                same.sumOf { it.quantity.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            }
+    }
+}

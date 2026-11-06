@@ -1,0 +1,106 @@
+package ca.cstjean.pokeledger.di
+
+import ca.cstjean.pokeledger.BuildConfig
+import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
+import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
+import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
+import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
+import ca.cstjean.pokeledger.data.common.mock.TestServer
+import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
+import javax.inject.Provider
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+
+class ModulesTest {
+    private val json = NetworkModule.json()
+    private val client = NetworkModule.okHttpClient { error("not used in this test") }
+    private val retrofit = NetworkModule.authRetrofit(client, json)
+    private val server = TestServer().server
+
+    @Test
+    fun authRetrofit_targetsTheAuthService() {
+        assertEquals(BuildConfig.AUTH_BASE_URL, retrofit.baseUrl().toString())
+    }
+
+    @Test
+    fun authRetrofit_neverRetriesSilently() {
+        assertFalse((retrofit.callFactory() as OkHttpClient).retryOnConnectionFailure)
+    }
+
+    @Test
+    fun okHttpClient_addsTheTokenBeforeWatchingForLostSessions() {
+        assertEquals(
+            listOf(BearerInterceptor::class.java, SessionLostInterceptor::class.java),
+            client.interceptors.map { it.javaClass }
+        )
+    }
+
+    @Test
+    fun okHttpClient_hasNoLoggingInterceptor_becauseBodiesHoldSecrets() {
+        assertEquals(2, client.interceptors.size)
+        assertEquals(0, client.networkInterceptors.size)
+    }
+
+    @Test
+    fun authApi_followsTheMockSwitch() {
+        val api = AuthModule.authApi(Provider { retrofit }, Provider { MockAuthApi(json, server) })
+
+        assertEquals(BuildConfig.MOCK_AUTH, api is MockAuthApi)
+    }
+
+    @Test
+    fun coreRetrofit_targetsTheCoreService_andNeverRetriesSilently() {
+        val core = NetworkModule.coreRetrofit(client, json)
+
+        assertEquals(BuildConfig.CORE_BASE_URL, core.baseUrl().toString())
+        assertFalse((core.callFactory() as OkHttpClient).retryOnConnectionFailure)
+    }
+
+    @Test
+    fun catalogAndInventoryApis_followTheirMockSwitches() {
+        val core = NetworkModule.coreRetrofit(client, json)
+
+        val catalog = CollectionModule.catalogApi(
+            Provider {
+                core
+            },
+            Provider { MockCatalogApi(json) }
+        )
+        val inventory =
+            CollectionModule.inventoryApi(
+                Provider {
+                    core
+                },
+                Provider { MockInventoryApi(json, server) }
+            )
+
+        assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
+        assertEquals(BuildConfig.MOCK_INVENTORY, inventory is MockInventoryApi)
+    }
+
+    @Test
+    fun mockModule_readsTheIdentityOfTheCurrentSession() {
+        val source = MockModule.mockIdentitySource { error("no session manager in this test") }
+
+        assertEquals(
+            "no session manager in this test",
+            runCatching { source.current() }.exceptionOrNull()?.message
+        )
+    }
+
+    @Test
+    fun goalsApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val goals = GoalsModule.goalsApi(
+            Provider {
+                core
+            },
+            Provider { MockGoalsApi(json, server) }
+        )
+
+        assertEquals(BuildConfig.MOCK_GOALS, goals is MockGoalsApi)
+    }
+}

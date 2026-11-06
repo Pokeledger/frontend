@@ -1,0 +1,144 @@
+package ca.cstjean.pokeledger.data.catalog.mock
+
+import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+
+/**
+ * The one simulated catalog, shared by every mock (catalogue, inventory, goals). Identifiers follow the
+ * opaque provider ids of `catalog.cards` (`sv3pt5-133`); names, numbers and rarities are illustrative and
+ * prove nothing about the provider. The names and numbers of the Évoli mock-up are kept.
+ * Searching for a scenario word, or adding one of the scenario cards, produces that failure.
+ */
+object MockCatalogData {
+    const val OFFLINE = "offline"
+    const val SERVER_ERROR = "servererror"
+    const val TOO_MANY_REQUESTS = "toomany"
+    const val UNAUTHORIZED = "unauthorized"
+
+    /** A name the verification answers "unavailable" for. */
+    const val UNAVAILABLE_NAME = "unavailable"
+
+    const val SET_151 = "sv3pt5"
+    const val SET_PRISMATIC = "sv8pt5"
+    const val SET_SCARLET_VIOLET = "sv1"
+    const val SET_PROMOS = "svp"
+    const val SET_UNSUPPORTED = "unsupported"
+
+    /** Holds the failure scenarios only: never listed, never offered as an extension. */
+    const val SET_SCENARIOS = "mock"
+
+    const val CARD_OFFLINE = "mock-offline"
+    const val CARD_SERVER_ERROR = "mock-servererror"
+    const val CARD_TOO_MANY_REQUESTS = "mock-toomany"
+    const val CARD_UNAUTHORIZED = "mock-unauthorized"
+
+    // RM-CAT-05: a secret card is recognised by its rarity (configurable list, to be validated).
+    val SECRET_RARITIES = setOf("Special Illustration Rare", "Hyper Rare", "Rare Secret")
+
+    val sets: List<CardSetDto> = listOf(
+        CardSetDto(SET_151, "151", printedTotal = 165),
+        CardSetDto(SET_PRISMATIC, "Prismatic Evolutions", printedTotal = 131),
+        CardSetDto(SET_SCARLET_VIOLET, "Scarlet & Violet", printedTotal = 198),
+        CardSetDto(SET_PROMOS, "Black Star Promos"),
+        CardSetDto(SET_UNSUPPORTED, "Unsupported Set", supported = false)
+    )
+
+    private val all = listOf("normal", "holo", "reverse")
+    private val noHolo = listOf("normal", "reverse")
+    private val holoOnly = listOf("holo")
+
+    @Suppress("LongParameterList") // One argument per field of a card.
+    private fun card(
+        set: String,
+        number: String,
+        name: String,
+        rarity: String,
+        pokedex: Int? = null,
+        finishes: List<String> = all,
+        supertype: String = "Pokémon"
+    ): CatalogCardDto {
+        val info = sets.first { it.id == set }
+        return CatalogCardDto(
+            id = "$set-${number.trimStart('0')}",
+            name = name,
+            setId = set,
+            setName = info.name,
+            number = number,
+            printedTotal = info.printedTotal,
+            rarity = rarity,
+            supertype = supertype,
+            nationalPokedexNumbers = listOfNotNull(pokedex),
+            availableFinishes = finishes
+        )
+    }
+
+    private fun scenario(id: String, name: String) = CatalogCardDto(
+        id = id,
+        name = name,
+        setId = SET_SCENARIOS,
+        setName = "Mock",
+        number = "000",
+        rarity = "Common",
+        supertype = "Pokémon",
+        availableFinishes = all
+    )
+
+    val cards: List<CatalogCardDto> = listOf(
+        card(SET_151, "001", "Bulbasaur", "Common", 1),
+        card(SET_151, "004", "Charmander", "Common", 4),
+        card(SET_151, "007", "Squirtle", "Common", 7),
+        card(SET_151, "025", "Pikachu", "Common", 25),
+        card(SET_151, "133", "Eevee", "Common", 133),
+        card(SET_151, "134", "Vaporeon", "Uncommon", 134, noHolo),
+        card(SET_151, "135", "Jolteon", "Uncommon", 135, noHolo),
+        card(SET_151, "136", "Flareon", "Uncommon", 136, noHolo),
+        card(SET_151, "151", "Mew ex", "Double Rare", 151, holoOnly),
+        card(
+            SET_151,
+            "159",
+            "Energy Sticker",
+            "Uncommon",
+            finishes = noHolo,
+            supertype = "Trainer"
+        ),
+        card(SET_151, "199", "Charizard ex", "Special Illustration Rare", 6, holoOnly),
+        card(SET_PRISMATIC, "011", "Leafeon", "Rare", 470),
+        card(SET_PRISMATIC, "026", "Glaceon", "Rare", 471),
+        card(SET_PRISMATIC, "034", "Espeon", "Rare", 196),
+        card(SET_PRISMATIC, "040", "Sylveon", "Rare", 700),
+        card(SET_PRISMATIC, "060", "Umbreon", "Rare", 197),
+        card(SET_PRISMATIC, "075", "Eevee ex", "Double Rare", 133, holoOnly),
+        card(SET_PRISMATIC, "161", "Umbreon ex", "Special Illustration Rare", 197, holoOnly),
+        card(
+            SET_SCARLET_VIOLET,
+            "189",
+            "Professor's Research",
+            "Uncommon",
+            null,
+            noHolo,
+            "Trainer"
+        ),
+        CatalogCardDto(
+            id = "sve-3",
+            name = "Basic Water Energy",
+            setId = SET_SCARLET_VIOLET,
+            setName = "Scarlet & Violet",
+            rarity = "Common",
+            supertype = "Energy",
+            availableFinishes = listOf("normal")
+        ),
+        card(SET_PROMOS, "173", "Eevee", "Promo", 133, holoOnly),
+        card(SET_PROMOS, "174", "Glaceon", "Promo", 471, holoOnly),
+        scenario(CARD_OFFLINE, "Offline Test Card"),
+        scenario(CARD_SERVER_ERROR, "ServerError Test Card"),
+        scenario(CARD_TOO_MANY_REQUESTS, "TooMany Test Card"),
+        scenario(CARD_UNAUTHORIZED, "Unauthorized Test Card")
+    )
+
+    fun find(id: String): CatalogCardDto? = cards.firstOrNull { it.id == id }
+
+    fun CatalogCardDto.isSecret() = rarity in SECRET_RARITIES
+
+    /** The verification id the simulated verification gives for [name]; the creation checks it. */
+    fun verificationIdFor(name: String) = "mock-absent-${name.trim().lowercase()}"
+}
