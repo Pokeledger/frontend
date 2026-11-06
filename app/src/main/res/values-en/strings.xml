@@ -135,7 +135,14 @@
     <string name="inventory_change_finish">Change finish</string>
     <string name="inventory_finish_dialog_title">Finish of %1$s</string>
     <string name="inventory_finish_error_not_available">This finish is not offered for this card.</string>
-    <string name="inventory_finish_error_not_found">This item no longer exists. The inventory has been refreshed.</string>
+    <string name="inventory_finish_error_not_found">This item no longer exists. No changes were saved.</string>
+    <string name="inventory_edit">Edit</string>
+    <string name="inventory_edit_title">Edit %1$s</string>
+    <string name="inventory_save">Save</string>
+    <string name="inventory_merge_hint">If you already own the selected finish, the entered quantity is added to that finish.</string>
+    <string name="inventory_remove">Remove</string>
+    <string name="inventory_remove_title">Remove this item?</string>
+    <string name="inventory_remove_message">Remove all %1$d copies of %2$s (%3$s) from your inventory? To keep some copies, cancel and edit the quantity.</string>
     <string name="inventory_finish_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: choosing the card. -->

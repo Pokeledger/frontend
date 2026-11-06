@@ -126,6 +126,14 @@ class GoalRepositoryImplTest {
     }
 
     @Test
+    fun get_withAServerFailure_doesNotReportAMissingGoal() = runTest {
+        http.enqueue(500, "{}")
+
+        assertEquals(GoalResult.Failed(RequestFailure.SERVER), repository.get("g1"))
+        assertEquals("/goals/g1", http.server.takeRequest().url.encodedPath)
+    }
+
+    @Test
     fun setOptions_areTheSupportedExtensionsOfTheCatalog() = runTest {
         http.enqueue(
             200,

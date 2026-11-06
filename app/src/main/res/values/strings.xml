@@ -138,7 +138,14 @@
     <string name="inventory_change_finish">Changer la finition</string>
     <string name="inventory_finish_dialog_title">Finition de %1$s</string>
     <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
-    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. L\'inventaire a été actualisé.</string>
+    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. Aucune modification n\'a été enregistrée.</string>
+    <string name="inventory_edit">Modifier</string>
+    <string name="inventory_edit_title">Modifier %1$s</string>
+    <string name="inventory_save">Enregistrer</string>
+    <string name="inventory_merge_hint">Si la finition choisie est déjà possédée, la quantité saisie s\'ajoute à celle de cette finition.</string>
+    <string name="inventory_remove">Retirer</string>
+    <string name="inventory_remove_title">Retirer cette possession?</string>
+    <string name="inventory_remove_message">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</string>
     <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : choix de la carte. -->

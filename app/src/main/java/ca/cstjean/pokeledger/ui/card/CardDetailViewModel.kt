@@ -13,6 +13,10 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.QuantityInput
+import ca.cstjean.pokeledger.domain.inventory.QuantityRules
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -41,15 +45,24 @@ data class CardDetailUiState(
     val failure: RequestFailure? = null,
     val notFound: Boolean = false,
     val editing: Possession? = null,
+    val quantity: String = "",
+    val selectedFinish: Finish? = null,
+    val quantityError: QuantityError? = null,
     val isChangingFinish: Boolean = false,
-    val finishError: FinishError? = null
-)
+    val finishError: FinishError? = null,
+    val removing: Possession? = null,
+    val isRemoving: Boolean = false,
+    val removeError: FinishError? = null
+) {
+    val isMutating: Boolean get() = isChangingFinish || isRemoving
+}
 
 /**
  * « Fiche de la carte »: the card, and what the account owns of it, in every finish (read from the
  * server, never kept locally). The finish of each possession can be changed here (RM-INV-05).
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // Card loading and the two mutation forms share one screen state.
 class CardDetailViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val inventory: InventoryRepository
@@ -60,6 +73,7 @@ class CardDetailViewModel @Inject constructor(
 
     private var cardId: String? = null
     private var loadJob: Job? = null
+    private var generation = 0
 
     /**
      * Shows [id]. [known] is the card when the caller has it (a personal card is not in the catalog);
@@ -67,6 +81,8 @@ class CardDetailViewModel @Inject constructor(
      * from an addition) reads its possessions again.
      */
     fun open(id: String, known: CatalogCard?) {
+        if (mutableState.value.isMutating) return
+        if (cardId != id) mutableState.value = CardDetailUiState()
         cardId = id
         mutableState.update { it.copy(card = known ?: it.card) }
         refresh()
@@ -74,14 +90,28 @@ class CardDetailViewModel @Inject constructor(
 
     /** Reads the possessions again (after an addition, for example). */
     fun refresh() {
+        reload(preserveOwned = false)
+    }
+
+    private fun reload(preserveOwned: Boolean) {
         val id = cardId ?: return
+        if (mutableState.value.isMutating) return
         loadJob?.cancel()
-        mutableState.update { it.copy(owned = null, isLoading = true, failure = null) }
+        val ticket = ++generation
+        mutableState.update {
+            it.copy(
+                owned = it.owned.takeIf { preserveOwned },
+                isLoading = true,
+                failure = null,
+                notFound = false
+            )
+        }
         loadJob = viewModelScope.launch {
-            val possessions = possessionsOf(id)
+            val possessions = possessionsOf(id, ticket)
             if (possessions == null) return@launch
-            val card = possessions.firstOrNull()?.card ?: mutableState.value.card ?: fetch(id)
-            if (card == null) return@launch
+            val card =
+                possessions.firstOrNull()?.card ?: mutableState.value.card ?: fetch(id, ticket)
+            if (card == null || ticket != generation) return@launch
             mutableState.update {
                 it.copy(
                     card = card,
@@ -93,11 +123,14 @@ class CardDetailViewModel @Inject constructor(
     }
 
     // Every page of the possessions of this card (three finishes at most, so one page in practice).
-    private suspend fun possessionsOf(id: String): List<Possession>? {
+    @Suppress("ReturnCount") // Stale reads and failures must exit before applying any possessions.
+    private suspend fun possessionsOf(id: String, ticket: Int): List<Possession>? {
         val all = mutableListOf<Possession>()
         var page = 1
         while (true) {
-            when (val result = inventory.list(page, InventoryFilter(cardId = id))) {
+            val result = inventory.list(page, InventoryFilter(cardId = id))
+            if (ticket != generation) return null
+            when (result) {
                 is InventoryResult.Success -> {
                     all += result.possessions.items
                     if (!result.possessions.hasMore) return all
@@ -112,17 +145,21 @@ class CardDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun fetch(id: String): CatalogCard? = when (val result = catalog.card(id)) {
-        is CardResult.Success -> result.card
+    private suspend fun fetch(id: String, ticket: Int): CatalogCard? {
+        val result = catalog.card(id)
+        if (ticket != generation) return null
+        return when (result) {
+            is CardResult.Success -> result.card
 
-        CardResult.NotFound -> {
-            mutableState.update { it.copy(isLoading = false, notFound = true) }
-            null
-        }
+            CardResult.NotFound -> {
+                mutableState.update { it.copy(isLoading = false, notFound = true) }
+                null
+            }
 
-        is CardResult.Failed -> {
-            fail(result.failure)
-            null
+            is CardResult.Failed -> {
+                fail(result.failure)
+                null
+            }
         }
     }
 
@@ -130,36 +167,131 @@ class CardDetailViewModel @Inject constructor(
         mutableState.update { it.copy(isLoading = false, failure = failure) }
 
     fun startEditing(possession: Possession) {
-        if (mutableState.value.isChangingFinish) return
-        mutableState.update { it.copy(editing = possession, finishError = null) }
+        if (mutableState.value.isMutating) return
+        mutableState.update {
+            it.copy(
+                editing = possession,
+                quantity = possession.quantity.toString(),
+                selectedFinish = possession.finish,
+                quantityError = null,
+                finishError = null,
+                removing = null,
+                removeError = null
+            )
+        }
     }
 
     fun stopEditing() {
-        if (mutableState.value.isChangingFinish) return
+        if (mutableState.value.isMutating) return
         mutableState.update { it.copy(editing = null, finishError = null) }
     }
 
-    fun changeFinish(finish: Finish) {
+    fun selectFinish(finish: Finish) {
+        if (mutableState.value.isMutating) return
+        mutableState.update { it.copy(selectedFinish = finish) }
+    }
+
+    fun changeQuantity(quantity: String) {
+        if (mutableState.value.isMutating) return
+        mutableState.update {
+            it.copy(
+                quantity = quantity,
+                quantityError = (QuantityRules.parse(quantity) as? QuantityInput.Invalid)?.error
+            )
+        }
+    }
+
+    fun saveEdits() {
         val current = mutableState.value
         val editing = current.editing ?: return
-        // One request at a time; choosing the finish already held is not a change.
-        if (current.isChangingFinish || finish == editing.finish) return
-        mutableState.update { it.copy(isChangingFinish = true, finishError = null) }
-        viewModelScope.launch {
-            val result = inventory.changeFinish(editing.id, finish)
-            mutableState.update { it.withFinishResult(result) }
-            // The result can merge two possessions: they are read again, not patched.
-            if (result is ChangeFinishResult.Success || result is ChangeFinishResult.NotFound) {
-                refresh()
+        if (current.isMutating || current.finishError == FinishError.NotFound) return
+        val quantity = QuantityRules.parse(current.quantity)
+        val finish = current.selectedFinish
+        when {
+            quantity is QuantityInput.Invalid ->
+                mutableState.update { it.copy(quantityError = quantity.error) }
+
+            finish == null || finish !in editing.card.availableFinishes ->
+                mutableState.update { it.copy(finishError = FinishError.NotAvailable) }
+
+            quantity is QuantityInput.Valid -> {
+                loadJob?.cancel()
+                generation++
+                mutableState.update { it.copy(isChangingFinish = true, finishError = null) }
+                viewModelScope.launch {
+                    val result = inventory.update(editing.id, finish, quantity.value)
+                    mutableState.update { it.withFinishResult(result, editing.id) }
+                    if (result is ChangeFinishResult.Success ||
+                        result is ChangeFinishResult.NotFound
+                    ) {
+                        reload(preserveOwned = true)
+                    }
+                }
             }
         }
     }
 
-    private fun CardDetailUiState.withFinishResult(result: ChangeFinishResult) = when (result) {
-        is ChangeFinishResult.Success -> copy(isChangingFinish = false, editing = null)
+    fun startRemoving(possession: Possession) {
+        if (mutableState.value.isMutating) return
+        mutableState.update {
+            it.copy(removing = possession, removeError = null, editing = null, finishError = null)
+        }
+    }
 
-        ChangeFinishResult.NotFound ->
-            copy(isChangingFinish = false, finishError = FinishError.NotFound)
+    fun stopRemoving() {
+        if (mutableState.value.isMutating) return
+        mutableState.update { it.copy(removing = null, removeError = null) }
+    }
+
+    fun confirmRemoval() {
+        val current = mutableState.value
+        val removing = current.removing ?: return
+        if (current.isMutating || current.removeError == FinishError.NotFound) return
+        loadJob?.cancel()
+        generation++
+        mutableState.update { it.copy(isRemoving = true, removeError = null) }
+        viewModelScope.launch {
+            val result = inventory.remove(removing.id)
+            mutableState.update {
+                when (result) {
+                    RemoveResult.Success -> it.withoutPossession(removing.id)
+                        .copy(isRemoving = false, removing = null)
+
+                    RemoveResult.NotFound -> it.withoutPossession(removing.id)
+                        .copy(isRemoving = false, removeError = FinishError.NotFound)
+
+                    is RemoveResult.Failed ->
+                        it.copy(
+                            isRemoving = false,
+                            removeError = FinishError.Request(result.failure)
+                        )
+                }
+            }
+            if (result !is RemoveResult.Failed) reload(preserveOwned = true)
+        }
+    }
+}
+
+private fun CardDetailUiState.withoutPossession(id: String): CardDetailUiState =
+    copy(owned = owned?.copy(possessions = owned.possessions.filterNot { it.id == id }))
+
+private fun CardDetailUiState.withFinishResult(result: ChangeFinishResult, sourceId: String) =
+    when (result) {
+        is ChangeFinishResult.Success -> copy(
+            owned = OwnedCard(
+                result.possession.card,
+                (
+                    owned?.possessions.orEmpty().filterNot {
+                        it.id == sourceId || it.id == result.possession.id
+                    } + result.possession
+                    ).sortedBy { it.finish.ordinal }
+            ),
+            isChangingFinish = false,
+            editing = null
+        )
+
+        ChangeFinishResult.NotFound -> withoutPossession(sourceId)
+            .copy(isChangingFinish = false, finishError = FinishError.NotFound)
 
         ChangeFinishResult.FinishNotAvailable ->
             copy(isChangingFinish = false, finishError = FinishError.NotAvailable)
@@ -167,7 +299,9 @@ class CardDetailViewModel @Inject constructor(
         ChangeFinishResult.QuantityOverflow ->
             copy(isChangingFinish = false, finishError = FinishError.Overflow)
 
+        is ChangeFinishResult.InvalidQuantity ->
+            copy(isChangingFinish = false, quantityError = result.error)
+
         is ChangeFinishResult.Failed ->
             copy(isChangingFinish = false, finishError = FinishError.Request(result.failure))
     }
-}

@@ -10,12 +10,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
+import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.finishChipTag
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -147,7 +153,7 @@ class CardDetailScreenTest {
     }
 
     @Test
-    fun aFailedRead_withPreviousPossessions_showsRetryAndHidesStaleFinishActions() {
+    fun aFailedRead_withConfirmedPossessions_showsRetryAndTheUpdatedCopies() {
         var retries = 0
         show(
             CardDetailUiState(
@@ -159,9 +165,10 @@ class CardDetailScreenTest {
             CardDetailActions(onRetry = { retries++ })
         )
 
-        composeRule.onNodeWithText("Indisponible").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 (Holo ×1)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.ERROR).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(CardDetailTags.changeFinish("p1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(CardDetailTags.changeFinish("p1"))
+            .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.RETRY).performScrollTo().performClick()
         assertEquals(1, retries)
     }
@@ -185,5 +192,79 @@ class CardDetailScreenTest {
         composeRule.onNodeWithText("Carte personnelle").assertIsDisplayed()
         state = CardDetailUiState(card = eevee.copy(rarity = null))
         composeRule.onNodeWithText("Inconnue").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun editingRoute_prefillsValuesAndBlocksInvalidQuantities() {
+        val inventory = FakeInventoryRepository()
+        inventory.listResult = InventoryResult.Success(PagedResult(listOf(holo), 1, 1))
+        val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
+        viewModel.open("eevee", eevee)
+        composeRule.setContent {
+            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+        }
+        composeRule.onNodeWithTag(
+            CardDetailTags.changeFinish("p1")
+        ).performScrollTo().performClick()
+        composeRule.onNodeWithText("Modifier Eevee").assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.QUANTITY).performTextReplacement("0")
+        composeRule.onNodeWithTag(CardDetailTags.SAVE).assertIsNotEnabled()
+        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.QUANTITY).performTextReplacement("8")
+        composeRule.onNodeWithTag(CardDetailTags.SAVE).performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(Triple("p1", Finish.HOLO, 8)), inventory.updates)
+    }
+
+    @Test
+    fun removalRoute_requiresConfirmationAndCanBeCancelled() {
+        val inventory = FakeInventoryRepository()
+        inventory.listResult = InventoryResult.Success(PagedResult(listOf(holo), 1, 1))
+        val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
+        viewModel.open("eevee", eevee)
+        composeRule.setContent {
+            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+        }
+        composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
+        composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).performClick()
+        composeRule.onNodeWithText("1 (Holo ×1)").performScrollTo().assertIsDisplayed()
+        assertEquals(emptyList<String>(), inventory.removals)
+        inventory.listResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
+        composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
+        composeRule.onNodeWithText("0").performScrollTo().assertIsDisplayed()
+        assertEquals(listOf("p1"), inventory.removals)
+    }
+
+    @Test
+    fun aRemovalFailure_isShownWithoutClaimingSuccess() {
+        val inventory = FakeInventoryRepository()
+        inventory.listResult = InventoryResult.Success(PagedResult(listOf(holo), 1, 1))
+        inventory.removeResult = RemoveResult.Failed(RequestFailure.NETWORK)
+        val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
+        viewModel.open("eevee", eevee)
+        composeRule.setContent {
+            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+        }
+        composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_ERROR).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPendingOrAbsentRemoval_cannotBeSubmittedAgain() {
+        var state by mutableStateOf(
+            CardDetailUiState(card = eevee, isLoading = false, removing = holo, isRemoving = true)
+        )
+        composeRule.setContent { PokeLedgerTheme { CardDetailScreen(state, CardDetailActions()) } }
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).assertIsNotEnabled()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).assertIsNotEnabled()
+        state = state.copy(isRemoving = false, removeError = FinishError.NotFound)
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_ERROR).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).assertIsNotEnabled()
     }
 }
