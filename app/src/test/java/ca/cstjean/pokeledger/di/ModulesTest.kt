@@ -82,12 +82,12 @@ class ModulesTest {
     }
 
     @Test
-    fun mockModule_readsTheTokenOfTheCurrentSession() {
-        val source = MockModule.mockTokenSource { error("no session manager in this test") }
+    fun mockModule_readsTheIdentityOfTheCurrentSession() {
+        val source = MockModule.mockIdentitySource { error("no session manager in this test") }
 
         assertEquals(
             "no session manager in this test",
-            runCatching { source.token() }.exceptionOrNull()?.message
+            runCatching { source.current() }.exceptionOrNull()?.message
         )
     }
 

@@ -15,7 +15,7 @@ class TestServer(
 ) {
     var token: String? = TEST_TOKEN
     val json = Json { ignoreUnknownKeys = true }
-    val server = MockServer(json, storage, { token }, seed)
+    val server = MockServer(json, storage, { token?.let { MockIdentity.Simulated(it) } }, seed)
 
     suspend fun signIn(userId: String = MockSeed.ASH_ID) {
         server.transaction { it.sessions[TEST_TOKEN] = userId }

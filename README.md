@@ -87,7 +87,10 @@ Les quatre mocks forment un seul serveur simulé (`data/common/mock/MockServer`)
 les comptes, les sessions, les possessions, les cartes personnelles et les objectifs sont gardés dans les
 préférences privées de l'application debug (sauvegarde Android désactivée). Un compte créé reste
 utilisable après un redémarrage, et la session sauvegardée y est toujours acceptée au renouvellement. Les
-mocks Core lisent le jeton de la session courante et répondent `401` sans session. Au premier lancement,
+mocks Core répondent `401` sans session. Avec Auth simulé, ils vérifient le jeton dans le serveur simulé.
+Avec `pokeledger.mock.auth=false`, ils utilisent l'identifiant du compte connecté par Auth réel : aucune
+session simulée n'est nécessaire, aucun jeton réel n'est copié dans leur stockage. Les données simulées
+restent séparées par compte et de celles des comptes Auth simulés. Au premier lancement,
 `MockSeed` crée les comptes ci-dessous, et Ash démarre avec un inventaire et deux objectifs proches de la
 maquette (« Famille Évoli » à 6 cartes sur 9, « Extension 151 »). Pour repartir de zéro : effacer les
 données de l'application (Paramètres > Applications > PokeLedger > Stockage).

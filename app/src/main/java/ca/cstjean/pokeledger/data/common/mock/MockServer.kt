@@ -43,11 +43,6 @@ class PreferencesMockStorage(private val preferences: SharedPreferences) : MockS
     }
 }
 
-/** The token of the current session, as the real server would read it in `Authorization`. */
-fun interface MockTokenSource {
-    fun token(): String?
-}
-
 @Serializable
 data class MockAccount(
     val id: String,
@@ -106,12 +101,12 @@ data class MockState(
 class MockServer(
     private val json: Json,
     private val storage: MockStorage,
-    private val tokens: MockTokenSource,
+    private val identities: MockIdentitySource,
     private val seed: () -> MockState = MockSeed::initialState
 ) {
     @Inject
-    constructor(json: Json, storage: MockStorage, tokens: MockTokenSource) :
-        this(json, storage, tokens, MockSeed::initialState)
+    constructor(json: Json, storage: MockStorage, identities: MockIdentitySource) :
+        this(json, storage, identities, MockSeed::initialState)
 
     private val mutex = Mutex()
     private var loaded: MockState? = null
@@ -126,12 +121,18 @@ class MockServer(
 
     /**
      * Runs [block] on the data of the signed-in account, or returns null when the request carries no
-     * open session: the caller answers `401`, like Core.
+     * open session: the caller answers `401`, like Core. With real Auth, the session manager supplies
+     * the account id; its mock data stays separate from simulated Auth accounts, even with the same id.
      */
     suspend fun <T> asUser(block: (MockUserData) -> T): T? {
-        val token = tokens.token()
+        val identity = identities.current()
         return transaction { state ->
-            state.sessions[token]?.let { block(state.dataOf(it)) }
+            val userId = when (identity) {
+                is MockIdentity.Simulated -> state.sessions[identity.token]
+                is MockIdentity.Remote -> "remote:${identity.userId}"
+                null -> null
+            }
+            userId?.let { block(state.dataOf(it)) }
         }
     }
 

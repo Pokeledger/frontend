@@ -268,7 +268,9 @@ est celui de la possession conservée.
   sont gardées par le serveur simulé (`MockServer`) dans les préférences privées de l'application debug :
   elles survivent à un redémarrage. Le compte de démo Ash démarre avec un inventaire (`MockSeed`).
 - Le jeton Bearer est envoyé par le client OkHttp partagé; un `401` renvoie à la connexion
-  (`SessionLostInterceptor`). Les mocks lisent le jeton de la session courante : sans session, `401`.
+  (`SessionLostInterceptor`). Sans session, les mocks répondent `401`. Avec Auth simulé, ils vérifient son
+  jeton; avec Auth réel, ils utilisent l'identifiant du compte connecté, sans stocker son jeton, dans un
+  espace de données simulées distinct de celui des comptes Auth simulés.
 - Écrans : Collection (grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, changement de finition, ajout), ajout
