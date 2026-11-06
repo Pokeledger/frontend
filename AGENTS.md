@@ -172,6 +172,12 @@ Consignée ici pour ne pas créer de conflit entre les deux branches.
 - Un pipeline = **un seul statut de build** dans la PR, quel que soit le nombre d'étapes. Le merge check
   Bitbucket « Minimum number of successful builds » doit donc valoir **1**.
 - La clé personnalisée `definitions.android-setup` (ancre YAML) est acceptée par Bitbucket : le pipeline réussit.
+- La revue Claude répartit le diff par fichiers en entrées de 180 000 octets maximum, documents de référence
+  complets inclus dans chaque entrée (`scripts/prepare-review.mjs`). Aucun contenu textuel n'est tronqué :
+  un fichier ou des références trop volumineux font échouer la préparation avec un message explicite.
+  Les résultats sont réunis dans un commentaire; un refus dans une partie entraîne un verdict final de refus.
+  Les interactions entre parties restent une limite déclarée de la revue. Les tests du découpage tournent
+  avec Node dans l'étape de revue, dont la durée maximale est de 30 minutes.
 
 ## Processus
 

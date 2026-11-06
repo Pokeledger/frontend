@@ -208,6 +208,13 @@ Toutes les commandes s'exécutent à la racine du dépôt; la CI utilise exactem
 Les rapports sont produits dans `app/build/reports/` (`tests/`, `kover/`, `lint-results-debug.html`,
 `ktlint/`, `detekt/`).
 
+La préparation de la revue Claude se vérifie avec `node --test scripts/prepare-review.test.mjs`
+(Node 22 ou plus récent, sans dépendance supplémentaire). Le diff est réparti par fichiers en entrées
+de 180 000 octets maximum, références complètes incluses. Les résultats sont réunis dans un commentaire;
+un refus dans une partie impose le verdict final de refus. Les interactions entre parties ne sont pas
+vérifiées globalement. Si les références ou un seul fichier dépassent le budget, la préparation échoue
+explicitement au lieu de tronquer le contenu.
+
 ## Tests
 
 - `app/src/test/` : tests JVM. Les tests d'interface Compose y tournent avec Robolectric, sans émulateur,
