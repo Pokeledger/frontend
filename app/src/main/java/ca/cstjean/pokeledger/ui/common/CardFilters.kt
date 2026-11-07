@@ -1,7 +1,9 @@
 package ca.cstjean.pokeledger.ui.common
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -45,22 +47,30 @@ data class CardFilterActions(
  * cannot be chosen (RM-CAT-09).
  */
 @Composable
+@Suppress("LongMethod") // A row of chips: one block per filter.
 fun CardFilterRow(
     values: CardFilterValues,
     actions: CardFilterActions,
     modifier: Modifier = Modifier,
     /** One more chip after the filters (the inventory's order by quantity). */
-    extra: (@Composable () -> Unit)? = null
+    extra: (@Composable RowScope.() -> Unit)? = null,
+    /** The chips share the width they are given, each of the same size, instead of sliding. */
+    fill: Boolean = false
 ) {
     val all = stringResource(R.string.filter_all)
     val unsupported = stringResource(R.string.filter_set_unsupported)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = FilterSpacing
+        modifier = if (fill) {
+            modifier.fillMaxWidth()
+        } else {
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        },
+        horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp) else FilterSpacing
     ) {
+        val chip = if (fill) Modifier.weight(1f) else Modifier
         actions.onSet?.let { onSet ->
             FilterChipMenu(
                 label = stringResource(R.string.filter_extension),
@@ -73,7 +83,9 @@ fun CardFilterRow(
                     )
                 },
                 onSelect = onSet,
-                tag = FilterTags.SET
+                tag = FilterTags.SET,
+                modifier = chip,
+                fill = fill
             )
         }
         FilterChipMenu(
@@ -82,7 +94,9 @@ fun CardFilterRow(
             options = listOf(FilterOption<String>(null, all)) +
                 CardQuery.KNOWN_RARITIES.map { FilterOption(it, rarityLabel(it)) },
             onSelect = actions.onRarity,
-            tag = FilterTags.RARITY
+            tag = FilterTags.RARITY,
+            modifier = chip,
+            fill = fill
         )
         FilterChipMenu(
             label = stringResource(R.string.filter_finish),
@@ -90,7 +104,9 @@ fun CardFilterRow(
             options = listOf(FilterOption<Finish>(null, all)) +
                 Finish.entries.map { FilterOption(it, stringResource(finishLabel(it))) },
             onSelect = actions.onFinish,
-            tag = FilterTags.FINISH
+            tag = FilterTags.FINISH,
+            modifier = chip,
+            fill = fill
         )
         actions.onCategory?.let { onCategory ->
             FilterChipMenu(
@@ -101,9 +117,11 @@ fun CardFilterRow(
                         FilterOption(it, stringResource(categoryLabel(it)))
                     },
                 onSelect = onCategory,
-                tag = FilterTags.CATEGORY
+                tag = FilterTags.CATEGORY,
+                modifier = chip,
+                fill = fill
             )
         }
-        extra?.invoke()
+        extra?.invoke(this)
     }
 }

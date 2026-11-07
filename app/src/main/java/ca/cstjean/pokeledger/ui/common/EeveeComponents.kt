@@ -167,7 +167,9 @@ fun <T> FilterChipMenu(
     options: List<FilterOption<T>>,
     onSelect: (T?) -> Unit,
     tag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The chip fills the width it is given, its text centred (a row of chips of the same size). */
+    fill: Boolean = false
 ) {
     var open by remember { mutableStateOf(false) }
     val chosen = options.firstOrNull { it.value != null && it.value == selected }
@@ -186,6 +188,7 @@ fun <T> FilterChipMenu(
                 MaterialTheme.colorScheme.onSurface
             },
             modifier = Modifier
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .testTag(tag)
                 .semantics { contentDescription = chosen?.let { "$label : ${it.label}" } ?: label }
         ) {
@@ -194,7 +197,10 @@ fun <T> FilterChipMenu(
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                    .padding(horizontal = if (fill) 6.dp else 18.dp, vertical = 8.dp)
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

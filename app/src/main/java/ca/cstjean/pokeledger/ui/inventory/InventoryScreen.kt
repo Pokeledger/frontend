@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -216,32 +216,43 @@ private fun CollectionTabs(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun InventoryTab(state: InventoryUiState, actions: InventoryActions) {
-    Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-        SearchPill(
-            value = state.filter.name,
-            onValueChange = actions.onNameChange,
-            placeholder = stringResource(R.string.inventory_search),
-            tag = InventoryTags.SEARCH,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        // « Par extension | Par carte » above the filters, then the filters and the order by quantity.
-        ViewChoice(state.filter.sort, actions)
-        CardFilterRow(
-            values = CardFilterValues(
-                sets = emptyList(),
-                setId = null,
-                rarity = state.filter.rarity,
-                finish = state.filter.finish
-            ),
-            actions = CardFilterActions(
-                onSet = null,
-                onRarity = actions.onRarityChange,
-                onFinish = actions.onFinishChange
-            ),
-            modifier = Modifier.padding(vertical = 8.dp),
-            extra = { QuantityOrder(state.filter.sort, actions) }
-        )
-        CardSorts(state.filter.sort, actions)
+    Column(
+        modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Every control has the same width and sits in the middle, so their edges line up.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .widthIn(max = CONTROLS_WIDTH.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            SearchPill(
+                value = state.filter.name,
+                onValueChange = actions.onNameChange,
+                placeholder = stringResource(R.string.inventory_search),
+                tag = InventoryTags.SEARCH
+            )
+            // « Par extension | Par carte » above the filters, then the filters and the order by quantity.
+            ViewChoice(state.filter.sort, actions)
+            CardFilterRow(
+                values = CardFilterValues(
+                    sets = emptyList(),
+                    setId = null,
+                    rarity = state.filter.rarity,
+                    finish = state.filter.finish
+                ),
+                actions = CardFilterActions(
+                    onSet = null,
+                    onRarity = actions.onRarityChange,
+                    onFinish = actions.onFinishChange
+                ),
+                extra = { QuantityOrder(state.filter.sort, actions, Modifier.weight(1f)) },
+                fill = true
+            )
+            CardSorts(state.filter.sort, actions)
+        }
         Box(modifier = Modifier.weight(1f)) { InventoryContent(state, actions) }
     }
 }
@@ -250,27 +261,32 @@ private fun InventoryTab(state: InventoryUiState, actions: InventoryActions) {
 @Composable
 private fun ViewChoice(sort: InventorySort, actions: InventoryActions) {
     val byCard = sort != InventorySort.SET
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-    ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         ViewChip(
             label = stringResource(R.string.inventory_view_by_set),
             selected = !byCard,
             tag = InventoryTags.VIEW_SET,
-            onClick = { actions.onViewChange(false) }
+            onClick = { actions.onViewChange(false) },
+            modifier = Modifier.weight(1f)
         )
         ViewChip(
             label = stringResource(R.string.inventory_view_by_card),
             selected = byCard,
             tag = InventoryTags.VIEW_CARD,
-            onClick = { actions.onViewChange(true) }
+            onClick = { actions.onViewChange(true) },
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-private fun ViewChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+private fun ViewChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         selected = selected,
         onClick = onClick,
@@ -285,7 +301,7 @@ private fun ViewChip(label: String, selected: Boolean, tag: String, onClick: () 
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        modifier = Modifier.width(VIEW_CHIP_WIDTH.dp).height(VIEW_CHIP_HEIGHT.dp).testTag(tag)
+        modifier = modifier.height(CHIP_HEIGHT.dp).testTag(tag)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -299,7 +315,7 @@ private fun ViewChip(label: String, selected: Boolean, tag: String, onClick: () 
 
 // Next to Rareté and Finition: the cards in order of copies owned, fewest first or most first.
 @Composable
-private fun QuantityOrder(sort: InventorySort, actions: InventoryActions) {
+private fun QuantityOrder(sort: InventorySort, actions: InventoryActions, modifier: Modifier) {
     FilterChipMenu(
         label = stringResource(R.string.inventory_quantity),
         selected = sort.takeIf { it == InventorySort.QUANTITY || it == InventorySort.QUANTITY_ASC },
@@ -317,7 +333,9 @@ private fun QuantityOrder(sort: InventorySort, actions: InventoryActions) {
             )
         ),
         onSelect = actions.onQuantityOrderChange,
-        tag = InventoryTags.QUANTITY_ORDER
+        tag = InventoryTags.QUANTITY_ORDER,
+        modifier = modifier,
+        fill = true
     )
 }
 
@@ -325,43 +343,34 @@ private fun QuantityOrder(sort: InventorySort, actions: InventoryActions) {
 @Composable
 private fun CardSorts(sort: InventorySort, actions: InventoryActions) {
     if (sort == InventorySort.SET) return
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
     ) {
         Text(
             text = stringResource(R.string.inventory_sort_label),
             style = MaterialTheme.typography.labelLarge
         )
-        listOf(
-            InventorySort.NAME to R.string.inventory_sort_name,
-            InventorySort.RARITY to R.string.inventory_sort_rarity
-        ).forEach { (option, label) ->
-            ChoiceChip(
-                label = stringResource(label),
-                selected = sort == option,
-                tag = InventoryTags.sort(option),
-                onClick = { actions.onSortChange(option) }
-            )
+        // The same two halves as « Par extension | Par carte »: the gap between them lines up with theirs.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            listOf(
+                InventorySort.NAME to R.string.inventory_sort_name,
+                InventorySort.RARITY to R.string.inventory_sort_rarity
+            ).forEach { (option, label) ->
+                ViewChip(
+                    label = stringResource(label),
+                    selected = sort == option,
+                    tag = InventoryTags.sort(option),
+                    onClick = { actions.onSortChange(option) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun ChoiceChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            labelColor = MaterialTheme.colorScheme.onSurface,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        modifier = Modifier.testTag(tag)
-    )
 }
 
 @Composable
@@ -431,8 +440,10 @@ private fun CardGrid(state: InventoryUiState, actions: InventoryActions) {
 }
 
 private const val GRID_COLUMNS = 3
-private const val VIEW_CHIP_WIDTH = 160
-private const val VIEW_CHIP_HEIGHT = 40
+
+/** The width of the controls above the list, as wide as two chips of 160 dp and the gap between them. */
+private const val CONTROLS_WIDTH = 328
+private const val CHIP_HEIGHT = 36
 
 private val previewCard = CatalogCard(
     id = "sv3pt5-133",

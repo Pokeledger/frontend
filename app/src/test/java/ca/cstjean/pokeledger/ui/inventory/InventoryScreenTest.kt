@@ -481,4 +481,44 @@ class InventoryScreenTest {
         // The sort chips next to it (name, rarity) are not the ones in use.
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsDisplayed()
     }
+
+    @Test
+    fun everyControl_isCentred_andTheirEdgesLineUpWithTheViewChips() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                items = listOf(Possession("a", eevee, Finish.HOLO, 1)),
+                filter = InventoryFilter(sort = InventorySort.NAME)
+            )
+        )
+
+        val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val search = boundsOf(InventoryTags.SEARCH)
+        val set = boundsOf(InventoryTags.VIEW_SET)
+        val card = boundsOf(InventoryTags.VIEW_CARD)
+        val rarity = boundsOf(FilterTags.RARITY)
+        val finish = boundsOf(FilterTags.FINISH)
+        val quantity = boundsOf(InventoryTags.QUANTITY_ORDER)
+        val byName = boundsOf(InventoryTags.sort(InventorySort.NAME))
+        val byRarity = boundsOf(InventoryTags.sort(InventorySort.RARITY))
+
+        // The search field and the three filters span exactly what the two view chips span.
+        assertEquals(set.left, search.left, 1f)
+        assertEquals(card.right, search.right, 1f)
+        assertEquals(set.left, rarity.left, 1f)
+        assertEquals(card.right, quantity.right, 1f)
+        // The three filters are boxes of the same size, side by side.
+        assertEquals(rarity.width, finish.width, 1f)
+        assertEquals(rarity.width, quantity.width, 1f)
+        assertEquals(rarity.height, quantity.height, 1f)
+        assertTrue(rarity.right <= finish.left && finish.right <= quantity.left)
+        // « Nom | Rareté »: the gap between the two lines up with the gap between « Par extension | Par carte ».
+        assertEquals(set.left, byName.left, 1f)
+        assertEquals(set.right, byName.right, 1f)
+        assertEquals(card.left, byRarity.left, 1f)
+        assertEquals(card.right, byRarity.right, 1f)
+        assertEquals(set.height, byName.height, 1f)
+        // All of it in the middle of the screen.
+        assertEquals(set.left - root.left, root.right - card.right, 1f)
+    }
 }
