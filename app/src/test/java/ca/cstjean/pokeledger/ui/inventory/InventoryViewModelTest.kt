@@ -6,7 +6,10 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
+import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
@@ -47,23 +50,36 @@ class InventoryViewModelTest {
     private fun page(vararg items: Possession, page: Int = 1, total: Int = items.size) =
         InventoryResult.Success(PagedResult(items.toList(), page, total))
 
+    // « Par carte »: the possessions one by one (the extension view has its own tests, below).
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
         InventoryViewModel(repository).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
+            it.onViewChange(byCard = true)
+            advanceUntilIdle()
         }
+
+    private fun shelf(
+        key: String,
+        name: String?,
+        vararg possessions: Possession,
+        count: Int = possessions.size
+    ) = SetShelf(key, name, count, OwnedCard.group(possessions.toList()))
+
+    private fun shelves(vararg shelves: SetShelf, page: Int = 1, total: Int = shelves.size) =
+        ShelvesResult.Success(PagedResult(shelves.toList(), page, total))
 
     @Test
     fun beforeTheFirstAnswer_itIsLoading() = runTest(dispatcher) {
-        repository.holdList()
+        repository.holdShelves()
         val viewModel = InventoryViewModel(repository)
 
         viewModel.refresh()
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.isLoading)
-        repository.answerList(page(holo))
+        repository.answerShelves(shelves(shelf("sv3pt5", "151", holo)))
         advanceUntilIdle()
         assertFalse(viewModel.state.value.isLoading)
     }
@@ -88,14 +104,14 @@ class InventoryViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            InventoryFilter(rarity = "Rare", finish = Finish.HOLO),
+            InventoryFilter(rarity = "Rare", finish = Finish.HOLO, sort = InventorySort.NAME),
             repository.filters.last()
         )
         assertTrue(repository.listCalls.all { it == 1 })
 
         viewModel.clearFilters()
         advanceUntilIdle()
-        assertEquals(InventoryFilter(), repository.filters.last())
+        assertEquals(InventoryFilter(sort = InventorySort.NAME), repository.filters.last())
     }
 
     @Test
@@ -236,28 +252,6 @@ class InventoryViewModelTest {
     }
 
     @Test
-    fun byDefault_theCardsAreGroupedByExtension_andClearingTheFiltersKeepsTheChosenWay() =
-        runTest(dispatcher) {
-            val viewModel = loaded()
-            assertEquals(InventorySort.SET, repository.filters.last().sort)
-
-            viewModel.onViewChange(byCard = true)
-            advanceUntilIdle()
-            assertEquals(InventorySort.NAME, repository.filters.last().sort)
-            viewModel.onSortChange(InventorySort.QUANTITY)
-            advanceUntilIdle()
-            viewModel.onNameChange("eev")
-            advanceTimeBy(DEBOUNCE_PAST_MILLIS)
-            advanceUntilIdle()
-            viewModel.clearFilters()
-            advanceUntilIdle()
-
-            // The order is not a filter: it survives « Effacer les filtres ».
-            assertEquals(InventoryFilter(sort = InventorySort.QUANTITY), repository.filters.last())
-            assertTrue(viewModel.state.value.filter.isEmpty)
-        }
-
-    @Test
     fun comingBackToTheExtensionView_thenToTheCardView_remembersTheLastSort() =
         runTest(dispatcher) {
             val viewModel = loaded()
@@ -279,20 +273,124 @@ class InventoryViewModelTest {
         }
 
     @Test
-    fun theGroups_followTheExtensions_andPutThePersonalCardsTogether() = runTest(dispatcher) {
-        val first = Possession("a", card("c1", "Eevee"), Finish.NORMAL, 1)
-        val second = Possession("b", card("c2", "Jolteon"), Finish.NORMAL, 1)
-        val mine =
-            Possession("c", card("mine", "Pikachu des Alpes", isLocal = true), Finish.NORMAL, 1)
-        val viewModel = loaded(page(first, second, mine))
+    fun byDefault_theExtensionsAreRead_aPageAtATime_andNeverTheCardsOneByOne() =
+        runTest(dispatcher) {
+            val first = shelf("sv3pt5", "151", holo, normal, other, count = 7)
+            val second =
+                shelf(
+                    "sv8pt5",
+                    "Prismatic Evolutions",
+                    Possession("p9", card("leafeon", "Leafeon"), Finish.NORMAL, 1)
+                )
+            repository.shelvesResult = shelves(first, second, total = 12)
+            val viewModel = InventoryViewModel(repository)
 
-        val groups = viewModel.state.value.groups
+            viewModel.refresh()
+            advanceUntilIdle()
 
-        assertEquals(listOf("151", null), groups.map { it.setName })
-        assertEquals(listOf("c1", "c2"), groups[0].cards.map { it.card.id })
-        assertEquals(listOf("mine"), groups[1].cards.map { it.card.id })
-        assertEquals(InventoryUiState.PERSONAL, groups[1].key)
+            val state = viewModel.state.value
+            assertTrue(state.isByExtension)
+            assertEquals(listOf(first, second), state.shelves)
+            assertTrue(state.items.isEmpty())
+            assertEquals(listOf(1), repository.shelfCalls)
+            assertEquals(InventorySort.SET, repository.shelfFilters.last().sort)
+            assertTrue(repository.listCalls.isEmpty())
+            assertTrue(state.hasMore)
+
+            repository.shelvesResult =
+                shelves(shelf("sv1", "Scarlet & Violet", other), page = 2, total = 12)
+            viewModel.loadMore()
+            advanceUntilIdle()
+
+            assertEquals(listOf(1, 2), repository.shelfCalls)
+            assertEquals(
+                listOf("sv3pt5", "sv8pt5", "sv1"),
+                viewModel.state.value.shelves.map {
+                    it.key
+                }
+            )
+            assertFalse(viewModel.state.value.hasMore)
+        }
+
+    @Test
+    fun noExtension_isEmpty_notAnError_andAFailureIsKeptUntilTheRetry() = runTest(dispatcher) {
+        val viewModel = InventoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isEmptyList)
+        assertNull(viewModel.state.value.failure)
+
+        repository.shelvesResult = ShelvesResult.Failed(RequestFailure.NETWORK)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+        assertTrue(viewModel.state.value.isEmptyList)
+
+        repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo))
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.failure)
+        assertFalse(viewModel.state.value.isEmptyList)
     }
+
+    @Test
+    fun aFailureOfTheNextPageOfExtensions_keepsTheOnesShown() = runTest(dispatcher) {
+        repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo), total = 12)
+        val viewModel = InventoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        repository.shelvesResult = ShelvesResult.Failed(RequestFailure.SERVER)
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(listOf("sv3pt5"), viewModel.state.value.shelves.map { it.key })
+        assertEquals(RequestFailure.SERVER, viewModel.state.value.failure)
+        assertFalse(viewModel.state.value.isLoadingMore)
+    }
+
+    @Test
+    fun anOlderPageOfExtensions_neverReplacesANewerView() = runTest(dispatcher) {
+        val viewModel = InventoryViewModel(repository)
+        repository.holdShelves()
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        repository.listResult = page(other)
+        viewModel.onViewChange(byCard = true)
+        advanceUntilIdle()
+        repository.answerShelves(shelves(shelf("sv3pt5", "151", holo)))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.shelves.isEmpty())
+        assertEquals(listOf("jolteon"), viewModel.state.value.cards.map { it.card.id })
+    }
+
+    @Test
+    fun theViewChange_readsTheOtherKind_andTheSortIsKeptAfterClearingTheFilters() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            assertEquals(InventorySort.NAME, repository.filters.last().sort)
+            assertFalse(viewModel.state.value.isByExtension)
+
+            viewModel.onSortChange(InventorySort.QUANTITY)
+            advanceUntilIdle()
+            viewModel.onNameChange("eev")
+            advanceTimeBy(DEBOUNCE_PAST_MILLIS)
+            advanceUntilIdle()
+            viewModel.clearFilters()
+            advanceUntilIdle()
+            // The order is not a filter: it survives « Effacer les filtres ».
+            assertEquals(InventoryFilter(sort = InventorySort.QUANTITY), repository.filters.last())
+            assertTrue(viewModel.state.value.filter.isEmpty)
+
+            repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo))
+            viewModel.onViewChange(byCard = false)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.isByExtension)
+            assertEquals(listOf("sv3pt5"), viewModel.state.value.shelves.map { it.key })
+            assertTrue(viewModel.state.value.items.isEmpty())
+        }
 
     private companion object {
         const val DEBOUNCE_PAST_MILLIS = 400L

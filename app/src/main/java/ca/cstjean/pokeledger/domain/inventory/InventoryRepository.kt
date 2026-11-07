@@ -14,6 +14,28 @@ sealed interface InventoryResult {
     data class Failed(val failure: RequestFailure) : InventoryResult
 }
 
+/**
+ * One extension of the « Par extension » view: a row with the first cards the account owns of it ([cards]),
+ * out of [cardCount]. The view lists extensions, not cards, so reaching an extension never means loading the
+ * cards of the ones before it. [key] is the extension id, or [InventoryFilter.PERSONAL_SET] for the personal
+ * cards, which belong to none; [setName] is null for those.
+ */
+data class SetShelf(
+    val key: String,
+    val setName: String?,
+    val cardCount: Int,
+    val cards: List<OwnedCard>
+) {
+    /** More cards than the row shows: the extension screen has them all. */
+    val hasMore: Boolean get() = cardCount > cards.size
+}
+
+sealed interface ShelvesResult {
+    data class Success(val shelves: PagedResult<SetShelf>) : ShelvesResult
+
+    data class Failed(val failure: RequestFailure) : ShelvesResult
+}
+
 sealed interface AddResult {
     /** [possession] holds the total after the addition. */
     data class Success(val possession: Possession) : AddResult
@@ -89,10 +111,22 @@ data class InventoryFilter(
     val isEmpty: Boolean
         get() = name.isBlank() && setId == null && rarity == null && finish == null &&
             cardId == null
+
+    companion object {
+        /** `setId` of the cards that belong to no official extension (the personal cards). */
+        const val PERSONAL_SET = "personal"
+    }
 }
 
 interface InventoryRepository {
     suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
+
+    /**
+     * The extensions the account owns cards of, a page of extensions at a time, each with the first of its
+     * cards (« Par extension »). The name, rarity and finish of [filter] narrow the cards; its extension and
+     * order do not apply.
+     */
+    suspend fun sets(page: Int, filter: InventoryFilter = InventoryFilter()): ShelvesResult
 
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult

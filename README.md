@@ -7,7 +7,8 @@ carte à plusieurs classeurs (P2A26E1-31 et P2A26E1-34), avec réponses simulée
 Depuis P2A26E1-143, les écrans suivent la maquette Évoli (`docs/maquettes/`) : après la connexion (ou
 l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire et
 Classeur : liste des classeurs, puis cartes d'un classeur triées ou placées à la main; grille d'une vignette par
-carte sous le nom de son extension, ou « Par carte » avec un tri; recherche et filtres Rareté, Finition),
+carte : une ligne par extension, trois cartes en vue et les autres à faire glisser, le nom de l'extension ouvrant
+toutes ses cartes; ou « Par carte » avec un tri; recherche et filtres Rareté, Finition),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (provisoire : recherche manuelle), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
 (profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,

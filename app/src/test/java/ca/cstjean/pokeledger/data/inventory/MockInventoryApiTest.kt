@@ -410,4 +410,118 @@ class MockInventoryApiTest {
             names("quantity")
         )
     }
+
+    // The 151 extension of the simulated catalog has eleven cards: more than a row shows.
+    private suspend fun ownWholeSet151() {
+        // Mew ex and Charizard ex only exist in holo.
+        listOf("1", "4", "7", "25", "133", "134", "135", "136", "159").forEach {
+            api.addItem(add("sv3pt5-$it", "normal"))
+        }
+        listOf("151", "199").forEach { api.addItem(add("sv3pt5-$it", "holo")) }
+    }
+
+    @Test
+    fun sets_withoutSession_answers401() = runTest {
+        test.token = null
+
+        assertEquals(401, api.listSets(1, 10).code())
+    }
+
+    @Test
+    fun sets_listsEachExtensionOnce_byName_withThePersonalCardsLast_andTheirCardsByNumber() =
+        runTest {
+            stock()
+
+            val page = api.listSets(1, 10).body()!!
+
+            assertEquals(listOf("151", "Prismatic Evolutions", null), page.items.map { it.setName })
+            assertEquals(listOf("sv3pt5", "sv8pt5", null), page.items.map { it.setId })
+            assertEquals(3, page.total)
+            assertEquals(listOf(3, 1, 1), page.items.map { it.cardCount })
+            // By number, the finishes of a card together.
+            assertEquals(
+                listOf("Eevee/holo", "Eevee/normal", "Vaporeon/normal", "Charizard ex/holo"),
+                page.items[0].items.map { "${it.card.name}/${it.finish}" }
+            )
+        }
+
+    @Test
+    fun sets_showsAtMostTenCardsOfAnExtension_butCountsThemAll() = runTest {
+        test.signIn()
+        ownWholeSet151()
+
+        val shelf = api.listSets(1, 10).body()!!.items.single()
+
+        assertEquals(11, shelf.cardCount)
+        assertEquals(10, shelf.items.map { it.card.id }.distinct().size)
+        assertEquals(
+            listOf("Bulbasaur", "Charmander", "Squirtle", "Pikachu"),
+            shelf.items.take(4).map {
+                it.card.name
+            }
+        )
+    }
+
+    @Test
+    fun sets_areNarrowedByTheNameTheRarityAndTheFinish_andPagedByExtension() = runTest {
+        stock()
+
+        assertEquals(
+            listOf("151"),
+            api.listSets(1, 10, name = "eev").body()!!.items.map {
+                it.setName
+            }
+        )
+        assertEquals(
+            listOf("Prismatic Evolutions"),
+            api.listSets(1, 10, rarity = "rare").body()!!.items.map {
+                it.setName
+            }
+        )
+        assertEquals(
+            listOf("151"),
+            api.listSets(1, 10, finish = "holo").body()!!.items.map {
+                it.setName
+            }
+        )
+        val first = api.listSets(1, 2).body()!!
+        val second = api.listSets(2, 2).body()!!
+        assertEquals(listOf("151", "Prismatic Evolutions"), first.items.map { it.setName })
+        assertEquals(listOf<String?>(null), second.items.map { it.setName })
+        assertEquals(3, second.total)
+        assertTrue(api.listSets(9, 2).body()!!.items.isEmpty())
+        assertTrue(api.listSets(1, 10, name = "zzz").body()!!.items.isEmpty())
+    }
+
+    @Test
+    fun theExtensionsOfTheSeed_matchWhatAshOwns() = runTest {
+        val seeded = TestServer()
+        seeded.signIn()
+        val seededApi = MockInventoryApi(seeded.json, seeded.server, latencyMillis = 0)
+
+        val sets = seededApi.listSets(1, 10).body()!!.items
+
+        assertEquals(
+            listOf("151", "Prismatic Evolutions", "Scarlet & Violet"),
+            sets.map {
+                it.setName
+            }
+        )
+    }
+
+    @Test
+    fun theItems_ofTheExtensionScreen_areThoseOfTheExtension_orThePersonalOnes() = runTest {
+        stock()
+
+        val ofSet = api.listItems(1, 50, setId = "sv3pt5", sort = "set").body()!!.items
+        val personal = api.listItems(1, 50, setId = "personal").body()!!.items
+
+        assertEquals(
+            listOf("Eevee", "Eevee", "Vaporeon", "Charizard ex"),
+            ofSet.map {
+                it.card.name
+            }
+        )
+        assertEquals(listOf("Pikachu des Alpes"), personal.map { it.card.name })
+    }
 }

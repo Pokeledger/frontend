@@ -29,6 +29,15 @@ interface InventoryApi {
         @Query("sort") sort: String? = null
     ): Response<PossessionPageDto>
 
+    @GET("collection/sets")
+    suspend fun listSets(
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int,
+        @Query("name") name: String? = null,
+        @Query("rarity") rarity: String? = null,
+        @Query("finish") finish: String? = null
+    ): Response<SetShelfPageDto>
+
     @POST("collection/items")
     suspend fun addItem(@Body body: AddItemRequestDto): Response<PossessionDto>
 

@@ -8,10 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -20,6 +24,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.FilterTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -102,7 +107,11 @@ class InventoryScreenTest {
     fun aCard_isOneTile_withEveryFinish_andOpensItsDetail() {
         var opened: OwnedCard? = null
         show(
-            InventoryUiState(isLoading = false, items = listOf(holo, normal, mine)),
+            InventoryUiState(
+                isLoading = false,
+                items = listOf(holo, normal, mine),
+                filter = InventoryFilter(sort = InventorySort.NAME)
+            ),
             InventoryActions(onOpenCard = { opened = it })
         )
 
@@ -159,6 +168,7 @@ class InventoryScreenTest {
             InventoryUiState(
                 isLoading = false,
                 items = listOf(holo),
+                filter = InventoryFilter(sort = InventorySort.NAME),
                 hasMore = true,
                 failure = RequestFailure.SERVER
             ),
@@ -179,7 +189,7 @@ class InventoryScreenTest {
                 InventoryScreen(
                     state = InventoryUiState(
                         isLoading = false,
-                        items = listOf(holo),
+                        shelves = listOf(shelf("sv3pt5", "151", eevee, holo)),
                         section = section
                     ),
                     actions = InventoryActions(onSelectSection = { section = it }),
@@ -205,14 +215,32 @@ class InventoryScreenTest {
     private val personal = card("mine", "Pikachu des Alpes", isLocal = true)
 
     @Test
-    fun byDefault_theCardsAreUnderTheNameOfTheirExtension() {
+    fun byDefault_everyExtensionIsOneRow_withItsNameAndHowManyCards() {
         show(
             InventoryUiState(
                 isLoading = false,
-                items = listOf(
-                    Possession("a", eevee, Finish.HOLO, 1),
-                    Possession("b", prismatic, Finish.NORMAL, 2),
-                    Possession("c", personal, Finish.NORMAL, 1)
+                shelves = listOf(
+                    shelf(
+                        "sv3pt5",
+                        "151",
+                        eevee,
+                        Possession("a", eevee, Finish.HOLO, 1),
+                        count = 7
+                    ),
+                    shelf(
+                        "sv8pt5",
+                        "Prismatic Evolutions",
+                        eevee,
+                        Possession("b", prismatic, Finish.NORMAL, 2),
+                        count = 1
+                    ),
+                    shelf(
+                        InventoryFilter.PERSONAL_SET,
+                        null,
+                        eevee,
+                        Possession("c", personal, Finish.NORMAL, 1),
+                        count = 1
+                    )
                 )
             )
         )
@@ -220,13 +248,15 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(InventoryTags.VIEW_SET).assertIsSelected()
         composeRule.onNodeWithTag(InventoryTags.header("sv3pt5")).assertIsDisplayed()
         composeRule.onNodeWithText("151").assertIsDisplayed()
+        composeRule.onAllNodesWithText("7 cartes").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.header("sv8pt5")).assertIsDisplayed()
         composeRule.onNodeWithText("Prismatic Evolutions").assertIsDisplayed()
         composeRule.onNodeWithTag(
-            InventoryTags.header(InventoryUiState.PERSONAL)
+            InventoryTags.header(InventoryFilter.PERSONAL_SET)
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Cartes personnelles").assertIsDisplayed()
-        composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.shelf("sv3pt5")).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertExists()
         // The sorts of the « Par carte » view are not offered here.
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertDoesNotExist()
     }
@@ -269,5 +299,126 @@ class InventoryScreenTest {
 
         assertEquals(listOf(false, true), views)
         assertEquals(listOf(InventorySort.QUANTITY, InventorySort.RARITY), sorts)
+    }
+
+    // A row of an extension: [owned] cards, shown out of [count].
+    private fun shelf(key: String, name: String?, vararg owned: Any, count: Int? = null): SetShelf {
+        val possessions = owned.filterIsInstance<Possession>()
+        val cards = OwnedCard.group(possessions)
+        return SetShelf(key, name, count ?: cards.size, cards)
+    }
+
+    // Eight cards of one extension, to tell what is in view from what has to be slid into view.
+    private fun cardsOf(setId: String, count: Int) = (1..count).map {
+        Possession(
+            "p$it",
+            card("c$it", "Card $it").copy(setId = setId, setName = "151"),
+            Finish.NORMAL,
+            1
+        )
+    }
+
+    @Test
+    fun aRow_showsThreeCardsAtOnce_andSlidingShowsTheOthers() {
+        val owned = cardsOf("sv3pt5", 8)
+        show(
+            InventoryUiState(
+                isLoading = false,
+                shelves = listOf(SetShelf("sv3pt5", "151", 8, OwnedCard.group(owned)))
+            )
+        )
+
+        // The row is a single line: its first three cards are in view, the sixth is not composed yet.
+        composeRule.onNodeWithTag(InventoryTags.card("c1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.card("c3")).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.card("c8")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(
+            InventoryTags.shelf("sv3pt5")
+        ).performScrollToNode(hasTestTag(InventoryTags.card("c8")))
+
+        composeRule.onNodeWithTag(InventoryTags.card("c8")).assertIsDisplayed()
+        // Sliding back to the left shows the first ones again.
+        composeRule.onNodeWithTag(
+            InventoryTags.shelf("sv3pt5")
+        ).performScrollToNode(hasTestTag(InventoryTags.card("c1")))
+        composeRule.onNodeWithTag(InventoryTags.card("c1")).assertIsDisplayed()
+    }
+
+    @Test
+    fun pressingTheNameOfAnExtension_opensItsCards() {
+        val opened = mutableListOf<String>()
+        show(
+            InventoryUiState(
+                isLoading = false,
+                shelves = listOf(shelf("sv3pt5", "151", Possession("a", eevee, Finish.HOLO, 1)))
+            ),
+            InventoryActions(onOpenSet = { opened += it.key })
+        )
+
+        composeRule.onNodeWithTag(InventoryTags.header("sv3pt5")).performClick()
+
+        assertEquals(listOf("sv3pt5"), opened)
+    }
+
+    @Test
+    fun aLongRow_endsWithASeeAllTile_thatOpensTheExtensionToo() {
+        val opened = mutableListOf<String>()
+        val owned = cardsOf("sv3pt5", 10)
+        show(
+            InventoryUiState(
+                isLoading = false,
+                shelves = listOf(SetShelf("sv3pt5", "151", 25, OwnedCard.group(owned)))
+            ),
+            InventoryActions(onOpenSet = { opened += it.key })
+        )
+
+        composeRule.onNodeWithTag(
+            InventoryTags.shelf("sv3pt5")
+        ).performScrollToNode(hasTestTag(InventoryTags.seeAll("sv3pt5")))
+        composeRule.onNodeWithText("Voir tout").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.seeAll("sv3pt5")).performClick()
+
+        assertEquals(listOf("sv3pt5"), opened)
+    }
+
+    @Test
+    fun aRowThatShowsEveryCard_hasNoSeeAllTile() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                shelves = listOf(shelf("sv3pt5", "151", Possession("a", eevee, Finish.HOLO, 1)))
+            )
+        )
+
+        composeRule.onNodeWithTag(InventoryTags.seeAll("sv3pt5")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theExtensionsAreReadAPageAtATime_moreAndAFailureAreShownUnderTheRows() {
+        var more = 0
+        show(
+            InventoryUiState(
+                isLoading = false,
+                shelves = listOf(shelf("sv3pt5", "151", Possession("a", eevee, Finish.HOLO, 1))),
+                hasMore = true,
+                failure = RequestFailure.SERVER
+            ),
+            InventoryActions(onLoadMore = { more++ })
+        )
+
+        composeRule.onNodeWithText(
+            "Une erreur est survenue sur le serveur. Réessayez plus tard."
+        ).assertExists()
+        composeRule.onNodeWithTag(InventoryTags.MORE).performClick()
+        assertEquals(1, more)
+    }
+
+    @Test
+    fun noExtension_isTheEmptyInventory() {
+        show(InventoryUiState(isLoading = false))
+
+        composeRule.onNodeWithTag(InventoryTags.EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.SHELVES).assertDoesNotExist()
     }
 }

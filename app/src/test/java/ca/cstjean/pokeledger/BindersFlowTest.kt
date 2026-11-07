@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -106,6 +108,14 @@ class BindersFlowTest {
         assertEquals(entryIds.size, positions.distinct().size)
     }
 
+    // « Par extension »: a row shows three cards; Flareon (n° 136 of the 151 extension) is slid into view.
+    private fun showShelfCard(cardId: String) {
+        waitForTag(InventoryTags.shelf(SET_151))
+        activityRule.onNodeWithTag(InventoryTags.shelf(SET_151))
+            .performScrollToNode(hasTestTag(InventoryTags.card(cardId)))
+        waitForTag(InventoryTags.card(cardId))
+    }
+
     private fun openFamily() {
         waitForTag(BindersTags.item(FAMILY))
         activityRule.onNodeWithTag(BindersTags.item(FAMILY)).performClick()
@@ -186,7 +196,7 @@ class BindersFlowTest {
         waitForNoTag(BindersTags.item(FAMILY))
 
         activityRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
-        waitForTag(InventoryTags.card(FLAREON))
+        showShelfCard(FLAREON)
     }
 
     @Test
@@ -312,7 +322,7 @@ class BindersFlowTest {
         waitForTag(BindersTags.item(FAMILY))
         waitForText("5 cartes")
         activityRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
-        waitForTag(InventoryTags.card(FLAREON))
+        showShelfCard(FLAREON)
     }
 
     @Test
@@ -437,6 +447,7 @@ class BindersFlowTest {
         const val TRADE = "seed-binder-trade"
         const val EEVEE = "sv3pt5-133"
         const val FLAREON = "sv3pt5-136"
+        const val SET_151 = "sv3pt5"
         const val UMBREON = "sv8pt5-60"
 
         private fun entries(vararg numbers: Int) = numbers.map { "seed-entry-$it" }

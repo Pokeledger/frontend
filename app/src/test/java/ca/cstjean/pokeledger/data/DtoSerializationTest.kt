@@ -48,6 +48,8 @@ import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -185,6 +187,8 @@ class DtoSerializationTest {
         check(LocalCardRequestDto.serializer())
         check(PossessionDto.serializer())
         check(PossessionPageDto.serializer())
+        check(SetShelfDto.serializer())
+        check(SetShelfPageDto.serializer())
     }
 
     @Test

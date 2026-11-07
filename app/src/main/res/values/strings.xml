@@ -213,6 +213,13 @@
     <string name="inventory_sort_rarity">Rareté</string>
     <string name="inventory_sort_quantity">Quantité</string>
     <string name="inventory_set_personal">Cartes personnelles</string>
+    <plurals name="inventory_set_card_count">
+        <item quantity="one">%d carte</item>
+        <item quantity="other">%d cartes</item>
+    </plurals>
+    <string name="inventory_set_see_all">Voir tout</string>
+    <string name="inventory_set_empty_title">Aucune carte</string>
+    <string name="inventory_set_empty_message">Vous ne possédez plus de carte de cette extension.</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
     <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>

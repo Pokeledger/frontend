@@ -13,9 +13,12 @@ import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
@@ -57,7 +60,7 @@ class MockInventoryApi(
                 .filter { item ->
                     val card = item.card
                     (name.isNullOrBlank() || card.name.contains(name.trim(), ignoreCase = true)) &&
-                        (setId == null || card.setId == setId) &&
+                        inSet(card, setId) &&
                         (rarity == null || card.rarity.equals(rarity, ignoreCase = true)) &&
                         (finish == null || item.finish == finish) &&
                         (cardId == null || card.id == cardId)
@@ -72,6 +75,61 @@ class MockInventoryApi(
             }
             Response.success(PossessionPageDto(items, page, size, sorted.size))
         } ?: unauthorized()
+    }
+
+    // « Par extension »: a page of extensions, each with the possessions of its first cards (by number).
+    override suspend fun listSets(
+        page: Int,
+        pageSize: Int,
+        name: String?,
+        rarity: String?,
+        finish: String?
+    ): Response<SetShelfPageDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            val shelves = data.possessionDtos()
+                .filter { item ->
+                    (
+                        name.isNullOrBlank() || item.card.name.contains(
+                            name.trim(),
+                            ignoreCase = true
+                        )
+                        ) &&
+                        (rarity == null || item.card.rarity.equals(rarity, ignoreCase = true)) &&
+                        (finish == null || item.finish == finish)
+                }
+                .groupBy { it.card.setId }
+                .map { (setId, possessions) -> shelfOf(setId, possessions) }
+                .sortedWith(compareBy({ it.setId == null }, { it.setName?.lowercase() }))
+            val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
+            val offset = (page.toLong() - 1).coerceAtLeast(0) * size
+            val items = if (offset >=
+                shelves.size
+            ) {
+                emptyList()
+            } else {
+                shelves.drop(offset.toInt()).take(size)
+            }
+            Response.success(SetShelfPageDto(items, page, size, shelves.size))
+        } ?: unauthorized()
+    }
+
+    private fun shelfOf(setId: String?, possessions: List<PossessionDto>): SetShelfDto {
+        val byNumber =
+            compareBy<PossessionDto>({
+                numberOf(it.card)
+            }, { it.card.name.lowercase() }, { it.card.id })
+        val cards = possessions.sortedWith(
+            byNumber.thenBy {
+                it.finish
+            }
+        ).groupBy { it.card.id }.values.toList()
+        return SetShelfDto(
+            setId = setId,
+            setName = possessions.first().card.setName,
+            cardCount = cards.size,
+            items = cards.take(PREVIEW_CARDS).flatten()
+        )
     }
 
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
@@ -283,6 +341,16 @@ class MockInventoryApi(
 
     companion object {
         private const val DEFAULT_LATENCY_MILLIS = 450L
+
+        /** How many cards of an extension its row shows (the extension screen has them all). */
+        private const val PREVIEW_CARDS = 10
+
+        // The personal cards belong to no extension: `setId=personal` asks for them.
+        private fun inSet(card: CatalogCardDto, setId: String?): Boolean = when (setId) {
+            null -> true
+            InventoryFilter.PERSONAL_SET -> card.setId == null
+            else -> card.setId == setId
+        }
 
         // The rarities of the simulated catalog, from the most common to the rarest (to confirm with the provider).
         private val RARITY_ORDER = listOf(

@@ -210,6 +210,13 @@
     <string name="inventory_sort_rarity">Rarity</string>
     <string name="inventory_sort_quantity">Quantity</string>
     <string name="inventory_set_personal">Personal cards</string>
+    <plurals name="inventory_set_card_count">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <string name="inventory_set_see_all">See all</string>
+    <string name="inventory_set_empty_title">No card</string>
+    <string name="inventory_set_empty_message">You no longer own a card of this extension.</string>
     <string name="inventory_loading">Loading your inventory…</string>
     <string name="inventory_empty_title">Your inventory is empty</string>
     <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>

@@ -35,6 +35,7 @@ backend BE-07), P2A26E1-13 et P2A26E1-77 (catalogue). Service : **Core**.
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres facultatifs) | `200` avec une page de possessions |
+| Voir l'inventaire par extension | `GET /collection/sets?page=1` | `200` avec une page d'extensions, chacune avec ses premières cartes |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 | Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
@@ -219,14 +220,14 @@ vignette (une carte coupée entre deux pages est réunie quand la suite arrive).
 avec `items: []` et `total: 0` : ce n'est pas une erreur (RM-INV-15).
 
 Filtres facultatifs (proposés), mêmes noms que `GET /cards` (RM-INV-12) : `name` (contenu dans le nom, sans
-égard à la casse), `setId`, `rarity`, `finish`, et `cardId` (les possessions d'une carte, toutes finitions :
-la fiche de la carte).
+égard à la casse), `setId` (`personal` pour les cartes personnelles, qui n'ont aucune extension), `rarity`,
+`finish`, et `cardId` (les possessions d'une carte, toutes finitions : la fiche de la carte).
 
 **Tri** (proposé) : `sort` ordonne la liste, les possessions d'une même carte restant ensemble.
 
 | `sort` | Ordre |
 | --- | --- |
-| `set` | par extension (nom, sans égard à la casse), puis par numéro de collection; les cartes sans extension (cartes personnelles) à la fin. **Choix par défaut de l'application** : les cartes se présentent sous le nom de leur extension |
+| `set` | par extension (nom, sans égard à la casse), puis par numéro de collection; les cartes sans extension (cartes personnelles) à la fin. L'écran d'une extension s'en sert avec `setId`. La vue « Par extension » de l'application, elle, lit `GET /collection/sets` |
 | `name` | par nom de carte (sans `sort`, la route trie ainsi, comme avant) |
 | `rarity` | les plus rares d'abord (ordre du fournisseur, à confirmer), puis par nom; une rareté inconnue ou absente à la fin |
 | `quantity` | le plus d'exemplaires d'abord (toutes finitions de la carte additionnées), puis par nom |
@@ -237,6 +238,46 @@ choix du tri (`name`, `rarity`, `quantity`).
 ```json
 { "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```
+
+### `GET /collection/sets` (proposé)
+
+La vue « Par extension » de la Collection : **une ligne par extension**, avec les premières cartes possédées, pour
+qu'une extension lointaine ne demande pas de charger les cartes de celles qui la précèdent. Paginé **par
+extension** (`page` à partir de 1, `pageSize` comme pour les cartes), triées par nom (sans égard à la casse), les
+cartes personnelles (qui n'ont aucune extension) en dernier. Filtres facultatifs, mêmes noms que
+`GET /collection/items` : `name`, `rarity`, `finish` (ils réduisent les cartes de chaque ligne; une extension sans
+carte correspondante n'est pas listée). L'extension (`setId`) et le tri ne s'appliquent pas.
+
+```json
+{
+  "items": [
+    {
+      "setId": "sv3pt5",
+      "setName": "151",
+      "cardCount": 7,
+      "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 1 } ]
+    },
+    { "cardCount": 1, "items": [ { "id": "...", "card": { "...": "..." }, "finish": "normal", "quantity": 2 } ] }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "total": 3
+}
+```
+
+| Champ | Règles |
+| --- | --- |
+| `setId`, `setName` | Absents pour les cartes personnelles (aucune extension officielle) |
+| `cardCount` | Nombre de **cartes** (pas de possessions) que le compte possède de l'extension |
+| `items` | Les possessions des **10 premières cartes** de l'extension, par numéro de collection (les finitions d'une carte ensemble). Si `cardCount` dépasse 10, la ligne se termine par « Voir tout » |
+
+Une ligne montre trois cartes à la fois; on la fait glisser pour voir les autres. Toucher le **nom de l'extension**
+(ou « Voir tout ») ouvre toutes ses cartes : `GET /collection/items?setId=<setId>&sort=set` (les cartes
+personnelles : `setId=personal`), paginé comme l'inventaire.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `401` | `UNAUTHORIZED` | session absente, expirée ou révoquée |
 
 ### `PATCH /collection/items/{id}`
 

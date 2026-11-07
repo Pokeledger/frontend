@@ -42,6 +42,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardFilterActions
 import ca.cstjean.pokeledger.ui.common.CardFilterRow
@@ -71,12 +72,17 @@ object InventoryTags {
     const val ERROR = "inventory_error"
     const val RETRY = "inventory_retry"
     const val MORE = "inventory_more"
+    const val SHELVES = "inventory_shelves"
     const val VIEW_SET = "inventory_view_set"
     const val VIEW_CARD = "inventory_view_card"
 
     fun sort(sort: InventorySort) = "inventory_sort_${sort.apiValue}"
 
     fun header(key: String) = "inventory_set_$key"
+
+    fun shelf(key: String) = "inventory_shelf_$key"
+
+    fun seeAll(key: String) = "inventory_see_all_$key"
 
     fun card(id: String) = "inventory_card_$id"
 }
@@ -93,7 +99,8 @@ data class InventoryActions(
     val onClearFilters: () -> Unit = {},
     val onSelectSection: (CollectionSection) -> Unit = {},
     val onViewChange: (byCard: Boolean) -> Unit = {},
-    val onSortChange: (InventorySort) -> Unit = {}
+    val onSortChange: (InventorySort) -> Unit = {},
+    val onOpenSet: (SetShelf) -> Unit = {}
 )
 
 /** The Collection tab bound to [InventoryViewModel]. The caller reads the list again when it shows it. */
@@ -102,6 +109,7 @@ fun InventoryRoute(
     viewModel: InventoryViewModel,
     onAdd: () -> Unit,
     onOpenCard: (OwnedCard) -> Unit,
+    onOpenSet: (SetShelf) -> Unit,
     bindersContent: @Composable () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,7 +126,8 @@ fun InventoryRoute(
             onClearFilters = viewModel::clearFilters,
             onSelectSection = viewModel::selectSection,
             onViewChange = viewModel::onViewChange,
-            onSortChange = viewModel::onSortChange
+            onSortChange = viewModel::onSortChange,
+            onOpenSet = onOpenSet
         ),
         bindersContent = bindersContent
     )
@@ -295,10 +304,10 @@ private fun InventoryContent(state: InventoryUiState, actions: InventoryActions)
         state.isLoading ->
             LoadingLine(stringResource(R.string.inventory_loading), InventoryTags.LOADING)
 
-        state.items.isEmpty() && failure != null ->
+        state.isEmptyList && failure != null ->
             FailureWithRetry(failure, actions.onRetry, InventoryTags.ERROR, InventoryTags.RETRY)
 
-        state.items.isEmpty() && !state.filter.isEmpty -> Column {
+        state.isEmptyList && !state.filter.isEmpty -> Column {
             InfoPanel(
                 title = stringResource(R.string.inventory_no_match_title),
                 message = stringResource(R.string.inventory_no_match_message),
@@ -312,11 +321,13 @@ private fun InventoryContent(state: InventoryUiState, actions: InventoryActions)
             }
         }
 
-        state.items.isEmpty() -> InfoPanel(
+        state.isEmptyList -> InfoPanel(
             title = stringResource(R.string.inventory_empty_title),
             message = stringResource(R.string.inventory_empty_message),
             tag = InventoryTags.EMPTY
         )
+
+        state.isByExtension -> ShelfList(state, actions)
 
         else -> CardGrid(state, actions)
     }
@@ -331,17 +342,7 @@ private fun CardGrid(state: InventoryUiState, actions: InventoryActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        if (state.filter.sort == InventorySort.SET) {
-            // Under the name of their extension, the way the server sorted them.
-            state.groups.forEachIndexed { index, group ->
-                item(key = "set-$index-${group.key}", span = { GridItemSpan(maxLineSpan) }) {
-                    SetHeader(group)
-                }
-                items(group.cards, key = { it.card.id }) { owned -> OwnedTile(owned, actions) }
-            }
-        } else {
-            items(state.cards, key = { it.card.id }) { owned -> OwnedTile(owned, actions) }
-        }
+        items(state.cards, key = { it.card.id }) { owned -> OwnedTile(owned, actions.onOpenCard) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -360,31 +361,6 @@ private fun CardGrid(state: InventoryUiState, actions: InventoryActions) {
             }
         }
     }
-}
-
-@Composable
-private fun OwnedTile(owned: OwnedCard, actions: InventoryActions) {
-    CardTile(
-        card = owned.card,
-        subtitle = ownedSummary(owned),
-        onClick = { actions.onOpenCard(owned) },
-        tag = InventoryTags.card(owned.card.id)
-    )
-}
-
-// The name of an extension, or « Cartes personnelles » for the cards that belong to none.
-@Composable
-private fun SetHeader(group: SetGroup) {
-    Text(
-        text = group.setName ?: stringResource(R.string.inventory_set_personal),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, top = 8.dp)
-            .testTag(InventoryTags.header(group.key))
-            .semantics { heading() }
-    )
 }
 
 private const val GRID_COLUMNS = 3

@@ -3,10 +3,14 @@ package ca.cstjean.pokeledger.ui.inventory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
+import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -17,9 +21,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** One page of the inventory, whichever way it is read. */
+private sealed interface InventoryPage {
+    data class Cards(val items: List<Possession>, val page: Int, val hasMore: Boolean) :
+        InventoryPage
+
+    data class Shelves(val shelves: List<SetShelf>, val page: Int, val hasMore: Boolean) :
+        InventoryPage
+
+    data class Failed(val failure: RequestFailure) : InventoryPage
+}
+
 /**
  * The inventory, filtered by the server (RM-INV-12): name, rarity, finish (the extension is the view, not a
- * filter). Every change of filter reads page 1 again; an older answer never replaces a newer one.
+ * filter). « Par extension » reads a page of extensions at a time, « Par carte » a page of possessions. Every
+ * change of filter reads page 1 again; an older answer never replaces a newer one.
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One function per filter, plus the paging.
@@ -51,7 +67,7 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
     // Ordering is not a filter: clearing the filters keeps the way the user chose to see the cards.
     fun clearFilters() = change { copy(name = "", rarity = null, finish = null) }
 
-    /** « Par extension » (grouped, the default) or « Par carte » (one by one, in the sort chosen last). */
+    /** « Par extension » (rows of extensions, the default) or « Par carte » (one by one, in the sort chosen last). */
     fun onViewChange(byCard: Boolean) =
         change { copy(sort = if (byCard) cardSort else InventorySort.SET) }
 
@@ -73,6 +89,7 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
         mutableState.update {
             it.copy(
                 items = emptyList(),
+                shelves = emptyList(),
                 isLoading = true,
                 isLoadingMore = false,
                 page = 0,
@@ -82,23 +99,9 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
         }
         loadJob = viewModelScope.launch {
             if (debounce) delay(DEBOUNCE_MILLIS)
-            val result = repository.list(FIRST_PAGE, mutableState.value.filter)
+            val result = fetch(FIRST_PAGE, mutableState.value.filter)
             if (ticket != generation) return@launch
-            when (result) {
-                is InventoryResult.Success -> mutableState.update {
-                    it.copy(
-                        items = result.possessions.items,
-                        isLoading = false,
-                        isLoadingMore = false,
-                        page = result.possessions.page,
-                        hasMore = result.possessions.hasMore
-                    )
-                }
-
-                is InventoryResult.Failed -> mutableState.update {
-                    it.copy(isLoading = false, failure = result.failure)
-                }
-            }
+            mutableState.update { it.withFirstPage(result) }
         }
     }
 
@@ -108,23 +111,72 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
         val ticket = generation
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         loadJob = viewModelScope.launch {
-            val result = repository.list(current.page + 1, current.filter)
+            val result = fetch(current.page + 1, current.filter)
             if (ticket != generation) return@launch
-            when (result) {
-                is InventoryResult.Success -> mutableState.update {
-                    it.copy(
-                        items = it.items + result.possessions.items,
-                        isLoadingMore = false,
-                        page = result.possessions.page,
-                        hasMore = result.possessions.hasMore
-                    )
-                }
+            mutableState.update { it.withNextPage(result) }
+        }
+    }
 
-                is InventoryResult.Failed -> mutableState.update {
-                    it.copy(isLoadingMore = false, failure = result.failure)
-                }
+    // « Par extension » asks for extensions; the other views ask for possessions.
+    private suspend fun fetch(page: Int, filter: InventoryFilter): InventoryPage =
+        if (filter.sort == InventorySort.SET) {
+            when (val result = repository.sets(page, filter)) {
+                is ShelvesResult.Success -> InventoryPage.Shelves(
+                    result.shelves.items,
+                    result.shelves.page,
+                    result.shelves.hasMore
+                )
+
+                is ShelvesResult.Failed -> InventoryPage.Failed(result.failure)
+            }
+        } else {
+            when (val result = repository.list(page, filter)) {
+                is InventoryResult.Success -> InventoryPage.Cards(
+                    result.possessions.items,
+                    result.possessions.page,
+                    result.possessions.hasMore
+                )
+
+                is InventoryResult.Failed -> InventoryPage.Failed(result.failure)
             }
         }
+
+    private fun InventoryUiState.withFirstPage(page: InventoryPage) = when (page) {
+        is InventoryPage.Cards -> copy(
+            items = page.items,
+            isLoading = false,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is InventoryPage.Shelves -> copy(
+            shelves = page.shelves,
+            isLoading = false,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is InventoryPage.Failed -> copy(isLoading = false, failure = page.failure)
+    }
+
+    private fun InventoryUiState.withNextPage(page: InventoryPage) = when (page) {
+        is InventoryPage.Cards -> copy(
+            items = items + page.items,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is InventoryPage.Shelves -> copy(
+            shelves = shelves + page.shelves,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is InventoryPage.Failed -> copy(isLoadingMore = false, failure = page.failure)
     }
 
     private companion object {

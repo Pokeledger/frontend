@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import kotlinx.coroutines.CompletableDeferred
 
 fun card(
@@ -114,6 +115,10 @@ class FakeInventoryRepository : InventoryRepository {
     val changes = mutableListOf<Pair<String, Finish>>()
     val listCalls = mutableListOf<Int>()
     val filters = mutableListOf<InventoryFilter>()
+    val shelfCalls = mutableListOf<Int>()
+    val shelfFilters = mutableListOf<InventoryFilter>()
+    var shelvesResult: ShelvesResult = ShelvesResult.Success(PagedResult(emptyList(), 1, 0))
+    private val shelvesHold = Hold<ShelvesResult>()
     val updates = mutableListOf<Triple<String, Finish, Int>>()
     val removals = mutableListOf<String>()
     var removeResult: RemoveResult = RemoveResult.Success
@@ -136,6 +141,10 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerChange(result: ChangeFinishResult) = changeHold.release(result)
 
+    fun holdShelves() = shelvesHold.arm()
+
+    fun answerShelves(result: ShelvesResult) = shelvesHold.release(result)
+
     fun holdList() = listHold.arm()
 
     fun answerList(result: InventoryResult) = listHold.release(result)
@@ -143,6 +152,12 @@ class FakeInventoryRepository : InventoryRepository {
     fun holdRemove() = removeHold.arm()
 
     fun answerRemove(result: RemoveResult) = removeHold.release(result)
+
+    override suspend fun sets(page: Int, filter: InventoryFilter): ShelvesResult {
+        shelfCalls += page
+        shelfFilters += filter
+        return shelvesHold.awaitOr { shelvesResult }
+    }
 
     override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult {
         listCalls += page

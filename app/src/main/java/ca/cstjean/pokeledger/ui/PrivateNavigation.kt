@@ -58,6 +58,8 @@ import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.scan.ScanScreen
 import java.util.UUID
@@ -89,6 +91,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var goalSaved by rememberSaveable { mutableStateOf(false) }
     // The binder open in Collection, if any; its content is read again each time it is shown.
     var binderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
+    var openSetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
@@ -96,6 +101,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binders = hiltViewModel<BindersViewModel>(key = "binders-$session")
     val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
+    val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
 
     fun openCard(card: CatalogCard) {
         detailVisit++
@@ -112,6 +118,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     fun select(next: MainTab) {
         detailCardId = null
         binderId = null
+        openSetKey = null
         goalSaved = false
         tab = next
     }
@@ -126,6 +133,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     // Back from a binder closes it; while the placement is being edited it first asks about the moves.
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && binderId != null) {
         if (binderState.isEditing) binderDetail.cancelEditing() else binderId = null
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openSetKey != null) {
+        openSetKey = null
     }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
@@ -179,12 +189,24 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                 onBack = { binderId = null },
                                 onOpenCard = ::openCard
                             )
+                        } else if (openSetKey != null) {
+                            val setKey = checkNotNull(openSetKey)
+                            LaunchedEffect(setKey) { setInventory.open(setKey, openSetName) }
+                            SetInventoryRoute(
+                                viewModel = setInventory,
+                                onBack = { openSetKey = null },
+                                onOpenCard = { openCard(it.card) }
+                            )
                         } else {
                             LaunchedEffect(Unit) { inventory.refresh() }
                             InventoryRoute(
                                 viewModel = inventory,
                                 onAdd = { openAdd(null) },
                                 onOpenCard = { openCard(it.card) },
+                                onOpenSet = {
+                                    openSetName = it.setName
+                                    openSetKey = it.key
+                                },
                                 bindersContent = {
                                     LaunchedEffect(Unit) { binders.open() }
                                     BindersRoute(binders, onOpenBinder = { binderId = it.id })

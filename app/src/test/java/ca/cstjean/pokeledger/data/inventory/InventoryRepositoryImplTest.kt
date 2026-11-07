@@ -18,6 +18,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -25,6 +26,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -277,5 +279,48 @@ class InventoryRepositoryImplTest {
 
         assertEquals("set", http.server.takeRequest().url.queryParameter("sort"))
         assertEquals("quantity", http.server.takeRequest().url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_readsTheRows_withTheirCards_andNamesThePersonalOnes() = runTest {
+        val unknown = possession.replace("\"id\":\"p1\"", "\"id\":\"p2\"")
+            .replace("\"finish\":\"holo\"", "\"finish\":\"promo\"")
+        http.enqueue(
+            200,
+            """{"items":[
+                {"setId":"sv3pt5","setName":"151","cardCount":7,"items":[$possession,$unknown]},
+                {"cardCount":1,"items":[]}
+            ],"page":1,"pageSize":10,"total":12}"""
+        )
+
+        val result = repository.sets(
+            1,
+            InventoryFilter(name = " eev ", rarity = "Rare", finish = Finish.HOLO)
+        )
+
+        val page = (result as ShelvesResult.Success).shelves
+        assertEquals(listOf("sv3pt5", InventoryFilter.PERSONAL_SET), page.items.map { it.key })
+        assertEquals("151", page.items[0].setName)
+        assertEquals(7, page.items[0].cardCount)
+        // The possession with an unknown finish is left out; the personal row has no name.
+        assertEquals(listOf("p1"), page.items[0].cards.flatMap { it.possessions }.map { it.id })
+        assertNull(page.items[1].setName)
+        assertTrue(page.hasMore)
+        val request = http.server.takeRequest()
+        assertEquals("/collection/sets", request.url.encodedPath)
+        assertEquals("eev", request.url.queryParameter("name"))
+        assertEquals("Rare", request.url.queryParameter("rarity"))
+        assertEquals("holo", request.url.queryParameter("finish"))
+        assertNull(request.url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_failures_areSorted() = runTest {
+        http.enqueueError(401, "UNAUTHORIZED")
+        assertEquals(ShelvesResult.Failed(RequestFailure.SESSION_EXPIRED), repository.sets(1))
+        http.enqueueError(400, "VALIDATION_FAILED")
+        assertEquals(ShelvesResult.Failed(RequestFailure.SERVER), repository.sets(1))
+        http.enqueueError(429, "TOO_MANY_REQUESTS")
+        assertEquals(ShelvesResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.sets(1))
     }
 }
