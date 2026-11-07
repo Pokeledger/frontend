@@ -44,8 +44,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
   Inventaire (grille d'**une vignette par carte** sous le **nom de leur extension** par défaut, ou « Par carte » avec
   le choix du tri Nom / Rareté / Quantité; le bouton « + Ajouter » n'est que sur cet onglet; finitions regroupées
-  « 2 (Normale ×1, Holo ×1) », recherche et
-  filtres Extension, Rareté, Finition envoyés au serveur, « + Ajouter ») et Classeur (voir « Classeurs » plus bas).
+  « 2 (Normale ×1, Holo ×1) », recherche et filtres Rareté et Finition envoyés au serveur, sans filtre Extension
+  puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
   Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
   dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
   Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec

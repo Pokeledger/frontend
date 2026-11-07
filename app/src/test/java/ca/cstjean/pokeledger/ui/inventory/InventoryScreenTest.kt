@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
@@ -116,49 +115,41 @@ class InventoryScreenTest {
     @Test
     fun theSearchAndTheFilters_reachTheirActions() {
         val names = mutableListOf<String>()
-        var set: String? = null
         var rarity: String? = null
         var finish: Finish? = null
         show(
-            InventoryUiState(isLoading = false, sets = listOf(CardSet("sv3pt5", "151"))),
+            InventoryUiState(isLoading = false),
             InventoryActions(
                 onNameChange = { names += it },
-                onSetChange = { set = it },
                 onRarityChange = { rarity = it },
                 onFinishChange = { finish = it }
             )
         )
 
         composeRule.onNodeWithTag(InventoryTags.SEARCH).performTextInput("eev")
-        composeRule.onNodeWithTag(FilterTags.SET).performClick()
-        composeRule.onNodeWithTag("${FilterTags.SET}_sv3pt5").performClick()
+        // No Extension chip: the view is already « Par extension ».
+        composeRule.onNodeWithTag(FilterTags.SET).assertDoesNotExist()
         composeRule.onNodeWithTag(FilterTags.RARITY).performClick()
         composeRule.onNodeWithTag("${FilterTags.RARITY}_Rare").performClick()
         composeRule.onNodeWithTag(FilterTags.FINISH).performClick()
         composeRule.onNodeWithTag("${FilterTags.FINISH}_HOLO").performClick()
 
         assertEquals(listOf("eev"), names)
-        assertEquals("sv3pt5", set)
         assertEquals("Rare", rarity)
         assertEquals(Finish.HOLO, finish)
     }
 
     @Test
     fun aChosenFilter_showsItsValue_andCanBeCleared() {
-        var set: String? = "sv3pt5"
+        var rarity: String? = "Rare"
         show(
-            InventoryUiState(
-                isLoading = false,
-                filter = InventoryFilter(setId = "sv3pt5"),
-                sets = listOf(CardSet("sv3pt5", "151"))
-            ),
-            InventoryActions(onSetChange = { set = it })
+            InventoryUiState(isLoading = false, filter = InventoryFilter(rarity = "Rare")),
+            InventoryActions(onRarityChange = { rarity = it })
         )
 
-        composeRule.onNodeWithText("151").assertIsDisplayed()
-        composeRule.onNodeWithTag(FilterTags.SET).performClick()
-        composeRule.onNodeWithTag("${FilterTags.SET}_all").performClick()
-        assertEquals(null, set)
+        composeRule.onNodeWithTag(FilterTags.RARITY).performClick()
+        composeRule.onNodeWithTag("${FilterTags.RARITY}_all").performClick()
+        assertEquals(null, rarity)
     }
 
     @Test

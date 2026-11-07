@@ -1,15 +1,12 @@
 package ca.cstjean.pokeledger.ui.inventory
 
-import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +30,6 @@ import org.junit.Test
 class InventoryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeInventoryRepository()
-    private val catalog = FakeCatalogRepository()
     private val holo = Possession("p1", card(), Finish.HOLO, 2)
     private val normal = Possession("p2", card(), Finish.NORMAL, 3)
     private val other = Possession("p3", card(id = "jolteon", name = "Jolteon"), Finish.NORMAL, 1)
@@ -52,7 +48,7 @@ class InventoryViewModelTest {
         InventoryResult.Success(PagedResult(items.toList(), page, total))
 
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
-        InventoryViewModel(repository, catalog).also {
+        InventoryViewModel(repository).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -61,7 +57,7 @@ class InventoryViewModelTest {
     @Test
     fun beforeTheFirstAnswer_itIsLoading() = runTest(dispatcher) {
         repository.holdList()
-        val viewModel = InventoryViewModel(repository, catalog)
+        val viewModel = InventoryViewModel(repository)
 
         viewModel.refresh()
         advanceUntilIdle()
@@ -80,41 +76,19 @@ class InventoryViewModelTest {
         assertEquals(listOf("eevee", "jolteon"), cards.map { it.card.id })
         assertEquals(5, cards[0].total)
         assertEquals(listOf(Finish.NORMAL, Finish.HOLO), cards[0].possessions.map { it.finish })
-        assertEquals(
-            listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", false)),
-            viewModel.state.value.sets
-        )
-    }
-
-    @Test
-    fun theExtensions_areReadOnce_andAFailureIsTriedAgain() = runTest(dispatcher) {
-        catalog.setsResult = SetsResult.Failed(RequestFailure.NETWORK)
-        val viewModel = loaded()
-        assertTrue(viewModel.state.value.sets.isEmpty())
-
-        catalog.setsResult = SetsResult.Success(listOf(CardSet("a", "A")))
-        viewModel.refresh()
-        advanceUntilIdle()
-        viewModel.refresh()
-        advanceUntilIdle()
-
-        assertEquals(listOf("a"), viewModel.state.value.sets.map { it.id })
-        assertEquals(2, catalog.setsCalls)
     }
 
     @Test
     fun eachFilter_readsThePageOneAgain() = runTest(dispatcher) {
         val viewModel = loaded()
 
-        viewModel.onSetChange("sv3pt5")
-        advanceUntilIdle()
         viewModel.onRarityChange("Rare")
         advanceUntilIdle()
         viewModel.onFinishChange(Finish.HOLO)
         advanceUntilIdle()
 
         assertEquals(
-            InventoryFilter(setId = "sv3pt5", rarity = "Rare", finish = Finish.HOLO),
+            InventoryFilter(rarity = "Rare", finish = Finish.HOLO),
             repository.filters.last()
         )
         assertTrue(repository.listCalls.all { it == 1 })
@@ -143,11 +117,11 @@ class InventoryViewModelTest {
     fun anOlderAnswer_neverReplacesANewerFilter() = runTest(dispatcher) {
         val viewModel = loaded()
         repository.holdList()
-        viewModel.onSetChange("old")
+        viewModel.onRarityChange("old")
         advanceUntilIdle()
 
         repository.listResult = page(other)
-        viewModel.onSetChange(null)
+        viewModel.onRarityChange(null)
         advanceUntilIdle()
         repository.answerList(page(holo))
         advanceUntilIdle()
@@ -199,7 +173,7 @@ class InventoryViewModelTest {
         advanceUntilIdle()
 
         repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
-        viewModel.onSetChange("new")
+        viewModel.onRarityChange("new")
         advanceUntilIdle()
         viewModel.loadMore()
         assertEquals(listOf(1, 2, 1), repository.listCalls)

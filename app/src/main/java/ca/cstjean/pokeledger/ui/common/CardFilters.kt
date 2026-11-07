@@ -23,7 +23,7 @@ object FilterTags {
     const val CATEGORY = "filter_category"
 }
 
-/** What a row of filters shows and changes. [onCategory] null hides the category chip. */
+/** What a row of filters shows and changes. [onCategory] and [onSet] null hide the category and extension chips. */
 data class CardFilterValues(
     val sets: List<CardSet>,
     val setId: String?,
@@ -33,15 +33,16 @@ data class CardFilterValues(
 )
 
 data class CardFilterActions(
-    val onSet: (String?) -> Unit = {},
+    val onSet: ((String?) -> Unit)? = {},
     val onRarity: (String?) -> Unit = {},
     val onFinish: (Finish?) -> Unit = {},
     val onCategory: ((CardCategory?) -> Unit)? = null
 )
 
 /**
- * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue). An extension
- * that is not supported is shown, but cannot be chosen (RM-CAT-09).
+ * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue). The inventory has no
+ * Extension chip (its view is already grouped by extension). An extension that is not supported is shown, but
+ * cannot be chosen (RM-CAT-09).
  */
 @Composable
 fun CardFilterRow(
@@ -58,19 +59,21 @@ fun CardFilterRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = FilterSpacing
     ) {
-        FilterChipMenu(
-            label = stringResource(R.string.filter_extension),
-            selected = values.setId,
-            options = listOf(FilterOption<String>(null, all)) + values.sets.map {
-                FilterOption(
-                    it.id,
-                    if (it.supported) it.name else "${it.name} ($unsupported)",
-                    it.supported
-                )
-            },
-            onSelect = actions.onSet,
-            tag = FilterTags.SET
-        )
+        actions.onSet?.let { onSet ->
+            FilterChipMenu(
+                label = stringResource(R.string.filter_extension),
+                selected = values.setId,
+                options = listOf(FilterOption<String>(null, all)) + values.sets.map {
+                    FilterOption(
+                        it.id,
+                        if (it.supported) it.name else "${it.name} ($unsupported)",
+                        it.supported
+                    )
+                },
+                onSelect = onSet,
+                tag = FilterTags.SET
+            )
+        }
         FilterChipMenu(
             label = stringResource(R.string.filter_rarity),
             selected = values.rarity,

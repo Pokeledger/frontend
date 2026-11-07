@@ -88,7 +88,6 @@ data class InventoryActions(
     val onLoadMore: () -> Unit = {},
     val onOpenCard: (OwnedCard) -> Unit = {},
     val onNameChange: (String) -> Unit = {},
-    val onSetChange: (String?) -> Unit = {},
     val onRarityChange: (String?) -> Unit = {},
     val onFinishChange: (Finish?) -> Unit = {},
     val onClearFilters: () -> Unit = {},
@@ -114,7 +113,6 @@ fun InventoryRoute(
             onLoadMore = viewModel::loadMore,
             onOpenCard = onOpenCard,
             onNameChange = viewModel::onNameChange,
-            onSetChange = viewModel::onSetChange,
             onRarityChange = viewModel::onRarityChange,
             onFinishChange = viewModel::onFinishChange,
             onClearFilters = viewModel::clearFilters,
@@ -209,13 +207,13 @@ private fun InventoryTab(state: InventoryUiState, actions: InventoryActions) {
         )
         CardFilterRow(
             values = CardFilterValues(
-                sets = state.sets,
-                setId = state.filter.setId,
+                sets = emptyList(),
+                setId = null,
                 rarity = state.filter.rarity,
                 finish = state.filter.finish
             ),
             actions = CardFilterActions(
-                onSet = actions.onSetChange,
+                onSet = null,
                 onRarity = actions.onRarityChange,
                 onFinish = actions.onFinishChange
             ),

@@ -2,9 +2,7 @@ package ca.cstjean.pokeledger.ui.inventory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
@@ -20,27 +18,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The inventory, filtered by the server (RM-INV-12): name, extension, rarity, finish. Every change of filter
- * reads page 1 again; an older answer never replaces a newer one.
+ * The inventory, filtered by the server (RM-INV-12): name, rarity, finish (the extension is the view, not a
+ * filter). Every change of filter reads page 1 again; an older answer never replaces a newer one.
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One function per filter, plus the paging.
-class InventoryViewModel @Inject constructor(
-    private val repository: InventoryRepository,
-    private val catalog: CatalogRepository
-) : ViewModel() {
+class InventoryViewModel @Inject constructor(private val repository: InventoryRepository) :
+    ViewModel() {
 
     private val mutableState = MutableStateFlow(InventoryUiState())
     val state: StateFlow<InventoryUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
     private var generation = 0
-    private var setsLoaded = false
     private var cardSort = InventorySort.NAME
 
     /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
     fun refresh() {
-        if (!setsLoaded) loadSets()
         load(debounce = false)
     }
 
@@ -50,14 +44,12 @@ class InventoryViewModel @Inject constructor(
 
     fun onNameChange(value: String) = change(debounce = true) { copy(name = value) }
 
-    fun onSetChange(setId: String?) = change { copy(setId = setId) }
-
     fun onRarityChange(rarity: String?) = change { copy(rarity = rarity) }
 
     fun onFinishChange(finish: Finish?) = change { copy(finish = finish) }
 
     // Ordering is not a filter: clearing the filters keeps the way the user chose to see the cards.
-    fun clearFilters() = change { copy(name = "", setId = null, rarity = null, finish = null) }
+    fun clearFilters() = change { copy(name = "", rarity = null, finish = null) }
 
     /** « Par extension » (grouped, the default) or « Par carte » (one by one, in the sort chosen last). */
     fun onViewChange(byCard: Boolean) =
@@ -131,17 +123,6 @@ class InventoryViewModel @Inject constructor(
                 is InventoryResult.Failed -> mutableState.update {
                     it.copy(isLoadingMore = false, failure = result.failure)
                 }
-            }
-        }
-    }
-
-    // The extension filter works without them: it is only empty until they arrive.
-    private fun loadSets() {
-        viewModelScope.launch {
-            val result = catalog.sets()
-            if (result is SetsResult.Success) {
-                setsLoaded = true
-                mutableState.update { it.copy(sets = result.sets) }
             }
         }
     }

@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.ui.inventory
 
-import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
@@ -22,7 +21,6 @@ data class InventoryUiState(
     val failure: RequestFailure? = null,
     val page: Int = 0,
     val hasMore: Boolean = false,
-    val sets: List<CardSet> = emptyList(),
     /** The tab shown; kept here so it survives a visit to a card or a binder. */
     val section: CollectionSection = CollectionSection.INVENTORY
 ) {

@@ -308,7 +308,8 @@ La résolution des modifications simultanées reste à confirmer avec le client.
   (`SessionLostInterceptor`). Sans session, les mocks répondent `401`. Avec Auth simulé, ils vérifient son
   jeton; avec Auth réel, ils utilisent l'identifiant du compte connecté, sans stocker son jeton, dans un
   espace de données simulées distinct de celui des comptes Auth simulés.
-- Écrans : Collection (grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
+- Écrans : Collection (grille d'une vignette par carte sous le nom de son extension, ou « Par carte » avec un tri;
+  recherche et filtres Rareté, Finition; le filtre `setId` de la route n'y est plus offert),
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.
