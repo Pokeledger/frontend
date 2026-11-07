@@ -222,6 +222,18 @@ Filtres facultatifs (proposés), mêmes noms que `GET /cards` (RM-INV-12) : `nam
 égard à la casse), `setId`, `rarity`, `finish`, et `cardId` (les possessions d'une carte, toutes finitions :
 la fiche de la carte).
 
+**Tri** (proposé) : `sort` ordonne la liste, les possessions d'une même carte restant ensemble.
+
+| `sort` | Ordre |
+| --- | --- |
+| `set` | par extension (nom, sans égard à la casse), puis par numéro de collection; les cartes sans extension (cartes personnelles) à la fin. **Choix par défaut de l'application** : les cartes se présentent sous le nom de leur extension |
+| `name` | par nom de carte (sans `sort`, la route trie ainsi, comme avant) |
+| `rarity` | les plus rares d'abord (ordre du fournisseur, à confirmer), puis par nom; une rareté inconnue ou absente à la fin |
+| `quantity` | le plus d'exemplaires d'abord (toutes finitions de la carte additionnées), puis par nom |
+
+Un `sort` inconnu donne le tri par nom. L'application propose « Par extension » (`set`) ou « Par carte » avec le
+choix du tri (`name`, `rarity`, `quantity`).
+
 ```json
 { "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```

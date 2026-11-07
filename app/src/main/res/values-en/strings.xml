@@ -140,6 +140,9 @@
     <string name="card_binder_already">Already in this binder</string>
     <string name="card_binder_add">Add</string>
     <string name="card_binder_adding">Adding…</string>
+    <string name="card_binder_search">Search for a binder</string>
+    <string name="card_binder_searching">Searching…</string>
+    <string name="card_binder_no_match">No binder matches this search.</string>
     <string name="card_binder_error_already_in">This copy is already in this binder. Nothing changed.</string>
     <string name="card_binder_error_possession_gone">This copy is no longer in your collection. Nothing changed.</string>
     <string name="card_binder_error_binder_gone">This binder no longer exists. Nothing changed.</string>
@@ -200,6 +203,13 @@
     <string name="binder_order_out_of_date">The binder changed meanwhile: it was read again. Place your cards again.</string>
     <string name="inventory_search">Search my collection</string>
     <string name="inventory_add">+ Add</string>
+    <string name="inventory_view_by_set">By set</string>
+    <string name="inventory_view_by_card">By card</string>
+    <string name="inventory_sort_label">Sort by</string>
+    <string name="inventory_sort_name">Name</string>
+    <string name="inventory_sort_rarity">Rarity</string>
+    <string name="inventory_sort_quantity">Quantity</string>
+    <string name="inventory_set_personal">Personal cards</string>
     <string name="inventory_loading">Loading your inventory…</string>
     <string name="inventory_empty_title">Your inventory is empty</string>
     <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>

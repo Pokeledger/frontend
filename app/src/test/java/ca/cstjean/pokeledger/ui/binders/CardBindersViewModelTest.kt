@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -200,5 +201,169 @@ class CardBindersViewModelTest {
         advanceUntilIdle()
 
         assertTrue(repository.added.isEmpty())
+    }
+
+    @Test
+    fun aSingleBinder_closesThePicker_onceTheCardIsPlacedInIt() = runTest(dispatcher) {
+        repository.listResult = BindersResult.Success(listOf(trade))
+        val viewModel = CardBindersViewModel(repository)
+        viewModel.load("eevee")
+        advanceUntilIdle()
+
+        viewModel.place(trade, holo)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.closeRequested)
+        // The confirmation stays for the card detail; consuming the request does not drop it.
+        viewModel.consumeClose()
+        assertFalse(viewModel.state.value.closeRequested)
+        assertEquals("À échanger", viewModel.state.value.placedIn)
+    }
+
+    @Test
+    fun whenTheOtherBindersAlreadyHoldThePossession_thePickerCloses() = runTest(dispatcher) {
+        val loaded = loaded()
+
+        // « Famille Évoli » holds the holo copy already: placing it in « À échanger » leaves nothing to do.
+        loaded.place(trade, holo)
+        advanceUntilIdle()
+
+        assertTrue(loaded.state.value.closeRequested)
+    }
+
+    @Test
+    fun whenAnotherBinderLacksThePossession_thePickerStaysOpen() = runTest(dispatcher) {
+        val viewModel = loaded()
+
+        // The normal copy is in neither binder: after « À échanger », « Famille Évoli » still lacks it.
+        viewModel.place(trade, normal)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.closeRequested)
+        assertEquals("À échanger", viewModel.state.value.placedIn)
+    }
+
+    @Test
+    fun aRefusedPlacement_neverClosesThePicker() = runTest(dispatcher) {
+        repository.listResult = BindersResult.Success(listOf(trade))
+        val viewModel = CardBindersViewModel(repository)
+        viewModel.load("eevee")
+        advanceUntilIdle()
+        repository.addResult = AddToBinderResult.Failed(RequestFailure.NETWORK)
+
+        viewModel.place(trade, holo)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.closeRequested)
+    }
+
+    @Test
+    fun theSearch_waitsForAPause_thenReadsTheMatchingBindersFromTheServer() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.listResult = BindersResult.Success(listOf(trade))
+
+        viewModel.search("éch")
+        viewModel.search("échan")
+        assertTrue(viewModel.state.value.isSearching)
+        assertEquals("échan", viewModel.state.value.query)
+        advanceTimeBy(100)
+        assertEquals(listOf<String?>(null), repository.listNames)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(listOf<String?>(null, "échan"), repository.listNames)
+        assertEquals(listOf(trade), state.results)
+        assertEquals(listOf(trade), state.shown)
+        assertFalse(state.isSearching)
+        // The whole list is kept apart: the card detail still knows every binder.
+        assertEquals(listOf(family, trade), state.binders)
+    }
+
+    @Test
+    fun aBlankSearch_listsEveryBinderAgain_withoutAskingTheServer() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.search("fam")
+        advanceUntilIdle()
+        val reads = repository.listNames.size
+
+        viewModel.search("   ")
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.results)
+        assertEquals(listOf(family, trade), viewModel.state.value.shown)
+        assertEquals(reads, repository.listNames.size)
+    }
+
+    @Test
+    fun anOlderSearchAnswer_neverReplacesANewerOne() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdList()
+
+        viewModel.search("fam")
+        advanceTimeBy(400) // the first request is now waiting for its answer
+        repository.listResult = BindersResult.Success(listOf(trade))
+        viewModel.search("éch")
+        repository.answerList(BindersResult.Success(listOf(family)))
+        advanceUntilIdle()
+
+        assertEquals(listOf(trade), viewModel.state.value.results)
+    }
+
+    @Test
+    fun aFailedSearch_isReported_andTheFullListStaysUsable() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.listResult = BindersResult.Failed(RequestFailure.NETWORK)
+
+        viewModel.search("fam")
+        advanceUntilIdle()
+
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.searchFailure)
+        assertFalse(viewModel.state.value.isSearching)
+        assertEquals(listOf(family, trade), viewModel.state.value.binders)
+        viewModel.search("")
+        assertNull(viewModel.state.value.searchFailure)
+    }
+
+    @Test
+    fun aSearchWithoutACard_isIgnored() = runTest(dispatcher) {
+        val viewModel = CardBindersViewModel(repository)
+
+        viewModel.search("fam")
+        advanceUntilIdle()
+
+        assertTrue(repository.listNames.isEmpty())
+        assertFalse(viewModel.state.value.isSearching)
+    }
+
+    @Test
+    fun afterAPlacement_theSearchResultsAreReadAgain() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.search("éch")
+        advanceUntilIdle()
+        val reads = repository.listNames.size
+
+        viewModel.place(trade, normal)
+        advanceUntilIdle()
+
+        // The whole list, then the search again: what the server holds changed.
+        assertEquals(reads + 2, repository.listNames.size)
+        assertEquals("éch", repository.listNames.last())
+    }
+
+    @Test
+    fun closingThePicker_clearsTheSearchAndTheMessages() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.search("fam")
+        advanceUntilIdle()
+        viewModel.place(trade, normal)
+        advanceUntilIdle()
+
+        viewModel.clearMessages()
+
+        val state = viewModel.state.value
+        assertEquals("", state.query)
+        assertNull(state.results)
+        assertNull(state.placedIn)
+        assertFalse(state.closeRequested)
     }
 }

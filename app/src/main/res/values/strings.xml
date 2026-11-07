@@ -143,6 +143,9 @@
     <string name="card_binder_already">Déjà dans ce classeur</string>
     <string name="card_binder_add">Ajouter</string>
     <string name="card_binder_adding">Ajout…</string>
+    <string name="card_binder_search">Rechercher un classeur</string>
+    <string name="card_binder_searching">Recherche…</string>
+    <string name="card_binder_no_match">Aucun classeur ne correspond à cette recherche.</string>
     <string name="card_binder_error_already_in">Cet exemplaire est déjà dans ce classeur. Rien n\'a changé.</string>
     <string name="card_binder_error_possession_gone">Cet exemplaire n\'est plus dans votre collection. Rien n\'a changé.</string>
     <string name="card_binder_error_binder_gone">Ce classeur n\'existe plus. Rien n\'a changé.</string>
@@ -203,6 +206,13 @@
     <string name="binder_order_out_of_date">Le classeur a changé entre-temps : il a été relu. Placez vos cartes de nouveau.</string>
     <string name="inventory_search">Recherche dans ma collection</string>
     <string name="inventory_add">+ Ajouter</string>
+    <string name="inventory_view_by_set">Par extension</string>
+    <string name="inventory_view_by_card">Par carte</string>
+    <string name="inventory_sort_label">Trier par</string>
+    <string name="inventory_sort_name">Nom</string>
+    <string name="inventory_sort_rarity">Rareté</string>
+    <string name="inventory_sort_quantity">Quantité</string>
+    <string name="inventory_set_personal">Cartes personnelles</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
     <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>

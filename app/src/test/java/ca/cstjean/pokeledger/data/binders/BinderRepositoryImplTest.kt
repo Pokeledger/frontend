@@ -269,4 +269,21 @@ class BinderRepositoryImplTest {
             repository.reorder("b1", listOf("e1"))
         )
     }
+
+    @Test
+    fun list_withAName_sendsTheTrimmedSearch_andWithoutOneNone() = runTest {
+        http.enqueue(200, """{"items":[]}""")
+        http.enqueue(200, """{"items":[]}""")
+        http.enqueue(200, """{"items":[]}""")
+
+        repository.list(cardId = "c1", name = "  évoli ")
+        repository.list(name = "   ")
+        repository.list()
+
+        val first = http.server.takeRequest().url
+        assertEquals("évoli", first.queryParameter("name"))
+        assertEquals("c1", first.queryParameter("cardId"))
+        assertNull(http.server.takeRequest().url.queryParameter("name"))
+        assertNull(http.server.takeRequest().url.queryParameter("name"))
+    }
 }

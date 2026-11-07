@@ -1,5 +1,8 @@
 package ca.cstjean.pokeledger.ui.card
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -339,6 +343,137 @@ class CardBinderDialogsTest {
 
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).assertIsNotEnabled()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).assertIsNotEnabled()
+    }
+
+    @Test
+    fun thePicker_hasASearchField_thatReportsWhatIsTyped() {
+        val typed = mutableListOf<String>()
+        show(
+            owned(holo),
+            CardBindersUiState(cardId = "eevee", binders = listOf(family, trade)),
+            binderActions = CardBinderActions(onSearch = { typed += it })
+        )
+        openPicker()
+
+        composeRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextInput("éch")
+
+        assertEquals(listOf("éch"), typed)
+    }
+
+    @Test
+    fun withoutAnyBinder_thereIsNothingToSearch() {
+        show(owned(holo), CardBindersUiState(cardId = "eevee"))
+        openPicker()
+
+        composeRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).assertDoesNotExist()
+    }
+
+    @Test
+    fun whileSearching_onlyTheMatchesAreListed() {
+        show(
+            owned(holo),
+            CardBindersUiState(
+                cardId = "eevee",
+                binders = listOf(family, trade),
+                query = "éch",
+                results = listOf(trade),
+                isSearching = true
+            )
+        )
+        openPicker()
+
+        composeRule.onNodeWithTag(CardBinderTags.place("b2")).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardBinderTags.inBinder("b1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(CardBinderTags.PICKER_SEARCHING).assertIsDisplayed()
+        composeRule.onNodeWithText("Recherche…").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSearchWithNoMatch_saysSo() {
+        show(
+            owned(holo),
+            CardBindersUiState(
+                cardId = "eevee",
+                binders = listOf(family),
+                query = "zzz",
+                results = emptyList()
+            )
+        )
+        openPicker()
+
+        composeRule.onNodeWithTag(CardBinderTags.PICKER_NO_MATCH).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Aucun classeur ne correspond à cette recherche."
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailedSearch_isReportedInTheList() {
+        show(
+            owned(holo),
+            CardBindersUiState(
+                cardId = "eevee",
+                binders = listOf(family),
+                query = "fam",
+                results = listOf(family),
+                searchFailure = RequestFailure.NETWORK
+            )
+        )
+        openPicker()
+
+        composeRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH_FAILURE).assertIsDisplayed()
+    }
+
+    @Test
+    fun whenAPlacementLeavesNothingToAdd_thePickerClosesByItself_andTheDetailConfirms() {
+        var closedByItself = 0
+        var state by mutableStateOf(
+            CardBindersUiState(cardId = "eevee", binders = listOf(trade))
+        )
+        composeRule.setContent {
+            PokeLedgerTheme {
+                CardDetailScreen(
+                    owned(holo),
+                    CardDetailActions(),
+                    bindersState = state,
+                    binderActions = CardBinderActions(onClosedByItself = { closedByItself++ })
+                )
+            }
+        }
+        openPicker()
+        composeRule.onNodeWithTag(CardBinderTags.PICKER).assertIsDisplayed()
+
+        state = state.copy(placedIn = "À échanger", closeRequested = true)
+        composeRule.waitForIdle()
+
+        assertEquals(1, closedByItself)
+        composeRule.onNodeWithTag(CardBinderTags.PICKER).assertDoesNotExist()
+        composeRule.onNodeWithTag(CardBinderTags.PLACED_NOTE).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Ajoutée au classeur « À échanger ». Votre quantité ne change pas."
+        )
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun theBackButton_closesThePickerBeforeLeavingTheCard() {
+        var back = 0
+        var closed = 0
+        show(
+            owned(holo),
+            CardBindersUiState(cardId = "eevee", binders = listOf(trade)),
+            actions = CardDetailActions(onBack = { back++ }),
+            binderActions = CardBinderActions(onClose = { closed++ })
+        )
+        openPicker()
+
+        composeRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+
+        assertEquals(0, back)
+        assertEquals(1, closed)
+        composeRule.onNodeWithTag(CardBinderTags.PICKER).assertDoesNotExist()
+        composeRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        assertEquals(1, back)
     }
 
     @Test

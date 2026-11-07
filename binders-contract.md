@@ -78,7 +78,11 @@ plusieurs classeurs » (RU10, EF06). Service : **Core**. Règles : RM-BND-01 à 
 
 ### `GET /binders`
 
-Les classeurs du compte, triés par nom (sans égard à la casse), sans pagination.
+Les classeurs du compte, triés par nom (sans égard à la casse), sans pagination. Filtre facultatif `name` (proposé) :
+ne garde que les classeurs dont le nom **contient** le texte, sans égard à la casse (espaces autour retirés; un
+texte vide ne filtre pas). L'application s'en sert pour la recherche du sélecteur « Ajouter à un classeur » : sans
+recherche, tous les classeurs sont listés; en tapant, la liste se recharge depuis le serveur (après une courte pause
+de frappe) avec ce qui correspond. `cardId` et `name` se combinent.
 
 ```json
 {
@@ -218,7 +222,10 @@ qu'une (jamais de doublon, RM-BND-04). Proposition du frontend, à confirmer ave
   demande confirmation s'il y a des déplacements non enregistrés. Retirer une carte du classeur demande une
   confirmation et précise qu'elle reste dans l'inventaire.
 - **Fiche de la carte** : la ligne « Classeurs » nomme ceux qui la contiennent; « Ajouter à un classeur » ouvre
-  un sélecteur (finition de l'exemplaire si plusieurs, classeurs déjà occupés signalés et non sélectionnables);
+  un sélecteur à la place de la fiche (finition de l'exemplaire si plusieurs, classeurs déjà occupés signalés et
+  non sélectionnables, **ligne de recherche** par nom qui recharge la liste en tapant). Après un ajout, le
+  sélecteur **se ferme tout seul** s'il n'y a qu'un classeur ou si tous les autres contiennent déjà cet
+  exemplaire (la fiche confirme l'ajout); sinon il reste ouvert pour placer l'exemplaire ailleurs;
   « Retirer » (par possession) demande confirmation et dit de combien de classeurs la carte sera aussi retirée,
   en précisant que les objectifs et la wishlist ne changent pas. Une carte non possédée n'a pas de bouton de
   classeur : une note renvoie vers les objectifs (la wishlist).

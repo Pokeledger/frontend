@@ -38,7 +38,8 @@ class InventoryRepositoryImpl @Inject constructor(
                 setId = filter.setId,
                 rarity = filter.rarity,
                 finish = filter.finish?.apiValue,
-                cardId = filter.cardId
+                cardId = filter.cardId,
+                sort = filter.sort.apiValue
             )
         }
     ) {

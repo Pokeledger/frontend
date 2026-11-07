@@ -13,7 +13,9 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import kotlinx.coroutines.test.runTest
@@ -263,5 +265,17 @@ class InventoryRepositoryImplTest {
         assertEquals(RemoveResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.remove("p1"))
         http.enqueueError(500, "INTERNAL_ERROR")
         assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+    }
+
+    @Test
+    fun list_sendsTheSortOfTheFilter() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.list(1)
+        repository.list(1, InventoryFilter(sort = InventorySort.QUANTITY))
+
+        assertEquals("set", http.server.takeRequest().url.queryParameter("sort"))
+        assertEquals("quantity", http.server.takeRequest().url.queryParameter("sort"))
     }
 }

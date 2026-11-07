@@ -42,7 +42,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 - **Écrans selon la maquette Évoli (P2A26E1-143)** : après la connexion, une barre du bas (`MainTab`) mène à
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
-  Inventaire (grille d'**une vignette par carte**, finitions regroupées « 2 (Normale ×1, Holo ×1) », recherche et
+  Inventaire (grille d'**une vignette par carte** sous le **nom de leur extension** par défaut, ou « Par carte » avec
+  le choix du tri Nom / Rareté / Quantité; le bouton « + Ajouter » n'est que sur cet onglet; finitions regroupées
+  « 2 (Normale ×1, Holo ×1) », recherche et
   filtres Extension, Rareté, Finition envoyés au serveur, « + Ajouter ») et Classeur (voir « Classeurs » plus bas).
   Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
   dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
@@ -129,6 +131,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Tris d'un classeur | `?sort=number\|lineage` est une vue : rien n'est enregistré, « Mon ordre » rend l'ordre enregistré. La lignée vient de `evolvesFrom` ; ce qu'aucune donnée ne décrit est **inconnu** (jamais déduit, surtout pour Énergies et Dresseurs) et trié par numéro, avec la couverture affichée | RM-BND-05 et RM-BND-06, prototype demandé par le client (Q9) |
 | Placement par glisser | Bouton « Modifier le placement » puis glisser par la poignée (`ui/binders/Reorder.kt`, sans bibliothèque), avec « Monter » / « Descendre » en actions d'accessibilité. Rien n'est enregistré avant « Enregistrer le placement »; annuler avec des déplacements demande confirmation | Décision de la PO. Un glisser seul exclut les lecteurs d'écran |
 | Formulaire de classeur | Panneau au-dessus de la liste, pas une boîte de dialogue | Un champ texte dans une fenêtre de dialogue fait clignoter son curseur sans fin dans les tests Robolectric (la fenêtre prend le focus) et le panneau garde la liste en vue; les confirmations sans champ restent des boîtes de dialogue |
+| Sélecteur de classeurs | Un panneau qui prend la place de la fiche (retour = le ferme), avec une recherche par nom qui recharge la liste depuis le serveur (`GET /binders?name=`), et qui se ferme tout seul quand l'exemplaire n'a plus de classeur où aller | Même raison que le formulaire de classeur (champ texte), et avec des dizaines de classeurs on ne peut pas tout défiler. Décision de la PO |
+| Inventaire | Par extension par défaut (en-têtes d'extension, tri serveur `sort=set`); « Par carte » propose les tris Nom, Rareté, Quantité. L'ordre n'est pas un filtre : « Effacer les filtres » le garde | Décision de la PO. `sort` est proposé (`docs/api/inventory.md`) : le tri doit venir du serveur, la liste étant paginée |
 | Retrait d'une possession | `DELETE /collection/items/{id}` après une confirmation qui nomme les classeurs concernés et précise que les objectifs et la wishlist ne changent pas | RM-INV-09; décision de la PO (validation par fenêtre) |
 | Noms de classeurs | Deux classeurs peuvent porter le même nom | RM-BND-01 dit seulement « nom validé » : proposition, à confirmer |
 | Contrat des objectifs | `goals-contract.md` à la racine (le dossier `docs/` ignore les nouveaux fichiers), comme `catalogue-contract.md` | Le contrat reste versionné et disponible en CI |

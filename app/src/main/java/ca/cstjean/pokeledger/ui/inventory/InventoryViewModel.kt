@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -35,6 +36,7 @@ class InventoryViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var generation = 0
     private var setsLoaded = false
+    private var cardSort = InventorySort.NAME
 
     /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
     fun refresh() {
@@ -54,7 +56,19 @@ class InventoryViewModel @Inject constructor(
 
     fun onFinishChange(finish: Finish?) = change { copy(finish = finish) }
 
-    fun clearFilters() = change { InventoryFilter() }
+    // Ordering is not a filter: clearing the filters keeps the way the user chose to see the cards.
+    fun clearFilters() = change { copy(name = "", setId = null, rarity = null, finish = null) }
+
+    /** « Par extension » (grouped, the default) or « Par carte » (one by one, in the sort chosen last). */
+    fun onViewChange(byCard: Boolean) =
+        change { copy(sort = if (byCard) cardSort else InventorySort.SET) }
+
+    /** The way cards are listed one by one; choosing one switches to the « Par carte » view. */
+    fun onSortChange(sort: InventorySort) {
+        if (sort == InventorySort.SET) return onViewChange(byCard = false)
+        cardSort = sort
+        change { copy(sort = sort) }
+    }
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
         mutableState.update { it.copy(filter = it.filter.edit()) }

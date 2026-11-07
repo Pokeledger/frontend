@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.domain.binders.BinderSort
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.binders.BinderDetailTags
@@ -331,16 +332,24 @@ class BindersFlowTest {
         waitForTag(CardBinderTags.inBinder(FAMILY))
         activityRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
         waitForTag(CardBinderTags.place(FAMILY))
+        // A search narrows the list as it is typed: only « À échanger » matches.
+        activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextInput("éch")
+        waitForNoTag(CardBinderTags.place(FAMILY))
         activityRule.onNodeWithTag(CardBinderTags.place(TRADE)).performClick()
         waitForTag(CardBinderTags.PICKER_PLACED)
         activityRule.onNodeWithText(
             "Ajoutée au classeur « À échanger ». Votre quantité ne change pas."
-        )
-            .assertIsDisplayed()
+        ).assertIsDisplayed()
         // Placed there, and shown as such: the button is replaced by the mention.
         waitForTag(CardBinderTags.inBinder(TRADE))
-        activityRule.onNodeWithTag(CardBinderTags.PICKER_CLOSE).performClick()
+        // « Famille Évoli » still lacks the normal copy: the picker stays open.
+        activityRule.onNodeWithTag(CardBinderTags.PICKER).assertIsDisplayed()
+        activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextClearance()
+        waitForTag(CardBinderTags.place(FAMILY))
+        // Placing it there too leaves nothing to add: the picker closes by itself.
+        activityRule.onNodeWithTag(CardBinderTags.place(FAMILY)).performClick()
         waitForNoTag(CardBinderTags.PICKER)
+        waitForTag(CardBinderTags.PLACED_NOTE)
         waitForText("Famille Évoli, À échanger")
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
 
@@ -348,8 +357,8 @@ class BindersFlowTest {
         activityRule.onNodeWithTag(CardDetailTags.remove("seed-possession-4"))
             .performScrollTo().performClick()
         waitForTag(CardDetailTags.REMOVE_CONFIRM)
-        activityRule.onNodeWithText("Elle sera aussi retirée de 1 classeur : « À échanger ».")
-            .assertIsDisplayed()
+        // The binders are read again after the placement: the message follows what the server holds.
+        waitForText("Elle sera aussi retirée de 2 classeurs : « Famille Évoli », « À échanger ».")
         activityRule.onNodeWithText(
             "Vos objectifs et votre wishlist ne changent pas."
         ).assertIsDisplayed()
@@ -363,6 +372,48 @@ class BindersFlowTest {
         waitForTag(BindersTags.item(TRADE))
         activityRule.onNodeWithText("0 cartes").assertIsDisplayed()
         activityRule.onNodeWithText("6 cartes").assertIsDisplayed()
+    }
+
+    @Test
+    fun theAddButton_isOnlyOnTheInventoryTab_notOnTheBinderTab() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(InventoryTags.ADD)
+
+        activityRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
+        waitForTag(BindersTags.NEW)
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(InventoryTags.ADD).fetchSemanticsNodes().size
+        )
+
+        activityRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
+        waitForTag(InventoryTags.ADD)
+    }
+
+    @Test
+    fun theInventory_isByExtensionByDefault_andTheCardViewOffersItsSorts() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(InventoryTags.header("sv3pt5"))
+        activityRule.onNodeWithText("151").assertIsDisplayed()
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(
+                InventoryTags.sort(InventorySort.NAME)
+            ).fetchSemanticsNodes().size
+        )
+
+        activityRule.onNodeWithTag(InventoryTags.VIEW_CARD).performClick()
+        waitForTag(InventoryTags.sort(InventorySort.NAME))
+        activityRule.waitUntil(WAIT_MILLIS) {
+            activityRule.onAllNodesWithTag(
+                InventoryTags.header("sv3pt5")
+            ).fetchSemanticsNodes().isEmpty()
+        }
+        activityRule.onNodeWithTag(InventoryTags.sort(InventorySort.QUANTITY)).performClick()
+        waitForTag(InventoryTags.card(EEVEE))
+
+        activityRule.onNodeWithTag(InventoryTags.VIEW_SET).performClick()
+        waitForTag(InventoryTags.header("sv3pt5"))
     }
 
     @Test

@@ -214,6 +214,7 @@ jamais toucher à leur quantité, et suivent ses retraits.
 | Placer une possession inconnue ou d'un autre compte | 404, `POSSESSION_NOT_FOUND`, rien ne change |
 | Une même possession dans deux classeurs | Acceptée; la quantité reste celle de l'inventaire |
 | Tri `number` ou `lineage` | Vue seulement : revenir à `custom` rend l'ordre enregistré, même après un redémarrage |
+| `GET /binders?name=` | Les classeurs dont le nom contient le texte (recherche du sélecteur de la fiche, qui se recharge en tapant) |
 | Tri `lineage` | Famille Évoli connue (`evolvesFrom` de `MockCatalogData`); les cartes sans donnée viennent après, par numéro, avec `coverage` |
 | Ordre qui ne liste pas exactement les cartes du classeur | 409, `ORDER_MISMATCH` |
 | Supprimer un classeur | Ses entrées partent, les possessions restent |

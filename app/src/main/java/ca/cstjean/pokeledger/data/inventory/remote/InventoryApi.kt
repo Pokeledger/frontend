@@ -25,7 +25,8 @@ interface InventoryApi {
         @Query("setId") setId: String? = null,
         @Query("rarity") rarity: String? = null,
         @Query("finish") finish: String? = null,
-        @Query("cardId") cardId: String? = null
+        @Query("cardId") cardId: String? = null,
+        @Query("sort") sort: String? = null
     ): Response<PossessionPageDto>
 
     @POST("collection/items")

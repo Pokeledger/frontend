@@ -64,14 +64,27 @@ sealed interface RemoveResult {
     data class Failed(val failure: RequestFailure) : RemoveResult
 }
 
-/** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
+/**
+ * How the inventory is ordered. [SET] (the default) groups the cards by extension, then by number; the others list
+ * the cards one by one: by name, rarest first, or most copies first. The possessions of a card stay together.
+ */
+enum class InventorySort(val apiValue: String) {
+    SET("set"),
+    NAME("name"),
+    RARITY("rarity"),
+    QUANTITY("quantity")
+}
+
+/** Filters of the inventory (RM-INV-12) and its order; the empty filter lists everything. */
 data class InventoryFilter(
     val name: String = "",
     val setId: String? = null,
     val rarity: String? = null,
     val finish: Finish? = null,
     /** The possessions of one card, in every finish (the card detail). */
-    val cardId: String? = null
+    val cardId: String? = null,
+    /** The order is not a filter: it never makes the list "filtered" (see [isEmpty]). */
+    val sort: InventorySort = InventorySort.SET
 ) {
     val isEmpty: Boolean
         get() = name.isBlank() && setId == null && rarity == null && finish == null &&

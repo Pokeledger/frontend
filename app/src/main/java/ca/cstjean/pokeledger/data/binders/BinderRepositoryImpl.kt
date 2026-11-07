@@ -35,15 +35,16 @@ class BinderRepositoryImpl @Inject constructor(
     private val caller: ApiCaller
 ) : BinderRepository {
 
-    override suspend fun list(cardId: String?): BindersResult =
-        when (val outcome = caller.execute { api.listBinders(cardId) }) {
-            is ApiOutcome.Success ->
-                BindersResult.Success(outcome.body.items.map { it.toDomain() })
+    override suspend fun list(cardId: String?, name: String?): BindersResult = when (
+        val outcome = caller.execute { api.listBinders(cardId, name?.trim()?.ifEmpty { null }) }
+    ) {
+        is ApiOutcome.Success ->
+            BindersResult.Success(outcome.body.items.map { it.toDomain() })
 
-            is ApiOutcome.Rejected -> BindersResult.Failed(RequestFailure.SERVER)
+        is ApiOutcome.Rejected -> BindersResult.Failed(RequestFailure.SERVER)
 
-            is ApiOutcome.Failed -> BindersResult.Failed(outcome.failure)
-        }
+        is ApiOutcome.Failed -> BindersResult.Failed(outcome.failure)
+    }
 
     override suspend fun get(id: String, sort: BinderSort): BinderResult =
         when (val outcome = caller.execute { api.getBinder(id, sort.apiValue) }) {

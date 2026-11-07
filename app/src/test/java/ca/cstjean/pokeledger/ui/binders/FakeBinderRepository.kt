@@ -59,6 +59,7 @@ class FakeBinderRepository : BinderRepository {
     var reorderResult: ReorderResult? = null
 
     val listCards = mutableListOf<String?>()
+    val listNames = mutableListOf<String?>()
     val getCalls = mutableListOf<Pair<String, BinderSort>>()
     val created = mutableListOf<String>()
     val renamed = mutableListOf<Pair<String, String>>()
@@ -103,8 +104,9 @@ class FakeBinderRepository : BinderRepository {
 
     fun answerReorder(result: ReorderResult) = reorderHold.release(result)
 
-    override suspend fun list(cardId: String?): BindersResult {
+    override suspend fun list(cardId: String?, name: String?): BindersResult {
         listCards += cardId
+        listNames += name
         return listHold.awaitOr { listResult }
     }
 

@@ -51,10 +51,13 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
     @Inject
     constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
 
-    override suspend fun listBinders(cardId: String?): Response<BinderListDto> {
+    override suspend fun listBinders(cardId: String?, name: String?): Response<BinderListDto> {
         delay(latencyMillis)
         return server.asUser { data ->
-            val items = data.binders.sortedBy { it.name.lowercase() }.map { binder ->
+            val search = name?.trim().orEmpty()
+            val items = data.binders.filter {
+                search.isEmpty() || it.name.contains(search, ignoreCase = true)
+            }.sortedBy { it.name.lowercase() }.map { binder ->
                 val possessions = data.possessionIdsIn(binder)
                 BinderSummaryDto(
                     id = binder.id,

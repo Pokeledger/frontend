@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
@@ -258,5 +259,68 @@ class InventoryViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("jolteon"), viewModel.state.value.cards.map { it.card.id })
+    }
+
+    @Test
+    fun byDefault_theCardsAreGroupedByExtension_andClearingTheFiltersKeepsTheChosenWay() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            assertEquals(InventorySort.SET, repository.filters.last().sort)
+
+            viewModel.onViewChange(byCard = true)
+            advanceUntilIdle()
+            assertEquals(InventorySort.NAME, repository.filters.last().sort)
+            viewModel.onSortChange(InventorySort.QUANTITY)
+            advanceUntilIdle()
+            viewModel.onNameChange("eev")
+            advanceTimeBy(DEBOUNCE_PAST_MILLIS)
+            advanceUntilIdle()
+            viewModel.clearFilters()
+            advanceUntilIdle()
+
+            // The order is not a filter: it survives « Effacer les filtres ».
+            assertEquals(InventoryFilter(sort = InventorySort.QUANTITY), repository.filters.last())
+            assertTrue(viewModel.state.value.filter.isEmpty)
+        }
+
+    @Test
+    fun comingBackToTheExtensionView_thenToTheCardView_remembersTheLastSort() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onSortChange(InventorySort.RARITY)
+            advanceUntilIdle()
+            viewModel.onViewChange(byCard = false)
+            advanceUntilIdle()
+            assertEquals(InventorySort.SET, viewModel.state.value.filter.sort)
+            viewModel.onViewChange(byCard = true)
+            advanceUntilIdle()
+
+            assertEquals(InventorySort.RARITY, viewModel.state.value.filter.sort)
+            // Choosing the extension sort from the list is the same as the extension view.
+            viewModel.onSortChange(InventorySort.SET)
+            advanceUntilIdle()
+            assertEquals(InventorySort.SET, viewModel.state.value.filter.sort)
+            assertTrue(repository.listCalls.all { it == 1 })
+        }
+
+    @Test
+    fun theGroups_followTheExtensions_andPutThePersonalCardsTogether() = runTest(dispatcher) {
+        val first = Possession("a", card("c1", "Eevee"), Finish.NORMAL, 1)
+        val second = Possession("b", card("c2", "Jolteon"), Finish.NORMAL, 1)
+        val mine =
+            Possession("c", card("mine", "Pikachu des Alpes", isLocal = true), Finish.NORMAL, 1)
+        val viewModel = loaded(page(first, second, mine))
+
+        val groups = viewModel.state.value.groups
+
+        assertEquals(listOf("151", null), groups.map { it.setName })
+        assertEquals(listOf("c1", "c2"), groups[0].cards.map { it.card.id })
+        assertEquals(listOf("mine"), groups[1].cards.map { it.card.id })
+        assertEquals(InventoryUiState.PERSONAL, groups[1].key)
+    }
+
+    private companion object {
+        const val DEBOUNCE_PAST_MILLIS = 400L
     }
 }

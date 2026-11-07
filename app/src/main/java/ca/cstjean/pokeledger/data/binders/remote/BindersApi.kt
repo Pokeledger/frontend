@@ -16,7 +16,10 @@ import retrofit2.http.Query
  */
 interface BindersApi {
     @GET("binders")
-    suspend fun listBinders(@Query("cardId") cardId: String? = null): Response<BinderListDto>
+    suspend fun listBinders(
+        @Query("cardId") cardId: String? = null,
+        @Query("name") name: String? = null
+    ): Response<BinderListDto>
 
     @GET("binders/{id}")
     suspend fun getBinder(@Path("id") id: String, @Query("sort") sort: String): Response<BinderDto>

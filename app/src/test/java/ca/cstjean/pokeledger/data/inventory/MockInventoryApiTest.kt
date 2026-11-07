@@ -326,4 +326,88 @@ class MockInventoryApiTest {
     }
 
     private fun id(name: String) = MockCatalogData.verificationIdFor(name)
+
+    private suspend fun names(sort: String?) =
+        api.listItems(1, 50, sort = sort).body()!!.items.map { "${it.card.name}/${it.finish}" }
+
+    // Six cards over two extensions and the personal ones, to tell the sorts apart.
+    private suspend fun stock() {
+        test.signIn()
+        api.addItem(add("sv3pt5-134", "normal", 1)) // Vaporeon, Uncommon, 151 n° 134
+        api.addItem(add("sv3pt5-133", "holo", 1)) // Eevee, Common, 151 n° 133
+        api.addItem(add("sv3pt5-133", "normal", 4)) // five Eevee in all
+        api.addItem(add("sv8pt5-11", "normal", 2)) // Leafeon, Rare, Prismatic Evolutions n° 011
+        api.addItem(add("sv3pt5-199", "holo", 1)) // Charizard ex, Special Illustration Rare
+        val name = "Pikachu des Alpes"
+        val mine = LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
+        api.addItem(add(api.createLocalCard(mine).body()!!.id, "normal", 1))
+    }
+
+    @Test
+    fun withoutASort_orWithAnUnknownOne_theCardsAreByName() = runTest {
+        stock()
+
+        val byName = listOf(
+            "Charizard ex/holo",
+            "Eevee/holo",
+            "Eevee/normal",
+            "Leafeon/normal",
+            "Pikachu des Alpes/normal",
+            "Vaporeon/normal"
+        )
+        assertEquals(byName, names(null))
+        assertEquals(byName, names("name"))
+        assertEquals(byName, names("weird"))
+    }
+
+    @Test
+    fun theSetSort_groupsByExtensionThenNumber_withThePersonalCardsLast() = runTest {
+        stock()
+
+        assertEquals(
+            listOf(
+                "Eevee/holo",
+                "Eevee/normal",
+                "Vaporeon/normal",
+                "Charizard ex/holo",
+                "Leafeon/normal",
+                "Pikachu des Alpes/normal"
+            ),
+            names("set")
+        )
+    }
+
+    @Test
+    fun theRaritySort_putsTheRarestFirst_andAnUnknownRarityLast() = runTest {
+        stock()
+
+        assertEquals(
+            listOf(
+                "Charizard ex/holo",
+                "Leafeon/normal",
+                "Vaporeon/normal",
+                "Eevee/holo",
+                "Eevee/normal",
+                "Pikachu des Alpes/normal"
+            ),
+            names("rarity")
+        )
+    }
+
+    @Test
+    fun theQuantitySort_putsTheMostCopiesFirst_allFinishesOfACardAdded() = runTest {
+        stock()
+
+        assertEquals(
+            listOf(
+                "Eevee/holo",
+                "Eevee/normal",
+                "Leafeon/normal",
+                "Charizard ex/holo",
+                "Pikachu des Alpes/normal",
+                "Vaporeon/normal"
+            ),
+            names("quantity")
+        )
+    }
 }

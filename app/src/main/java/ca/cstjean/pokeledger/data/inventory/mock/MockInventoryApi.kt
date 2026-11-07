@@ -48,7 +48,8 @@ class MockInventoryApi(
         setId: String?,
         rarity: String?,
         finish: String?,
-        cardId: String?
+        cardId: String?,
+        sort: String?
     ): Response<PossessionPageDto> {
         delay(latencyMillis)
         return server.asUser { data ->
@@ -61,7 +62,7 @@ class MockInventoryApi(
                         (finish == null || item.finish == finish) &&
                         (cardId == null || card.id == cardId)
                 }
-                .sortedWith(compareBy({ it.card.name.lowercase() }, { it.card.id }, { it.finish }))
+                .sortedWith(comparatorFor(sort, data.ownedByCard()))
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
             val offset = (page.toLong() - 1).coerceAtLeast(0) * size
             val items = if (offset >= sorted.size) {
@@ -282,6 +283,46 @@ class MockInventoryApi(
 
     companion object {
         private const val DEFAULT_LATENCY_MILLIS = 450L
+
+        // The rarities of the simulated catalog, from the most common to the rarest (to confirm with the provider).
+        private val RARITY_ORDER = listOf(
+            "Common", "Uncommon", "Promo", "Rare", "Double Rare", "Illustration Rare",
+            "Special Illustration Rare", "Hyper Rare", "Rare Secret"
+        )
+
+        private fun rarityRank(rarity: String?): Int =
+            RARITY_ORDER.indexOfFirst { it.equals(rarity, ignoreCase = true) }
+
+        private fun numberOf(card: CatalogCardDto): Int =
+            card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
+
+        // Without a sort, by name (what the route did before it had one). The possessions of a card stay together.
+        private fun comparatorFor(
+            sort: String?,
+            totals: Map<String, Int>
+        ): Comparator<PossessionDto> {
+            val byName =
+                compareBy<PossessionDto>({
+                    it.card.name.lowercase()
+                }, { it.card.id }, { it.finish })
+            return when (sort) {
+                "set" -> compareBy<PossessionDto>(
+                    { it.card.setName == null },
+                    { it.card.setName?.lowercase() },
+                    { numberOf(it.card) }
+                ).then(byName)
+
+                "rarity" -> compareByDescending<PossessionDto> {
+                    rarityRank(it.card.rarity)
+                }.then(byName)
+
+                "quantity" -> compareByDescending<PossessionDto> {
+                    totals[it.card.id] ?: 0
+                }.then(byName)
+
+                else -> byName
+            }
+        }
         private const val HTTP_CREATED = 201
         private const val MAX_PAGE_SIZE = 50
 

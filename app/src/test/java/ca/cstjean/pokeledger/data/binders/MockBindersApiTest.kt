@@ -430,4 +430,37 @@ class MockBindersApiTest {
         const val JOLTEON = "sv3pt5-135"
         const val PIKACHU = "sv3pt5-25"
     }
+
+    @Test
+    fun list_withAName_keepsTheBindersWhoseNameContainsIt_whateverTheCase() = runTest {
+        create("Famille Évoli")
+        create("Doubles")
+        create("Mes évolutions")
+
+        assertEquals(
+            listOf("Famille Évoli", "Mes évolutions"),
+            api.listBinders(name = " ÉVOL").body()!!.items.map { it.name }
+        )
+        assertEquals(
+            listOf("Doubles"),
+            api.listBinders(name = "doub").body()!!.items.map {
+                it.name
+            }
+        )
+        assertTrue(api.listBinders(name = "zzz").body()!!.items.isEmpty())
+        assertEquals(3, api.listBinders(name = "  ").body()!!.items.size)
+    }
+
+    @Test
+    fun list_withACardAndAName_stillTellsWhichPossessionsEachMatchHolds() = runTest {
+        val a = create("Famille")
+        create("Autre")
+        val holo = own(EEVEE, "holo")
+        place(a.id, holo)
+
+        val items = api.listBinders(cardId = EEVEE, name = "fam").body()!!.items
+
+        assertEquals(listOf("Famille"), items.map { it.name })
+        assertEquals(listOf(holo), items.single().possessionIds)
+    }
 }

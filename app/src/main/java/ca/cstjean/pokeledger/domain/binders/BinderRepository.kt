@@ -75,9 +75,9 @@ sealed interface ReorderResult {
 interface BinderRepository {
     /**
      * The binders, by name. With [cardId], each tells which possessions of that card it holds (`possessionIds`),
-     * for the picker of the card detail.
+     * for the picker of the card detail. With [name], only the binders whose name contains it (a search).
      */
-    suspend fun list(cardId: String? = null): BindersResult
+    suspend fun list(cardId: String? = null, name: String? = null): BindersResult
 
     /** Binder [id] with its cards in the order of [sort]; the personal order is not changed by a sort. */
     suspend fun get(id: String, sort: BinderSort = BinderSort.CUSTOM): BinderResult

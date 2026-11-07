@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.card
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -130,9 +131,23 @@ fun CardDetailRoute(
         binderActions = CardBinderActions(
             onPlace = bindersViewModel::place,
             onRetry = bindersViewModel::retry,
-            onClose = bindersViewModel::clearMessages
+            onClose = bindersViewModel::clearMessages,
+            onSearch = bindersViewModel::search,
+            onClosedByItself = bindersViewModel::consumeClose
         )
     )
+}
+
+// « Retour » and the title; with the binder picker open, « Retour » closes the picker.
+@Composable
+private fun DetailHeader(onBack: () -> Unit) {
+    TextButton(
+        onClick = onBack,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(CardDetailTags.BACK)
+    ) {
+        Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
+    }
+    ScreenTitle(stringResource(R.string.card_detail_title))
 }
 
 /** « Fiche de la carte » of the Évoli mock-up. */
@@ -145,17 +160,32 @@ fun CardDetailScreen(
     binderActions: CardBinderActions = CardBinderActions()
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = modifier.fillMaxSize()) {
-        TextButton(
-            onClick = actions.onBack,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(CardDetailTags.BACK)
-        ) {
-            Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
+    val possessions = state.owned?.possessions.orEmpty()
+    val picking = pickerOpen && possessions.isNotEmpty()
+    val closePicker = {
+        pickerOpen = false
+        binderActions.onClose()
+    }
+    // The system back closes the picker before it leaves the card.
+    BackHandler(enabled = picking, onBack = closePicker)
+    // After a placement that left no other binder to add the card to, the picker closes by itself.
+    LaunchedEffect(bindersState.closeRequested) {
+        if (bindersState.closeRequested) {
+            pickerOpen = false
+            binderActions.onClosedByItself()
         }
-        ScreenTitle(stringResource(R.string.card_detail_title))
+    }
+    Column(modifier = modifier.fillMaxSize()) {
+        DetailHeader(onBack = if (picking) closePicker else actions.onBack)
         val card = state.card
         val failure = state.failure
         when {
+            picking -> AddToBinderPanel(
+                possessions,
+                bindersState,
+                binderActions.copy(onClose = closePicker)
+            )
+
             state.notFound -> InfoPanel(
                 title = stringResource(R.string.card_not_found_title),
                 message = stringResource(R.string.card_not_found_message),
@@ -183,19 +213,6 @@ fun CardDetailScreen(
         }
     }
     state.editing?.let { FinishDialog(it, state, actions) }
-    val possessions = state.owned?.possessions.orEmpty()
-    if (pickerOpen && possessions.isNotEmpty()) {
-        AddToBinderDialog(
-            possessions = possessions,
-            state = bindersState,
-            actions = binderActions.copy(
-                onClose = {
-                    pickerOpen = false
-                    binderActions.onClose()
-                }
-            )
-        )
-    }
     state.removing?.let { possession ->
         val known = bindersState.takeIf { it.failure == null && !it.isLoading }
         RemovalDialog(possession, known?.holding(possession), state, actions)
@@ -242,6 +259,14 @@ private fun CardContent(
                 bindersSummary(bindersState),
                 modifier = Modifier.testTag(CardDetailTags.BINDERS)
             )
+            // The last placement, once the picker closed by itself.
+            bindersState.placedIn?.let {
+                Text(
+                    text = stringResource(R.string.card_binder_placed, it),
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(vertical = 4.dp).testTag(CardBinderTags.PLACED_NOTE)
+                )
+            }
         }
         val owned = state.owned.takeIf { !state.isLoading }
         CardButtons(
