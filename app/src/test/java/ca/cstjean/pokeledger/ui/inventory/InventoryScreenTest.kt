@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -29,6 +30,7 @@ import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.FilterTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -276,7 +278,7 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.RARITY)).assertIsSelected()
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsDisplayed()
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.QUANTITY)).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).assertIsDisplayed()
     }
 
     @Test
@@ -294,11 +296,11 @@ class InventoryScreenTest {
 
         composeRule.onNodeWithTag(InventoryTags.VIEW_SET).performClick()
         composeRule.onNodeWithTag(InventoryTags.VIEW_CARD).performClick()
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.QUANTITY)).performClick()
+        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).performClick()
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.RARITY)).performClick()
 
         assertEquals(listOf(false, true), views)
-        assertEquals(listOf(InventorySort.QUANTITY, InventorySort.RARITY), sorts)
+        assertEquals(listOf(InventorySort.NAME, InventorySort.RARITY), sorts)
     }
 
     // A row of an extension: [owned] cards, shown out of [count].
@@ -420,5 +422,63 @@ class InventoryScreenTest {
 
         composeRule.onNodeWithTag(InventoryTags.EMPTY).assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.SHELVES).assertDoesNotExist()
+    }
+
+    private fun boundsOf(tag: String) =
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    @Test
+    fun theViewChips_areAboveTheFilters_theSameSize_andCentred() {
+        show(InventoryUiState(isLoading = false))
+
+        val set = boundsOf(InventoryTags.VIEW_SET)
+        val card = boundsOf(InventoryTags.VIEW_CARD)
+        val rarity = boundsOf(FilterTags.RARITY)
+        val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+
+        // « Par extension | Par carte » come above « Rareté » and « Finition ».
+        assertTrue(set.bottom <= rarity.top && card.bottom <= rarity.top)
+        assertTrue(boundsOf(InventoryTags.SEARCH).bottom <= set.top)
+        // The same width and height, side by side.
+        assertEquals(set.width, card.width, 0.5f)
+        assertEquals(set.height, card.height, 0.5f)
+        assertEquals(set.top, card.top, 0.5f)
+        // Centred: as much room on the left of the first as on the right of the second.
+        assertEquals(set.left - root.left, root.right - card.right, 1f)
+    }
+
+    @Test
+    fun theQuantityOrder_isBesideTheFilters_andOffersAscendingAndDescending() {
+        val orders = mutableListOf<InventorySort?>()
+        show(
+            InventoryUiState(isLoading = false),
+            InventoryActions(onQuantityOrderChange = { orders += it })
+        )
+
+        assertTrue(boundsOf(InventoryTags.QUANTITY_ORDER).left >= boundsOf(FilterTags.FINISH).right)
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
+        composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_QUANTITY_ASC").performClick()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
+        composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_QUANTITY").performClick()
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
+        composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_all").performClick()
+
+        assertEquals(listOf(InventorySort.QUANTITY_ASC, InventorySort.QUANTITY, null), orders)
+    }
+
+    @Test
+    fun theChosenQuantityOrder_isShownOnItsChip_andTheCardViewIsSelected() {
+        show(
+            InventoryUiState(
+                isLoading = false,
+                items = listOf(Possession("a", eevee, Finish.HOLO, 1)),
+                filter = InventoryFilter(sort = InventorySort.QUANTITY_ASC)
+            )
+        )
+
+        composeRule.onNodeWithText("Quantité ↑").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.VIEW_CARD).assertIsSelected()
+        // The sort chips next to it (name, rarity) are not the ones in use.
+        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsDisplayed()
     }
 }

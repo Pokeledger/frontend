@@ -88,13 +88,15 @@ sealed interface RemoveResult {
 
 /**
  * How the inventory is ordered. [SET] (the default) groups the cards by extension, then by number; the others list
- * the cards one by one: by name, rarest first, or most copies first. The possessions of a card stay together.
+ * the cards one by one: by name, rarest first, or by copies owned, most first ([QUANTITY]) or fewest first
+ * ([QUANTITY_ASC]). The possessions of a card stay together.
  */
 enum class InventorySort(val apiValue: String) {
     SET("set"),
     NAME("name"),
     RARITY("rarity"),
-    QUANTITY("quantity")
+    QUANTITY("quantity"),
+    QUANTITY_ASC("quantity_asc")
 }
 
 /** Filters of the inventory (RM-INV-12) and its order; the empty filter lists everything. */

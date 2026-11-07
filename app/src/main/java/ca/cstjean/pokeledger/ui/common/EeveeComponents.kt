@@ -147,7 +147,13 @@ fun SearchPill(
 }
 
 /** One choice of a [FilterChipMenu]: [value] null means « every value ». */
-data class FilterOption<T>(val value: T?, val label: String, val enabled: Boolean = true)
+data class FilterOption<T>(
+    val value: T?,
+    val label: String,
+    val enabled: Boolean = true,
+    /** What the chip shows once this option is chosen, when [label] is too long for a chip. */
+    val shortLabel: String? = null
+)
 
 /**
  * A filter of the mock-up (« Extension », « Rareté »…): a chip that opens its choices. The chip shows the
@@ -184,7 +190,7 @@ fun <T> FilterChipMenu(
                 .semantics { contentDescription = chosen?.let { "$label : ${it.label}" } ?: label }
         ) {
             Text(
-                text = chosen?.label ?: label,
+                text = chosen?.let { it.shortLabel ?: it.label } ?: label,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

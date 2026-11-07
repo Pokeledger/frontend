@@ -211,7 +211,12 @@
     <string name="inventory_sort_label">Trier par</string>
     <string name="inventory_sort_name">Nom</string>
     <string name="inventory_sort_rarity">Rareté</string>
-    <string name="inventory_sort_quantity">Quantité</string>
+    <string name="inventory_quantity">Quantité</string>
+    <string name="inventory_quantity_default">Ordre par défaut</string>
+    <string name="inventory_quantity_asc">Croissant : les moins détenues d\'abord</string>
+    <string name="inventory_quantity_desc">Décroissant : les plus détenues d\'abord</string>
+    <string name="inventory_quantity_asc_short">Quantité ↑</string>
+    <string name="inventory_quantity_desc_short">Quantité ↓</string>
     <string name="inventory_set_personal">Cartes personnelles</string>
     <plurals name="inventory_set_card_count">
         <item quantity="one">%d carte</item>

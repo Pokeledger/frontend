@@ -419,7 +419,7 @@ class BindersFlowTest {
                 InventoryTags.header("sv3pt5")
             ).fetchSemanticsNodes().isEmpty()
         }
-        activityRule.onNodeWithTag(InventoryTags.sort(InventorySort.QUANTITY)).performClick()
+        activityRule.onNodeWithTag(InventoryTags.sort(InventorySort.RARITY)).performClick()
         waitForTag(InventoryTags.card(EEVEE))
 
         activityRule.onNodeWithTag(InventoryTags.VIEW_SET).performClick()

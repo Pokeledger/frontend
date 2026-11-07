@@ -48,7 +48,9 @@ data class CardFilterActions(
 fun CardFilterRow(
     values: CardFilterValues,
     actions: CardFilterActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** One more chip after the filters (the inventory's order by quantity). */
+    extra: (@Composable () -> Unit)? = null
 ) {
     val all = stringResource(R.string.filter_all)
     val unsupported = stringResource(R.string.filter_set_unsupported)
@@ -102,5 +104,6 @@ fun CardFilterRow(
                 tag = FilterTags.CATEGORY
             )
         }
+        extra?.invoke()
     }
 }

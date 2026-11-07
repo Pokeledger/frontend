@@ -388,6 +388,8 @@ class MockInventoryApi(
                     totals[it.card.id] ?: 0
                 }.then(byName)
 
+                "quantity_asc" -> compareBy<PossessionDto> { totals[it.card.id] ?: 0 }.then(byName)
+
                 else -> byName
             }
         }

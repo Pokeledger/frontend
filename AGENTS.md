@@ -44,7 +44,9 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
   Inventaire (par défaut « Par extension » : **une ligne par extension**, trois cartes en vue et les autres à faire
   glisser, lue par pages d'extensions (`GET /collection/sets`); toucher le nom de l'extension ou « Voir tout » ouvre
-  toutes ses cartes; ou « Par carte » avec le choix du tri Nom / Rareté / Quantité; le bouton « + Ajouter » n'est
+  toutes ses cartes; ou « Par carte » avec le choix du tri Nom / Rareté; « Par extension | Par carte » sont deux puces de même taille,
+  centrées, au-dessus des filtres Rareté et Finition, suivis de la puce « Quantité » (croissant ou décroissant, ce qui
+  passe à la vue « Par carte »); le bouton « + Ajouter » n'est
   que sur cet onglet; une vignette par carte, finitions regroupées
   « 2 (Normale ×1, Holo ×1) », recherche et filtres Rareté et Finition envoyés au serveur, sans filtre Extension
   puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).

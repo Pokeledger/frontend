@@ -231,9 +231,12 @@ Filtres facultatifs (proposés), mêmes noms que `GET /cards` (RM-INV-12) : `nam
 | `name` | par nom de carte (sans `sort`, la route trie ainsi, comme avant) |
 | `rarity` | les plus rares d'abord (ordre du fournisseur, à confirmer), puis par nom; une rareté inconnue ou absente à la fin |
 | `quantity` | le plus d'exemplaires d'abord (toutes finitions de la carte additionnées), puis par nom |
+| `quantity_asc` | le moins d'exemplaires d'abord (même total par carte), puis par nom |
 
 Un `sort` inconnu donne le tri par nom. L'application propose « Par extension » (`set`) ou « Par carte » avec le
-choix du tri (`name`, `rarity`, `quantity`).
+choix du tri (`name`, `rarity`), et, à côté des filtres Rareté et Finition, une puce « Quantité » : croissant
+(`quantity_asc`) ou décroissant (`quantity`). Ces deux ordres classent les cartes une à une : la puce passe à la
+vue « Par carte », et « Ordre par défaut » rend la vue et le tri d'avant.
 
 ```json
 { "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5 } ], "page": 1, "pageSize": 20, "total": 1 }

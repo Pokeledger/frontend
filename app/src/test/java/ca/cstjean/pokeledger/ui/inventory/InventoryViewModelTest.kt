@@ -392,6 +392,46 @@ class InventoryViewModelTest {
             assertTrue(viewModel.state.value.items.isEmpty())
         }
 
+    @Test
+    fun theQuantityOrder_switchesToTheCardView_andClearingItGivesBackWhatTheUserHad() =
+        runTest(dispatcher) {
+            // From the extensions.
+            val fromExtensions = InventoryViewModel(repository)
+            fromExtensions.refresh()
+            advanceUntilIdle()
+            fromExtensions.onQuantityOrderChange(InventorySort.QUANTITY_ASC)
+            advanceUntilIdle()
+            assertEquals(InventorySort.QUANTITY_ASC, repository.filters.last().sort)
+            assertFalse(fromExtensions.state.value.isByExtension)
+            fromExtensions.onQuantityOrderChange(InventorySort.QUANTITY)
+            advanceUntilIdle()
+            assertEquals(InventorySort.QUANTITY, repository.filters.last().sort)
+            fromExtensions.onQuantityOrderChange(null)
+            advanceUntilIdle()
+            assertTrue(fromExtensions.state.value.isByExtension)
+
+            // From the cards sorted by rarity: that sort comes back, and the quantity never replaces it.
+            val viewModel = loaded()
+            viewModel.onSortChange(InventorySort.RARITY)
+            advanceUntilIdle()
+            viewModel.onQuantityOrderChange(InventorySort.QUANTITY)
+            advanceUntilIdle()
+            viewModel.onViewChange(byCard = false)
+            advanceUntilIdle()
+            viewModel.onViewChange(byCard = true)
+            advanceUntilIdle()
+            assertEquals(InventorySort.RARITY, viewModel.state.value.filter.sort)
+            viewModel.onQuantityOrderChange(InventorySort.QUANTITY_ASC)
+            advanceUntilIdle()
+            viewModel.onQuantityOrderChange(null)
+            advanceUntilIdle()
+            assertEquals(InventorySort.RARITY, viewModel.state.value.filter.sort)
+            val reads = repository.filters.size
+            viewModel.onQuantityOrderChange(null) // nothing to give back
+            advanceUntilIdle()
+            assertEquals(reads, repository.filters.size)
+        }
+
     private companion object {
         const val DEBOUNCE_PAST_MILLIS = 400L
     }

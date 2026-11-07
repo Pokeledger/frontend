@@ -524,4 +524,21 @@ class MockInventoryApiTest {
         )
         assertEquals(listOf("Pikachu des Alpes"), personal.map { it.card.name })
     }
+
+    @Test
+    fun theQuantityAscSort_putsTheFewestCopiesFirst() = runTest {
+        stock()
+
+        assertEquals(
+            listOf(
+                "Charizard ex/holo",
+                "Pikachu des Alpes/normal",
+                "Vaporeon/normal",
+                "Leafeon/normal",
+                "Eevee/holo",
+                "Eevee/normal"
+            ),
+            names("quantity_asc")
+        )
+    }
 }

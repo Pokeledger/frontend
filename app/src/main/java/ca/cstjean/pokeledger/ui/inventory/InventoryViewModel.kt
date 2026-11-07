@@ -48,6 +48,7 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
     private var loadJob: Job? = null
     private var generation = 0
     private var cardSort = InventorySort.NAME
+    private var beforeQuantity = InventorySort.SET
 
     /** Loads the first page again (each time the tab is shown), blocking the previous pagination. */
     fun refresh() {
@@ -74,9 +75,27 @@ class InventoryViewModel @Inject constructor(private val repository: InventoryRe
     /** The way cards are listed one by one; choosing one switches to the « Par carte » view. */
     fun onSortChange(sort: InventorySort) {
         if (sort == InventorySort.SET) return onViewChange(byCard = false)
-        cardSort = sort
+        if (!sort.isByQuantity) cardSort = sort
         change { copy(sort = sort) }
     }
+
+    /**
+     * The cards in order of copies owned: [InventorySort.QUANTITY] most first, [InventorySort.QUANTITY_ASC] fewest
+     * first. It orders cards one by one, so it switches to the « Par carte » view; null gives back the view and
+     * the sort the user had before.
+     */
+    fun onQuantityOrderChange(order: InventorySort?) {
+        val current = mutableState.value.filter.sort
+        if (order == null) {
+            if (current.isByQuantity) change { copy(sort = beforeQuantity) }
+            return
+        }
+        if (!current.isByQuantity) beforeQuantity = current
+        change { copy(sort = order) }
+    }
+
+    private val InventorySort.isByQuantity: Boolean
+        get() = this == InventorySort.QUANTITY || this == InventorySort.QUANTITY_ASC
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
         mutableState.update { it.copy(filter = it.filter.edit()) }
