@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,9 +70,12 @@ fun CardFilterRow(
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         },
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp) else FilterSpacing
     ) {
         val chip = if (fill) Modifier.weight(1f) else Modifier
+        // Chips of one size share a fixed height, so a chip with a longer text never sits higher or lower.
+        val height = if (fill) FILL_CHIP_HEIGHT else null
         actions.onSet?.let { onSet ->
             FilterChipMenu(
                 label = stringResource(R.string.filter_extension),
@@ -86,7 +90,8 @@ fun CardFilterRow(
                 onSelect = onSet,
                 tag = FilterTags.SET,
                 modifier = chip,
-                fill = fill
+                fill = fill,
+                chipHeight = height
             )
         }
         FilterChipMenu(
@@ -97,7 +102,8 @@ fun CardFilterRow(
             onSelect = actions.onRarity,
             tag = FilterTags.RARITY,
             modifier = chip,
-            fill = fill
+            fill = fill,
+                chipHeight = height
         )
         FilterChipMenu(
             label = stringResource(R.string.filter_finish),
@@ -107,7 +113,8 @@ fun CardFilterRow(
             onSelect = actions.onFinish,
             tag = FilterTags.FINISH,
             modifier = chip,
-            fill = fill
+            fill = fill,
+                chipHeight = height
         )
         actions.onCategory?.let { onCategory ->
             FilterChipMenu(
@@ -120,9 +127,13 @@ fun CardFilterRow(
                 onSelect = onCategory,
                 tag = FilterTags.CATEGORY,
                 modifier = chip,
-                fill = fill
+                fill = fill,
+                chipHeight = height
             )
         }
         extra?.invoke(this)
     }
 }
+
+/** The height of the chips of a row that fills its width (as the view chips of the inventory). */
+private val FILL_CHIP_HEIGHT = 36.dp

@@ -42,7 +42,8 @@ interface InventoryApi {
         @Query("finish") finish: String? = null,
         @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null,
         @Query("quantity") quantity: Int? = null,
-        @Query("minQuantity") minQuantity: Int? = null
+        @Query("minQuantity") minQuantity: Int? = null,
+        @Query("sort") sort: String? = null
     ): Response<SetShelfPageDto>
 
     @Suppress("LongParameterList") // The filters of `GET /collection/items`.

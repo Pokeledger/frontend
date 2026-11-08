@@ -90,7 +90,8 @@ class MockInventoryApi(
         finish: String?,
         nationalPokedexNumber: Int?,
         quantity: Int?,
-        minQuantity: Int?
+        minQuantity: Int?,
+        sort: String?
     ): Response<SetShelfPageDto> {
         delay(latencyMillis)
         val criteria = MockInventoryCriteria(
@@ -103,12 +104,13 @@ class MockInventoryApi(
         )
         val refused = listFailure<SetShelfPageDto>(criteria)
             ?: if (page < 1) responses.invalid("page", "INVALID") else null
+            ?: if (sort != null && sort !in SHELF_SORTS) responses.invalid("sort", "INVALID") else null
         return refused ?: server.asUser { data ->
             val shelves = data.possessionDtos()
                 .filter(criteria::matches)
                 .groupBy { it.card.setId }
                 .map { (setId, possessions) -> shelfOf(setId, possessions) }
-                .sortedWith(compareBy({ it.setId == null }, { it.setName?.lowercase() }))
+                .sortedWith(shelfOrder(sort))
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
             val offset = (page.toLong() - 1) * size
             val items = if (offset >= shelves.size) {
@@ -118,6 +120,18 @@ class MockInventoryApi(
             }
             Response.success(SetShelfPageDto(items, page, size, shelves.size))
         } ?: unauthorized()
+    }
+
+    // By name (the personal cards last); or by the number of cards owned of the extension, then by name.
+    private fun shelfOrder(sort: String?): Comparator<SetShelfDto> {
+        val byName = compareBy<SetShelfDto>({ it.setId == null }, { it.setName?.lowercase() })
+        return when (sort) {
+            "cards" -> compareByDescending<SetShelfDto> { it.cardCount }.then(byName)
+
+            "cards_asc" -> compareBy<SetShelfDto> { it.cardCount }.then(byName)
+
+            else -> byName
+        }
     }
 
     private fun shelfOf(setId: String?, possessions: List<PossessionDto>): SetShelfDto {
@@ -410,6 +424,7 @@ class MockInventoryApi(
             card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
 
         private const val HTTP_CREATED = 201
+        private val SHELF_SORTS = setOf("name", "cards", "cards_asc")
         private const val MAX_PAGE_SIZE = 50
 
         /** A card of the catalog, or a personal card of this account. */

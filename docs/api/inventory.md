@@ -270,7 +270,9 @@ extension** (`page` à partir de 1, `pageSize` comme pour les cartes), triées p
 cartes personnelles (qui n'ont aucune extension) en dernier. Filtres facultatifs, mêmes noms que
 `GET /collection/items` : `name`, `nationalPokedexNumber`, `rarity`, `finish`, `quantity`, `minQuantity` (ils
 réduisent les cartes de chaque ligne; une extension sans carte correspondante n'est pas listée). L'extension
-(`setId`) et le tri ne s'appliquent pas. Mêmes erreurs `400` que `GET /collection/items`.
+(`setId`) ne s'applique pas. `sort` ordonne les extensions : `name` (défaut, par nom), `cards` (le plus de
+cartes possédées d'abord) ou `cards_asc` (le moins d'abord), puis par nom; un autre `sort` donne `400`. C'est la
+puce « Quantité » de la vue « Par extension ». Mêmes erreurs `400` que `GET /collection/items`.
 
 ```json
 {

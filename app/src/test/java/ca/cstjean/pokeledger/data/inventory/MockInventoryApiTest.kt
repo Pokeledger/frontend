@@ -445,6 +445,19 @@ class MockInventoryApiTest {
         }
 
     @Test
+    fun sets_canBeOrderedByTheNumberOfCardsOwned_mostOrFewestFirst_thenByName() = runTest {
+        stock()
+
+        val most = api.listSets(1, 10, sort = "cards").body()!!.items.map { it.setName }
+        val fewest = api.listSets(1, 10, sort = "cards_asc").body()!!.items.map { it.setName }
+
+        // 151 has 3 cards, the others 1 each (the personal cards, without a name, come last on a tie).
+        assertEquals(listOf("151", "Prismatic Evolutions", null), most)
+        assertEquals(listOf("Prismatic Evolutions", null, "151"), fewest)
+        assertEquals(400, api.listSets(1, 10, sort = "weird").code())
+    }
+
+    @Test
     fun sets_showsAtMostTenCardsOfAnExtension_butCountsThemAll() = runTest {
         test.signIn()
         ownWholeSet151()

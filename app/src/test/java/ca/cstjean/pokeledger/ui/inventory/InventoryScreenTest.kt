@@ -315,30 +315,6 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun theQuantityChip_showsTheFilter() {
-        show(
-            InventoryUiState(
-                isLoading = false,
-                filter = InventoryFilter(quantity = QuantityFilter.AtLeast(5))
-            )
-        )
-
-        composeRule.onNodeWithText("Quantité ≥ 5").assertIsDisplayed()
-    }
-
-    @Test
-    fun anExactQuantity_isShownOnTheChip() {
-        show(
-            InventoryUiState(
-                isLoading = false,
-                filter = InventoryFilter(quantity = QuantityFilter.Exactly(1))
-            )
-        )
-
-        composeRule.onNodeWithText("Quantité = 1").assertIsDisplayed()
-    }
-
-    @Test
     fun aChosenFilter_showsItsValue_andCanBeCleared() {
         var set: String? = "sv3pt5"
         showDuplicates(

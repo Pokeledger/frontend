@@ -29,6 +29,7 @@ import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
@@ -102,7 +103,8 @@ class InventoryRepositoryImpl @Inject constructor(
                 finish = filter.finish?.apiValue,
                 nationalPokedexNumber = filter.pokedexNumber,
                 quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
-                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                sort = filter.shelfSort.takeIf { it != ShelfSort.NAME }?.apiValue
             )
         }
     ) {

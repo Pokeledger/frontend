@@ -43,6 +43,7 @@ import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.ui.common.CardFilterActions
 import ca.cstjean.pokeledger.ui.common.CardFilterRow
 import ca.cstjean.pokeledger.ui.common.CardFilterValues
@@ -111,6 +112,7 @@ data class CollectionListActions(
     val onSortChange: (InventorySort) -> Unit = {},
     val onViewChange: (byCard: Boolean) -> Unit = {},
     val onQuantityOrderChange: (InventorySort?) -> Unit = {},
+    val onShelfSortChange: (ShelfSort?) -> Unit = {},
     val onClearFilters: () -> Unit = {},
     val onSaveScroll: (listId: Int, index: Int, offset: Int) -> Unit = { _, _, _ -> }
 )
@@ -141,6 +143,7 @@ private fun CollectionListViewModel.actions(
     onSortChange = ::onSortChange,
     onViewChange = ::onViewChange,
     onQuantityOrderChange = ::onQuantityOrderChange,
+    onShelfSortChange = ::onShelfSortChange,
     onClearFilters = ::clearFilters,
     onSaveScroll = ::saveScroll
 )
@@ -283,6 +286,9 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
             // « Par extension | Par carte », then the filters (Rareté, Finition, Quantité).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
             ViewChoice(state.filter.sort, actions)
+            // « Par extension »: Rareté, Finition and Quantité (the extensions by number of cards owned). « Par carte »: Rareté
+            // and Finition, then Nom and Quantité: two boxes of the same size per line.
+            val byCard = state.filter.sort != InventorySort.SET
             CardFilterRow(
                 values = CardFilterValues(
                     sets = emptyList(),
@@ -295,18 +301,14 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
                     onRarity = actions.onRarityChange,
                     onFinish = actions.onFinishChange
                 ),
-                extra = {
-                    QuantityChip(
-                        quantity = state.filter.quantity,
-                        onQuantity = actions.onQuantityChange,
-                        tags = tags,
-                        modifier = Modifier.weight(1f),
-                        fill = true
-                    )
+                extra = if (byCard) {
+                    null
+                } else {
+                    { ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f)) }
                 },
                 fill = true
             )
-            CardSorts(state.filter.sort, actions)
+            if (byCard) CardSorts(state.filter.sort, actions)
         }
         PullToRefreshList(
             state = state,
@@ -373,64 +375,83 @@ private fun ViewChip(
     }
 }
 
-// « Par carte »: how the cards are sorted: by name, by rarity, or by copies owned (fewest or most first).
+// « Par carte »: the order of the cards, by name or by copies owned (fewest or most first). Two boxes of the
+// same size, like the two filters above them.
 @Composable
 private fun CardSorts(sort: InventorySort, actions: CollectionListActions) {
-    if (sort == InventorySort.SET) return
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = stringResource(R.string.inventory_sort_label),
-            style = MaterialTheme.typography.labelLarge
+        ViewChip(
+            label = stringResource(R.string.inventory_sort_name),
+            selected = sort == InventorySort.NAME,
+            tag = InventoryTags.sort(InventorySort.NAME),
+            onClick = { actions.onSortChange(InventorySort.NAME) },
+            modifier = Modifier.weight(1f)
         )
-        // The three choices share the width, like the chips of the filters above them.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            listOf(
-                InventorySort.NAME to R.string.inventory_sort_name,
-                InventorySort.RARITY to R.string.inventory_sort_rarity
-            ).forEach { (option, label) ->
-                ViewChip(
-                    label = stringResource(label),
-                    selected = sort == option,
-                    tag = InventoryTags.sort(option),
-                    onClick = { actions.onSortChange(option) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            QuantityOrder(sort, actions, Modifier.weight(1f))
-        }
+        QuantityOrder(sort, actions, Modifier.weight(1f))
     }
 }
 
 // The cards in order of copies owned, fewest first or most first.
 @Composable
 private fun QuantityOrder(sort: InventorySort, actions: CollectionListActions, modifier: Modifier) {
+    QuantityMenu(
+        selected = sort.takeIf { it == InventorySort.QUANTITY || it == InventorySort.QUANTITY_ASC },
+        ascending = InventorySort.QUANTITY_ASC,
+        descending = InventorySort.QUANTITY,
+        onSelect = actions.onQuantityOrderChange,
+        modifier = modifier
+    )
+}
+
+// « Par extension »: the same menu, ordering the extensions by how many cards are owned of them.
+@Composable
+private fun ShelfQuantityOrder(
+    order: ShelfSort,
+    actions: CollectionListActions,
+    modifier: Modifier
+) {
+    QuantityMenu(
+        selected = order.takeIf { it != ShelfSort.NAME },
+        ascending = ShelfSort.CARDS_ASC,
+        descending = ShelfSort.CARDS,
+        onSelect = actions.onShelfSortChange,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun <T : Any> QuantityMenu(
+    selected: T?,
+    ascending: T,
+    descending: T,
+    onSelect: (T?) -> Unit,
+    modifier: Modifier
+) {
     FilterChipMenu(
         label = stringResource(R.string.inventory_quantity),
-        selected = sort.takeIf { it == InventorySort.QUANTITY || it == InventorySort.QUANTITY_ASC },
+        selected = selected,
         options = listOf(
-            FilterOption<InventorySort>(null, stringResource(R.string.inventory_quantity_default)),
+            FilterOption<T>(null, stringResource(R.string.inventory_quantity_default)),
             FilterOption(
-                InventorySort.QUANTITY_ASC,
+                ascending,
                 stringResource(R.string.inventory_quantity_asc),
                 shortLabel = stringResource(R.string.inventory_quantity_asc_short)
             ),
             FilterOption(
-                InventorySort.QUANTITY,
+                descending,
                 stringResource(R.string.inventory_quantity_desc),
                 shortLabel = stringResource(R.string.inventory_quantity_desc_short)
             )
         ),
-        onSelect = actions.onQuantityOrderChange,
+        onSelect = onSelect,
         tag = InventoryTags.QUANTITY_ORDER,
         modifier = modifier,
-        fill = true
+        fill = true,
+        chipHeight = CHIP_HEIGHT.dp
     )
 }
 

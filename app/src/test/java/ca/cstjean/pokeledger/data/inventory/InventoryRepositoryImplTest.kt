@@ -22,6 +22,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.test.runTest
@@ -408,6 +409,18 @@ class InventoryRepositoryImplTest {
         assertEquals("holo", request.url.queryParameter("finish"))
         assertEquals("2", request.url.queryParameter("minQuantity"))
         assertNull(request.url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_sendTheOrderOfTheExtensions_onlyWhenItIsNotByName() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.sets(1, InventoryFilter(shelfSort = ShelfSort.NAME))
+        repository.sets(1, InventoryFilter(shelfSort = ShelfSort.CARDS_ASC))
+
+        assertNull(http.server.takeRequest().url.queryParameter("sort"))
+        assertEquals("cards_asc", http.server.takeRequest().url.queryParameter("sort"))
     }
 
     @Test

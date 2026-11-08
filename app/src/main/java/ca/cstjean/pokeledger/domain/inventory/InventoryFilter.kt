@@ -20,6 +20,16 @@ enum class InventorySort(val apiValue: String) {
 }
 
 /**
+ * Order of the extensions of « Par extension »: by name (the default), or by the number of cards the account
+ * owns of them, most first ([CARDS]) or fewest first ([CARDS_ASC]).
+ */
+enum class ShelfSort(val apiValue: String) {
+    NAME("name"),
+    CARDS("cards"),
+    CARDS_ASC("cards_asc")
+}
+
+/**
  * Quantity of **one possession** (one card in one finish), never the total of the card (Q15, decided by
  * the PO): with 1 normal + 1 holo, « at least 2 » matches nothing.
  */
@@ -49,7 +59,9 @@ data class InventoryFilter(
     val finish: Finish? = null,
     val quantity: QuantityFilter? = null,
     val sort: InventorySort = InventorySort.NAME,
-    val cardId: String? = null
+    val cardId: String? = null,
+    /** The order of the extensions in « Par extension »; like [sort], it is not a criterion. */
+    val shelfSort: ShelfSort = ShelfSort.NAME
 ) {
     private val query get() = CardQuery(text = text, field = this.field)
 

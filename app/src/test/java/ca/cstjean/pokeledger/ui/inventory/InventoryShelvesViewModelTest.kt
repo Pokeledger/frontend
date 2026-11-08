@@ -11,6 +11,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
@@ -258,6 +259,34 @@ class InventoryShelvesViewModelTest {
             viewModel.onQuantityOrderChange(null) // nothing to give back
             advanceUntilIdle()
             assertEquals(reads, repository.filters.size)
+        }
+
+    @Test
+    fun theShelfQuantityOrder_ordersTheExtensions_staysInTheExtensionView_andSurvivesClearingTheFilters() =
+        runTest(dispatcher) {
+            repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo))
+            val viewModel = InventoryViewModel(repository, sets, changes)
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            viewModel.onShelfSortChange(ShelfSort.CARDS)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.isByExtension)
+            assertEquals(ShelfSort.CARDS, repository.shelfFilters.last().shelfSort)
+            assertTrue(repository.listCalls.isEmpty())
+
+            viewModel.onTextChange("eev")
+            advanceTimeBy(DEBOUNCE_PAST_MILLIS)
+            advanceUntilIdle()
+            viewModel.clearFilters()
+            advanceUntilIdle()
+            assertEquals(ShelfSort.CARDS, repository.shelfFilters.last().shelfSort)
+
+            viewModel.onShelfSortChange(null)
+            advanceUntilIdle()
+            assertEquals(ShelfSort.NAME, repository.shelfFilters.last().shelfSort)
+            assertTrue(viewModel.state.value.isByExtension)
         }
 
     private companion object {

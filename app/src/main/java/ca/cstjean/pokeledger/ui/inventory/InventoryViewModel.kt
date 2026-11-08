@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -250,11 +251,14 @@ abstract class CollectionListViewModel(
         change { copy(sort = order) }
     }
 
+    /** « Par extension »: the extensions by name (null, the default), or by how many cards are owned of them. */
+    fun onShelfSortChange(order: ShelfSort?) = change { copy(shelfSort = order ?: ShelfSort.NAME) }
+
     private val InventorySort.isByQuantity: Boolean
         get() = this == InventorySort.QUANTITY || this == InventorySort.QUANTITY_ASC
 
     /** Clears the text and every filter; the order and the search field stay. */
-    fun clearFilters() = change { InventoryFilter(field = field, sort = sort) }
+    fun clearFilters() = change { InventoryFilter(field = field, sort = sort, shelfSort = shelfSort) }
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
         mutableState.update { it.copy(filter = it.filter.edit()) }

@@ -8,6 +8,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -96,7 +104,10 @@ fun PillButton(text: String, onClick: () -> Unit, tag: String, modifier: Modifie
     }
 }
 
-/** The rounded search field of the mock-up, placeholder centred. */
+/**
+ * The rounded search field of the mock-up, placeholder centred. [compact] makes it lower (about 40 dp instead of
+ * 56 dp).
+ */
 @Composable
 @Suppress("LongParameterList") // A Compose field: each parameter is one independent input.
 fun SearchPill(
@@ -107,8 +118,13 @@ fun SearchPill(
     modifier: Modifier = Modifier,
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    compact: Boolean = false
 ) {
+    if (compact) {
+        CompactSearchPill(value, onValueChange, placeholder, tag, modifier, error, keyboardOptions, trailing)
+        return
+    }
     TextField(
         value = value,
         onValueChange = onValueChange,
@@ -169,7 +185,9 @@ fun <T> FilterChipMenu(
     tag: String,
     modifier: Modifier = Modifier,
     /** The chip fills the width it is given, its text centred (a row of chips of the same size). */
-    fill: Boolean = false
+    fill: Boolean = false,
+    /** A fixed height, the text centred in it (to sit level with other controls of that height). */
+    chipHeight: Dp? = null
 ) {
     var open by remember { mutableStateOf(false) }
     val chosen = options.firstOrNull { it.value != null && it.value == selected }
@@ -189,6 +207,7 @@ fun <T> FilterChipMenu(
             },
             modifier = Modifier
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .then(if (chipHeight != null) Modifier.height(chipHeight) else Modifier)
                 .testTag(tag)
                 .semantics { contentDescription = chosen?.let { "$label : ${it.label}" } ?: label }
         ) {
@@ -200,6 +219,13 @@ fun <T> FilterChipMenu(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                    .then(
+                        if (chipHeight != null) {
+                            Modifier.fillMaxHeight().wrapContentHeight(Alignment.CenterVertically)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(horizontal = if (fill) 6.dp else 18.dp, vertical = 8.dp)
             )
         }
@@ -448,3 +474,69 @@ fun InfoPanel(title: String, message: String, tag: String, modifier: Modifier = 
 val FilterSpacing = Arrangement.spacedBy(12.dp)
 
 private const val CARD_ASPECT_RATIO = 63f / 88f
+
+// The same field with less room above and below the text: the M3 field keeps 56 dp, this one only what it holds.
+@Composable
+@Suppress("LongParameterList") // Same inputs as SearchPill.
+private fun CompactSearchPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    tag: String,
+    modifier: Modifier,
+    error: String?,
+    keyboardOptions: KeyboardOptions,
+    trailing: (@Composable () -> Unit)?
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = TextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+        cursorColor = MaterialTheme.colorScheme.secondary,
+        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = KeyboardActions.Default,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .semantics {
+                contentDescription = placeholder
+                if (error != null) error(error)
+            },
+        decorationBox = { innerTextField ->
+            TextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = innerTextField,
+                enabled = true,
+                singleLine = true,
+                visualTransformation = VisualTransformation.None,
+                interactionSource = interactionSource,
+                isError = error != null,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                trailingIcon = trailing,
+                supportingText = error?.let { text -> { Text(text) } },
+                shape = RoundedCornerShape(14.dp),
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+    )
+}

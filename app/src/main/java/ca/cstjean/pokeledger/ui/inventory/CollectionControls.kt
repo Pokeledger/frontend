@@ -109,7 +109,8 @@ internal fun CollectionSearchBar(
                 modifier = Modifier.padding(end = 8.dp)
             )
         },
-        modifier = modifier
+        modifier = modifier,
+        compact = true
     )
 }
 

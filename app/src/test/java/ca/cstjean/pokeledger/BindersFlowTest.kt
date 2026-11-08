@@ -419,7 +419,15 @@ class BindersFlowTest {
                 InventoryTags.header("sv3pt5")
             ).fetchSemanticsNodes().isEmpty()
         }
-        activityRule.onNodeWithTag(InventoryTags.sort(InventorySort.RARITY)).performClick()
+        // Rareté is a filter now, not a sort; the cards are ordered by name or by quantity.
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(
+                InventoryTags.sort(InventorySort.RARITY)
+            ).fetchSemanticsNodes().size
+        )
+        activityRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
+        activityRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_QUANTITY_ASC").performClick()
         waitForTag(InventoryTags.card(EEVEE))
 
         activityRule.onNodeWithTag(InventoryTags.VIEW_SET).performClick()
