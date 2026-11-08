@@ -14,11 +14,13 @@ import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.CompletableDeferred
 
 fun card(
@@ -140,14 +142,30 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerList(result: InventoryResult) = listHold.release(result)
 
+    val summaryFilters = mutableListOf<InventoryFilter>()
+    var summaryResult: SummaryResult = SummaryResult.Success(CollectionSummary(0, 0, 0))
+    private val summaryHold = Hold<SummaryResult>()
+
+    fun holdSummary() = summaryHold.arm()
+
+    fun answerSummary(result: SummaryResult) = summaryHold.release(result)
+
     fun holdRemove() = removeHold.arm()
 
     fun answerRemove(result: RemoveResult) = removeHold.release(result)
 
-    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult {
+    val pageSizes = mutableListOf<Int>()
+
+    override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult {
         listCalls += page
+        pageSizes += pageSize
         filters += filter
         return listHold.awaitOr { listResult }
+    }
+
+    override suspend fun summary(filter: InventoryFilter): SummaryResult {
+        summaryFilters += filter
+        return summaryHold.awaitOr { summaryResult }
     }
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {

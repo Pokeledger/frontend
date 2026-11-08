@@ -16,47 +16,81 @@ import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
+import retrofit2.Response
 
 /** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
+@Suppress("TooManyFunctions") // One function per route, plus the mapping of its errors.
 class InventoryRepositoryImpl @Inject constructor(
     private val api: InventoryApi,
-    private val caller: ApiCaller
+    private val caller: ApiCaller,
+    private val changes: InventoryChanges
 ) : InventoryRepository {
 
-    override suspend fun list(page: Int, filter: InventoryFilter): InventoryResult = when (
+    override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
+        when (
+            val outcome = caller.execute {
+                api.listItems(
+                    page = page,
+                    pageSize = pageSize.coerceIn(1, MAX_PAGE_SIZE),
+                    name = filter.name,
+                    setId = filter.setId,
+                    rarity = filter.rarity,
+                    finish = filter.finish?.apiValue,
+                    cardId = filter.cardId,
+                    nationalPokedexNumber = filter.pokedexNumber,
+                    quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                    minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                    sort = filter.sort.apiValue
+                )
+            }
+        ) {
+            is ApiOutcome.Success -> {
+                val items = outcome.body.items.mapNotNull { it.toDomain() }
+                InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
+            }
+
+            is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+        }
+
+    override suspend fun summary(filter: InventoryFilter): SummaryResult = when (
         val outcome = caller.execute {
-            api.listItems(
-                page = page,
-                pageSize = PagedResult.PAGE_SIZE,
-                name = filter.name.trim().ifEmpty { null },
+            api.summary(
+                name = filter.name,
                 setId = filter.setId,
                 rarity = filter.rarity,
                 finish = filter.finish?.apiValue,
-                cardId = filter.cardId
+                nationalPokedexNumber = filter.pokedexNumber,
+                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value
             )
         }
     ) {
-        is ApiOutcome.Success -> {
-            val items = outcome.body.items.mapNotNull { it.toDomain() }
-            InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
+        is ApiOutcome.Success -> with(outcome.body) {
+            SummaryResult.Success(CollectionSummary(copies, distinctCards, duplicates))
         }
 
-        is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
+        is ApiOutcome.Rejected -> SummaryResult.Failed(RequestFailure.SERVER)
 
-        is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+        is ApiOutcome.Failed -> SummaryResult.Failed(outcome.failure)
     }
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
         val request = AddItemRequestDto(cardId, finish.apiValue, quantity)
-        return when (val outcome = caller.execute { api.addItem(request) }) {
+        return when (val outcome = changing { api.addItem(request) }) {
             is ApiOutcome.Success ->
                 outcome.body.toDomain()?.let { AddResult.Success(it) }
                     ?: AddResult.Failed(RequestFailure.SERVER)
@@ -106,7 +140,7 @@ class InventoryRepositoryImpl @Inject constructor(
         possessionId: String,
         request: ChangeFinishRequestDto
     ): ChangeFinishResult = when (
-        val outcome = caller.execute {
+        val outcome = changing {
             api.changeFinish(possessionId, request)
         }
     ) {
@@ -131,7 +165,7 @@ class InventoryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun remove(possessionId: String): RemoveResult =
-        when (val outcome = caller.execute { api.removeItem(possessionId) }) {
+        when (val outcome = changing { api.removeItem(possessionId) }) {
             is ApiOutcome.Success -> if (outcome.body.id == possessionId) {
                 RemoveResult.Success
             } else {
@@ -147,6 +181,13 @@ class InventoryRepositoryImpl @Inject constructor(
             is ApiOutcome.Failed -> RemoveResult.Failed(outcome.failure)
         }
 
+    // A change was asked: whatever the answer, the lists read before it may be stale.
+    private suspend fun <T> changing(call: suspend () -> Response<T>): ApiOutcome<T> = try {
+        caller.execute(call)
+    } finally {
+        changes.changed()
+    }
+
     private fun ApiErrorDto.toAddResult(): AddResult = when {
         code == CODE_CARD_NOT_FOUND -> AddResult.CardNotFound
         code == CODE_QUANTITY_OVERFLOW -> AddResult.QuantityOverflow
@@ -158,10 +199,18 @@ class InventoryRepositoryImpl @Inject constructor(
 
     // A possession whose finish the app does not know cannot be shown: it is left out.
     private fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let {
-        Possession(id = id, card = card.toDomain(), finish = it, quantity = quantity)
+        Possession(
+            id = id,
+            card = card.toDomain(),
+            finish = it,
+            quantity = quantity,
+            duplicates = duplicates
+        )
     }
 
     private companion object {
+        /** Largest `pageSize` of the contract. */
+        const val MAX_PAGE_SIZE = 50
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
         const val CODE_ITEM_NOT_FOUND = "ITEM_NOT_FOUND"
         const val CODE_QUANTITY_OVERFLOW = "QUANTITY_OVERFLOW"

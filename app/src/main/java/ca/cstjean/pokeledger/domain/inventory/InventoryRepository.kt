@@ -56,6 +56,22 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
+/** Totals of the possessions matching a filter, counted by the server (Q7, Q29). */
+data class CollectionSummary(
+    /** Copies, every finish. */
+    val copies: Long,
+    /** Different cards, a card owned in two finishes counting once. */
+    val distinctCards: Int,
+    /** Extra copies: the sum of max(quantity - 1, 0) per card and finish. */
+    val duplicates: Long
+)
+
+sealed interface SummaryResult {
+    data class Success(val summary: CollectionSummary) : SummaryResult
+
+    data class Failed(val failure: RequestFailure) : SummaryResult
+}
+
 sealed interface RemoveResult {
     data object Success : RemoveResult
 
@@ -64,22 +80,19 @@ sealed interface RemoveResult {
     data class Failed(val failure: RequestFailure) : RemoveResult
 }
 
-/** Filters of the inventory (RM-INV-12); the empty filter lists everything. */
-data class InventoryFilter(
-    val name: String = "",
-    val setId: String? = null,
-    val rarity: String? = null,
-    val finish: Finish? = null,
-    /** The possessions of one card, in every finish (the card detail). */
-    val cardId: String? = null
-) {
-    val isEmpty: Boolean
-        get() = name.isBlank() && setId == null && rarity == null && finish == null &&
-            cardId == null
-}
-
 interface InventoryRepository {
-    suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
+    /**
+     * One page of [pageSize] possessions (50 at most). [PagedResult.hasMore] counts pages of
+     * [PagedResult.PAGE_SIZE]: with another size, compare the items read with the total.
+     */
+    suspend fun list(
+        page: Int,
+        filter: InventoryFilter = InventoryFilter(),
+        pageSize: Int = PagedResult.PAGE_SIZE
+    ): InventoryResult
+
+    /** Totals of the possessions matching [filter] (its order is ignored). */
+    suspend fun summary(filter: InventoryFilter = InventoryFilter()): SummaryResult
 
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult

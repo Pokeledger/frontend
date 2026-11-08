@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.data.common.mock.MockUserData
 import ca.cstjean.pokeledger.data.common.mock.StoredPossession
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.CollectionSummaryDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
@@ -27,8 +28,10 @@ import retrofit2.Response
  * Simulated inventory, enabled by `pokeledger.mock.inventory=true` (debug builds only). The possessions
  * belong to the signed-in account and are kept by [MockServer], so they survive a restart. It applies the
  * rules of docs/api/inventory.md: additions accumulate per card and finish, a changed finish merges into
- * an existing possession, invalid requests change nothing, no session answers `401`. Scenario cards are
- * listed in [MockCatalogData]. Delete this package once the real service is deployed.
+ * an existing possession, doubles are counted per card and finish, invalid requests change nothing, no
+ * session answers `401`. Scenario cards, and the scenario names that make the list fail (`offline`,
+ * `servererror`, `toomany`, `unauthorized`), are in [MockCatalogData]. An account without possessions
+ * (the admin) shows the empty collection. Delete this package once the real service is deployed.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockInventoryApi(
@@ -48,22 +51,24 @@ class MockInventoryApi(
         setId: String?,
         rarity: String?,
         finish: String?,
-        cardId: String?
+        cardId: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?,
+        sort: String?
     ): Response<PossessionPageDto> {
         delay(latencyMillis)
-        return server.asUser { data ->
+        val criteria = MockInventoryCriteria(
+            name, setId, rarity, finish, cardId, nationalPokedexNumber, quantity, minQuantity, sort
+        )
+        val refused = listFailure<PossessionPageDto>(criteria)
+            ?: if (page < 1) responses.invalid("page", "INVALID") else null
+        return refused ?: server.asUser { data ->
             val sorted = data.possessionDtos()
-                .filter { item ->
-                    val card = item.card
-                    (name.isNullOrBlank() || card.name.contains(name.trim(), ignoreCase = true)) &&
-                        (setId == null || card.setId == setId) &&
-                        (rarity == null || card.rarity.equals(rarity, ignoreCase = true)) &&
-                        (finish == null || item.finish == finish) &&
-                        (cardId == null || card.id == cardId)
-                }
-                .sortedWith(compareBy({ it.card.name.lowercase() }, { it.card.id }, { it.finish }))
+                .filter(criteria::matches)
+                .sortedWith(criteria.order())
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
-            val offset = (page.toLong() - 1).coerceAtLeast(0) * size
+            val offset = (page.toLong() - 1) * size
             val items = if (offset >= sorted.size) {
                 emptyList()
             } else {
@@ -72,6 +77,64 @@ class MockInventoryApi(
             Response.success(PossessionPageDto(items, page, size, sorted.size))
         } ?: unauthorized()
     }
+
+    override suspend fun summary(
+        name: String?,
+        setId: String?,
+        rarity: String?,
+        finish: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?
+    ): Response<CollectionSummaryDto> {
+        delay(latencyMillis)
+        val criteria = MockInventoryCriteria(
+            name = name,
+            setId = setId,
+            rarity = rarity,
+            finish = finish,
+            pokedexNumber = nationalPokedexNumber,
+            quantity = quantity,
+            minQuantity = minQuantity
+        )
+        listFailure<CollectionSummaryDto>(criteria)?.let { return it }
+        return server.asUser { data ->
+            val matching = data.possessionDtos().filter(criteria::matches)
+            Response.success(
+                CollectionSummaryDto(
+                    copies = matching.sumOf { it.quantity.toLong() },
+                    distinctCards = matching.distinctBy { it.card.id }.size,
+                    duplicates = matching.sumOf { it.duplicates.toLong() }
+                )
+            )
+        } ?: unauthorized()
+    }
+
+    // No session first (as the real server), then an invalid criterion, then the failures of the
+    // scenario names (`offline`, `servererror`…).
+    private suspend fun <T> listFailure(criteria: MockInventoryCriteria): Response<T>? {
+        val invalid = criteria.invalidField()
+        return when {
+            server.asUser { true } == null -> unauthorized()
+            invalid != null -> responses.invalid(invalid.first, invalid.second)
+            else -> scenarioListFailure(criteria.name)
+        }
+    }
+
+    private fun <T> scenarioListFailure(name: String?): Response<T>? =
+        when (name?.trim()?.lowercase()) {
+            MockCatalogData.OFFLINE -> throw IOException("Simulated failure")
+
+            MockCatalogData.SERVER_ERROR ->
+                responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+            MockCatalogData.TOO_MANY_REQUESTS ->
+                responses.error(MockResponses.HTTP_TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS")
+
+            MockCatalogData.UNAUTHORIZED -> unauthorized()
+
+            else -> null
+        }
 
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
         delay(latencyMillis)
@@ -104,10 +167,7 @@ class MockInventoryApi(
             val created =
                 StoredPossession(UUID.randomUUID().toString(), card.id, finish.apiValue, quantity)
             possessions += created
-            Response.success(
-                HTTP_CREATED,
-                PossessionDto(created.id, card, created.finish, quantity)
-            )
+            Response.success(HTTP_CREATED, dtoOf(created, card))
         } else {
             addTo(index, quantity, card)
         }
@@ -283,14 +343,21 @@ class MockInventoryApi(
         fun MockUserData.cardOf(id: String): CatalogCardDto? =
             MockCatalogData.find(id) ?: localCards.firstOrNull { it.id == id }
 
+        /** Doubles per card **and** finish (Q7): every copy beyond the first one. */
+        fun duplicatesOf(quantity: Int): Int = (quantity - 1).coerceAtLeast(0)
+
         private fun dtoOf(stored: StoredPossession, card: CatalogCardDto): PossessionDto =
-            PossessionDto(stored.id, card, stored.finish, stored.quantity)
+            PossessionDto(
+                stored.id,
+                card,
+                stored.finish,
+                stored.quantity,
+                duplicatesOf(stored.quantity)
+            )
 
         /** The possessions whose card is still known, as the API shows them. */
         fun MockUserData.possessionDtos(): List<PossessionDto> = possessions.mapNotNull { stored ->
-            cardOf(stored.cardId)?.let {
-                PossessionDto(stored.id, it, stored.finish, stored.quantity)
-            }
+            cardOf(stored.cardId)?.let { dtoOf(stored, it) }
         }
 
         /** Copies of each card, in every finish (RM-GOL-05: read, never reserved). */

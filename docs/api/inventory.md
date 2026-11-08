@@ -1,7 +1,8 @@
 # Contrat API — Catalogue et inventaire (`/cards`, `/sets`, `/catalog/*`, `/collection/*`)
 
 Récits P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
-backend BE-07), P2A26E1-13 et P2A26E1-77 (catalogue). Service : **Core**.
+backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08), P2A26E1-13 et P2A26E1-77
+(catalogue). Service : **Core**.
 
 > **Statut : proposé par le frontend, à valider par le backend.** Relevé des dépôts backend le 2026-11-05,
 > toutes les branches : Core n'expose que `GET /cards` (route temporaire de développement, filtres `name`,
@@ -34,7 +35,8 @@ backend BE-07), P2A26E1-13 et P2A26E1-77 (catalogue). Service : **Core**.
 | Lister les extensions | `GET /sets` | `200` avec toutes les extensions |
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
-| Voir l'inventaire | `GET /collection/items?page=1` (filtres facultatifs) | `200` avec une page de possessions |
+| Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
+| Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 
 ## Cartes du catalogue
@@ -197,11 +199,12 @@ atomique : deux ajouts simultanés ne perdent aucun exemplaire.
   "id": "7b1e4d2a-6c3f-4a8e-b5d0-9e8f7a6b5c4d",
   "card": { "id": "sv3pt5-133", "name": "Eevee", "...": "..." },
   "finish": "holo",
-  "quantity": 5
+  "quantity": 5,
+  "duplicates": 4
 }
 ```
 
-`quantity` de la réponse est le **total** après ajout.
+`quantity` de la réponse est le **total** après ajout; `duplicates` suit la règle des doubles ci-dessous.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
@@ -212,18 +215,71 @@ atomique : deux ajouts simultanés ne perdent aucun exemplaire.
 
 ### `GET /collection/items`
 
-Possessions du compte, paginées (`page`, `pageSize` comme pour le catalogue), triées par nom de carte, puis
-carte, puis finition : les finitions d'une même carte se suivent, et l'application les regroupe en une
-vignette (une carte coupée entre deux pages est réunie quand la suite arrive). Une collection vide donne `200`
-avec `items: []` et `total: 0` : ce n'est pas une erreur (RM-INV-15).
+Possessions du compte, paginées (`page`, `pageSize` comme pour le catalogue). Une collection vide donne `200`
+avec `items: []` et `total: 0` : ce n'est pas une erreur (RM-INV-15). Récit P2A26E1-28 (RU08) : inventaire et
+doubles.
 
-Filtres facultatifs (proposés), mêmes noms que `GET /cards` (RM-INV-12) : `name` (contenu dans le nom, sans
-égard à la casse), `setId`, `rarity`, `finish`, et `cardId` (les possessions d'une carte, toutes finitions :
-la fiche de la carte).
+Filtres facultatifs (proposés), tous combinés, mêmes noms que `GET /cards` quand ils existent (RM-INV-12, Q15) :
+
+| Paramètre | Règle |
+| --- | --- |
+| `name` | Contenu dans le nom, sans égard à la casse; 100 caractères au plus |
+| `nationalPokedexNumber` | 1 à 1025 : les possessions dont la carte porte ce numéro (toutes extensions, toutes finitions) |
+| `setId`, `rarity`, `finish` | Comme `GET /cards` |
+| `quantity` | Entier ≥ 1 : quantité **exacte d'une possession** (une carte dans une finition), jamais le total de la carte |
+| `minQuantity` | Entier ≥ 1 : quantité **minimale d'une possession**. La vue Doubles envoie `minQuantity=2` |
+| `cardId` | Les possessions d'une carte, toutes finitions (la fiche de la carte) |
+| `sort` | `name` (défaut) ou `set`, voir ci-dessous |
+
+Avec 1 normale + 1 holo d'une carte, `minQuantity=2` ne renvoie rien : la règle porte sur chaque finition.
+Un `setId` ou une `rarity` qu'aucune possession ne porte n'est pas une erreur : `200` avec une liste vide
+(le filtre porte sur les possessions du compte, pas sur le catalogue; contrairement à `GET /cards`).
+
+Ordre (`sort`) :
+
+- `name` : nom de la carte (sans égard à la casse), puis identifiant de la carte, puis finition dans l'ordre
+  `normal`, `holo`, `reverse`.
+- `set` : nom de l'extension (sans égard à la casse; les cartes personnelles, sans extension, à la fin), puis
+  numéro de collection (valeur numérique de ses premiers chiffres, `25` avant `133`; sans chiffres à la fin),
+  puis les clés de `name`.
+
+Dans les deux cas, les finitions d'une même carte se suivent : l'application les regroupe en une vignette (une
+carte coupée entre deux pages est réunie quand la suite arrive). L'ordre doit être stable d'une page à l'autre.
 
 ```json
-{ "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5 } ], "page": 1, "pageSize": 20, "total": 1 }
+{ "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5, "duplicates": 4 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | `page` < 1; `name` trop long; `finish` inconnue; `nationalPokedexNumber` hors de 1 à 1025; `quantity` ou `minQuantity` < 1; `sort` inconnu. `errors` nomme le paramètre |
+
+#### Doubles (Q7)
+
+Règle du service, confirmée par le client : les doubles se comptent **par carte et par finition**.
+`duplicates = max(quantity - 1, 0)` pour chaque possession. 1 normale + 1 holo = aucun double; 2 holo =
+1 double; 3 holo + 2 reverse = 3 doubles. Le champ `duplicates` est **obligatoire** dans toute possession
+renvoyée (`GET`, `POST` et `PATCH /collection/items`) : l'application l'affiche et ne le recalcule pas. Une
+possession sans `duplicates` rend la réponse illisible (erreur serveur pour l'application).
+
+### `GET /collection/summary` (proposé)
+
+Totaux des possessions qui répondent aux mêmes filtres que `GET /collection/items` (sans `page`, `pageSize`,
+`sort` ni `cardId`), calculés par le serveur sur toute la collection, pas seulement sur une page (Q29 :
+environ 10 000 cartes par compte).
+
+```json
+{ "copies": 412, "distinctCards": 287, "duplicates": 38 }
+```
+
+| Champ | Règle |
+| --- | --- |
+| `copies` | Somme des quantités (exemplaires totaux) |
+| `distinctCards` | Cartes différentes : une carte possédée en deux finitions compte une fois |
+| `duplicates` | Somme des `duplicates` des possessions retenues |
+
+L'onglet Doubles l'appelle avec ses filtres et `minQuantity=2` : « 38 doubles · sur 25 cartes »
+(`duplicates`, `distinctCards`). Mêmes erreurs `400` que `GET /collection/items`.
 
 ### `PATCH /collection/items/{id}`
 
@@ -238,7 +294,8 @@ côté backend : cette somme est la proposition du frontend.*
 { "finish": "reverse", "quantity": 3 }
 ```
 
-`200 OK` : la possession résultante (même corps que `POST /collection/items`). Si la fusion a eu lieu, `id`
+`200 OK` : la possession résultante, même corps que `POST /collection/items`, `duplicates` compris :
+`{ "id": "...", "card": { "...": "..." }, "finish": "reverse", "quantity": 3, "duplicates": 2 }`. Si la fusion a eu lieu, `id`
 est celui de la possession conservée.
 La quantité saisie remplace celle de la source **avant** fusion : 2 holo + 4 reverse,
 saisie 3 reverse → 7 reverse. Cette sémantique reste proposée, à confirmer avec le backend.
@@ -259,7 +316,7 @@ Un corps illisible ou un identifiant différent est une erreur, jamais un succè
 
 Après succès ou `404`, la fiche corrige les possessions affichées puis les relit. Un échec de relecture
 conserve le résultat confirmé avec un message d'erreur et une action Réessayer. Les lectures antérieures
-sont annulées et leurs réponses ignorées. La Collection est relue au retour à son onglet.
+sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collection relit les pages déjà chargées si l'inventaire a changé dans l'application (pages de 50, `pageSize` de ce contrat, 5 requêtes au plus), en gardant la position; les changements faits sur un autre téléphone se lisent en tirant pour rafraîchir.
 
 Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
 leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
@@ -289,12 +346,17 @@ La résolution des modifications simultanées reste à confirmer avec le client.
   (`MockCatalogData` : identifiants du fournisseur, cartes de la maquette Évoli) sert le catalogue, l'ajout,
   l'inventaire et les objectifs. Les possessions et cartes personnelles appartiennent au compte connecté et
   sont gardées par le serveur simulé (`MockServer`) dans les préférences privées de l'application debug :
-  elles survivent à un redémarrage. Le compte de démo Ash démarre avec un inventaire (`MockSeed`).
+  elles survivent à un redémarrage. Le compte de démo Ash démarre avec un inventaire (`MockSeed`) : 18
+  exemplaires de 10 cartes, 7 doubles sur 4 cartes, et Eevee en 1 normale + 1 holo (aucun double). Le compte
+  administrateur n'a aucune possession (collection vide). Une recherche `offline`, `servererror`, `toomany` ou
+  `unauthorized` dans la Collection simule l'échec correspondant de la liste et du résumé.
 - Le jeton Bearer est envoyé par le client OkHttp partagé; un `401` renvoie à la connexion
   (`SessionLostInterceptor`). Sans session, les mocks répondent `401`. Avec Auth simulé, ils vérifient son
   jeton; avec Auth réel, ils utilisent l'identifiant du compte connecté, sans stocker son jeton, dans un
   espace de données simulées distinct de celui des comptes Auth simulés.
-- Écrans : Collection (grille d'une vignette par carte, recherche et filtres Extension, Rareté, Finition),
+- Écrans : Collection, onglets Inventaire (grille d'une vignette par carte avec ses doubles, recherche par nom
+  ou n° Pokédex, filtres Extension, Rareté, Finition, Quantité, tri Nom ou Extension puis numéro), Doubles
+  (mêmes critères sauf la quantité, « +1 Holo » par finition, résumé des doubles) et Classeur,
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.

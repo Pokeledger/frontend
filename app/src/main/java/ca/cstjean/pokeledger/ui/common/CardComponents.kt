@@ -60,6 +60,12 @@ fun CardSummary(card: CatalogCard, modifier: Modifier = Modifier) {
 
 @Composable
 fun LocalBadge(modifier: Modifier = Modifier) {
+    InfoBadge(stringResource(R.string.card_local_badge), modifier)
+}
+
+/** A small label on a card, such as « 2 doubles » or « Carte personnelle ». */
+@Composable
+fun InfoBadge(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -67,7 +73,7 @@ fun LocalBadge(modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         Text(
-            text = stringResource(R.string.card_local_badge),
+            text = text,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )

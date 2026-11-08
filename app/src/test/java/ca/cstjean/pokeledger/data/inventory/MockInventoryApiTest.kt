@@ -134,7 +134,7 @@ class MockInventoryApiTest {
 
         val all = api.listItems(1, 10).body()!!
         assertEquals(listOf("Eevee", "Eevee", "Espeon", "Vaporeon"), all.items.map { it.card.name })
-        assertEquals(listOf("holo", "normal"), all.items.take(2).map { it.finish })
+        assertEquals(listOf("normal", "holo"), all.items.take(2).map { it.finish })
         assertEquals(2, api.listItems(1, 10, name = " eev").body()!!.total)
         assertEquals(1, api.listItems(1, 10, setId = "sv8pt5").body()!!.total)
         assertEquals(1, api.listItems(1, 10, rarity = "uncommon").body()!!.total)
