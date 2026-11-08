@@ -92,7 +92,9 @@ abstract class CollectionListViewModel(
 
     private val mutableState = MutableStateFlow(
         InventoryUiState(
-            filter = InventoryFilter(sort = if (withShelves) InventorySort.SET else InventorySort.NAME),
+            filter = InventoryFilter(
+                sort = if (withShelves) InventorySort.SET else InventorySort.NAME
+            ),
             hasShelves = withShelves
         )
     )
@@ -258,7 +260,9 @@ abstract class CollectionListViewModel(
         get() = this == InventorySort.QUANTITY || this == InventorySort.QUANTITY_ASC
 
     /** Clears the text and every filter; the order and the search field stay. */
-    fun clearFilters() = change { InventoryFilter(field = field, sort = sort, shelfSort = shelfSort) }
+    fun clearFilters() = change {
+        InventoryFilter(field = field, sort = sort, shelfSort = shelfSort)
+    }
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
         mutableState.update { it.copy(filter = it.filter.edit()) }

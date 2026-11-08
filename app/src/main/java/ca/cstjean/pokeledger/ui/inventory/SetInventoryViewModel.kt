@@ -73,7 +73,10 @@ class SetInventoryViewModel @Inject constructor(private val repository: Inventor
             )
         }
         loadJob = viewModelScope.launch {
-            val result = repository.list(FIRST_PAGE, InventoryFilter(setId = key, sort = InventorySort.SET))
+            val result = repository.list(
+                FIRST_PAGE,
+                InventoryFilter(setId = key, sort = InventorySort.SET)
+            )
             if (ticket != generation) return@launch
             when (result) {
                 is InventoryResult.Success -> mutableState.update {
@@ -99,7 +102,10 @@ class SetInventoryViewModel @Inject constructor(private val repository: Inventor
         val ticket = generation
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         loadJob = viewModelScope.launch {
-            val result = repository.list(current.page + 1, InventoryFilter(setId = key, sort = InventorySort.SET))
+            val result = repository.list(
+                current.page + 1,
+                InventoryFilter(setId = key, sort = InventorySort.SET)
+            )
             if (ticket != generation) return@launch
             when (result) {
                 is InventoryResult.Success -> mutableState.update {

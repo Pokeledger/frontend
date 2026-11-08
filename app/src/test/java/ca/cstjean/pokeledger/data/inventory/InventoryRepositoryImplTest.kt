@@ -391,7 +391,12 @@ class InventoryRepositoryImplTest {
 
         val result = repository.sets(
             1,
-            InventoryFilter(text = " eev ", rarity = "Rare", finish = Finish.HOLO, quantity = QuantityFilter.AtLeast(2))
+            InventoryFilter(
+                text = " eev ",
+                rarity = "Rare",
+                finish = Finish.HOLO,
+                quantity = QuantityFilter.AtLeast(2)
+            )
         )
 
         val page = (result as ShelvesResult.Success).shelves

@@ -102,9 +102,11 @@ class MockInventoryApi(
             quantity = quantity,
             minQuantity = minQuantity
         )
-        val refused = listFailure<SetShelfPageDto>(criteria)
-            ?: if (page < 1) responses.invalid("page", "INVALID") else null
-            ?: if (sort != null && sort !in SHELF_SORTS) responses.invalid("sort", "INVALID") else null
+        val refused = listFailure<SetShelfPageDto>(criteria) ?: when {
+            page < 1 -> responses.invalid("page", "INVALID")
+            sort != null && sort !in SHELF_SORTS -> responses.invalid("sort", "INVALID")
+            else -> null
+        }
         return refused ?: server.asUser { data ->
             val shelves = data.possessionDtos()
                 .filter(criteria::matches)
@@ -127,9 +129,7 @@ class MockInventoryApi(
         val byName = compareBy<SetShelfDto>({ it.setId == null }, { it.setName?.lowercase() })
         return when (sort) {
             "cards" -> compareByDescending<SetShelfDto> { it.cardCount }.then(byName)
-
             "cards_asc" -> compareBy<SetShelfDto> { it.cardCount }.then(byName)
-
             else -> byName
         }
     }

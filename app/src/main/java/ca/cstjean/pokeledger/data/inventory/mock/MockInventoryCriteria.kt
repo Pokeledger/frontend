@@ -77,9 +77,13 @@ internal data class MockInventoryCriteria(
                 { it.card.number?.lowercase() }
             ).then(byName)
 
-            SORT_RARITY -> compareByDescending<PossessionDto> { rarityRank(it.card.rarity) }.then(byName)
+            SORT_RARITY -> compareByDescending<PossessionDto> {
+                rarityRank(it.card.rarity)
+            }.then(byName)
 
-            SORT_QUANTITY -> compareByDescending<PossessionDto> { totals[it.card.id] ?: 0 }.then(byName)
+            SORT_QUANTITY -> compareByDescending<PossessionDto> {
+                totals[it.card.id] ?: 0
+            }.then(byName)
 
             SORT_QUANTITY_ASC -> compareBy<PossessionDto> { totals[it.card.id] ?: 0 }.then(byName)
 

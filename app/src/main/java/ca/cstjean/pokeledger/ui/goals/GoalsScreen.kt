@@ -3,8 +3,6 @@
 package ca.cstjean.pokeledger.ui.goals
 
 import androidx.compose.foundation.layout.Arrangement
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +52,7 @@ import ca.cstjean.pokeledger.ui.common.PriorityPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import kotlinx.coroutines.delay
 
 /** Test tags of the goals list. */
 object GoalsTags {
@@ -166,7 +166,10 @@ private fun Notice(notice: GoalsNotice, onDismiss: () -> Unit, modifier: Modifie
             .testTag(GoalsTags.NOTICE)
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        Text(text = stringResource(text), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        Text(
+            text = stringResource(text),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+        )
     }
 }
 

@@ -103,7 +103,7 @@ fun CardFilterRow(
             tag = FilterTags.RARITY,
             modifier = chip,
             fill = fill,
-                chipHeight = height
+            chipHeight = height
         )
         FilterChipMenu(
             label = stringResource(R.string.filter_finish),
@@ -114,7 +114,7 @@ fun CardFilterRow(
             tag = FilterTags.FINISH,
             modifier = chip,
             fill = fill,
-                chipHeight = height
+            chipHeight = height
         )
         actions.onCategory?.let { onCategory ->
             FilterChipMenu(

@@ -44,12 +44,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
   Inventaire (par défaut « Par extension » : **une ligne par extension**, trois cartes en vue et les autres à faire
   glisser, lue par pages d'extensions (`GET /collection/sets`); toucher le nom de l'extension ou « Voir tout » ouvre
-  toutes ses cartes; ou « Par carte » avec le choix du tri Nom / Rareté; « Par extension | Par carte » sont deux puces de même taille,
-  centrées, au-dessus des filtres Rareté et Finition, suivis de la puce « Quantité » (croissant ou décroissant, ce qui
-  passe à la vue « Par carte »); le bouton « + Ajouter » n'est
-  que sur cet onglet; une vignette par carte, finitions regroupées
-  « 2 (Normale ×1, Holo ×1) », recherche et filtres Rareté et Finition envoyés au serveur, sans filtre Extension
-  puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
+  toutes ses cartes; ou « Par carte »; « Par extension | Par carte » sont deux puces de même taille, centrées, sous la recherche. Les
+  contrôles sont en boîtes de même taille et de même hauteur : Par extension = Rareté | Finition | Quantité; Par carte =
+  Rareté | Finition, puis Nom | Quantité. « Quantité » est un ordre croissant ou décroissant : en Par extension il
+  ordonne les extensions selon le nombre de cartes possédées (`GET /collection/sets?sort=cards|cards_asc`), en Par
+  carte les cartes selon leurs exemplaires (ce qui passe à la vue « Par carte » depuis les extensions, jamais le
+  contraire); le bouton « + Ajouter » n'est que sur cet onglet; une vignette par carte, finitions regroupées
+  « 2 (Normale ×1, Holo ×1) », recherche par nom ou n° Pokédex et filtres Rareté et Finition envoyés au serveur,
+  sans filtre Extension puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
   Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
   dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
   Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec
@@ -59,9 +61,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
   ne voit jamais les critères ni les listes du précédent.
 - **Inventaire et doubles** (P2A26E1-28) : la Collection a trois onglets, Inventaire | Doubles | Classeur
-  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : badge « n doubles » sur la
-  vignette, recherche par nom ou n° Pokédex (sélecteur dans le champ; pas de n° de collection), filtres
-  Extension, Rareté, Finition, Quantité (dialogue « Exactement » / « Au moins », entier ≥ 1) et tri « Nom
+  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : recherche par nom ou n° Pokédex
+  (sélecteur dans le champ; pas de n° de collection), barre basse (`SearchPill(compact)`). Le filtre Quantité
+  « Exactement » / « Au moins » (`QuantityChip`, entier ≥ 1) et la pastille « n doubles » ne sont plus affichés dans
+  l'Inventaire (le code reste); l'onglet Doubles garde les filtres Extension, Rareté, Finition et le tri « Nom
   (A → Z) » ou « Extension, puis numéro ». Doubles : mêmes contrôles sans la quantité, critères propres à
   l'onglet, « +2 Holo · +1 Reverse » par vignette, résumé « 38 doubles · sur 25 cartes » qui suit les filtres.
   À l'affichage d'un onglet, sa liste n'est relue que la première fois, après un échec sans cartes, ou si
@@ -157,7 +160,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Placement par glisser | Bouton « Modifier le placement » puis glisser par la poignée (`ui/binders/Reorder.kt`, sans bibliothèque), avec « Monter » / « Descendre » en actions d'accessibilité. Rien n'est enregistré avant « Enregistrer le placement »; annuler avec des déplacements demande confirmation | Décision de la PO. Un glisser seul exclut les lecteurs d'écran |
 | Formulaire de classeur | Panneau au-dessus de la liste, pas une boîte de dialogue | Un champ texte dans une fenêtre de dialogue fait clignoter son curseur sans fin dans les tests Robolectric (la fenêtre prend le focus) et le panneau garde la liste en vue; les confirmations sans champ restent des boîtes de dialogue |
 | Sélecteur de classeurs | Un panneau qui prend la place de la fiche (retour = le ferme), avec une recherche par nom qui recharge la liste depuis le serveur (`GET /binders?name=`), et qui se ferme tout seul quand l'exemplaire n'a plus de classeur où aller | Même raison que le formulaire de classeur (champ texte), et avec des dizaines de classeurs on ne peut pas tout défiler. Décision de la PO |
-| Inventaire | « Par extension » par défaut : une ligne par extension (`LazyRow`, 30 % de la largeur par carte donc trois en vue), lue par **pages d'extensions** (`GET /collection/sets`), avec au plus 10 cartes par ligne puis « Voir tout »; le nom de l'extension ouvre toutes ses cartes (`setId`). « Par carte » propose les tris Nom, Rareté, Quantité. L'ordre n'est pas un filtre : « Effacer les filtres » le garde | Décision de la PO : atteindre une extension ne doit pas obliger à charger les cartes des précédentes. `sets` et `sort` sont proposés (`docs/api/inventory.md`); le tri et la pagination viennent du serveur, la liste étant paginée |
+| Inventaire | « Par extension » par défaut : une ligne par extension (`LazyRow`, 30 % de la largeur par carte donc trois en vue), lue par **pages d'extensions** (`GET /collection/sets`), avec au plus 10 cartes par ligne puis « Voir tout »; le nom de l'extension ouvre toutes ses cartes (`setId`). « Par carte » propose les tris Nom et Quantité (Rareté est un filtre). L'ordre n'est pas un filtre : « Effacer les filtres » le garde | Décision de la PO : atteindre une extension ne doit pas obliger à charger les cartes des précédentes. `sets` et `sort` sont proposés (`docs/api/inventory.md`); le tri et la pagination viennent du serveur, la liste étant paginée |
 | Retrait d'une possession | `DELETE /collection/items/{id}` après une confirmation qui nomme les classeurs concernés et précise que les objectifs et la wishlist ne changent pas | RM-INV-09; décision de la PO (validation par fenêtre) |
 | Noms de classeurs | Deux classeurs peuvent porter le même nom | RM-BND-01 dit seulement « nom validé » : proposition, à confirmer |
 | Contrat des objectifs | `goals-contract.md` à la racine (le dossier `docs/` ignore les nouveaux fichiers), comme `catalogue-contract.md` | Le contrat reste versionné et disponible en CI |

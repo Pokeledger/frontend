@@ -1,12 +1,13 @@
 package ca.cstjean.pokeledger.ui.goals
 
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -436,12 +437,15 @@ class GoalEditorScreenTest {
     @Test
     fun aRefusedSave_putsTheCursorInTheNameField_whenTheNameIsMissing() {
         composeRule.setContent {
-            var state by mutableStateOf(form())
+            var state by remember { mutableStateOf(form()) }
             PokeLedgerTheme {
                 GoalEditorScreen(
                     state = state,
                     actions = GoalEditorActions(
-                        onSave = { state = state.copy(nameError = NameError.REQUIRED, refusedSaves = 1) }
+                        onSave = {
+                            state =
+                                state.copy(nameError = NameError.REQUIRED, refusedSaves = 1)
+                        }
                     )
                 )
             }
@@ -457,9 +461,13 @@ class GoalEditorScreenTest {
     @Test
     fun aRefusedSave_goesToTheQuantityFieldOfTheCardToFix() {
         composeRule.setContent {
-            var state by mutableStateOf(
-                form(listOf(EditorTarget(eevee), EditorTarget(pikachu))).copy(name = "Mon objectif")
-            )
+            var state by remember {
+                mutableStateOf(
+                    form(
+                        listOf(EditorTarget(eevee), EditorTarget(pikachu))
+                    ).copy(name = "Mon objectif")
+                )
+            }
             PokeLedgerTheme {
                 GoalEditorScreen(
                     state = state,
@@ -468,7 +476,9 @@ class GoalEditorScreenTest {
                             state = state.copy(
                                 targets = state.targets.map {
                                     if (it.card.id == "pikachu") {
-                                        it.copy(error = TargetError.Quantity(QuantityError.NOT_POSITIVE))
+                                        it.copy(
+                                            error = TargetError.Quantity(QuantityError.NOT_POSITIVE)
+                                        )
                                     } else {
                                         it
                                     }

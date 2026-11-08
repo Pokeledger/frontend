@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -24,13 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -270,7 +270,9 @@ private fun GoalForm(state: GoalEditorUiState, actions: GoalEditorActions) {
     }
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HeaderFields(state, actions, nameFocus) }
-        targetsSection(state, actions) { cardId -> quantityFocus.getOrPut(cardId) { FocusRequester() } }
+        targetsSection(state, actions) { cardId ->
+            quantityFocus.getOrPut(cardId) { FocusRequester() }
+        }
         searchSection(state, actions)
         item { SaveSection(state, actions) }
     }

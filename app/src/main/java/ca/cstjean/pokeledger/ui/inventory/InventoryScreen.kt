@@ -190,6 +190,7 @@ fun InventoryRoute(
 
 /** « Collection » of the Évoli mock-up: the Inventaire, Doubles and Classeur tabs. */
 @Composable
+@Suppress("LongParameterList") // The tab, a state per list, callbacks, Classeur content.
 fun InventoryScreen(
     tab: CollectionTab,
     inventory: InventoryUiState,
@@ -217,9 +218,7 @@ fun InventoryScreen(
         CollectionTabs(selected = tab, onSelect = actions.onSelectTab)
         when (tab) {
             CollectionTab.INVENTORY -> InventoryTab(inventory, actions.inventory)
-
             CollectionTab.DUPLICATES -> DuplicatesTab(duplicates, actions.duplicates)
-
             CollectionTab.BINDERS -> bindersContent()
         }
     }
@@ -286,8 +285,8 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
             // « Par extension | Par carte », then the filters (Rareté, Finition, Quantité).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
             ViewChoice(state.filter.sort, actions)
-            // « Par extension »: Rareté, Finition and Quantité (the extensions by number of cards owned). « Par carte »: Rareté
-            // and Finition, then Nom and Quantité: two boxes of the same size per line.
+            // « Par extension »: Rareté, Finition and Quantité (extensions by number of cards owned).
+            // « Par carte »: Rareté and Finition, then Nom and Quantité: two boxes per line.
             val byCard = state.filter.sort != InventorySort.SET
             CardFilterRow(
                 values = CardFilterValues(

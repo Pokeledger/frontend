@@ -262,7 +262,7 @@ class InventoryShelvesViewModelTest {
         }
 
     @Test
-    fun theShelfQuantityOrder_ordersTheExtensions_staysInTheExtensionView_andSurvivesClearingTheFilters() =
+    fun theShelfQuantityOrder_ordersTheExtensions_andSurvivesClearingTheFilters() =
         runTest(dispatcher) {
             repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo))
             val viewModel = InventoryViewModel(repository, sets, changes)

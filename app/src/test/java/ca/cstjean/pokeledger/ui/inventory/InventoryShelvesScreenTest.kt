@@ -398,7 +398,11 @@ class InventoryShelvesScreenTest {
         val orders = mutableListOf<ShelfSort?>()
         show(
             ui(isLoading = false),
-            InventoryActions(inventory = CollectionListActions(onShelfSortChange = { orders += it }))
+            InventoryActions(
+                inventory = CollectionListActions(onShelfSortChange = {
+                    orders += it
+                })
+            )
         )
 
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
@@ -413,7 +417,12 @@ class InventoryShelvesScreenTest {
 
     @Test
     fun theChosenExtensionOrder_isShownOnItsChip_andTheExtensionViewStaysSelected() {
-        show(ui(isLoading = false, filter = InventoryFilter(sort = InventorySort.SET, shelfSort = ShelfSort.CARDS)))
+        show(
+            ui(
+                isLoading = false,
+                filter = InventoryFilter(sort = InventorySort.SET, shelfSort = ShelfSort.CARDS)
+            )
+        )
 
         composeRule.onNodeWithText("Quantité ↓").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.VIEW_SET).assertIsSelected()

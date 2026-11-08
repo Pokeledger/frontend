@@ -4,8 +4,8 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
-import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -62,7 +62,10 @@ class SetInventoryViewModelTest {
         assertFalse(state.isLoading)
         assertEquals(listOf("eevee", "jolteon"), state.cards.map { it.card.id })
         assertEquals(5, state.cards[0].total)
-        assertEquals(InventoryFilter(setId = "sv3pt5", sort = InventorySort.SET), repository.filters.single())
+        assertEquals(
+            InventoryFilter(setId = "sv3pt5", sort = InventorySort.SET),
+            repository.filters.single()
+        )
         assertEquals(listOf(1), repository.listCalls)
     }
 
@@ -120,7 +123,10 @@ class SetInventoryViewModelTest {
 
         assertEquals(listOf(1, 2), repository.listCalls)
         assertEquals(listOf("eevee", "jolteon"), viewModel.state.value.cards.map { it.card.id })
-        assertEquals(InventoryFilter(setId = "sv3pt5", sort = InventorySort.SET), repository.filters.last())
+        assertEquals(
+            InventoryFilter(setId = "sv3pt5", sort = InventorySort.SET),
+            repository.filters.last()
+        )
         repository.listResult = page(page = 3, total = 25)
         viewModel.loadMore()
         advanceUntilIdle()
