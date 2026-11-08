@@ -121,6 +121,36 @@
     <!-- Inventaire. -->
     <string name="collection_title">Collection</string>
     <string name="collection_tab_inventory">Inventaire</string>
+    <string name="collection_tab_duplicates">Doubles</string>
+    <string name="duplicates_loading">Chargement des doubles…</string>
+    <string name="duplicates_empty_title">Aucun double</string>
+    <string name="duplicates_empty_message">Aucune carte n\'est en plus d\'un exemplaire dans la même finition. Une normale et une holo de la même carte ne font pas un double.</string>
+    <string name="duplicates_no_match_message">Aucun double ne correspond à ces filtres.</string>
+    <string name="duplicates_summary">%1$s · %2$s</string>
+    <string name="duplicates_summary_unavailable">Total des doubles indisponible. Tirez vers le bas pour réessayer.</string>
+    <string name="duplicates_finish_extra">+%1$d %2$s</string>
+    <plurals name="duplicates_count">
+        <item quantity="one">%1$d double</item>
+        <item quantity="many">%1$d doubles</item>
+        <item quantity="other">%1$d doubles</item>
+    </plurals>
+    <plurals name="duplicates_over_cards">
+        <item quantity="one">sur %1$d carte</item>
+        <item quantity="many">sur %1$d cartes</item>
+        <item quantity="other">sur %1$d cartes</item>
+    </plurals>
+    <string name="sort_label">Tri</string>
+    <string name="sort_name">Nom (A → Z)</string>
+    <string name="sort_set">Extension, puis numéro</string>
+    <string name="filter_quantity">Quantité</string>
+    <string name="quantity_chip_exactly">Quantité = %1$d</string>
+    <string name="quantity_chip_at_least">Quantité ≥ %1$d</string>
+    <string name="quantity_dialog_title">Filtrer par quantité</string>
+    <string name="quantity_dialog_message">Exemplaires d\'une même carte dans une même finition.</string>
+    <string name="quantity_mode_exactly">Exactement</string>
+    <string name="quantity_mode_at_least">Au moins</string>
+    <string name="quantity_apply">Appliquer</string>
+    <string name="quantity_clear">Effacer</string>
     <string name="collection_tab_binders">Classeur</string>
     <string name="card_binders_unavailable">Indisponible</string>
     <string name="card_binders_none">Aucun</string>

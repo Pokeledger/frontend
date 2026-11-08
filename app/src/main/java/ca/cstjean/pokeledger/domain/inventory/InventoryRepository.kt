@@ -78,6 +78,22 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
+/** Totals of the possessions matching a filter, counted by the server (Q7, Q29). */
+data class CollectionSummary(
+    /** Copies, every finish. */
+    val copies: Long,
+    /** Different cards, a card owned in two finishes counting once. */
+    val distinctCards: Int,
+    /** Extra copies: the sum of max(quantity - 1, 0) per card and finish. */
+    val duplicates: Long
+)
+
+sealed interface SummaryResult {
+    data class Success(val summary: CollectionSummary) : SummaryResult
+
+    data class Failed(val failure: RequestFailure) : SummaryResult
+}
+
 sealed interface RemoveResult {
     data object Success : RemoveResult
 
@@ -86,47 +102,24 @@ sealed interface RemoveResult {
     data class Failed(val failure: RequestFailure) : RemoveResult
 }
 
-/**
- * How the inventory is ordered. [SET] (the default) groups the cards by extension, then by number; the others list
- * the cards one by one: by name, rarest first, or by copies owned, most first ([QUANTITY]) or fewest first
- * ([QUANTITY_ASC]). The possessions of a card stay together.
- */
-enum class InventorySort(val apiValue: String) {
-    SET("set"),
-    NAME("name"),
-    RARITY("rarity"),
-    QUANTITY("quantity"),
-    QUANTITY_ASC("quantity_asc")
-}
-
-/** Filters of the inventory (RM-INV-12) and its order; the empty filter lists everything. */
-data class InventoryFilter(
-    val name: String = "",
-    val setId: String? = null,
-    val rarity: String? = null,
-    val finish: Finish? = null,
-    /** The possessions of one card, in every finish (the card detail). */
-    val cardId: String? = null,
-    /** The order is not a filter: it never makes the list "filtered" (see [isEmpty]). */
-    val sort: InventorySort = InventorySort.SET
-) {
-    val isEmpty: Boolean
-        get() = name.isBlank() && setId == null && rarity == null && finish == null &&
-            cardId == null
-
-    companion object {
-        /** `setId` of the cards that belong to no official extension (the personal cards). */
-        const val PERSONAL_SET = "personal"
-    }
-}
-
 interface InventoryRepository {
-    suspend fun list(page: Int, filter: InventoryFilter = InventoryFilter()): InventoryResult
+    /**
+     * One page of [pageSize] possessions (50 at most). [PagedResult.hasMore] counts pages of
+     * [PagedResult.PAGE_SIZE]: with another size, compare the items read with the total.
+     */
+    suspend fun list(
+        page: Int,
+        filter: InventoryFilter = InventoryFilter(),
+        pageSize: Int = PagedResult.PAGE_SIZE
+    ): InventoryResult
+
+    /** Totals of the possessions matching [filter] (its order is ignored). */
+    suspend fun summary(filter: InventoryFilter = InventoryFilter()): SummaryResult
 
     /**
      * The extensions the account owns cards of, a page of extensions at a time, each with the first of its
-     * cards (« Par extension »). The name, rarity and finish of [filter] narrow the cards; its extension and
-     * order do not apply.
+     * cards (« Par extension »). The search (name or Pokédex number), rarity, finish and quantity of [filter]
+     * narrow the cards; its extension and order do not apply.
      */
     suspend fun sets(page: Int, filter: InventoryFilter = InventoryFilter()): ShelvesResult
 

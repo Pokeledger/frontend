@@ -42,9 +42,10 @@ data class CardFilterActions(
 )
 
 /**
- * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue). The inventory has no
- * Extension chip (its view is already grouped by extension). An extension that is not supported is shown, but
- * cannot be chosen (RM-CAT-09).
+ * The filters of the mock-up: Extension, Rareté, Finition (and Catégorie in the catalogue), then [extra]
+ * controls (the quantity of the inventory). The inventory has no Extension chip in its « Par extension » tab
+ * (its view is already grouped by extension). An extension that is not supported is shown, but cannot be
+ * chosen (RM-CAT-09).
  */
 @Composable
 @Suppress("LongMethod") // A row of chips: one block per filter.
@@ -52,7 +53,7 @@ fun CardFilterRow(
     values: CardFilterValues,
     actions: CardFilterActions,
     modifier: Modifier = Modifier,
-    /** One more chip after the filters (the inventory's order by quantity). */
+    /** One more chip after the filters (the quantity filter of the inventory). */
     extra: (@Composable RowScope.() -> Unit)? = null,
     /** The chips share the width they are given, each of the same size, instead of sliding. */
     fill: Boolean = false

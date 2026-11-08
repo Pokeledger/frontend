@@ -118,6 +118,34 @@
     <!-- Inventory. -->
     <string name="collection_title">Collection</string>
     <string name="collection_tab_inventory">Inventory</string>
+    <string name="collection_tab_duplicates">Duplicates</string>
+    <string name="duplicates_loading">Loading duplicates…</string>
+    <string name="duplicates_empty_title">No duplicates</string>
+    <string name="duplicates_empty_message">No card has more than one copy in the same finish. A normal and a holo of the same card are not a duplicate.</string>
+    <string name="duplicates_no_match_message">No duplicate matches these filters.</string>
+    <string name="duplicates_summary">%1$s · %2$s</string>
+    <string name="duplicates_summary_unavailable">Duplicate total unavailable. Pull down to try again.</string>
+    <string name="duplicates_finish_extra">+%1$d %2$s</string>
+    <plurals name="duplicates_count">
+        <item quantity="one">%1$d duplicate</item>
+        <item quantity="other">%1$d duplicates</item>
+    </plurals>
+    <plurals name="duplicates_over_cards">
+        <item quantity="one">across %1$d card</item>
+        <item quantity="other">across %1$d cards</item>
+    </plurals>
+    <string name="sort_label">Sort</string>
+    <string name="sort_name">Name (A → Z)</string>
+    <string name="sort_set">Set, then number</string>
+    <string name="filter_quantity">Quantity</string>
+    <string name="quantity_chip_exactly">Quantity = %1$d</string>
+    <string name="quantity_chip_at_least">Quantity ≥ %1$d</string>
+    <string name="quantity_dialog_title">Filter by quantity</string>
+    <string name="quantity_dialog_message">Copies of one card in one finish.</string>
+    <string name="quantity_mode_exactly">Exactly</string>
+    <string name="quantity_mode_at_least">At least</string>
+    <string name="quantity_apply">Apply</string>
+    <string name="quantity_clear">Clear</string>
     <string name="collection_tab_binders">Binder</string>
     <string name="card_binders_unavailable">Unavailable</string>
     <string name="card_binders_none">None</string>

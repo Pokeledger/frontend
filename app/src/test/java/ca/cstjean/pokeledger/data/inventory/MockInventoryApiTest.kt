@@ -134,7 +134,7 @@ class MockInventoryApiTest {
 
         val all = api.listItems(1, 10).body()!!
         assertEquals(listOf("Eevee", "Eevee", "Espeon", "Vaporeon"), all.items.map { it.card.name })
-        assertEquals(listOf("holo", "normal"), all.items.take(2).map { it.finish })
+        assertEquals(listOf("normal", "holo"), all.items.take(2).map { it.finish })
         assertEquals(2, api.listItems(1, 10, name = " eev").body()!!.total)
         assertEquals(1, api.listItems(1, 10, setId = "sv8pt5").body()!!.total)
         assertEquals(1, api.listItems(1, 10, rarity = "uncommon").body()!!.total)
@@ -344,20 +344,19 @@ class MockInventoryApiTest {
     }
 
     @Test
-    fun withoutASort_orWithAnUnknownOne_theCardsAreByName() = runTest {
+    fun withoutASort_theCardsAreByName() = runTest {
         stock()
 
         val byName = listOf(
             "Charizard ex/holo",
-            "Eevee/holo",
             "Eevee/normal",
+            "Eevee/holo",
             "Leafeon/normal",
             "Pikachu des Alpes/normal",
             "Vaporeon/normal"
         )
         assertEquals(byName, names(null))
         assertEquals(byName, names("name"))
-        assertEquals(byName, names("weird"))
     }
 
     @Test
@@ -366,8 +365,8 @@ class MockInventoryApiTest {
 
         assertEquals(
             listOf(
-                "Eevee/holo",
                 "Eevee/normal",
+                "Eevee/holo",
                 "Vaporeon/normal",
                 "Charizard ex/holo",
                 "Leafeon/normal",
@@ -386,8 +385,8 @@ class MockInventoryApiTest {
                 "Charizard ex/holo",
                 "Leafeon/normal",
                 "Vaporeon/normal",
-                "Eevee/holo",
                 "Eevee/normal",
+                "Eevee/holo",
                 "Pikachu des Alpes/normal"
             ),
             names("rarity")
@@ -400,8 +399,8 @@ class MockInventoryApiTest {
 
         assertEquals(
             listOf(
-                "Eevee/holo",
                 "Eevee/normal",
+                "Eevee/holo",
                 "Leafeon/normal",
                 "Charizard ex/holo",
                 "Pikachu des Alpes/normal",
@@ -440,7 +439,7 @@ class MockInventoryApiTest {
             assertEquals(listOf(3, 1, 1), page.items.map { it.cardCount })
             // By number, the finishes of a card together.
             assertEquals(
-                listOf("Eevee/holo", "Eevee/normal", "Vaporeon/normal", "Charizard ex/holo"),
+                listOf("Eevee/normal", "Eevee/holo", "Vaporeon/normal", "Charizard ex/holo"),
                 page.items[0].items.map { "${it.card.name}/${it.finish}" }
             )
         }
@@ -535,8 +534,8 @@ class MockInventoryApiTest {
                 "Pikachu des Alpes/normal",
                 "Vaporeon/normal",
                 "Leafeon/normal",
-                "Eevee/holo",
-                "Eevee/normal"
+                "Eevee/normal",
+                "Eevee/holo"
             ),
             names("quantity_asc")
         )

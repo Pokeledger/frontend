@@ -6,6 +6,7 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,7 +73,7 @@ class SetInventoryViewModel @Inject constructor(private val repository: Inventor
             )
         }
         loadJob = viewModelScope.launch {
-            val result = repository.list(FIRST_PAGE, InventoryFilter(setId = key))
+            val result = repository.list(FIRST_PAGE, InventoryFilter(setId = key, sort = InventorySort.SET))
             if (ticket != generation) return@launch
             when (result) {
                 is InventoryResult.Success -> mutableState.update {
@@ -98,7 +99,7 @@ class SetInventoryViewModel @Inject constructor(private val repository: Inventor
         val ticket = generation
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         loadJob = viewModelScope.launch {
-            val result = repository.list(current.page + 1, InventoryFilter(setId = key))
+            val result = repository.list(current.page + 1, InventoryFilter(setId = key, sort = InventorySort.SET))
             if (ticket != generation) return@launch
             when (result) {
                 is InventoryResult.Success -> mutableState.update {

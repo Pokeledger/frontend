@@ -37,7 +37,7 @@ class BinderRepositoryImplTest {
     private val repository get() =
         BinderRepositoryImpl(http.retrofit().create<BindersApi>(), ApiCaller(http.json))
     private val possession =
-        """{"id":"p1","card":${CoreHttpTestSupport.CARD},"finish":"holo","quantity":3}"""
+        """{"id":"p1","card":${CoreHttpTestSupport.CARD},"finish":"holo","quantity":3,"duplicates":2}"""
     private val binderJson =
         """{"id":"b1","name":"Famille Évoli","sort":"lineage","entries":[""" +
             """{"id":"e1","possession":$possession,"position":2},""" +

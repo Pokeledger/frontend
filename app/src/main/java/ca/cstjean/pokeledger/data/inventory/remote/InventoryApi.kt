@@ -13,7 +13,7 @@ import retrofit2.http.Query
 /**
  * Core inventory endpoints (docs/api/inventory.md, proposed: Core has no route for them yet).
  * Implemented by Retrofit, or by MockInventoryApi. The filters of `GET /collection/items` reuse the
- * names of `GET /cards`; a null filter is not sent.
+ * names of `GET /cards`; a null filter is not sent. `GET /collection/summary` takes the same filters.
  */
 interface InventoryApi {
     @Suppress("LongParameterList") // One parameter per filter of the route.
@@ -26,17 +26,36 @@ interface InventoryApi {
         @Query("rarity") rarity: String? = null,
         @Query("finish") finish: String? = null,
         @Query("cardId") cardId: String? = null,
+        @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null,
+        @Query("quantity") quantity: Int? = null,
+        @Query("minQuantity") minQuantity: Int? = null,
         @Query("sort") sort: String? = null
     ): Response<PossessionPageDto>
 
+    @Suppress("LongParameterList") // The filters of `GET /collection/items`.
     @GET("collection/sets")
     suspend fun listSets(
         @Query("page") page: Int,
         @Query("pageSize") pageSize: Int,
         @Query("name") name: String? = null,
         @Query("rarity") rarity: String? = null,
-        @Query("finish") finish: String? = null
+        @Query("finish") finish: String? = null,
+        @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null,
+        @Query("quantity") quantity: Int? = null,
+        @Query("minQuantity") minQuantity: Int? = null
     ): Response<SetShelfPageDto>
+
+    @Suppress("LongParameterList") // The filters of `GET /collection/items`.
+    @GET("collection/summary")
+    suspend fun summary(
+        @Query("name") name: String? = null,
+        @Query("setId") setId: String? = null,
+        @Query("rarity") rarity: String? = null,
+        @Query("finish") finish: String? = null,
+        @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null,
+        @Query("quantity") quantity: Int? = null,
+        @Query("minQuantity") minQuantity: Int? = null
+    ): Response<CollectionSummaryDto>
 
     @POST("collection/items")
     suspend fun addItem(@Body body: AddItemRequestDto): Response<PossessionDto>

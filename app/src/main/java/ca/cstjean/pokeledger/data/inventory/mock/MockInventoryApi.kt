@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.data.common.mock.MockUserData
 import ca.cstjean.pokeledger.data.common.mock.StoredPossession
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.CollectionSummaryDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
@@ -18,7 +19,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
-import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
@@ -30,8 +30,10 @@ import retrofit2.Response
  * Simulated inventory, enabled by `pokeledger.mock.inventory=true` (debug builds only). The possessions
  * belong to the signed-in account and are kept by [MockServer], so they survive a restart. It applies the
  * rules of docs/api/inventory.md: additions accumulate per card and finish, a changed finish merges into
- * an existing possession, invalid requests change nothing, no session answers `401`. Scenario cards are
- * listed in [MockCatalogData]. Delete this package once the real service is deployed.
+ * an existing possession, doubles are counted per card and finish, invalid requests change nothing, no
+ * session answers `401`. Scenario cards, and the scenario names that make the list fail (`offline`,
+ * `servererror`, `toomany`, `unauthorized`), are in [MockCatalogData]. An account without possessions
+ * (the admin) shows the empty collection. Delete this package once the real service is deployed.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockInventoryApi(
@@ -52,22 +54,23 @@ class MockInventoryApi(
         rarity: String?,
         finish: String?,
         cardId: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?,
         sort: String?
     ): Response<PossessionPageDto> {
         delay(latencyMillis)
-        return server.asUser { data ->
+        val criteria = MockInventoryCriteria(
+            name, setId, rarity, finish, cardId, nationalPokedexNumber, quantity, minQuantity, sort
+        )
+        val refused = listFailure<PossessionPageDto>(criteria)
+            ?: if (page < 1) responses.invalid("page", "INVALID") else null
+        return refused ?: server.asUser { data ->
             val sorted = data.possessionDtos()
-                .filter { item ->
-                    val card = item.card
-                    (name.isNullOrBlank() || card.name.contains(name.trim(), ignoreCase = true)) &&
-                        inSet(card, setId) &&
-                        (rarity == null || card.rarity.equals(rarity, ignoreCase = true)) &&
-                        (finish == null || item.finish == finish) &&
-                        (cardId == null || card.id == cardId)
-                }
-                .sortedWith(comparatorFor(sort, data.ownedByCard()))
+                .filter(criteria::matches)
+                .sortedWith(criteria.order(data.ownedByCard()))
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
-            val offset = (page.toLong() - 1).coerceAtLeast(0) * size
+            val offset = (page.toLong() - 1) * size
             val items = if (offset >= sorted.size) {
                 emptyList()
             } else {
@@ -78,34 +81,37 @@ class MockInventoryApi(
     }
 
     // « Par extension »: a page of extensions, each with the possessions of its first cards (by number).
+    @Suppress("LongParameterList") // One parameter per filter of the route.
     override suspend fun listSets(
         page: Int,
         pageSize: Int,
         name: String?,
         rarity: String?,
-        finish: String?
+        finish: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?
     ): Response<SetShelfPageDto> {
         delay(latencyMillis)
-        return server.asUser { data ->
+        val criteria = MockInventoryCriteria(
+            name = name,
+            rarity = rarity,
+            finish = finish,
+            pokedexNumber = nationalPokedexNumber,
+            quantity = quantity,
+            minQuantity = minQuantity
+        )
+        val refused = listFailure<SetShelfPageDto>(criteria)
+            ?: if (page < 1) responses.invalid("page", "INVALID") else null
+        return refused ?: server.asUser { data ->
             val shelves = data.possessionDtos()
-                .filter { item ->
-                    (
-                        name.isNullOrBlank() || item.card.name.contains(
-                            name.trim(),
-                            ignoreCase = true
-                        )
-                        ) &&
-                        (rarity == null || item.card.rarity.equals(rarity, ignoreCase = true)) &&
-                        (finish == null || item.finish == finish)
-                }
+                .filter(criteria::matches)
                 .groupBy { it.card.setId }
                 .map { (setId, possessions) -> shelfOf(setId, possessions) }
                 .sortedWith(compareBy({ it.setId == null }, { it.setName?.lowercase() }))
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
-            val offset = (page.toLong() - 1).coerceAtLeast(0) * size
-            val items = if (offset >=
-                shelves.size
-            ) {
+            val offset = (page.toLong() - 1) * size
+            val items = if (offset >= shelves.size) {
                 emptyList()
             } else {
                 shelves.drop(offset.toInt()).take(size)
@@ -121,7 +127,7 @@ class MockInventoryApi(
             }, { it.card.name.lowercase() }, { it.card.id })
         val cards = possessions.sortedWith(
             byNumber.thenBy {
-                it.finish
+                Finish.fromApi(it.finish)?.ordinal ?: Int.MAX_VALUE
             }
         ).groupBy { it.card.id }.values.toList()
         return SetShelfDto(
@@ -131,6 +137,64 @@ class MockInventoryApi(
             items = cards.take(PREVIEW_CARDS).flatten()
         )
     }
+
+    override suspend fun summary(
+        name: String?,
+        setId: String?,
+        rarity: String?,
+        finish: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?
+    ): Response<CollectionSummaryDto> {
+        delay(latencyMillis)
+        val criteria = MockInventoryCriteria(
+            name = name,
+            setId = setId,
+            rarity = rarity,
+            finish = finish,
+            pokedexNumber = nationalPokedexNumber,
+            quantity = quantity,
+            minQuantity = minQuantity
+        )
+        listFailure<CollectionSummaryDto>(criteria)?.let { return it }
+        return server.asUser { data ->
+            val matching = data.possessionDtos().filter(criteria::matches)
+            Response.success(
+                CollectionSummaryDto(
+                    copies = matching.sumOf { it.quantity.toLong() },
+                    distinctCards = matching.distinctBy { it.card.id }.size,
+                    duplicates = matching.sumOf { it.duplicates.toLong() }
+                )
+            )
+        } ?: unauthorized()
+    }
+
+    // No session first (as the real server), then an invalid criterion, then the failures of the
+    // scenario names (`offline`, `servererror`…).
+    private suspend fun <T> listFailure(criteria: MockInventoryCriteria): Response<T>? {
+        val invalid = criteria.invalidField()
+        return when {
+            server.asUser { true } == null -> unauthorized()
+            invalid != null -> responses.invalid(invalid.first, invalid.second)
+            else -> scenarioListFailure(criteria.name)
+        }
+    }
+
+    private fun <T> scenarioListFailure(name: String?): Response<T>? =
+        when (name?.trim()?.lowercase()) {
+            MockCatalogData.OFFLINE -> throw IOException("Simulated failure")
+
+            MockCatalogData.SERVER_ERROR ->
+                responses.error(MockResponses.HTTP_INTERNAL_ERROR, "INTERNAL_ERROR")
+
+            MockCatalogData.TOO_MANY_REQUESTS ->
+                responses.error(MockResponses.HTTP_TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS")
+
+            MockCatalogData.UNAUTHORIZED -> unauthorized()
+
+            else -> null
+        }
 
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
         delay(latencyMillis)
@@ -163,10 +227,7 @@ class MockInventoryApi(
             val created =
                 StoredPossession(UUID.randomUUID().toString(), card.id, finish.apiValue, quantity)
             possessions += created
-            Response.success(
-                HTTP_CREATED,
-                PossessionDto(created.id, card, created.finish, quantity)
-            )
+            Response.success(HTTP_CREATED, dtoOf(created, card))
         } else {
             addTo(index, quantity, card)
         }
@@ -345,54 +406,9 @@ class MockInventoryApi(
         /** How many cards of an extension its row shows (the extension screen has them all). */
         private const val PREVIEW_CARDS = 10
 
-        // The personal cards belong to no extension: `setId=personal` asks for them.
-        private fun inSet(card: CatalogCardDto, setId: String?): Boolean = when (setId) {
-            null -> true
-            InventoryFilter.PERSONAL_SET -> card.setId == null
-            else -> card.setId == setId
-        }
-
-        // The rarities of the simulated catalog, from the most common to the rarest (to confirm with the provider).
-        private val RARITY_ORDER = listOf(
-            "Common", "Uncommon", "Promo", "Rare", "Double Rare", "Illustration Rare",
-            "Special Illustration Rare", "Hyper Rare", "Rare Secret"
-        )
-
-        private fun rarityRank(rarity: String?): Int =
-            RARITY_ORDER.indexOfFirst { it.equals(rarity, ignoreCase = true) }
-
         private fun numberOf(card: CatalogCardDto): Int =
             card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
 
-        // Without a sort, by name (what the route did before it had one). The possessions of a card stay together.
-        private fun comparatorFor(
-            sort: String?,
-            totals: Map<String, Int>
-        ): Comparator<PossessionDto> {
-            val byName =
-                compareBy<PossessionDto>({
-                    it.card.name.lowercase()
-                }, { it.card.id }, { it.finish })
-            return when (sort) {
-                "set" -> compareBy<PossessionDto>(
-                    { it.card.setName == null },
-                    { it.card.setName?.lowercase() },
-                    { numberOf(it.card) }
-                ).then(byName)
-
-                "rarity" -> compareByDescending<PossessionDto> {
-                    rarityRank(it.card.rarity)
-                }.then(byName)
-
-                "quantity" -> compareByDescending<PossessionDto> {
-                    totals[it.card.id] ?: 0
-                }.then(byName)
-
-                "quantity_asc" -> compareBy<PossessionDto> { totals[it.card.id] ?: 0 }.then(byName)
-
-                else -> byName
-            }
-        }
         private const val HTTP_CREATED = 201
         private const val MAX_PAGE_SIZE = 50
 
@@ -400,14 +416,21 @@ class MockInventoryApi(
         fun MockUserData.cardOf(id: String): CatalogCardDto? =
             MockCatalogData.find(id) ?: localCards.firstOrNull { it.id == id }
 
+        /** Doubles per card **and** finish (Q7): every copy beyond the first one. */
+        fun duplicatesOf(quantity: Int): Int = (quantity - 1).coerceAtLeast(0)
+
         private fun dtoOf(stored: StoredPossession, card: CatalogCardDto): PossessionDto =
-            PossessionDto(stored.id, card, stored.finish, stored.quantity)
+            PossessionDto(
+                stored.id,
+                card,
+                stored.finish,
+                stored.quantity,
+                duplicatesOf(stored.quantity)
+            )
 
         /** The possessions whose card is still known, as the API shows them. */
         fun MockUserData.possessionDtos(): List<PossessionDto> = possessions.mapNotNull { stored ->
-            cardOf(stored.cardId)?.let {
-                PossessionDto(stored.id, it, stored.finish, stored.quantity)
-            }
+            cardOf(stored.cardId)?.let { dtoOf(stored, it) }
         }
 
         /** Copies of each card, in every finish (RM-GOL-05: read, never reserved). */

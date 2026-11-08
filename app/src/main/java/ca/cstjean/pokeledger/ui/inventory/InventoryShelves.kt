@@ -60,7 +60,7 @@ internal fun OwnedTile(
  * ones before it. The name of an extension opens all its cards.
  */
 @Composable
-internal fun ShelfList(state: InventoryUiState, actions: InventoryActions) {
+internal fun ShelfList(state: InventoryUiState, actions: CollectionListActions) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 8.dp),
@@ -88,7 +88,7 @@ internal fun ShelfList(state: InventoryUiState, actions: InventoryActions) {
 }
 
 @Composable
-private fun ShelfRow(shelf: SetShelf, actions: InventoryActions) {
+private fun ShelfRow(shelf: SetShelf, actions: CollectionListActions) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ShelfHeader(shelf, onOpen = { actions.onOpenSet(shelf) })
         LazyRow(
