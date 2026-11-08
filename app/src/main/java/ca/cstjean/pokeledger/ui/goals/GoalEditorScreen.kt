@@ -26,6 +26,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -241,22 +246,49 @@ private fun LoadFailure(failure: RequestFailure, actions: GoalEditorActions) {
 
 @Composable
 private fun GoalForm(state: GoalEditorUiState, actions: GoalEditorActions) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderFields(state, actions) }
-        targetsSection(state, actions)
+    val listState = rememberLazyListState()
+    val nameFocus = remember { FocusRequester() }
+    val quantityFocus = remember { mutableMapOf<String, FocusRequester>() }
+    // A save refused because of a field: the form goes to the first one to fix, and puts the cursor in it.
+    LaunchedEffect(state.refusedSaves) {
+        if (state.refusedSaves == 0) return@LaunchedEffect
+        val badTarget = state.targets.firstOrNull { it.error != null }
+        when {
+            state.nameError != null -> {
+                listState.scrollToItem(0)
+                runCatching { nameFocus.requestFocus() }
+            }
+
+            state.setError != null -> listState.scrollToItem(0)
+
+            badTarget != null -> {
+                listState.scrollToItem(targetItemIndex(state, badTarget.card.id))
+                withFrameNanos { }
+                runCatching { quantityFocus[badTarget.card.id]?.requestFocus() }
+            }
+        }
+    }
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { HeaderFields(state, actions, nameFocus) }
+        targetsSection(state, actions) { cardId -> quantityFocus.getOrPut(cardId) { FocusRequester() } }
         searchSection(state, actions)
         item { SaveSection(state, actions) }
     }
 }
 
 @Composable
-private fun HeaderFields(state: GoalEditorUiState, actions: GoalEditorActions) {
+private fun HeaderFields(
+    state: GoalEditorUiState,
+    actions: GoalEditorActions,
+    nameFocus: FocusRequester
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CardTextField(
             value = state.name,
             onValueChange = actions.onNameChange,
             label = stringResource(R.string.goal_name_label),
             tag = GoalEditorTags.NAME,
+            modifier = Modifier.focusRequester(nameFocus),
             error = state.nameError?.let { stringResource(nameErrorMessage(it)) },
             enabled = !state.isSaving
         )

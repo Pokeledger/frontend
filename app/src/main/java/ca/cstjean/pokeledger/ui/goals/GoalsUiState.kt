@@ -80,7 +80,9 @@ data class GoalEditorUiState(
     val isSaving: Boolean = false,
     val saveFailure: RequestFailure? = null,
     /** Set once the server confirmed the save: the screen then hands over to the list. */
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    /** Counts the saves refused by the local checks: the screen then goes to the first field to fix. */
+    val refusedSaves: Int = 0
 ) {
     val isEditing: Boolean get() = goalId != null
 

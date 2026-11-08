@@ -242,7 +242,8 @@ class GoalEditorViewModel @Inject constructor(
         if (current.isSaving || current.saved || current.isLoading) return
         val checked = check(current)
         if (checked.hasError()) {
-            mutableState.value = checked.copy(saveFailure = null)
+            mutableState.value =
+                checked.copy(saveFailure = null, refusedSaves = current.refusedSaves + 1)
             return
         }
         mutableState.value = checked.copy(isSaving = true, saveFailure = null)

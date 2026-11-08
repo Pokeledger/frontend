@@ -18,6 +18,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,7 +42,11 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
  * The wanted cards. Secret cards (RM-GOL-09) have their own section and their own count, so they are
  * never mixed into the progress of the base set.
  */
-internal fun LazyListScope.targetsSection(state: GoalEditorUiState, actions: GoalEditorActions) {
+internal fun LazyListScope.targetsSection(
+    state: GoalEditorUiState,
+    actions: GoalEditorActions,
+    focusFor: (String) -> FocusRequester
+) {
     item {
         Text(
             text = stringResource(R.string.goal_targets_title),
@@ -56,7 +62,7 @@ internal fun LazyListScope.targetsSection(state: GoalEditorUiState, actions: Goa
             )
         }
     }
-    targetRows(state.baseTargets, state.isSaving, actions, GoalEditorTags.BASE_PROGRESS)
+    targetRows(state.baseTargets, state.isSaving, actions, GoalEditorTags.BASE_PROGRESS, focusFor)
     if (state.secretTargets.isNotEmpty()) {
         item {
             Column(modifier = Modifier.testTag(GoalEditorTags.SECRET_SECTION)) {
@@ -71,7 +77,13 @@ internal fun LazyListScope.targetsSection(state: GoalEditorUiState, actions: Goa
                 )
             }
         }
-        targetRows(state.secretTargets, state.isSaving, actions, GoalEditorTags.SECRET_PROGRESS)
+        targetRows(
+            state.secretTargets,
+            state.isSaving,
+            actions,
+            GoalEditorTags.SECRET_PROGRESS,
+            focusFor
+        )
     }
 }
 
@@ -79,7 +91,8 @@ private fun LazyListScope.targetRows(
     targets: List<EditorTarget>,
     busy: Boolean,
     actions: GoalEditorActions,
-    progressTag: String
+    progressTag: String,
+    focusFor: (String) -> FocusRequester
 ) {
     // The count is shown only when the server has read every card, never a guess for a new one.
     if (targets.isNotEmpty() && targets.all { it.owned != null }) {
@@ -91,14 +104,39 @@ private fun LazyListScope.targetRows(
             )
         }
     }
-    items(targets, key = { it.card.id }) { target -> TargetRow(target, busy, actions) }
+    items(targets, key = { it.card.id }) { target ->
+        TargetRow(target, busy, actions, focusFor(target.card.id))
+    }
+}
+
+/**
+ * The position, in the list of the form, of the row of the card [cardId] (the form lists its header, then the
+ * targets with their titles and counts, then the search): where to scroll to reach its quantity field.
+ */
+internal fun targetItemIndex(state: GoalEditorUiState, cardId: String): Int {
+    var index = 1 // the header: name, kind, extension
+    index++ // « Cartes voulues »
+    if (state.targets.isEmpty()) index++
+    for ((position, group) in listOf(state.baseTargets, state.secretTargets).withIndex()) {
+        if (position == 1 && group.isNotEmpty()) index++ // the title of the secret cards
+        if (group.isNotEmpty() && group.all { it.owned != null }) index++ // « x sur y obtenues »
+        val row = group.indexOfFirst { it.card.id == cardId }
+        if (row >= 0) return index + row
+        index += group.size
+    }
+    return index
 }
 
 // A quantity that is not a valid number counts as 1 for the display only; saving still refuses it.
 private fun quantityOf(target: EditorTarget): Int = target.quantityText.trim().toIntOrNull() ?: 1
 
 @Composable
-private fun TargetRow(target: EditorTarget, busy: Boolean, actions: GoalEditorActions) {
+private fun TargetRow(
+    target: EditorTarget,
+    busy: Boolean,
+    actions: GoalEditorActions,
+    focus: FocusRequester
+) {
     val cardId = target.card.id
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -116,6 +154,7 @@ private fun TargetRow(target: EditorTarget, busy: Boolean, actions: GoalEditorAc
                 onValueChange = { actions.onQuantityChange(cardId, it) },
                 label = stringResource(R.string.goal_target_quantity_label),
                 tag = GoalEditorTags.quantity(cardId),
+                modifier = Modifier.focusRequester(focus),
                 error = target.error?.let { stringResource(targetErrorMessage(it)) },
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)

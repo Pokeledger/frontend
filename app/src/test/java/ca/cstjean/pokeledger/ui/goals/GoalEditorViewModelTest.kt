@@ -387,6 +387,8 @@ class GoalEditorViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.state.value
+        // The screen goes to the first field to fix each time a save is refused.
+        assertEquals(1, state.refusedSaves)
         assertEquals(NameError.REQUIRED, state.nameError)
         assertEquals(SetError.REQUIRED, state.setError)
         assertEquals(

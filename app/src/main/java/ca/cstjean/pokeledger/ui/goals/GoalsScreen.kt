@@ -3,6 +3,9 @@
 package ca.cstjean.pokeledger.ui.goals
 
 import androidx.compose.foundation.layout.Arrangement
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,7 +88,8 @@ data class GoalsActions(
     val onRetry: () -> Unit = {},
     val onAskDelete: (GoalSummary) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
-    val onCancelDelete: () -> Unit = {}
+    val onCancelDelete: () -> Unit = {},
+    val onDismissNotice: () -> Unit = {}
 )
 
 /**
@@ -103,7 +107,8 @@ fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSum
             onRetry = viewModel::refresh,
             onAskDelete = viewModel::askDelete,
             onConfirmDelete = viewModel::confirmDelete,
-            onCancelDelete = viewModel::cancelDelete
+            onCancelDelete = viewModel::cancelDelete,
+            onDismissNotice = viewModel::dismissNotice
         )
     )
 }
@@ -111,41 +116,57 @@ fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSum
 /** « Objectifs » of the Évoli mock-up: the goals and their progress, then the missing cards. */
 @Composable
 fun GoalsScreen(state: GoalsUiState, actions: GoalsActions, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(
-            text = stringResource(R.string.goals_title),
-            action = {
-                PillButton(
-                    text = stringResource(R.string.goals_create),
-                    onClick = actions.onCreate,
-                    tag = GoalsTags.CREATE
-                )
-            }
-        )
-        state.notice?.let { Notice(it) }
-        GoalsContent(state, actions)
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ScreenTitle(
+                text = stringResource(R.string.goals_title),
+                action = {
+                    PillButton(
+                        text = stringResource(R.string.goals_create),
+                        onClick = actions.onCreate,
+                        tag = GoalsTags.CREATE
+                    )
+                }
+            )
+            GoalsContent(state, actions)
+        }
+        // A pop-up over the list, not a banner that pushes it: it goes away by itself after 2 seconds.
+        state.notice?.let { notice ->
+            Notice(
+                notice = notice,
+                onDismiss = actions.onDismissNotice,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
     }
     state.pendingDelete?.let { DeleteDialog(it, state, actions) }
 }
 
+/** How long the pop-up of a saved or deleted goal stays on screen. */
+internal const val NOTICE_MILLIS = 2_000L
+
 // Shown only after the server confirmed the change.
 @Composable
-private fun Notice(notice: GoalsNotice) {
+private fun Notice(notice: GoalsNotice, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val text = when (notice) {
         GoalsNotice.SAVED -> R.string.goals_notice_saved
         GoalsNotice.DELETED -> R.string.goals_notice_deleted
+    }
+    LaunchedEffect(notice) {
+        delay(NOTICE_MILLIS)
+        onDismiss()
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+        shadowElevation = 6.dp,
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 24.dp)
             .testTag(GoalsTags.NOTICE)
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        Text(text = stringResource(text), modifier = Modifier.padding(12.dp))
+        Text(text = stringResource(text), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
     }
 }
 

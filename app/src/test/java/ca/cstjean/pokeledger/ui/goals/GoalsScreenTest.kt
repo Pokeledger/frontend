@@ -194,6 +194,33 @@ class GoalsScreenTest {
     }
 
     @Test
+    fun theNotice_isAPopUpOverTheList_thatAsksToGoAwayAfterTwoSeconds() {
+        var dismissed = 0
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            PokeLedgerTheme {
+                GoalsScreen(
+                    state = GoalsUiState(
+                        goals = listOf(wishlist),
+                        isLoading = false,
+                        notice = GoalsNotice.SAVED
+                    ),
+                    actions = GoalsActions(onDismissNotice = { dismissed++ })
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(GoalsTags.NOTICE).assertIsDisplayed()
+        // It floats over the list: the first goal stays where it is.
+        composeRule.onNodeWithTag(GoalsTags.item(wishlist.id)).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(NOTICE_MILLIS - 100)
+        assertEquals(0, dismissed)
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.waitForIdle()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
     fun aDeletion_isNoticedOnceDone() {
         show(GoalsUiState(goals = listOf(set), isLoading = false, notice = GoalsNotice.DELETED))
 

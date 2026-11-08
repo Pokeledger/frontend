@@ -1,5 +1,10 @@
 package ca.cstjean.pokeledger.ui.goals
 
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -426,5 +431,74 @@ class GoalEditorScreenTest {
         show(form(listOf(EditorTarget(eevee, owned = 1))), dark = true)
 
         composeRule.onNodeWithTag(GoalEditorTags.target("eevee")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRefusedSave_putsTheCursorInTheNameField_whenTheNameIsMissing() {
+        composeRule.setContent {
+            var state by mutableStateOf(form())
+            PokeLedgerTheme {
+                GoalEditorScreen(
+                    state = state,
+                    actions = GoalEditorActions(
+                        onSave = { state = state.copy(nameError = NameError.REQUIRED, refusedSaves = 1) }
+                    )
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsNotFocused()
+        composeRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsFocused()
+    }
+
+    @Test
+    fun aRefusedSave_goesToTheQuantityFieldOfTheCardToFix() {
+        composeRule.setContent {
+            var state by mutableStateOf(
+                form(listOf(EditorTarget(eevee), EditorTarget(pikachu))).copy(name = "Mon objectif")
+            )
+            PokeLedgerTheme {
+                GoalEditorScreen(
+                    state = state,
+                    actions = GoalEditorActions(
+                        onSave = {
+                            state = state.copy(
+                                targets = state.targets.map {
+                                    if (it.card.id == "pikachu") {
+                                        it.copy(error = TargetError.Quantity(QuantityError.NOT_POSITIVE))
+                                    } else {
+                                        it
+                                    }
+                                },
+                                refusedSaves = 1
+                            )
+                        }
+                    )
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("pikachu")).assertIsFocused()
+    }
+
+    @Test
+    fun theRowOfACard_isFoundInTheListOfTheForm() {
+        val base = EditorTarget(eevee, owned = 1)
+        val other = EditorTarget(pikachu, owned = 2)
+        val secret = EditorTarget(secretCard, isSecret = true, owned = 0)
+        val state = form(listOf(base, other, secret))
+
+        // header, « Cartes voulues », « x sur y », then the rows; the secret title and count come after them.
+        assertEquals(3, targetItemIndex(state, "eevee"))
+        assertEquals(4, targetItemIndex(state, "pikachu"))
+        assertEquals(7, targetItemIndex(state, "charizard"))
+        // Nothing read yet: no count line.
+        assertEquals(2, targetItemIndex(form(listOf(EditorTarget(eevee))), "eevee"))
     }
 }
