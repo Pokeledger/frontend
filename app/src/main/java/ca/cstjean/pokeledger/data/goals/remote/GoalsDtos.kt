@@ -51,6 +51,7 @@ data class GoalDto(
     val setName: String? = null,
     val targets: List<GoalTargetDto> = emptyList(),
     val progress: GoalProgressDto? = null,
+    // Sent with the detail too (contract), but the app recomputes it from [targets], like the progress rule.
     val secretProgress: GoalProgressDto? = null
 )
 

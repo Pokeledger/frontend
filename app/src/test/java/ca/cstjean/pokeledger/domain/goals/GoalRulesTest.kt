@@ -116,21 +116,8 @@ class GoalRulesTest {
         assertEquals(100, owned.percent)
         assertEquals(0, owned.missing)
         // One card short of the end never reads 100 %.
-        val almost = goal(
-            GoalKind.CUSTOM,
-            *Array(300) {
-                target(
-                    1,
-                    if (it ==
-                        0
-                    ) {
-                        0
-                    } else {
-                        1
-                    }
-                )
-            }
-        ).progress
+        val owned299 = List(300) { index -> target(1, if (index == 0) 0 else 1) }
+        val almost = goal(GoalKind.CUSTOM, *owned299.toTypedArray()).progress
         assertEquals(99, almost.percent)
         assertFalse(almost.isComplete)
     }
