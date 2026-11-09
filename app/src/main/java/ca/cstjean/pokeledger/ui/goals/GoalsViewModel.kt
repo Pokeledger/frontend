@@ -60,7 +60,12 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
      * server confirmed: that is announced. Otherwise an old notice is dropped, then the list is read again.
      */
     fun open(afterSave: Boolean) {
-        mutableState.update { it.copy(notice = if (afterSave) GoalsNotice.SAVED else null) }
+        mutableState.update {
+            it.copy(
+                notice = if (afterSave) GoalsNotice.SAVED else null,
+                noticeCount = if (afterSave) it.noticeCount + 1 else it.noticeCount
+            )
+        }
         refresh()
     }
 
@@ -90,7 +95,8 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
                         it.copy(
                             isDeleting = false,
                             pendingDelete = null,
-                            notice = GoalsNotice.DELETED
+                            notice = GoalsNotice.DELETED,
+                            noticeCount = it.noticeCount + 1
                         )
                     }
                     refresh()

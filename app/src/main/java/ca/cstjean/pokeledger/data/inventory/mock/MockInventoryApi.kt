@@ -14,6 +14,8 @@ import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
@@ -66,7 +68,7 @@ class MockInventoryApi(
         return refused ?: server.asUser { data ->
             val sorted = data.possessionDtos()
                 .filter(criteria::matches)
-                .sortedWith(criteria.order())
+                .sortedWith(criteria.order(data.ownedByCard()))
             val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
             val offset = (page.toLong() - 1) * size
             val items = if (offset >= sorted.size) {
@@ -76,6 +78,78 @@ class MockInventoryApi(
             }
             Response.success(PossessionPageDto(items, page, size, sorted.size))
         } ?: unauthorized()
+    }
+
+    // « Par extension »: a page of extensions, each with the possessions of its first cards (by number).
+    @Suppress("LongParameterList") // One parameter per filter of the route.
+    override suspend fun listSets(
+        page: Int,
+        pageSize: Int,
+        name: String?,
+        rarity: String?,
+        finish: String?,
+        nationalPokedexNumber: Int?,
+        quantity: Int?,
+        minQuantity: Int?,
+        sort: String?
+    ): Response<SetShelfPageDto> {
+        delay(latencyMillis)
+        val criteria = MockInventoryCriteria(
+            name = name,
+            rarity = rarity,
+            finish = finish,
+            pokedexNumber = nationalPokedexNumber,
+            quantity = quantity,
+            minQuantity = minQuantity
+        )
+        val refused = listFailure<SetShelfPageDto>(criteria) ?: when {
+            page < 1 -> responses.invalid("page", "INVALID")
+            sort != null && sort !in SHELF_SORTS -> responses.invalid("sort", "INVALID")
+            else -> null
+        }
+        return refused ?: server.asUser { data ->
+            val shelves = data.possessionDtos()
+                .filter(criteria::matches)
+                .groupBy { it.card.setId }
+                .map { (setId, possessions) -> shelfOf(setId, possessions) }
+                .sortedWith(shelfOrder(sort))
+            val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
+            val offset = (page.toLong() - 1) * size
+            val items = if (offset >= shelves.size) {
+                emptyList()
+            } else {
+                shelves.drop(offset.toInt()).take(size)
+            }
+            Response.success(SetShelfPageDto(items, page, size, shelves.size))
+        } ?: unauthorized()
+    }
+
+    // By name (the personal cards last); or by the number of cards owned of the extension, then by name.
+    private fun shelfOrder(sort: String?): Comparator<SetShelfDto> {
+        val byName = compareBy<SetShelfDto>({ it.setId == null }, { it.setName?.lowercase() })
+        return when (sort) {
+            "cards" -> compareByDescending<SetShelfDto> { it.cardCount }.then(byName)
+            "cards_asc" -> compareBy<SetShelfDto> { it.cardCount }.then(byName)
+            else -> byName
+        }
+    }
+
+    private fun shelfOf(setId: String?, possessions: List<PossessionDto>): SetShelfDto {
+        val byNumber =
+            compareBy<PossessionDto>({
+                numberOf(it.card)
+            }, { it.card.name.lowercase() }, { it.card.id })
+        val cards = possessions.sortedWith(
+            byNumber.thenBy {
+                Finish.fromApi(it.finish)?.ordinal ?: Int.MAX_VALUE
+            }
+        ).groupBy { it.card.id }.values.toList()
+        return SetShelfDto(
+            setId = setId,
+            setName = possessions.first().card.setName,
+            cardCount = cards.size,
+            items = cards.take(PREVIEW_CARDS).flatten()
+        )
     }
 
     override suspend fun summary(
@@ -280,9 +354,14 @@ class MockInventoryApi(
             possessions[index] = moved
             Response.success(dtoOf(moved, card))
         } else {
-            // Merge into the possession already held; the moved one disappears if it worked.
+            // Merge into the possession already held; the moved one disappears if it worked, and
+            // its places in binders move to the one kept.
+            val keptId = possessions[other].id
             addTo(other, quantity, card).also {
-                if (it.isSuccessful) possessions.removeAt(index)
+                if (it.isSuccessful) {
+                    possessions.removeAt(index)
+                    foldPossession(current.id, keptId)
+                }
             }
         }
     }
@@ -291,7 +370,8 @@ class MockInventoryApi(
         delay(latencyMillis)
         return server.asUser { data ->
             data.mutationFailure<RemovedItemDto>(id)?.let { return@asUser it }
-            if (data.possessions.removeAll { it.id == id }) {
+            // Its places in binders go with it (RM-INV-09).
+            if (data.removePossession(id)) {
                 Response.success(RemovedItemDto(id))
             } else {
                 responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
@@ -336,7 +416,15 @@ class MockInventoryApi(
 
     companion object {
         private const val DEFAULT_LATENCY_MILLIS = 450L
+
+        /** How many cards of an extension its row shows (the extension screen has them all). */
+        private const val PREVIEW_CARDS = 10
+
+        private fun numberOf(card: CatalogCardDto): Int =
+            card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
+
         private const val HTTP_CREATED = 201
+        private val SHELF_SORTS = setOf("name", "cards", "cards_asc")
         private const val MAX_PAGE_SIZE = 50
 
         /** A card of the catalog, or a personal card of this account. */

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
@@ -73,7 +74,8 @@ internal fun CollectionSearchBar(
     filter: InventoryFilter,
     error: String?,
     actions: CollectionListActions,
-    tags: CollectionControlTags
+    tags: CollectionControlTags,
+    modifier: Modifier = Modifier.padding(horizontal = 16.dp)
 ) {
     val field = filter.field
     SearchPill(
@@ -107,7 +109,8 @@ internal fun CollectionSearchBar(
                 modifier = Modifier.padding(end = 8.dp)
             )
         },
-        modifier = Modifier.padding(horizontal = 16.dp)
+        modifier = modifier,
+        compact = true
     )
 }
 
@@ -128,15 +131,18 @@ internal fun SortChip(
     FilterChipMenu(
         label = "$label : $chosen",
         selected = null,
-        options = InventorySort.entries.map { FilterOption(it, stringResource(sortLabel(it))) },
+        options = LIST_SORTS.map { FilterOption(it, stringResource(sortLabel(it))) },
         onSelect = { it?.let(onSort) },
         tag = tags.sort
     )
 }
 
+// The orders of this chip (the Doubles tab); the Inventaire tab has its own buttons for the others.
+private val LIST_SORTS = listOf(InventorySort.NAME, InventorySort.SET)
+
 private fun sortLabel(sort: InventorySort): Int = when (sort) {
-    InventorySort.NAME -> R.string.sort_name
     InventorySort.SET -> R.string.sort_set
+    else -> R.string.sort_name
 }
 
 /** « Quantité » chip: filled with the filter when one is set; opens [QuantityDialog]. */
@@ -144,7 +150,10 @@ private fun sortLabel(sort: InventorySort): Int = when (sort) {
 internal fun QuantityChip(
     quantity: QuantityFilter?,
     onQuantity: (QuantityFilter?) -> Unit,
-    tags: CollectionControlTags
+    tags: CollectionControlTags,
+    modifier: Modifier = Modifier,
+    /** The chip fills the width it is given, its text centred (a row of chips of the same size). */
+    fill: Boolean = false
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.filter_quantity)
@@ -166,14 +175,17 @@ internal fun QuantityChip(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        modifier = Modifier.testTag(tags.quantity).semantics { contentDescription = text }
+        modifier = modifier.testTag(tags.quantity).semantics { contentDescription = text }
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .padding(horizontal = if (fill) 6.dp else 18.dp, vertical = 8.dp)
         )
     }
     if (open) {

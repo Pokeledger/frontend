@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
+import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
@@ -102,5 +103,16 @@ class ModulesTest {
         )
 
         assertEquals(BuildConfig.MOCK_GOALS, goals is MockGoalsApi)
+    }
+
+    @Test
+    fun bindersApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val binders = BindersModule.bindersApi(
+            Provider { core },
+            Provider { MockBindersApi(json, server) }
+        )
+
+        assertEquals(BuildConfig.MOCK_BINDERS, binders is MockBindersApi)
     }
 }

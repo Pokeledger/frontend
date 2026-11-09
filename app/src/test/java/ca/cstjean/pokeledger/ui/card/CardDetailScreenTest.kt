@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +24,8 @@ import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
+import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
+import ca.cstjean.pokeledger.ui.binders.FakeBinderRepository
 import ca.cstjean.pokeledger.ui.common.finishChipTag
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
@@ -41,6 +44,7 @@ class CardDetailScreenTest {
     private val eevee = card()
     private val holo = Possession("p1", eevee, Finish.HOLO, 1)
     private val normal = Possession("p2", eevee, Finish.NORMAL, 1)
+    private val bindersViewModel = CardBindersViewModel(FakeBinderRepository())
 
     private fun show(state: CardDetailUiState, actions: CardDetailActions = CardDetailActions()) {
         composeRule.setContent { PokeLedgerTheme { CardDetailScreen(state, actions) } }
@@ -61,7 +65,7 @@ class CardDetailScreenTest {
         composeRule.onNodeWithText("151 · 133/165").assertIsDisplayed()
         composeRule.onNodeWithText("Commune").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsEnabled()
     }
 
     @Test
@@ -201,7 +205,15 @@ class CardDetailScreenTest {
         val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
         viewModel.open("eevee", eevee)
         composeRule.setContent {
-            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+            PokeLedgerTheme {
+                CardDetailRoute(
+                    viewModel,
+                    bindersViewModel,
+                    onBack = {},
+                    onAdd = {},
+                    onOpenGoals = {}
+                )
+            }
         }
         composeRule.onNodeWithTag(
             CardDetailTags.changeFinish("p1")
@@ -223,7 +235,15 @@ class CardDetailScreenTest {
         val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
         viewModel.open("eevee", eevee)
         composeRule.setContent {
-            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+            PokeLedgerTheme {
+                CardDetailRoute(
+                    viewModel,
+                    bindersViewModel,
+                    onBack = {},
+                    onAdd = {},
+                    onOpenGoals = {}
+                )
+            }
         }
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
         composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
@@ -245,7 +265,15 @@ class CardDetailScreenTest {
         val viewModel = CardDetailViewModel(FakeCatalogRepository(), inventory)
         viewModel.open("eevee", eevee)
         composeRule.setContent {
-            PokeLedgerTheme { CardDetailRoute(viewModel, onBack = {}, onAdd = {}) }
+            PokeLedgerTheme {
+                CardDetailRoute(
+                    viewModel,
+                    bindersViewModel,
+                    onBack = {},
+                    onAdd = {},
+                    onOpenGoals = {}
+                )
+            }
         }
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()

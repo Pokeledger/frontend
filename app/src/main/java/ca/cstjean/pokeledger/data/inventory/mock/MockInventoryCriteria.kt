@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.inventory.mock
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 
 /**
  * Filters and order of `GET /collection/items` and `GET /collection/summary`, as docs/api/inventory.md
@@ -42,40 +43,72 @@ internal data class MockInventoryCriteria(
         (quantity == null || item.quantity == quantity) &&
         (minQuantity == null || item.quantity >= minQuantity)
 
+    // The personal cards belong to no extension: `setId=personal` asks for them.
+    private fun inSet(card: CatalogCardDto): Boolean = when (setId) {
+        null -> true
+        InventoryFilter.PERSONAL_SET -> card.setId == null
+        else -> card.setId == setId
+    }
+
     private fun cardMatches(card: CatalogCardDto): Boolean =
         (name.isNullOrBlank() || card.name.contains(name.trim(), ignoreCase = true)) &&
-            (setId == null || card.setId == setId) &&
+            inSet(card) &&
             (rarity == null || card.rarity.equals(rarity, ignoreCase = true)) &&
             (cardId == null || card.id == cardId) &&
             (pokedexNumber == null || pokedexNumber in card.nationalPokedexNumbers)
 
     /**
      * `name` (default): card name, then card, then finish. `set`: extension name (personal cards, without
-     * an extension, last), then collector number, then the same keys. The finishes of a card always follow
-     * each other, so the app can group them into one tile.
+     * an extension, last), then collector number, then the same keys. `rarity`: the rarest first.
+     * `quantity` / `quantity_asc`: the copies owned of the card, in every finish ([totals] by card id), most or
+     * fewest first. The finishes of a card always follow each other, so the app can group them into one tile.
      */
-    fun order(): Comparator<PossessionDto> {
+    fun order(totals: Map<String, Int> = emptyMap()): Comparator<PossessionDto> {
         val byName = compareBy<PossessionDto>(
             { it.card.name.lowercase() },
             { it.card.id },
             { finishOrder(it.finish) }
         )
-        return if (sort == SORT_SET) {
-            compareBy<PossessionDto>(
+        return when (sort) {
+            SORT_SET -> compareBy<PossessionDto>(
                 { it.card.setName == null },
                 { it.card.setName?.lowercase() },
                 { numberValue(it.card.number) },
                 { it.card.number?.lowercase() }
             ).then(byName)
-        } else {
-            byName
+
+            SORT_RARITY -> compareByDescending<PossessionDto> {
+                rarityRank(it.card.rarity)
+            }.then(byName)
+
+            SORT_QUANTITY -> compareByDescending<PossessionDto> {
+                totals[it.card.id] ?: 0
+            }.then(byName)
+
+            SORT_QUANTITY_ASC -> compareBy<PossessionDto> { totals[it.card.id] ?: 0 }.then(byName)
+
+            else -> byName
         }
     }
 
     companion object {
         const val SORT_NAME = "name"
         const val SORT_SET = "set"
-        private val SORTS = setOf(SORT_NAME, SORT_SET)
+        const val SORT_RARITY = "rarity"
+        const val SORT_QUANTITY = "quantity"
+        const val SORT_QUANTITY_ASC = "quantity_asc"
+        private val SORTS =
+            setOf(SORT_NAME, SORT_SET, SORT_RARITY, SORT_QUANTITY, SORT_QUANTITY_ASC)
+
+        // The rarities of the simulated catalog, from the most common to the rarest (to confirm with the provider).
+        private val RARITY_ORDER = listOf(
+            "Common", "Uncommon", "Promo", "Rare", "Double Rare", "Illustration Rare",
+            "Special Illustration Rare", "Hyper Rare", "Rare Secret"
+        )
+
+        private fun rarityRank(rarity: String?): Int =
+            RARITY_ORDER.indexOfFirst { it.equals(rarity, ignoreCase = true) }
+
         private const val NAME_MAX = 100
         private const val POKEDEX_MAX = 1025
 

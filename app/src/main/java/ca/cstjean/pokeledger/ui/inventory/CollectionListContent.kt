@@ -41,7 +41,6 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.finishLabel
-import ca.cstjean.pokeledger.ui.common.ownedSummary
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 // Content of a list of the Collection (Inventaire or Doubles): states, grid, doubles.
@@ -135,7 +134,7 @@ private fun ListContent(state: InventoryUiState, actions: CollectionListActions,
         state.isLoading ->
             LoadingLine(stringResource(texts.loading), InventoryTags.of(prefix, "loading"))
 
-        state.items.isEmpty() && failure != null -> Scrollable {
+        state.isEmptyList && failure != null -> Scrollable {
             FailureWithRetry(
                 failure,
                 actions.onRetry,
@@ -144,7 +143,7 @@ private fun ListContent(state: InventoryUiState, actions: CollectionListActions,
             )
         }
 
-        state.items.isEmpty() && !state.filter.isEmpty -> Scrollable {
+        state.isEmptyList && !state.filter.isEmpty -> Scrollable {
             InfoPanel(
                 title = stringResource(R.string.inventory_no_match_title),
                 message = stringResource(texts.noMatchMessage),
@@ -160,13 +159,15 @@ private fun ListContent(state: InventoryUiState, actions: CollectionListActions,
             }
         }
 
-        state.items.isEmpty() -> Scrollable {
+        state.isEmptyList -> Scrollable {
             InfoPanel(
                 title = stringResource(texts.emptyTitle),
                 message = stringResource(texts.emptyMessage),
                 tag = InventoryTags.of(prefix, "empty")
             )
         }
+
+        state.isByExtension -> ShelfList(state, actions)
 
         else -> CardGrid(state, actions, prefix)
     }
@@ -207,15 +208,7 @@ private fun CardGrid(state: InventoryUiState, actions: CollectionListActions, pr
                         tag = InventoryTags.duplicateCard(owned.card.id)
                     )
                 } else {
-                    CardTile(
-                        card = owned.card,
-                        subtitle = ownedSummary(owned),
-                        onClick = { actions.onOpenCard(owned) },
-                        tag = InventoryTags.card(owned.card.id),
-                        badge = owned.duplicates.takeIf { it > 0 }?.let {
-                            pluralStringResource(R.plurals.duplicates_count, it, it)
-                        }
-                    )
+                    OwnedTile(owned, actions.onOpenCard)
                 }
             }
             if (state.hasMore) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
@@ -104,6 +105,7 @@ private fun EditFields(editing: Possession, state: CardDetailUiState, actions: C
 @Composable
 internal fun RemovalDialog(
     removing: Possession,
+    holding: List<BinderSummary>?,
     state: CardDetailUiState,
     actions: CardDetailActions
 ) {
@@ -120,6 +122,8 @@ internal fun RemovalDialog(
                         stringResource(finishLabel(removing.finish))
                     )
                 )
+                Text(bindersConsequence(holding))
+                Text(stringResource(R.string.card_remove_goals_kept))
                 if (state.isRemoving) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 }

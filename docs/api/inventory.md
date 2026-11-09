@@ -36,8 +36,10 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
+| Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
 | Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
+| Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
 ## Cartes du catalogue
 
@@ -225,33 +227,83 @@ Filtres facultatifs (proposés), tous combinés, mêmes noms que `GET /cards` qu
 | --- | --- |
 | `name` | Contenu dans le nom, sans égard à la casse; 100 caractères au plus |
 | `nationalPokedexNumber` | 1 à 1025 : les possessions dont la carte porte ce numéro (toutes extensions, toutes finitions) |
-| `setId`, `rarity`, `finish` | Comme `GET /cards` |
+| `setId`, `rarity`, `finish` | Comme `GET /cards`. `setId=personal` : les cartes personnelles, qui n'ont aucune extension |
 | `quantity` | Entier ≥ 1 : quantité **exacte d'une possession** (une carte dans une finition), jamais le total de la carte |
 | `minQuantity` | Entier ≥ 1 : quantité **minimale d'une possession**. La vue Doubles envoie `minQuantity=2` |
 | `cardId` | Les possessions d'une carte, toutes finitions (la fiche de la carte) |
-| `sort` | `name` (défaut) ou `set`, voir ci-dessous |
+| `sort` | `name` (défaut), `set`, `rarity`, `quantity` ou `quantity_asc`, voir ci-dessous |
 
 Avec 1 normale + 1 holo d'une carte, `minQuantity=2` ne renvoie rien : la règle porte sur chaque finition.
 Un `setId` ou une `rarity` qu'aucune possession ne porte n'est pas une erreur : `200` avec une liste vide
 (le filtre porte sur les possessions du compte, pas sur le catalogue; contrairement à `GET /cards`).
 
-Ordre (`sort`) :
+Ordre (`sort`), les possessions d'une même carte restant ensemble :
 
 - `name` : nom de la carte (sans égard à la casse), puis identifiant de la carte, puis finition dans l'ordre
-  `normal`, `holo`, `reverse`.
+  `normal`, `holo`, `reverse`. C'est l'ordre de la route sans `sort`.
 - `set` : nom de l'extension (sans égard à la casse; les cartes personnelles, sans extension, à la fin), puis
   numéro de collection (valeur numérique de ses premiers chiffres, `25` avant `133`; sans chiffres à la fin),
-  puis les clés de `name`.
+  puis les clés de `name`. L'écran d'une extension s'en sert avec `setId`. La vue « Par extension » de
+  l'application, elle, lit `GET /collection/sets`.
+- `rarity` : les plus rares d'abord (ordre du fournisseur, à confirmer), puis les clés de `name`; une rareté
+  inconnue ou absente à la fin.
+- `quantity` : le plus d'exemplaires d'abord (toutes finitions de la carte additionnées), puis les clés de
+  `name`.
+- `quantity_asc` : le moins d'exemplaires d'abord (même total par carte), puis les clés de `name`.
 
-Dans les deux cas, les finitions d'une même carte se suivent : l'application les regroupe en une vignette (une
-carte coupée entre deux pages est réunie quand la suite arrive). L'ordre doit être stable d'une page à l'autre.
+Les finitions d'une même carte se suivent : l'application les regroupe en une vignette (une carte coupée entre
+deux pages est réunie quand la suite arrive). L'ordre doit être stable d'une page à l'autre.
+
+L'onglet Inventaire propose « Par extension » (`set`) ou « Par carte » avec le choix du tri (`name`, `rarity`,
+ou une puce « Quantité » : croissant `quantity_asc` ou décroissant `quantity`). Ces ordres classent les cartes
+une à une : ils passent à la vue « Par carte », et « Ordre par défaut » rend la vue et le tri d'avant.
 
 ```json
 { "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5, "duplicates": 4 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```
 
+### `GET /collection/sets` (proposé)
+
+La vue « Par extension » de la Collection : **une ligne par extension**, avec les premières cartes possédées, pour
+qu'une extension lointaine ne demande pas de charger les cartes de celles qui la précèdent. Paginé **par
+extension** (`page` à partir de 1, `pageSize` comme pour les cartes), triées par nom (sans égard à la casse), les
+cartes personnelles (qui n'ont aucune extension) en dernier. Filtres facultatifs, mêmes noms que
+`GET /collection/items` : `name`, `nationalPokedexNumber`, `rarity`, `finish`, `quantity`, `minQuantity` (ils
+réduisent les cartes de chaque ligne; une extension sans carte correspondante n'est pas listée). L'extension
+(`setId`) ne s'applique pas. `sort` ordonne les extensions : `name` (défaut, par nom), `cards` (le plus de
+cartes possédées d'abord) ou `cards_asc` (le moins d'abord), puis par nom; un autre `sort` donne `400`. C'est la
+puce « Quantité » de la vue « Par extension ». Mêmes erreurs `400` que `GET /collection/items`.
+
+```json
+{
+  "items": [
+    {
+      "setId": "sv3pt5",
+      "setName": "151",
+      "cardCount": 7,
+      "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 1 } ]
+    },
+    { "cardCount": 1, "items": [ { "id": "...", "card": { "...": "..." }, "finish": "normal", "quantity": 2 } ] }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "total": 3
+}
+```
+
+| Champ | Règles |
+| --- | --- |
+| `setId`, `setName` | Absents pour les cartes personnelles (aucune extension officielle) |
+| `cardCount` | Nombre de **cartes** (pas de possessions) que le compte possède de l'extension |
+| `items` | Les possessions des **10 premières cartes** de l'extension, par numéro de collection (les finitions d'une carte ensemble). Si `cardCount` dépasse 10, la ligne se termine par « Voir tout » |
+
+Une ligne montre trois cartes à la fois; on la fait glisser pour voir les autres. Toucher le **nom de l'extension**
+(ou « Voir tout ») ouvre toutes ses cartes : `GET /collection/items?setId=<setId>&sort=set` (les cartes
+personnelles : `setId=personal`), paginé comme l'inventaire.
+
 | Statut | `code` | Quand |
 | --- | --- | --- |
+| `401` | `UNAUTHORIZED` | session absente, expirée ou révoquée |
 | `400` | `VALIDATION_FAILED` | `page` < 1; `name` trop long; `finish` inconnue; `nationalPokedexNumber` hors de 1 à 1025; `quantity` ou `minQuantity` < 1; `sort` inconnu. `errors` nomme le paramètre |
 
 #### Doubles (Q7)
@@ -320,8 +372,9 @@ sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collect
 
 Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
 leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
-Les associations aux classeurs devront disparaître au retrait de la dernière possession; aucun modèle
-de classeur n'existe encore dans ce frontend, donc cet effet n'est pas simulé ni vérifié.
+Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `binders-contract.md`) : la
+confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
+serveur simulé retire ces associations.
 La résolution des modifications simultanées reste à confirmer avec le client.
 
 ## Erreurs communes
@@ -337,8 +390,8 @@ La résolution des modifications simultanées reste à confirmer avec le client.
   (`/:userId/binder`, `binder/:binderId/cards`…). Son modèle porte une quantité et des états
   `normal`/`holographique`/`reverse-holo`/`full-holo` par carte de classeur, et l'utilisateur dans le chemin.
   Cela diffère des règles (RM-BND-03 : un classeur associe des possessions sans dupliquer les quantités;
-  RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs ne sont
-  pas encore dans l'application (onglet « Classeur » annoncé « bientôt disponible »).
+  RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs de l'application suivent
+  les règles : voir `binders-contract.md`.
 
 ## État dans l'application
 
@@ -354,9 +407,10 @@ La résolution des modifications simultanées reste à confirmer avec le client.
   (`SessionLostInterceptor`). Sans session, les mocks répondent `401`. Avec Auth simulé, ils vérifient son
   jeton; avec Auth réel, ils utilisent l'identifiant du compte connecté, sans stocker son jeton, dans un
   espace de données simulées distinct de celui des comptes Auth simulés.
-- Écrans : Collection, onglets Inventaire (grille d'une vignette par carte avec ses doubles, recherche par nom
-  ou n° Pokédex, filtres Extension, Rareté, Finition, Quantité, tri Nom ou Extension puis numéro), Doubles
-  (mêmes critères sauf la quantité, « +1 Holo » par finition, résumé des doubles) et Classeur,
+- Écrans : Collection, onglets Inventaire (grille d'une vignette par carte sous le nom de son extension, ou « Par
+  carte » avec un tri; recherche par nom ou n° Pokédex, filtres Rareté, Finition, Quantité; le filtre `setId` de la
+  route n'y est plus offert), Doubles (mêmes critères sauf la quantité, « +1 Holo » par finition, résumé des
+  doubles) et Classeur,
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.

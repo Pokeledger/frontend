@@ -2,12 +2,14 @@
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
-saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), consultation de
-l'inventaire et des doubles (P2A26E1-28), avec réponses simulées pour les services Auth et Core.
+saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), gestion des classeurs virtuels et association d'une
+carte à plusieurs classeurs (P2A26E1-31 et P2A26E1-34), consultation de l'inventaire et des doubles (P2A26E1-28), avec réponses simulées pour les services Auth et Core.
 Depuis P2A26E1-143, les écrans suivent la maquette Évoli (`docs/maquettes/`) : après la connexion (ou
 l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire, Doubles et
-Classeur « bientôt »; grille d'une vignette par carte avec ses doubles, recherche par nom ou n° Pokédex,
-filtres Extension, Rareté, Finition, Quantité, tri par nom ou par extension puis numéro, « tirer pour
+Classeur : liste des classeurs, puis cartes d'un classeur triées ou placées à la main; grille d'une vignette par
+carte : une ligne par extension, trois cartes en vue et les autres à faire glisser, le nom de l'extension ouvrant
+toutes ses cartes; ou « Par carte » avec un tri (nom, rareté, quantité); recherche par nom ou n° Pokédex et filtres
+Rareté, Finition, Quantité; l'onglet Doubles liste les possessions en double avec son résumé, « tirer pour
 rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (provisoire : recherche manuelle), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
@@ -21,9 +23,10 @@ monter la progression de l'objectif.
 
 Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est dans
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
-[`docs/api/inventory.md`](docs/api/inventory.md) et [`goals-contract.md`](goals-contract.md). **L'API réelle
-n'est pas encore intégrée** : seul Auth est implémenté côté backend; les mocks ne constituent pas un mode
-hors ligne de l'application finale. Le scan par caméra et les classeurs ne sont pas encore réalisés.
+[`docs/api/inventory.md`](docs/api/inventory.md), [`goals-contract.md`](goals-contract.md) et
+[`binders-contract.md`](binders-contract.md). **L'API réelle n'est pas encore intégrée** : seul Auth est
+implémenté côté backend; les mocks ne constituent pas un mode hors ligne de l'application finale. Le scan par
+caméra n'est pas encore réalisé.
 
 ## Prérequis
 
@@ -65,6 +68,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.catalog` | `true` | `true` : le catalogue (Core : cartes, fiche, extensions, vérification) est simulé. Même règle que `mock.auth` |
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
+| `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
 seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,
@@ -195,14 +199,47 @@ règles « à écrire » (RM-GOL-07, 08) sont des propositions, RM-GOL-11 a une 
 Les états de **chargement**, **vide** et **erreur** de la liste sont couverts par les tests du ViewModel, de
 l'écran et du dépôt (MockWebServer) : le mock ne peut pas échouer à la lecture, faute d'objectif nommé.
 
+### Scénarios du mock Classeurs
+
+Avec `pokeledger.mock.binders=true`, les réponses suivent [`binders-contract.md`](binders-contract.md) (proposé
+par le frontend : Core n'a pas de routes de classeurs sur `develop`, et celles de la branche
+`feature/ajout-carte-cartable` contredisent les règles RM-BND). Le compte de démo Ash démarre avec
+« Famille Évoli » (6 cartes, dans un ordre personnel qui n'est pas celui des numéros) et « À échanger » (vide);
+tout autre compte commence sans classeur. Les classeurs placent les **possessions** de l'inventaire simulé, sans
+jamais toucher à leur quantité, et suivent ses retraits.
+
+| Saisie | Réponse simulée |
+| --- | --- |
+| Nom de classeur `offline` (création ou renommage) | Erreur réseau |
+| Nom de classeur `servererror` | 500, erreur serveur |
+| Nom de classeur `toomany` | 429, trop de requêtes |
+| Nom de classeur `unauthorized` | 401, session perdue |
+| Nom vide, ou de plus de 100 caractères | 400, `name` en erreur (`REQUIRED` / `TOO_LONG`) |
+| Deux classeurs de même nom | Accepté |
+| Placer une possession déjà dans le classeur | 409, `ALREADY_IN_BINDER` : refusé, jamais doublé |
+| Placer une possession inconnue ou d'un autre compte | 404, `POSSESSION_NOT_FOUND`, rien ne change |
+| Une même possession dans deux classeurs | Acceptée; la quantité reste celle de l'inventaire |
+| Tri `number` ou `lineage` | Vue seulement : revenir à `custom` rend l'ordre enregistré, même après un redémarrage |
+| `GET /binders?name=` | Les classeurs dont le nom contient le texte (recherche du sélecteur de la fiche, qui se recharge en tapant) |
+| Tri `lineage` | Famille Évoli connue (`evolvesFrom` de `MockCatalogData`); les cartes sans donnée viennent après, par numéro, avec `coverage` |
+| Ordre qui ne liste pas exactement les cartes du classeur | 409, `ORDER_MISMATCH` |
+| Supprimer un classeur | Ses entrées partent, les possessions restent |
+| Retirer une possession de l'inventaire (`DELETE /collection/items/{id}`) | Elle sort de tous les classeurs; les objectifs ne changent pas |
+| Changer une finition vers une finition déjà possédée | Les possessions fusionnent; un classeur qui avait les deux n'en garde qu'une |
+| Classeur inconnu | 404, `BINDER_NOT_FOUND` |
+
+Les états de **chargement**, **vide** et **erreur** de la liste et d'un classeur, et les échecs de placement, de
+retrait et de réordonnancement, sont couverts par les tests des ViewModels, des écrans et du dépôt
+(MockWebServer) : le mock ne peut échouer que sur la création et le renommage, faute de classeur nommable.
+
 ### Brancher la vraie API
 
-1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals`; l'écrire dans
+1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals` / `mock.binders`; l'écrire dans
    `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
    (intercepteur `BearerInterceptor`, P2A26E1-68).
 2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
-   le package `data/auth/mock/` (ou `data/catalog/mock/`, `data/inventory/mock/` et `data/goals/mock/`), ses tests et le
-   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`, `GoalsModule.goalsApi`).
+   le package `data/auth/mock/` (ou `data/catalog/mock/`, `data/inventory/mock/`, `data/goals/mock/` et `data/binders/mock/`), ses tests et le
+   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`, `GoalsModule.goalsApi`, `BindersModule.bindersApi`).
    Quand plus aucun mock n'est utilisé, supprimer aussi `data/common/mock/` (serveur simulé) et `di/MockModule.kt`.
 
 Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
@@ -293,18 +330,20 @@ app/
     domain/catalog/           Carte, extension, critères de recherche, carte personnelle, interface CatalogRepository
     domain/inventory/         Possession, carte possédée (finitions regroupées), filtres, interface InventoryRepository
     domain/goals/             Objectif, progression, cartes manquantes, interface GoalRepository
+    domain/binders/           Classeur, entrée, tris (numéro, lignée), règles du nom, interface BinderRepository
     domain/common/            Échecs de requête et page de résultats
     data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
       remote/                 AuthApi (Retrofit) et DTO du contrat
       mock/                   Service Auth simulé (à supprimer quand l'API réelle est prête)
-    data/catalog/, data/inventory/   Dépôts, même découpage : remote/ (Retrofit + DTO) et mock/
+    data/catalog/, data/inventory/, data/goals/, data/binders/   Dépôts, même découpage : remote/ (Retrofit + DTO) et mock/
     data/common/              ApiCaller : trie les réponses de Core (succès, refus, échec); mock/ : serveur simulé commun
     di/                       Modules Hilt : réseau (Retrofit par service), interrupteur de mock par fonctionnalité
     ui/register/              Écran, ViewModel et état de l'inscription
     ui/catalogue/             Catalogue : recherche, filtres, pagination
-    ui/inventory/             Collection : onglets Inventaire et Doubles (grille, filtres, tri), Classeur
-    ui/card/                  Fiche de la carte, changement de finition
+    ui/inventory/             Collection : onglets Inventaire (en grille ou « Par extension ») et Doubles (filtres, tri), Classeur
+    ui/card/                  Fiche de la carte : finition, classeurs, retrait de l'inventaire
     ui/goals/                 Objectifs : liste, progression, cartes manquantes, formulaire
+    ui/binders/               Classeurs : liste, formulaire, un classeur (tris, placement par glisser), sélecteur de la fiche
     ui/scan/, ui/more/        Onglets Scan (provisoire) et Plus (profil, déconnexion)
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
     ui/common/                Composants partagés (carte, finitions, champ, messages)

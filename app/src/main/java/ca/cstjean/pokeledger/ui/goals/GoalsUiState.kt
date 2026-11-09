@@ -23,6 +23,8 @@ data class GoalsUiState(
     val isLoading: Boolean = true,
     val failure: RequestFailure? = null,
     val notice: GoalsNotice? = null,
+    /** Counts the notices announced: two in a row of the same kind each get their own 2 seconds. */
+    val noticeCount: Int = 0,
     /** The goal the user is asked to confirm the deletion of. */
     val pendingDelete: GoalSummary? = null,
     val isDeleting: Boolean = false,
@@ -80,7 +82,9 @@ data class GoalEditorUiState(
     val isSaving: Boolean = false,
     val saveFailure: RequestFailure? = null,
     /** Set once the server confirmed the save: the screen then hands over to the list. */
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    /** Counts the saves refused by the local checks: the screen then goes to the first field to fix. */
+    val refusedSaves: Int = 0
 ) {
     val isEditing: Boolean get() = goalId != null
 

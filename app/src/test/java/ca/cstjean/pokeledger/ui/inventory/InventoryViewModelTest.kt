@@ -11,6 +11,7 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
+import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
@@ -36,6 +37,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * The list of the Collection, filtered and sorted by the server: the Inventaire tab without its
+ * « Par extension » view, so a list of cards. The extension view is in [InventoryShelvesViewModelTest].
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InventoryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -61,7 +66,7 @@ class InventoryViewModelTest {
         InventoryResult.Success(PagedResult(items.toList(), page, total))
 
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
-        InventoryViewModel(repository, sets, changes).also {
+        CardListViewModel(repository, sets, changes).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -70,7 +75,7 @@ class InventoryViewModelTest {
     @Test
     fun beforeTheFirstAnswer_itIsLoading() = runTest(dispatcher) {
         repository.holdList()
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel = CardListViewModel(repository, sets, changes)
 
         viewModel.refresh()
         advanceUntilIdle()
@@ -479,7 +484,7 @@ class InventoryViewModelTest {
 
     @Test
     fun theFirstShow_readsTheList_andShowingAgainKeepsThePagesAndTheScroll() = runTest(dispatcher) {
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel = CardListViewModel(repository, sets, changes)
         repository.listResult = page(holo, total = 25)
         viewModel.onShown()
         advanceUntilIdle()
@@ -501,7 +506,7 @@ class InventoryViewModelTest {
     @Test
     fun aChangeMadeInTheApp_isReadWhenTheListIsShownAgain_keepingTheCardsMeanwhile() =
         runTest(dispatcher) {
-            val viewModel = InventoryViewModel(repository, sets, changes)
+            val viewModel = CardListViewModel(repository, sets, changes)
             repository.listResult = page(holo)
             viewModel.onShown()
             advanceUntilIdle()
@@ -525,7 +530,7 @@ class InventoryViewModelTest {
 
     @Test
     fun aChangeWithoutCards_orAFailure_readsTheListFromScratch() = runTest(dispatcher) {
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel = CardListViewModel(repository, sets, changes)
         repository.listResult = page()
         viewModel.onShown()
         advanceUntilIdle()
@@ -536,7 +541,7 @@ class InventoryViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf(holo), viewModel.state.value.items)
 
-        val failed = InventoryViewModel(repository, sets, changes)
+        val failed = CardListViewModel(repository, sets, changes)
         repository.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
         failed.onShown()
         advanceUntilIdle()
@@ -548,7 +553,7 @@ class InventoryViewModelTest {
 
     @Test
     fun aChangeDuringALoad_readsTheListAgain() = runTest(dispatcher) {
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel = CardListViewModel(repository, sets, changes)
         repository.holdList()
         viewModel.onShown()
         advanceUntilIdle()
@@ -605,7 +610,7 @@ class InventoryViewModelTest {
 
     // Shows the inventory, then loads [pages] pages of 10 possessions out of [total].
     private fun TestScope.scrolledTo(pages: Int, total: Int) =
-        InventoryViewModel(repository, sets, changes).also { viewModel ->
+        CardListViewModel(repository, sets, changes).also { viewModel ->
             repository.listResult =
                 InventoryResult.Success(PagedResult(possessions(1, 10), 1, total))
             viewModel.onShown()
@@ -736,3 +741,16 @@ class InventoryViewModelTest {
         assertFalse(viewModel.state.value.isRefreshing)
     }
 }
+
+private class CardListViewModel(
+    repository: InventoryRepository,
+    sets: SharedSets,
+    changes: InventoryChanges
+) : CollectionListViewModel(
+    repository,
+    sets,
+    changes,
+    fixedQuantity = null,
+    withSummary = false,
+    withShelves = false
+)

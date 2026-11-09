@@ -34,6 +34,26 @@ data class PossessionDto(
     val duplicates: Int
 )
 
+/**
+ * One extension of `GET /collection/sets`: [setId] and [setName] are absent for the personal cards, [cardCount]
+ * is how many cards the account owns of it, and [items] are the possessions of the first of them.
+ */
+@Serializable
+data class SetShelfDto(
+    val setId: String? = null,
+    val setName: String? = null,
+    val cardCount: Int,
+    val items: List<PossessionDto>
+)
+
+@Serializable
+data class SetShelfPageDto(
+    val items: List<SetShelfDto>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Int
+)
+
 @Serializable
 data class PossessionPageDto(
     val items: List<PossessionDto>,

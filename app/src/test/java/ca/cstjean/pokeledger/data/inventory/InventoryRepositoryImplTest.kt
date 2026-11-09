@@ -22,6 +22,8 @@ import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -361,6 +363,79 @@ class InventoryRepositoryImplTest {
         assertEquals(RemoveResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.remove("p1"))
         http.enqueueError(500, "INTERNAL_ERROR")
         assertEquals(RemoveResult.Failed(RequestFailure.SERVER), repository.remove("p1"))
+    }
+
+    @Test
+    fun list_sendsTheSortOfTheFilter() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.list(1)
+        repository.list(1, InventoryFilter(sort = InventorySort.QUANTITY))
+
+        assertEquals("name", http.server.takeRequest().url.queryParameter("sort"))
+        assertEquals("quantity", http.server.takeRequest().url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_readsTheRows_withTheirCards_andNamesThePersonalOnes() = runTest {
+        val unknown = possession.replace("\"id\":\"p1\"", "\"id\":\"p2\"")
+            .replace("\"finish\":\"holo\"", "\"finish\":\"promo\"")
+        http.enqueue(
+            200,
+            """{"items":[
+                {"setId":"sv3pt5","setName":"151","cardCount":7,"items":[$possession,$unknown]},
+                {"cardCount":1,"items":[]}
+            ],"page":1,"pageSize":10,"total":12}"""
+        )
+
+        val result = repository.sets(
+            1,
+            InventoryFilter(
+                text = " eev ",
+                rarity = "Rare",
+                finish = Finish.HOLO,
+                quantity = QuantityFilter.AtLeast(2)
+            )
+        )
+
+        val page = (result as ShelvesResult.Success).shelves
+        assertEquals(listOf("sv3pt5", InventoryFilter.PERSONAL_SET), page.items.map { it.key })
+        assertEquals("151", page.items[0].setName)
+        assertEquals(7, page.items[0].cardCount)
+        // The possession with an unknown finish is left out; the personal row has no name.
+        assertEquals(listOf("p1"), page.items[0].cards.flatMap { it.possessions }.map { it.id })
+        assertNull(page.items[1].setName)
+        assertTrue(page.hasMore)
+        val request = http.server.takeRequest()
+        assertEquals("/collection/sets", request.url.encodedPath)
+        assertEquals("eev", request.url.queryParameter("name"))
+        assertEquals("Rare", request.url.queryParameter("rarity"))
+        assertEquals("holo", request.url.queryParameter("finish"))
+        assertEquals("2", request.url.queryParameter("minQuantity"))
+        assertNull(request.url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_sendTheOrderOfTheExtensions_onlyWhenItIsNotByName() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        repository.sets(1, InventoryFilter(shelfSort = ShelfSort.NAME))
+        repository.sets(1, InventoryFilter(shelfSort = ShelfSort.CARDS_ASC))
+
+        assertNull(http.server.takeRequest().url.queryParameter("sort"))
+        assertEquals("cards_asc", http.server.takeRequest().url.queryParameter("sort"))
+    }
+
+    @Test
+    fun sets_failures_areSorted() = runTest {
+        http.enqueueError(401, "UNAUTHORIZED")
+        assertEquals(ShelvesResult.Failed(RequestFailure.SESSION_EXPIRED), repository.sets(1))
+        http.enqueueError(400, "VALIDATION_FAILED")
+        assertEquals(ShelvesResult.Failed(RequestFailure.SERVER), repository.sets(1))
+        http.enqueueError(429, "TOO_MANY_REQUESTS")
+        assertEquals(ShelvesResult.Failed(RequestFailure.TOO_MANY_REQUESTS), repository.sets(1))
     }
 
     @Test

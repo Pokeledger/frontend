@@ -1,9 +1,12 @@
 package ca.cstjean.pokeledger.ui.inventory
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -86,7 +89,8 @@ class InventoryScreenTest {
                             tab = it
                             actions.onSelectTab(it)
                         }
-                    )
+                    ),
+                    bindersContent = { Text("binders here", Modifier.testTag("binders_slot")) }
                 )
             }
         }
@@ -162,35 +166,26 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun aTileShowsItsDoubles_butOneNormalAndOneHoloAreNotADouble() {
+    fun anInventoryTile_showsWhatIsOwned_andLeavesTheDoublesToTheDuplicatesTab() {
         show(InventoryUiState(isLoading = false, items = listOf(holo, normal, jolteonHolo, mine)))
 
-        composeRule.onNodeWithTag("${InventoryTags.card("eevee")}_badge").assertDoesNotExist()
-        composeRule.onNodeWithText("2 doubles").assertIsDisplayed()
-        composeRule.onNodeWithText("11999 doubles").assertIsDisplayed()
-    }
-
-    @Test
-    fun aSingleDouble_isSingular() {
-        show(InventoryUiState(isLoading = false, items = listOf(jolteonReverse)))
-
-        composeRule.onNodeWithText("1 double").assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.card("jolteon")).assertIsDisplayed()
+        composeRule.onNodeWithText("2 doubles").assertDoesNotExist()
+        composeRule.onNodeWithText("11999 doubles").assertDoesNotExist()
     }
 
     @Test
     fun theSearchAndTheFilters_reachTheirActions() {
         val texts = mutableListOf<String>()
-        var set: String? = null
         var rarity: String? = null
         var finish: Finish? = null
         var field: SearchField? = null
         show(
-            InventoryUiState(isLoading = false, sets = listOf(CardSet("sv3pt5", "151"))),
+            InventoryUiState(isLoading = false),
             InventoryActions(
                 inventory = CollectionListActions(
                     onTextChange = { texts += it },
                     onFieldChange = { field = it },
-                    onSetChange = { set = it },
                     onRarityChange = { rarity = it },
                     onFinishChange = { finish = it }
                 )
@@ -200,8 +195,8 @@ class InventoryScreenTest {
         composeRule.onNodeWithTag(InventoryTags.SEARCH).performTextInput("eev")
         composeRule.onNodeWithTag(inventoryTags.field).performClick()
         composeRule.onNodeWithTag("${inventoryTags.field}_POKEDEX_NUMBER").performClick()
-        composeRule.onNodeWithTag(FilterTags.SET).performClick()
-        composeRule.onNodeWithTag("${FilterTags.SET}_sv3pt5").performClick()
+        // The extension is the « Par extension » view: the Inventaire tab has no Extension filter.
+        composeRule.onNodeWithTag(FilterTags.SET).assertDoesNotExist()
         composeRule.onNodeWithTag(FilterTags.RARITY).performClick()
         composeRule.onNodeWithTag("${FilterTags.RARITY}_Rare").performClick()
         composeRule.onNodeWithTag(FilterTags.FINISH).performClick()
@@ -209,7 +204,6 @@ class InventoryScreenTest {
 
         assertEquals(listOf("eev"), texts)
         assertEquals(SearchField.POKEDEX_NUMBER, field)
-        assertEquals("sv3pt5", set)
         assertEquals("Rare", rarity)
         assertEquals(Finish.HOLO, finish)
     }
@@ -239,20 +233,18 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun theSort_offersNameAndSetThenNumber() {
+    fun theDuplicatesSort_offersNameAndSetThenNumber() {
         var sort: InventorySort? = null
-        show(
-            actions = InventoryActions(
-                inventory = CollectionListActions(onSortChange = {
-                    sort = it
-                })
-            )
+        // The Doubles tab keeps this chip; the Inventaire tab has « Par extension | Par carte » and its sorts.
+        showDuplicates(
+            InventoryUiState(isLoading = false),
+            CollectionListActions(onSortChange = { sort = it })
         )
 
         composeRule.onNodeWithText("Tri : Nom (A → Z)").assertIsDisplayed()
-        composeRule.onNodeWithTag(inventoryTags.sort).performClick()
+        composeRule.onNodeWithTag(duplicateTags.sort).performClick()
         composeRule.onNodeWithText("Extension, puis numéro").assertIsDisplayed()
-        composeRule.onNodeWithTag(inventoryTags.sortOption(InventorySort.SET)).performClick()
+        composeRule.onNodeWithTag(duplicateTags.sortOption(InventorySort.SET)).performClick()
         assertEquals(InventorySort.SET, sort)
     }
 
@@ -323,39 +315,15 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun theQuantityChip_showsTheFilter() {
-        show(
-            InventoryUiState(
-                isLoading = false,
-                filter = InventoryFilter(quantity = QuantityFilter.AtLeast(5))
-            )
-        )
-
-        composeRule.onNodeWithText("Quantité ≥ 5").assertIsDisplayed()
-    }
-
-    @Test
-    fun anExactQuantity_isShownOnTheChip() {
-        show(
-            InventoryUiState(
-                isLoading = false,
-                filter = InventoryFilter(quantity = QuantityFilter.Exactly(1))
-            )
-        )
-
-        composeRule.onNodeWithText("Quantité = 1").assertIsDisplayed()
-    }
-
-    @Test
     fun aChosenFilter_showsItsValue_andCanBeCleared() {
         var set: String? = "sv3pt5"
-        show(
+        showDuplicates(
             InventoryUiState(
                 isLoading = false,
                 filter = InventoryFilter(setId = "sv3pt5"),
                 sets = listOf(CardSet("sv3pt5", "151"))
             ),
-            InventoryActions(inventory = CollectionListActions(onSetChange = { set = it }))
+            CollectionListActions(onSetChange = { set = it })
         )
 
         composeRule.onNodeWithText("151").assertIsDisplayed()
@@ -403,7 +371,7 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun theTabs_reportTheirChoice_andTheBinderTabIsComingSoon_inTheDarkTheme() {
+    fun theTabs_reportTheirChoice_andTheBinderTabShowsTheBinders_inTheDarkTheme() {
         val tabs = mutableListOf<CollectionTab>()
         show(
             InventoryUiState(isLoading = false, items = listOf(holo)),
@@ -412,7 +380,7 @@ class InventoryScreenTest {
         )
 
         composeRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
-        composeRule.onNodeWithTag(InventoryTags.BINDERS_SOON).assertIsDisplayed()
+        composeRule.onNodeWithTag("binders_slot").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.TAB_DUPLICATES).performClick()
         composeRule.onNodeWithText("Aucun double").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.TAB_INVENTORY).performClick()
@@ -571,6 +539,8 @@ class InventoryScreenTest {
         val sets = SharedSets(FakeCatalogRepository())
         val inventory = InventoryViewModel(repository, sets, changes)
         val duplicates = DuplicatesViewModel(repository, sets, changes)
+        // The cards one by one (the extension view has its own tests).
+        inventory.onViewChange(byCard = true)
         var cardOpen by mutableStateOf(false)
         var tab by mutableStateOf(CollectionTab.INVENTORY)
         composeRule.setContent {
@@ -583,7 +553,9 @@ class InventoryScreenTest {
                         selected = tab,
                         onSelectTab = { tab = it },
                         onAdd = {},
-                        onOpenCard = { cardOpen = true }
+                        onOpenCard = { cardOpen = true },
+                        onOpenSet = {},
+                        bindersContent = {}
                     )
                 }
             }

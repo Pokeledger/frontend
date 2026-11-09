@@ -39,10 +39,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
+import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
+import ca.cstjean.pokeledger.ui.binders.BinderDetailViewModel
+import ca.cstjean.pokeledger.ui.binders.BindersRoute
+import ca.cstjean.pokeledger.ui.binders.BindersViewModel
+import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
 import ca.cstjean.pokeledger.ui.card.CardDetailRoute
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
@@ -54,6 +60,8 @@ import ca.cstjean.pokeledger.ui.inventory.CollectionTab
 import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.scan.ScanScreen
 import java.util.UUID
@@ -86,11 +94,20 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var goalSaved by rememberSaveable { mutableStateOf(false) }
+    // The binder open in Collection, if any; its content is read again each time it is shown.
+    var binderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
+    var openSetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
+    val binders = hiltViewModel<BindersViewModel>(key = "binders-$session")
+    val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
+    val binderState by binderDetail.state.collectAsStateWithLifecycle()
+    val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
 
     fun openCard(card: CatalogCard) {
         detailVisit++
@@ -106,6 +123,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
     fun select(next: MainTab) {
         detailCardId = null
+        binderId = null
+        openSetKey = null
         goalSaved = false
         tab = next
     }
@@ -116,6 +135,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
             !addOpen && !editorOpen && detailCardId == null && tab != MainTab.COLLECTION
     ) {
         select(MainTab.COLLECTION)
+    }
+    // Back from a binder closes it; while the placement is being edited it first asks about the moves.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && binderId != null) {
+        if (binderState.isEditing) binderDetail.cancelEditing() else binderId = null
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openSetKey != null) {
+        openSetKey = null
     }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
@@ -147,23 +173,55 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
             val cardId = detailCardId
             if (cardId != null) {
                 val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
+                val cardBinders =
+                    hiltViewModel<CardBindersViewModel>(key = "card-binders-$session-$detailVisit")
                 // Also when coming back from an addition: the copies owned are read again.
                 LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
                 CardDetailRoute(
                     viewModel = detail,
+                    bindersViewModel = cardBinders,
                     onBack = { detailCardId = null },
-                    onAdd = { openAdd(it) }
+                    onAdd = { openAdd(it) },
+                    onOpenGoals = { select(MainTab.GOALS) }
                 )
             } else {
                 when (tab) {
-                    MainTab.COLLECTION -> InventoryRoute(
-                        inventory = inventory,
-                        duplicates = duplicates,
-                        selected = collectionTab,
-                        onSelectTab = { collectionTab = it },
-                        onAdd = { openAdd(null) },
-                        onOpenCard = { openCard(it.card) }
-                    )
+                    MainTab.COLLECTION -> {
+                        val openBinder = binderId
+                        if (openBinder != null) {
+                            LaunchedEffect(openBinder) { binderDetail.open(openBinder) }
+                            BinderDetailRoute(
+                                viewModel = binderDetail,
+                                onBack = { binderId = null },
+                                onOpenCard = ::openCard
+                            )
+                        } else if (openSetKey != null) {
+                            val setKey = checkNotNull(openSetKey)
+                            LaunchedEffect(setKey) { setInventory.open(setKey, openSetName) }
+                            SetInventoryRoute(
+                                viewModel = setInventory,
+                                onBack = { openSetKey = null },
+                                onOpenCard = { openCard(it.card) }
+                            )
+                        } else {
+                            InventoryRoute(
+                                inventory = inventory,
+                                duplicates = duplicates,
+                                selected = collectionTab,
+                                onSelectTab = { collectionTab = it },
+                                onAdd = { openAdd(null) },
+                                onOpenCard = { openCard(it.card) },
+                                onOpenSet = {
+                                    openSetName = it.setName
+                                    openSetKey = it.key
+                                },
+                                bindersContent = {
+                                    LaunchedEffect(Unit) { binders.open() }
+                                    BindersRoute(binders, onOpenBinder = { binderId = it.id })
+                                }
+                            )
+                        }
+                    }
 
                     MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
 

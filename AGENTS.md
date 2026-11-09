@@ -42,20 +42,29 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 - **Écrans selon la maquette Évoli (P2A26E1-143)** : après la connexion, une barre du bas (`MainTab`) mène à
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
-  Inventaire (grille d'**une vignette par carte**, finitions regroupées « 2 (Normale ×1, Holo ×1) », recherche et
-  filtres Extension, Rareté, Finition envoyés au serveur, « + Ajouter ») et Classeur (« Bientôt disponible »).
+  Inventaire (par défaut « Par extension » : **une ligne par extension**, trois cartes en vue et les autres à faire
+  glisser, lue par pages d'extensions (`GET /collection/sets`); toucher le nom de l'extension ou « Voir tout » ouvre
+  toutes ses cartes; ou « Par carte »; « Par extension | Par carte » sont deux puces de même taille, centrées, sous la recherche. Les
+  contrôles sont en boîtes de même taille et de même hauteur : Par extension = Rareté | Finition | Quantité; Par carte =
+  Rareté | Finition, puis Nom | Quantité. « Quantité » est un ordre croissant ou décroissant : en Par extension il
+  ordonne les extensions selon le nombre de cartes possédées (`GET /collection/sets?sort=cards|cards_asc`), en Par
+  carte les cartes selon leurs exemplaires (ce qui passe à la vue « Par carte » depuis les extensions, jamais le
+  contraire); le bouton « + Ajouter » n'est que sur cet onglet; une vignette par carte, finitions regroupées
+  « 2 (Normale ×1, Holo ×1) », recherche par nom ou n° Pokédex et filtres Rareté et Finition envoyés au serveur,
+  sans filtre Extension puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
   Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
   dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
   Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec
-  « Modifier » et « Retirer », classeurs « bientôt », « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
-  « Ajouter à un classeur » désactivé. Scan : écran provisoire avec « Recherche manuelle » (l'ajout existant).
+  « Modifier » et « Retirer », classeurs, « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
+  « Ajouter à un classeur ». Scan : écran provisoire avec « Recherche manuelle » (l'ajout existant).
   Plus : nom d'utilisateur, mention administrateur, déconnexion. Retour : ferme ce qui est ouvert, puis revient
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
   ne voit jamais les critères ni les listes du précédent.
 - **Inventaire et doubles** (P2A26E1-28) : la Collection a trois onglets, Inventaire | Doubles | Classeur
-  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : badge « n doubles » sur la
-  vignette, recherche par nom ou n° Pokédex (sélecteur dans le champ; pas de n° de collection), filtres
-  Extension, Rareté, Finition, Quantité (dialogue « Exactement » / « Au moins », entier ≥ 1) et tri « Nom
+  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : recherche par nom ou n° Pokédex
+  (sélecteur dans le champ; pas de n° de collection), barre basse (`SearchPill(compact)`). Le filtre Quantité
+  « Exactement » / « Au moins » (`QuantityChip`, entier ≥ 1) et la pastille « n doubles » ne sont plus affichés dans
+  l'Inventaire (le code reste); l'onglet Doubles garde les filtres Extension, Rareté, Finition et le tri « Nom
   (A → Z) » ou « Extension, puis numéro ». Doubles : mêmes contrôles sans la quantité, critères propres à
   l'onglet, « +2 Holo · +1 Reverse » par vignette, résumé « 38 doubles · sur 25 cartes » qui suit les filtres.
   À l'affichage d'un onglet, sa liste n'est relue que la première fois, après un échec sans cartes, ou si
@@ -76,6 +85,16 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   structure (`kind` : `wishlist`, `set` ou `custom`; RM-GOL-01). Un objectif d'extension se crée en choisissant
   l'extension (`GET /sets`); ses secrètes sont séparées et hors progression (RM-GOL-09). Contrat
   [`goals-contract.md`](goals-contract.md), proposé : Core n'a aucune route d'objectifs.
+- **Classeurs virtuels** (P2A26E1-31, P2A26E1-34) : Collection › onglet Classeur (le choix d'onglet est gardé par
+  `InventoryViewModel`, donc conservé en ouvrant un classeur ou une fiche). Liste, création et renommage dans un
+  **panneau intégré** (pas une boîte de dialogue : voir les décisions), suppression confirmée qui rappelle que les
+  cartes restent dans l'inventaire. Un classeur : tris « Mon ordre » / « Numéro » / « Lignée » (vues serveur, jamais
+  enregistrées), bouton « Modifier le placement » (glisser par la poignée ≡, ou « Monter » / « Descendre » pour
+  l'accessibilité), « Enregistrer le placement ». Fiche de la carte : classeurs qui la contiennent, sélecteur
+  « Ajouter à un classeur » (une possession une seule fois par classeur), « Retirer » de l'inventaire avec
+  confirmation qui nomme les classeurs touchés. Une carte non possédée n'entre pas dans un classeur (RM-BND-07) :
+  une note renvoie aux objectifs. Contrat [`binders-contract.md`](binders-contract.md), proposé : Core n'a aucune
+  route de classeurs sur `develop`.
 - **Ajout de cartes** (P2A26E1-22) : choix d'une carte du catalogue (recherche par nom, pagination), ou carte hors
   catalogue (vérification `POST /catalog/verify`, puis création d'une carte personnelle), puis finition et
   quantité (entier ≥ 1, sans plafond de 10 000). Ouvert depuis « + Ajouter », Scan ou la fiche (qui le démarre
@@ -136,6 +155,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Doublon dans un objectif | Une même carte n'apparaît qu'une fois dans un objectif : un doublon est **refusé** et nommé (`DUPLICATE_CARD`), jamais fusionné ni additionné; on augmente la quantité cible | RM-GOL-08 est « à écrire » côté backend : règle **proposée**, à confirmer. Aucun double comptage possible |
 | Routes du catalogue | `GET /cards` avec les noms de paramètres de la route de Core (`name`, `setId`, `rarity`, `supertype`), `GET /cards/{cardId}` (proposé par Core), `GET /sets`; les champs de la carte reprennent la table `catalog.cards` (`number`, `supertype`, `imageSmall`…). Pagination, réponse complète et filtres en plus : proposés | Les mocks doivent rester compatibles avec les routes du backend (relevé de toutes les branches le 2026-11-05). Décision de la PO, P2A26E1-143 |
 | Progression d'un objectif | Une carte est atteinte quand ses exemplaires, toutes finitions confondues, atteignent la cible; % = cartes atteintes / cartes comptées, arrondi, jamais 100 % avant la fin; secrètes hors % d'un objectif d'extension; objectif vide sans % | RM-GOL-11 (une ou toutes les finitions) est **encore ouverte avec le client** : règle provisoire choisie par la PO, qui suit la maquette (« 6 cartes sur 9 · 67 % »). Calculée par le serveur (`progress`), même règle dans le mock (`GoalRules.progress`) |
+| Classeurs et possessions | Un classeur place des **possessions** (carte + finition), jamais une quantité : ajouter, retirer, trier ou réordonner ne modifie aucune quantité (RM-BND-03, RM-BND-08). Une possession n'est placée qu'une fois dans un classeur (refus `ALREADY_IN_BINDER`, rien ne change) | Contrat de la PO/du client décidé (RM-BND). La branche `feature/ajout-carte-cartable` de Core met une quantité et un état par carte de classeur et l'utilisateur dans le chemin : elle contredit les règles et n'est pas suivie |
+| Tris d'un classeur | `?sort=number\|lineage` est une vue : rien n'est enregistré, « Mon ordre » rend l'ordre enregistré. La lignée vient de `evolvesFrom` ; ce qu'aucune donnée ne décrit est **inconnu** (jamais déduit, surtout pour Énergies et Dresseurs) et trié par numéro, avec la couverture affichée | RM-BND-05 et RM-BND-06, prototype demandé par le client (Q9) |
+| Placement par glisser | Bouton « Modifier le placement » puis glisser par la poignée (`ui/binders/Reorder.kt`, sans bibliothèque), avec « Monter » / « Descendre » en actions d'accessibilité. Rien n'est enregistré avant « Enregistrer le placement »; annuler avec des déplacements demande confirmation | Décision de la PO. Un glisser seul exclut les lecteurs d'écran |
+| Formulaire de classeur | Panneau au-dessus de la liste, pas une boîte de dialogue | Un champ texte dans une fenêtre de dialogue fait clignoter son curseur sans fin dans les tests Robolectric (la fenêtre prend le focus) et le panneau garde la liste en vue; les confirmations sans champ restent des boîtes de dialogue |
+| Sélecteur de classeurs | Un panneau qui prend la place de la fiche (retour = le ferme), avec une recherche par nom qui recharge la liste depuis le serveur (`GET /binders?name=`), et qui se ferme tout seul quand l'exemplaire n'a plus de classeur où aller | Même raison que le formulaire de classeur (champ texte), et avec des dizaines de classeurs on ne peut pas tout défiler. Décision de la PO |
+| Inventaire | « Par extension » par défaut : une ligne par extension (`LazyRow`, 30 % de la largeur par carte donc trois en vue), lue par **pages d'extensions** (`GET /collection/sets`), avec au plus 10 cartes par ligne puis « Voir tout »; le nom de l'extension ouvre toutes ses cartes (`setId`). « Par carte » propose les tris Nom et Quantité (Rareté est un filtre). L'ordre n'est pas un filtre : « Effacer les filtres » le garde | Décision de la PO : atteindre une extension ne doit pas obliger à charger les cartes des précédentes. `sets` et `sort` sont proposés (`docs/api/inventory.md`); le tri et la pagination viennent du serveur, la liste étant paginée |
+| Retrait d'une possession | `DELETE /collection/items/{id}` après une confirmation qui nomme les classeurs concernés et précise que les objectifs et la wishlist ne changent pas | RM-INV-09; décision de la PO (validation par fenêtre) |
+| Noms de classeurs | Deux classeurs peuvent porter le même nom | RM-BND-01 dit seulement « nom validé » : proposition, à confirmer |
 | Contrat des objectifs | `goals-contract.md` à la racine (le dossier `docs/` ignore les nouveaux fichiers), comme `catalogue-contract.md` | Le contrat reste versionné et disponible en CI |
 | Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés. Auth : `docs/api/auth.md`, publié par le backend (session opaque en base, pas de JWT) | Les DTO, les mocks et les tests en découlent |
 | Mot de passe | L'application suit les règles du serveur : 8 à 128 points de code, aucune obligation de composition, émojis et caractères invisibles refusés. Émojis reconnus avec `android.icu` (`RegistrationRulesTest` tourne donc sous Robolectric) | NIST SP 800-63B-4; refuser plus que le serveur bloquerait des comptes valides, refuser moins enverrait des mots de passe rejetés |

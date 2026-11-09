@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
+import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
@@ -14,6 +15,9 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -25,13 +29,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The Inventaire tab: every possession, with the quantity filter. */
+/**
+ * The Inventaire tab: every possession, with the quantity filter. « Par extension » (the default) lists a page
+ * of extensions at a time, « Par carte » a page of possessions, in the order chosen.
+ */
 @HiltViewModel
 class InventoryViewModel @Inject constructor(
     repository: InventoryRepository,
     sets: SharedSets,
     changes: InventoryChanges
-) : CollectionListViewModel(repository, sets, changes, fixedQuantity = null, withSummary = false)
+) : CollectionListViewModel(
+    repository,
+    sets,
+    changes,
+    fixedQuantity = null,
+    withSummary = false,
+    withShelves = true
+)
 
 /**
  * The Doubles tab: the possessions that have a duplicate, i.e. at least 2 copies of one card in one
@@ -47,13 +61,24 @@ class DuplicatesViewModel @Inject constructor(
     sets,
     changes,
     fixedQuantity = QuantityFilter.DUPLICATES,
-    withSummary = true
+    withSummary = true,
+    withShelves = false
 )
+
+/** One page of a list, whichever way it is read: possessions (one by one) or extensions (« Par extension »). */
+private sealed interface ListPage {
+    data class Cards(val items: List<Possession>, val page: Int, val hasMore: Boolean) : ListPage
+
+    data class Shelves(val shelves: List<SetShelf>, val page: Int, val hasMore: Boolean) : ListPage
+
+    data class Failed(val failure: RequestFailure) : ListPage
+}
 
 /**
  * A list of the Collection, filtered and sorted by the server (RM-INV-12, Q15). Every change of criteria
  * reads page 1 again; an older answer never replaces a newer one. An invalid search text sends nothing.
- * [fixedQuantity] is added to every request (and hides the quantity filter of the user).
+ * [fixedQuantity] is added to every request (and hides the quantity filter of the user). With [withShelves]
+ * (the Inventaire tab), the default order is « Par extension », which reads extensions instead of possessions.
  */
 @Suppress("TooManyFunctions") // One function per control of the screen.
 abstract class CollectionListViewModel(
@@ -61,16 +86,28 @@ abstract class CollectionListViewModel(
     private val sets: SharedSets,
     private val changes: InventoryChanges,
     private val fixedQuantity: QuantityFilter?,
-    private val withSummary: Boolean
+    private val withSummary: Boolean,
+    private val withShelves: Boolean
 ) : ViewModel() {
 
-    private val mutableState = MutableStateFlow(InventoryUiState())
+    private val mutableState = MutableStateFlow(
+        InventoryUiState(
+            filter = InventoryFilter(
+                sort = if (withShelves) InventorySort.SET else InventorySort.NAME
+            ),
+            hasShelves = withShelves
+        )
+    )
     val state: StateFlow<InventoryUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
     private var summaryJob: Job? = null
     private var generation = 0
     private var setsLoaded = false
+
+    // « Par carte »: the sort used last, and the view the user had before ordering by quantity.
+    private var cardSort = InventorySort.NAME
+    private var beforeQuantity = InventorySort.SET
 
     // Version of the inventory changes when the list was asked; null before the first load.
     private var loadedVersion: Long? = null
@@ -83,12 +120,12 @@ abstract class CollectionListViewModel(
     fun onShown() {
         val current = mutableState.value
         val stale = loadedVersion != changes.version
-        val failedWithoutCards = current.items.isEmpty() && current.failure != null
+        val failedWithoutCards = current.isEmptyList && current.failure != null
         when {
             loadedVersion == null || failedWithoutCards -> refresh()
 
             // A refresh still running started before the change: it is restarted, the cards stay.
-            stale && current.items.isNotEmpty() && !current.isLoading -> pullToRefresh(
+            stale && !current.isEmptyList && !current.isLoading -> pullToRefresh(
                 restart = true
             )
 
@@ -103,7 +140,7 @@ abstract class CollectionListViewModel(
 
     /** Loads the first page again, blocking the previous pagination (« Réessayer »). */
     fun refresh() {
-        if (!setsLoaded) loadSets()
+        if (!setsLoaded && !withShelves) loadSets()
         load(debounce = false)
     }
 
@@ -118,11 +155,12 @@ abstract class CollectionListViewModel(
     fun pullToRefresh(restart: Boolean = false) {
         val current = mutableState.value
         if (current.isLoading || (current.isRefreshing && !restart)) return
-        if (current.items.isEmpty() || current.inputError != null) {
+        // « Par extension » reads its first page again; the pages of cards are read again one by one.
+        if (current.isEmptyList || current.isByExtension || current.inputError != null) {
             refresh()
             return
         }
-        loadSets(force = true)
+        if (!withShelves) loadSets(force = true)
         loadJob?.cancel()
         val ticket = ++generation
         loadedVersion = changes.version
@@ -184,10 +222,47 @@ abstract class CollectionListViewModel(
 
     fun onQuantityChange(quantity: QuantityFilter?) = change { copy(quantity = quantity) }
 
-    fun onSortChange(sort: InventorySort) = change { copy(sort = sort) }
+    /**
+     * The way the cards are listed. In the Inventaire tab, [InventorySort.SET] is « Par extension » and the
+     * others list the cards one by one: choosing one switches to « Par carte ».
+     */
+    fun onSortChange(sort: InventorySort) {
+        if (withShelves) {
+            if (sort == InventorySort.SET) return onViewChange(byCard = false)
+            if (!sort.isByQuantity) cardSort = sort
+        }
+        change { copy(sort = sort) }
+    }
+
+    /** « Par extension » (rows of extensions, the default) or « Par carte » (one by one, in the sort chosen last). */
+    fun onViewChange(byCard: Boolean) =
+        change { copy(sort = if (byCard) cardSort else InventorySort.SET) }
+
+    /**
+     * The cards in order of copies owned: [InventorySort.QUANTITY] most first, [InventorySort.QUANTITY_ASC] fewest
+     * first. It orders cards one by one, so it switches to the « Par carte » view; null gives back the view and
+     * the sort the user had before.
+     */
+    fun onQuantityOrderChange(order: InventorySort?) {
+        val current = mutableState.value.filter.sort
+        if (order == null) {
+            if (current.isByQuantity) change { copy(sort = beforeQuantity) }
+            return
+        }
+        if (!current.isByQuantity) beforeQuantity = current
+        change { copy(sort = order) }
+    }
+
+    /** « Par extension »: the extensions by name (null, the default), or by how many cards are owned of them. */
+    fun onShelfSortChange(order: ShelfSort?) = change { copy(shelfSort = order ?: ShelfSort.NAME) }
+
+    private val InventorySort.isByQuantity: Boolean
+        get() = this == InventorySort.QUANTITY || this == InventorySort.QUANTITY_ASC
 
     /** Clears the text and every filter; the order and the search field stay. */
-    fun clearFilters() = change { InventoryFilter(field = field, sort = sort) }
+    fun clearFilters() = change {
+        InventoryFilter(field = field, sort = sort, shelfSort = shelfSort)
+    }
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
         mutableState.update { it.copy(filter = it.filter.edit()) }
@@ -209,6 +284,7 @@ abstract class CollectionListViewModel(
             it.copy(
                 listId = it.listId + 1,
                 items = emptyList(),
+                shelves = emptyList(),
                 isLoading = error == null,
                 isRefreshing = false,
                 isLoadingMore = false,
@@ -226,23 +302,70 @@ abstract class CollectionListViewModel(
             if (debounce) delay(DEBOUNCE_MILLIS)
             if (ticket != generation) return@launch
             loadSummary(ticket, request)
-            val result = repository.list(FIRST_PAGE, request)
+            val result = fetch(FIRST_PAGE, request)
             if (ticket != generation) return@launch
-            when (result) {
-                is InventoryResult.Success -> mutableState.update {
-                    it.copy(
-                        items = result.possessions.items,
-                        isLoading = false,
-                        page = result.possessions.page,
-                        hasMore = result.possessions.hasMore
-                    )
-                }
+            mutableState.update { it.withFirstPage(result) }
+        }
+    }
 
-                is InventoryResult.Failed -> mutableState.update {
-                    it.copy(isLoading = false, failure = result.failure)
-                }
+    // « Par extension » asks for extensions; the other views ask for possessions.
+    private suspend fun fetch(page: Int, request: InventoryFilter): ListPage =
+        if (withShelves && request.sort == InventorySort.SET) {
+            when (val result = repository.sets(page, request)) {
+                is ShelvesResult.Success -> ListPage.Shelves(
+                    result.shelves.items,
+                    result.shelves.page,
+                    result.shelves.hasMore
+                )
+
+                is ShelvesResult.Failed -> ListPage.Failed(result.failure)
+            }
+        } else {
+            when (val result = repository.list(page, request)) {
+                is InventoryResult.Success -> ListPage.Cards(
+                    result.possessions.items,
+                    result.possessions.page,
+                    result.possessions.hasMore
+                )
+
+                is InventoryResult.Failed -> ListPage.Failed(result.failure)
             }
         }
+
+    private fun InventoryUiState.withFirstPage(page: ListPage) = when (page) {
+        is ListPage.Cards -> copy(
+            items = page.items,
+            isLoading = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is ListPage.Shelves -> copy(
+            shelves = page.shelves,
+            isLoading = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is ListPage.Failed -> copy(isLoading = false, failure = page.failure)
+    }
+
+    private fun InventoryUiState.withNextPage(page: ListPage) = when (page) {
+        is ListPage.Cards -> copy(
+            items = items + page.items,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is ListPage.Shelves -> copy(
+            shelves = shelves + page.shelves,
+            isLoadingMore = false,
+            page = page.page,
+            hasMore = page.hasMore
+        )
+
+        is ListPage.Failed -> copy(isLoadingMore = false, failure = page.failure)
     }
 
     // In parallel with page 1; it never blocks the list. Its failure is shown apart from the list.
@@ -271,22 +394,9 @@ abstract class CollectionListViewModel(
         val request = requestFilter()
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         loadJob = viewModelScope.launch {
-            val result = repository.list(current.page + 1, request)
+            val result = fetch(current.page + 1, request)
             if (ticket != generation) return@launch
-            when (result) {
-                is InventoryResult.Success -> mutableState.update {
-                    it.copy(
-                        items = it.items + result.possessions.items,
-                        isLoadingMore = false,
-                        page = result.possessions.page,
-                        hasMore = result.possessions.hasMore
-                    )
-                }
-
-                is InventoryResult.Failed -> mutableState.update {
-                    it.copy(isLoadingMore = false, failure = result.failure)
-                }
-            }
+            mutableState.update { it.withNextPage(result) }
         }
     }
 

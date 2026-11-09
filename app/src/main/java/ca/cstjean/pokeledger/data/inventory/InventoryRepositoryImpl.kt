@@ -10,6 +10,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
+import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -22,10 +23,14 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
 import retrofit2.Response
@@ -87,6 +92,39 @@ class InventoryRepositoryImpl @Inject constructor(
 
         is ApiOutcome.Failed -> SummaryResult.Failed(outcome.failure)
     }
+
+    override suspend fun sets(page: Int, filter: InventoryFilter): ShelvesResult = when (
+        val outcome = caller.execute {
+            api.listSets(
+                page = page,
+                pageSize = PagedResult.PAGE_SIZE,
+                name = filter.name,
+                rarity = filter.rarity,
+                finish = filter.finish?.apiValue,
+                nationalPokedexNumber = filter.pokedexNumber,
+                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                sort = filter.shelfSort.takeIf { it != ShelfSort.NAME }?.apiValue
+            )
+        }
+    ) {
+        is ApiOutcome.Success -> {
+            val shelves = outcome.body.items.map { it.toDomain() }
+            ShelvesResult.Success(PagedResult(shelves, outcome.body.page, outcome.body.total))
+        }
+
+        is ApiOutcome.Rejected -> ShelvesResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Failed -> ShelvesResult.Failed(outcome.failure)
+    }
+
+    // A possession whose finish the app does not know is left out, like everywhere else.
+    private fun SetShelfDto.toDomain() = SetShelf(
+        key = setId ?: InventoryFilter.PERSONAL_SET,
+        setName = setName,
+        cardCount = cardCount,
+        cards = OwnedCard.group(items.mapNotNull { it.toDomain() })
+    )
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
         val request = AddItemRequestDto(cardId, finish.apiValue, quantity)
