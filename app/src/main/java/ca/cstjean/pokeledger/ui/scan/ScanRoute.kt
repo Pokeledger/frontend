@@ -102,5 +102,6 @@ private fun Context.openAppSettings() {
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", packageName, null)
         )
-    startActivity(intent)
+    // The activity itself: a plain context would need FLAG_ACTIVITY_NEW_TASK.
+    (findActivity() ?: this).startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

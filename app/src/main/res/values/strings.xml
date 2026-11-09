@@ -66,8 +66,6 @@
 
     <!-- Scan et Plus : écrans provisoires. -->
     <string name="scan_title">Scanner</string>
-    <string name="scan_soon">Placez une carte dans le cadre : le scan par caméra arrive bientôt. En attendant, utilisez la recherche manuelle.</string>
-    <string name="scan_manual_search">Recherche manuelle</string>
     <string name="more_title">Plus</string>
     <string name="more_profile">Profil</string>
 

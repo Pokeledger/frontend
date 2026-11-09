@@ -22,6 +22,7 @@ import retrofit2.Response
  * API is a drop-in replacement. Scenarios are chosen with the values in [MockCatalogData]. Delete this
  * package once the real service is deployed.
  */
+@Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : CatalogApi {
     private val responses = MockResponses(json)
 
@@ -160,7 +161,12 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
                 )
             )
         val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
-        val items = matches.drop((page - 1).coerceAtLeast(0) * size).take(size)
+        val skipped = (
+            (page.toLong() - 1).coerceAtLeast(
+                0L
+            ) * size
+            ).coerceAtMost(matches.size.toLong())
+        val items = matches.drop(skipped.toInt()).take(size)
         return CatalogPageDto(items, page, size, matches.size)
     }
 

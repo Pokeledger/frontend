@@ -311,7 +311,7 @@ explicitement au lieu de tronquer le contenu.
 La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover). Une couverture des lignes
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
 (`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
-(`CameraScanner`, `ScanRoute`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
+(`CameraScannerKt`, `ScanRouteKt`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
 
 ## Intégration continue
 

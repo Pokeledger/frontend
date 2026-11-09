@@ -35,7 +35,7 @@ object CardTextParser {
     private const val NAME_MAX = 100
     private const val POKEDEX_MAX = 1500
 
-    private val collectorNumber = Regex("""\b([A-Z]{0,3}\d{1,3})\s*/\s*([A-Z]{0,3}\d{1,3})\b""")
+    private val collectorNumber = Regex("""\b([A-Z]{0,3}\d{1,4})\s*/\s*([A-Z]{0,3}\d{1,4})\b""")
     private val pokedexNumber = Regex("""^\W*No\.?\s*(\d{1,4})\b""", RegexOption.IGNORE_CASE)
     private val stageLabel = Regex(
         """\b(basic|stage\s*[12])\b\s*(pok[eé]mon)?""",

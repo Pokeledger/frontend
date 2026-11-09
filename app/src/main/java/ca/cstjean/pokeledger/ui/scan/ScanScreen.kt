@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.scan
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -68,7 +70,9 @@ object ScanTags {
 }
 
 /** Callbacks of [ScanScreen], grouped so the screen stays independent from the ViewModel. */
-data class ScanActions(
+@Stable
+@Suppress("LongParameterList") // One callback per button of the screen.
+class ScanActions(
     val onBack: () -> Unit = {},
     val onAllowCamera: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
@@ -216,7 +220,7 @@ private fun PreviewPanel(
 }
 
 @Composable
-private fun BusyPanel(message: Int) {
+private fun BusyPanel(@StringRes message: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

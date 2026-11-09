@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.scan
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
@@ -60,28 +61,38 @@ class CameraScanner {
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) = read(image, onLines, onFailure)
 
-                override fun onError(exception: ImageCaptureException) = onFailure()
+                override fun onError(exception: ImageCaptureException) {
+                    Log.w(TAG, "The picture could not be taken", exception)
+                    onFailure()
+                }
             }
         )
     }
 
     @OptIn(ExperimentalGetImage::class)
     private fun read(image: ImageProxy, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
-        val media = image.image
-        if (media == null) {
+        val rotation = image.imageInfo.rotationDegrees
+        // The photo height as the OCR sees it, once turned upright.
+        val height = if (rotation % HALF_TURN == 0) image.height else image.width
+        // The in-memory picture is not always backed by a media image (a JPEG made by CameraX is not):
+        // the bitmap is the way that works for both.
+        val input = runCatching {
+            image.image?.let { InputImage.fromMediaImage(it, rotation) }
+                ?: InputImage.fromBitmap(image.toBitmap(), rotation)
+        }.onFailure { Log.w(TAG, "The picture could not be prepared for the OCR", it) }
+            .getOrNull()
+        if (input == null) {
             image.close()
             onFailure()
             return
         }
-        val rotation = image.imageInfo.rotationDegrees
-        // The photo height as the OCR sees it, once turned upright.
-        val height = if (rotation % HALF_TURN == 0) image.height else image.width
-        recognizer.process(InputImage.fromMediaImage(media, rotation))
+        recognizer.process(input)
             .addOnSuccessListener { text ->
                 image.close()
                 onLines(text.toLines(height.toFloat()))
             }
             .addOnFailureListener {
+                Log.w(TAG, "The OCR failed", it)
                 image.close()
                 onFailure()
             }
@@ -101,6 +112,7 @@ class CameraScanner {
 
     private companion object {
         const val HALF_TURN = 180
+        const val TAG = "CameraScanner"
     }
 }
 
@@ -116,14 +128,18 @@ fun CameraPreview(
     val view = remember { PreviewView(context) }
     DisposableEffect(owner, scanner) {
         val future = ProcessCameraProvider.getInstance(context)
+        // The provider the listener got: disposing never waits for the future on the main thread.
+        var provider: ProcessCameraProvider? = null
         future.addListener(
             {
-                runCatching { scanner.bind(future.get(), owner, view) }
-                    .onFailure { onUnavailable() }
+                runCatching {
+                    provider = future.get()
+                    scanner.bind(future.get(), owner, view)
+                }.onFailure { onUnavailable() }
             },
             ContextCompat.getMainExecutor(context)
         )
-        onDispose { runCatching { future.get().unbindAll() } }
+        onDispose { provider?.let { runCatching { it.unbindAll() } } }
     }
     DisposableEffect(scanner) { onDispose { scanner.close() } }
     AndroidView(factory = { view }, modifier = modifier)

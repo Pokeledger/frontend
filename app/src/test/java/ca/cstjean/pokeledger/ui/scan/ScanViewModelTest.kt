@@ -171,6 +171,7 @@ class ScanViewModelTest {
         viewModel.beginCapture()
 
         viewModel.onRecognized(listOf(OcrLine("12 34 56", 0.1f, 0.03f), OcrLine("99", 0.2f, 0.03f)))
+        advanceUntilIdle()
 
         assertEquals(ScanProblem.UNREADABLE, viewModel.state.value.problem)
         assertTrue(catalog.matched.isEmpty())
@@ -364,5 +365,17 @@ class ScanViewModelTest {
 
         assertEquals(ScanStage.PREVIEW, viewModel.state.value.stage)
         assertTrue(viewModel.state.value.candidates.isEmpty())
+    }
+
+    @Test
+    fun loadMore_doesNothingOutsideTheResults() = runTest {
+        val viewModel = granted()
+        val calls = catalog.matched.size
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(calls, catalog.matched.size)
+        assertFalse(viewModel.state.value.isLoadingMore)
     }
 }

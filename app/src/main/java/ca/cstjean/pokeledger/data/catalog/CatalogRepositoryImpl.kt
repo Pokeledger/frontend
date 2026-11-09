@@ -51,6 +51,11 @@ class CatalogRepositoryImpl @Inject constructor(
             collectorNumber = query.collectorNumber?.trim()?.ifEmpty { null },
             pokedexNumber = query.pokedexNumber
         )
+        // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
+        // match, which is no correspondence, not a server error.
+        if (request.name == null && request.pokedexNumber == null) {
+            return SearchResult.Success(PagedResult(emptyList(), page, 0))
+        }
         return toSearchResult(
             caller.execute {
                 api.matchCards(request, page, PagedResult.PAGE_SIZE)

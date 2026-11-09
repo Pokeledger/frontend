@@ -129,7 +129,8 @@ class ScanViewModel @Inject constructor(private val catalog: CatalogRepository) 
     fun loadMore() {
         val current = mutableState.value
         val query = current.reading
-        if (query == null || !current.hasMore || current.isLoadingMore) return
+        if (query == null || current.stage != ScanStage.RESULTS) return
+        if (!current.hasMore || current.isLoadingMore) return
         mutableState.update { it.copy(isLoadingMore = true, failure = null) }
         matchJob = viewModelScope.launch {
             when (val result = catalog.match(query, current.page + 1)) {

@@ -9,8 +9,11 @@ import org.junit.Test
 class CardTextParserTest {
     private fun line(text: String, top: Float, height: Float = 0.03f) = OcrLine(text, top, height)
 
-    private fun query(vararg lines: OcrLine): MatchQuery =
-        (CardTextParser.read(lines.toList()) as ScanReading.Read).query
+    private fun query(vararg lines: OcrLine): MatchQuery {
+        val result = CardTextParser.read(lines.toList())
+        assertTrue("Read expected, got $result", result is ScanReading.Read)
+        return (result as ScanReading.Read).query
+    }
 
     @Test
     fun aModernCard_givesNameAndCollectorNumber() {
@@ -163,5 +166,15 @@ class CardTextParserTest {
         val result = CardTextParser.read(listOf(line("133/165", 0.95f, 0.02f), line("ab", 0.05f)))
 
         assertEquals(ScanReading.Unreadable, result)
+    }
+
+    @Test
+    fun aCollectorNumberOfFourDigits_isKept() {
+        val result = query(
+            line("Eevee", 0.05f, 0.04f),
+            line("1234/1500", 0.95f, 0.02f)
+        )
+
+        assertEquals("1234/1500", result.collectorNumber)
     }
 }

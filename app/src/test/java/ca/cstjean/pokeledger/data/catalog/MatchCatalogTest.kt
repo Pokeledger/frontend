@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
@@ -68,6 +69,8 @@ class MatchCatalogTest {
         val body = http.json.parseToJsonElement(request.body!!.utf8()).jsonObject
         assertEquals("Eevee", body.getValue("name").jsonPrimitive.content)
         assertEquals("133/165", body.getValue("collectorNumber").jsonPrimitive.content)
+        // A JSON number, as the contract says, not a string.
+        assertFalse(body.getValue("pokedexNumber").jsonPrimitive.isString)
         assertEquals("133", body.getValue("pokedexNumber").jsonPrimitive.content)
         assertEquals("c1", page.items.single().id)
     }
@@ -81,6 +84,7 @@ class MatchCatalogTest {
         val body = http.json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
         assertFalse("name" in body)
         assertFalse("collectorNumber" in body)
+        assertFalse(body.getValue("pokedexNumber").jsonPrimitive.isString)
         assertEquals("25", body.getValue("pokedexNumber").jsonPrimitive.content)
     }
 
@@ -132,6 +136,13 @@ class MatchCatalogTest {
     }
 
     @Test
+    fun mock_aHugePageNumber_givesAnEmptyPage_withoutOverflowing() = runTest {
+        val page = mockMatch(MatchQuery("Eevee"), Int.MAX_VALUE - 1)
+
+        assertTrue(page.items.isEmpty())
+    }
+
+    @Test
     fun mock_aNameAlone_findsTheCard_evenWithExtraOrMissingWords() = runTest {
         assertEquals("Vaporeon", mockMatch(MatchQuery("vaporeon")).items.single().name)
         assertEquals("Charizard ex", mockMatch(MatchQuery("Charizard")).items.single().name)
@@ -172,10 +183,15 @@ class MatchCatalogTest {
     }
 
     @Test
-    fun mock_withoutNameNorPokedexNumber_isRefused() = runTest {
-        val result = mock.match(MatchQuery(collectorNumber = "1/2"), 1)
+    fun mock_withoutNameNorPokedexNumber_isRefusedByTheService_andNeverAsked() = runTest {
+        // The simulated service refuses it like the real one (400)...
+        val api = MockCatalogApi(json, latencyMillis = 0)
+        val refused = api.matchCards(MatchRequestDto(collectorNumber = "1/2"), 1, 10)
+        assertEquals(400, refused.code())
 
-        assertEquals(RequestFailure.SERVER, (result as SearchResult.Failed).failure)
+        // ...and the repository does not even ask: no correspondence, not a server error.
+        val result = mock.match(MatchQuery(collectorNumber = "1/2"), 1)
+        assertTrue((result as SearchResult.Success).cards.items.isEmpty())
     }
 
     @Test
@@ -187,5 +203,14 @@ class MatchCatalogTest {
         assertEquals(RequestFailure.SERVER, failure("servererror"))
         assertEquals(RequestFailure.TOO_MANY_REQUESTS, failure("toomany"))
         assertEquals(RequestFailure.SESSION_EXPIRED, failure("unauthorized"))
+    }
+
+    @Test
+    fun match_withoutNameNorPokedexNumber_asksNothing_andFindsNoCard() = runTest {
+        val result = real.match(MatchQuery(name = "  ", collectorNumber = "133/165"), 1)
+
+        // No request: the service would refuse it, and that is no server error but no correspondence.
+        assertEquals(0, http.server.requestCount)
+        assertTrue((result as SearchResult.Success).cards.items.isEmpty())
     }
 }

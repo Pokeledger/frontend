@@ -26,8 +26,10 @@ class CardImageTest {
     }
 
     @Test
-    fun aPictureThatCannotBeLoaded_fallsBackToTheStandIn() {
-        // No server answers at this address: loading fails (or is pending), and the stand-in shows.
+    fun aPictureNotLoaded_showsTheStandIn() {
+        // No server answers at this address. Loading and failure both show the stand-in, and the test
+        // cannot tell them apart (it does not wait for the network): it proves the picture is never
+        // shown before it is loaded, not the error state itself.
         composeRule.setContent {
             PokeLedgerTheme { CardImage("https://pictures.invalid/eevee.png", "Eevee") }
         }

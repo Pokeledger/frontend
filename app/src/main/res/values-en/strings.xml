@@ -63,8 +63,6 @@
 
     <!-- Scan and More: temporary screens. -->
     <string name="scan_title">Scanner</string>
-    <string name="scan_soon">Place a card in the frame: camera scanning is coming soon. Meanwhile, use the manual search.</string>
-    <string name="scan_manual_search">Manual search</string>
     <string name="more_title">More</string>
     <string name="more_profile">Profile</string>
 

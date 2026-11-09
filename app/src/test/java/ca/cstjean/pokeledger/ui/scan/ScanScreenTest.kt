@@ -86,8 +86,9 @@ class ScanScreenTest {
         tag(ScanTags.PERMISSION_DENIED).performScrollTo().assertIsDisplayed()
         tag(ScanTags.PERMISSION_SETTINGS).assertDoesNotExist()
         tag(ScanTags.PERMISSION_ALLOW).assertIsEnabled()
+        tag(ScanTags.PERMISSION_ALLOW).performScrollTo().performClick()
         tag(ScanTags.MANUAL).performScrollTo().performClick()
-        assertEquals(listOf("manual"), calls)
+        assertEquals(listOf("allow", "manual"), calls)
     }
 
     @Test
@@ -164,6 +165,7 @@ class ScanScreenTest {
             "Recherche des correspondances",
             substring = true
         ).performScrollTo().assertIsDisplayed()
+        tag(ScanTags.CAMERA).assertDoesNotExist()
     }
 
     // --- Results ---
