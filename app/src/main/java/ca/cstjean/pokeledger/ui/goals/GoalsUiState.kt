@@ -23,6 +23,8 @@ data class GoalsUiState(
     val isLoading: Boolean = true,
     val failure: RequestFailure? = null,
     val notice: GoalsNotice? = null,
+    /** Counts the notices announced: two in a row of the same kind each get their own 2 seconds. */
+    val noticeCount: Int = 0,
     /** The goal the user is asked to confirm the deletion of. */
     val pendingDelete: GoalSummary? = null,
     val isDeleting: Boolean = false,

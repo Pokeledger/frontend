@@ -40,6 +40,8 @@ data class BinderDetailUiState(
     val binderId: String? = null,
     val name: String = "",
     val sort: BinderSort = BinderSort.CUSTOM,
+    /** The sort asked and not yet answered by the server: shown as chosen, with the cards of [sort]. */
+    val pendingSort: BinderSort? = null,
     val entries: List<BinderEntry> = emptyList(),
     val coverage: LineageCoverage? = null,
     val isLoading: Boolean = true,
@@ -59,6 +61,9 @@ data class BinderDetailUiState(
 ) {
     /** The cards on screen: the draft while editing. */
     val shown: List<BinderEntry> get() = if (isEditing) draft else entries
+
+    /** The sort the user last chose. */
+    val shownSort: BinderSort get() = pendingSort ?: sort
 
     val hasChanges: Boolean get() = isEditing && draft.map { it.id } != entries.map { it.id }
 }
@@ -90,21 +95,33 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
 
     fun retry() = load()
 
-    private fun load() {
-        val current = mutableState.value
-        val id = current.binderId ?: return
+    private fun load(sort: BinderSort = mutableState.value.sort) {
+        val id = mutableState.value.binderId ?: return
         loadJob?.cancel()
-        mutableState.update { it.copy(isLoading = it.entries.isEmpty(), failure = null) }
+        mutableState.update {
+            it.copy(
+                isLoading = it.entries.isEmpty(),
+                failure = null,
+                pendingSort = sort.takeIf { asked -> asked != it.sort }
+            )
+        }
         loadJob = viewModelScope.launch {
-            when (val result = repository.get(id, current.sort)) {
-                is BinderResult.Success -> mutableState.update { it.withBinder(result.binder) }
+            when (val result = repository.get(id, sort)) {
+                is BinderResult.Success -> mutableState.update {
+                    // A read that ends while the placement is open must not change what is being moved.
+                    if (it.isEditing) {
+                        it.copy(pendingSort = null)
+                    } else {
+                        it.withBinder(result.binder).copy(sort = sort, pendingSort = null)
+                    }
+                }
 
                 BinderResult.NotFound -> mutableState.update {
-                    it.copy(isLoading = false, notFound = true)
+                    it.copy(isLoading = false, notFound = true, pendingSort = null)
                 }
 
                 is BinderResult.Failed -> mutableState.update {
-                    it.copy(isLoading = false, failure = result.failure)
+                    it.copy(isLoading = false, failure = result.failure, pendingSort = null)
                 }
             }
         }
@@ -122,15 +139,16 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     /** Lists the cards in another order; « Mon ordre » gives the saved order back. */
     fun selectSort(sort: BinderSort) {
         val current = mutableState.value
-        if (current.isEditing || current.isSaving || sort == current.sort) return
-        mutableState.update { it.copy(sort = sort, notice = null) }
-        load()
+        if (current.isEditing || current.isSaving || sort == current.shownSort) return
+        // The sort is only confirmed once the server answered: a failed read keeps the sort shown.
+        mutableState.update { it.copy(notice = null) }
+        load(sort)
     }
 
     /** Opens the placement: only in the personal order, where the cards can be moved. */
     fun startEditing() {
         val current = mutableState.value
-        if (current.sort != BinderSort.CUSTOM || current.isLoading ||
+        if (current.shownSort != BinderSort.CUSTOM || current.isLoading ||
             current.entries.size < 2
         ) {
             return
@@ -220,7 +238,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     fun dismissNotice() = mutableState.update { it.copy(notice = null) }
 
     fun askRemove(entry: BinderEntry) {
-        if (mutableState.value.isRemoving) return
+        if (mutableState.value.isRemoving || mutableState.value.isEditing) return
         mutableState.update { it.copy(pendingRemove = entry, removeFailure = null, notice = null) }
     }
 

@@ -214,7 +214,7 @@ private fun SortRow(state: BinderDetailUiState, actions: BinderDetailActions) {
     ) {
         BinderSort.entries.forEach { sort ->
             FilterChip(
-                selected = sort == state.sort,
+                selected = sort == state.shownSort,
                 onClick = { actions.onSort(sort) },
                 enabled = !state.isEditing && !state.isSaving,
                 label = { Text(stringResource(sortLabel(sort))) },

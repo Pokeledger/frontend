@@ -222,9 +222,9 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
     // The sort is the domain's, so the mock and the tests of the rules never disagree.
     private fun MockUserData.dtoOf(binder: StoredBinder, sort: BinderSort): BinderDto {
         val possessions = possessionDtos().associateBy { it.id }
-        val dtos = binder.entries.mapIndexedNotNull { index, entry ->
-            possessions[entry.possessionId]?.let { BinderEntryDto(entry.id, it, index + 1) }
-        }
+        val dtos = binder.entries.mapNotNull { entry ->
+            possessions[entry.possessionId]?.let { entry.id to it }
+        }.mapIndexed { index, (id, possession) -> BinderEntryDto(id, possession, index + 1) }
         val domain = dtos.mapNotNull { dto -> dto.toDomainEntry() }
         val sorted = BinderSorting.sort(domain, sort, lineage)
         val byId = dtos.associateBy { it.id }

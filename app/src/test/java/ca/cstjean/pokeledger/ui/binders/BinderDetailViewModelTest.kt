@@ -452,4 +452,44 @@ class BinderDetailViewModelTest {
         assertTrue(repository.reordered.isEmpty())
         assertTrue(repository.removed.isEmpty())
     }
+
+    @Test
+    fun aFailedSortRead_keepsTheSortShown() = runTest(dispatcher) {
+        val viewModel = loaded()
+        val entries = viewModel.state.value.entries
+        repository.getResult = BinderResult.Failed(RequestFailure.NETWORK)
+
+        viewModel.selectSort(BinderSort.NUMBER)
+        advanceUntilIdle()
+
+        assertEquals(BinderSort.CUSTOM, viewModel.state.value.sort)
+        assertEquals(entries, viewModel.state.value.entries)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+    }
+
+    @Test
+    fun whilePlacing_noCardCanBeRemoved() = runTest(dispatcher) {
+        val viewModel = loaded()
+        viewModel.startEditing()
+
+        viewModel.askRemove(viewModel.state.value.entries.first())
+
+        assertNull(viewModel.state.value.pendingRemove)
+    }
+
+    @Test
+    fun theLastSortTapped_wins_andIsShownAtOnce() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdGet()
+
+        viewModel.selectSort(BinderSort.NUMBER)
+        assertEquals(BinderSort.NUMBER, viewModel.state.value.shownSort)
+        viewModel.selectSort(BinderSort.CUSTOM)
+        assertEquals(BinderSort.CUSTOM, viewModel.state.value.shownSort)
+        repository.answerGet(BinderResult.Success(binder()))
+        advanceUntilIdle()
+
+        assertEquals(BinderSort.CUSTOM, viewModel.state.value.sort)
+        assertNull(viewModel.state.value.pendingSort)
+    }
 }

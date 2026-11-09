@@ -141,6 +141,17 @@ class GoalsViewModelTest {
     }
 
     @Test
+    fun twoSavesInARow_eachRestartTheNoticeTimer() = runTest(dispatcher) {
+        val viewModel = loaded()
+
+        viewModel.open(afterSave = true)
+        val first = viewModel.state.value.noticeCount
+        viewModel.open(afterSave = true)
+
+        assertTrue(viewModel.state.value.noticeCount > first)
+    }
+
+    @Test
     fun openingTheListAgain_dropsAnOldNotice() = runTest(dispatcher) {
         val viewModel = loaded()
         viewModel.open(afterSave = true)

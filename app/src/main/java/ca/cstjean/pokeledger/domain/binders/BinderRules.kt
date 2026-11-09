@@ -32,32 +32,29 @@ class LineageIndex(cards: Collection<CatalogCard>) {
     private val parents: Map<String, String> = cards
         .filter { it.category == CardCategory.POKEMON }
         .mapNotNull { card -> card.evolvesFrom?.let { baseName(card.name) to baseName(it) } }
-        .toMap()
+        // A name with several parents keeps the first in alphabetical order, whatever the order of the cards.
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, names) -> names.min() }
     private val known: Set<String> = parents.keys + parents.values
 
     fun isKnown(card: CatalogCard): Boolean =
         card.category == CardCategory.POKEMON && baseName(card.name) in known
 
     /** The first name of the line (`Eevee` for Vaporeon). */
-    fun rootOf(card: CatalogCard): String {
-        var name = baseName(card.name)
-        var steps = 0
-        while (steps < MAX_STAGES) {
-            name = parents[name] ?: break
-            steps++
-        }
-        return name
-    }
+    fun rootOf(card: CatalogCard): String = climb(card).first
 
     /** 0 for the first of the line, then one more for each evolution. */
-    fun stageOf(card: CatalogCard): Int {
+    fun stageOf(card: CatalogCard): Int = climb(card).second
+
+    // Goes up the line from the card: the first name and the number of steps taken.
+    private fun climb(card: CatalogCard): Pair<String, Int> {
         var name = baseName(card.name)
         var steps = 0
         while (steps < MAX_STAGES) {
             name = parents[name] ?: break
             steps++
         }
-        return steps
+        return name to steps
     }
 
     companion object {
@@ -86,30 +83,26 @@ object BinderSorting {
         BinderSort.NUMBER -> entries.sortedWith(byNumber)
 
         // Known lines first, grouped and in order of evolution; the rest follows, by number.
-        BinderSort.LINEAGE -> entries.sortedWith(
-            compareBy<BinderEntry> { if (lineage.isKnown(it.possession.card)) 0 else 1 }
-                .thenBy {
-                    if (lineage.isKnown(
-                            it.possession.card
-                        )
-                    ) {
-                        lineage.rootOf(it.possession.card)
-                    } else {
-                        ""
-                    }
-                }
-                .thenBy {
-                    if (lineage.isKnown(
-                            it.possession.card
-                        )
-                    ) {
-                        lineage.stageOf(it.possession.card)
-                    } else {
-                        0
-                    }
-                }
-                .then(byNumber)
-        )
+        BinderSort.LINEAGE -> {
+            val keys = entries.associate { it.id to lineageKey(it, lineage) }
+            entries.sortedWith(
+                compareBy<BinderEntry> { keys.getValue(it.id).known }
+                    .thenBy { keys.getValue(it.id).root }
+                    .thenBy { keys.getValue(it.id).stage }
+                    .then(byNumber)
+            )
+        }
+    }
+
+    private class LineageKey(val known: Int, val root: String, val stage: Int)
+
+    private fun lineageKey(entry: BinderEntry, lineage: LineageIndex): LineageKey {
+        val card = entry.possession.card
+        return if (lineage.isKnown(card)) {
+            LineageKey(0, lineage.rootOf(card), lineage.stageOf(card))
+        } else {
+            LineageKey(1, "", 0)
+        }
     }
 
     /** Cards (not possessions) with a known line, out of the cards of the binder. */

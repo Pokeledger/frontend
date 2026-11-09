@@ -116,6 +116,18 @@ class BinderRulesTest {
     }
 
     @Test
+    fun aNameWithTwoParents_givesTheSameLineWhateverTheOrderOfTheCards() {
+        val first = pokemon("x1", "Child", "1", "Zed")
+        val second = pokemon("x2", "Child", "2", "Abe")
+
+        val one = LineageIndex(listOf(first, second))
+        val other = LineageIndex(listOf(second, first))
+
+        assertEquals(one.rootOf(first), other.rootOf(first))
+        assertEquals("abe", one.rootOf(first))
+    }
+
+    @Test
     fun custom_followsTheSavedPosition() {
         val entries = listOf(entry(vaporeon, 3), entry(eevee, 1), entry(jolteon, 2))
 

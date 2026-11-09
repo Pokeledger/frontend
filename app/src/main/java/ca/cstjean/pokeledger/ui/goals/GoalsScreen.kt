@@ -134,6 +134,7 @@ fun GoalsScreen(state: GoalsUiState, actions: GoalsActions, modifier: Modifier =
         state.notice?.let { notice ->
             Notice(
                 notice = notice,
+                count = state.noticeCount,
                 onDismiss = actions.onDismissNotice,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
@@ -147,12 +148,17 @@ internal const val NOTICE_MILLIS = 2_000L
 
 // Shown only after the server confirmed the change.
 @Composable
-private fun Notice(notice: GoalsNotice, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+private fun Notice(
+    notice: GoalsNotice,
+    count: Int,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val text = when (notice) {
         GoalsNotice.SAVED -> R.string.goals_notice_saved
         GoalsNotice.DELETED -> R.string.goals_notice_deleted
     }
-    LaunchedEffect(notice) {
+    LaunchedEffect(notice, count) {
         delay(NOTICE_MILLIS)
         onDismiss()
     }

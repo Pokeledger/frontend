@@ -38,6 +38,49 @@ import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
+/** One item of the targets section of the form, in the order they are shown. */
+private sealed interface TargetsItem {
+    val key: Any
+
+    data object Title : TargetsItem {
+        override val key: Any = "title"
+    }
+
+    data object Empty : TargetsItem {
+        override val key: Any = "empty"
+    }
+
+    data class Progress(val targets: List<EditorTarget>, val tag: String) : TargetsItem {
+        override val key: Any = "progress-$tag"
+    }
+
+    data object SecretTitle : TargetsItem {
+        override val key: Any = "secret-title"
+    }
+
+    data class Row(val target: EditorTarget) : TargetsItem {
+        override val key: Any = target.card.id
+    }
+}
+
+// The count is shown only when the server has read every card, never a guess for a new one.
+private fun group(targets: List<EditorTarget>, progressTag: String): List<TargetsItem> = buildList {
+    if (targets.isNotEmpty() && targets.all { it.owned != null }) {
+        add(TargetsItem.Progress(targets, progressTag))
+    }
+    targets.forEach { add(TargetsItem.Row(it)) }
+}
+
+private fun targetsItems(state: GoalEditorUiState): List<TargetsItem> = buildList {
+    add(TargetsItem.Title)
+    if (state.targets.isEmpty()) add(TargetsItem.Empty)
+    addAll(group(state.baseTargets, GoalEditorTags.BASE_PROGRESS))
+    if (state.secretTargets.isNotEmpty()) {
+        add(TargetsItem.SecretTitle)
+        addAll(group(state.secretTargets, GoalEditorTags.SECRET_PROGRESS))
+    }
+}
+
 /**
  * The wanted cards. Secret cards (RM-GOL-09) have their own section and their own count, so they are
  * never mixed into the progress of the base set.
@@ -47,25 +90,34 @@ internal fun LazyListScope.targetsSection(
     actions: GoalEditorActions,
     focusFor: (String) -> FocusRequester
 ) {
-    item {
-        Text(
-            text = stringResource(R.string.goal_targets_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-    }
-    if (state.targets.isEmpty()) {
-        item {
-            Text(
+    items(targetsItems(state), key = { it.key }) { item ->
+        when (item) {
+            TargetsItem.Title -> Text(
+                text = stringResource(R.string.goal_targets_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            TargetsItem.Empty -> Text(
                 text = stringResource(R.string.goal_targets_empty),
                 modifier = Modifier.testTag(GoalEditorTags.TARGETS_EMPTY)
             )
-        }
-    }
-    targetRows(state.baseTargets, state.isSaving, actions, GoalEditorTags.BASE_PROGRESS, focusFor)
-    if (state.secretTargets.isNotEmpty()) {
-        item {
-            Column(modifier = Modifier.testTag(GoalEditorTags.SECRET_SECTION)) {
+
+            is TargetsItem.Progress -> {
+                val acquired = item.targets.count { (it.owned ?: 0) >= quantityOf(it) }
+                Text(
+                    text = stringResource(
+                        R.string.goal_targets_progress,
+                        acquired,
+                        item.targets.size
+                    ),
+                    modifier = Modifier.testTag(item.tag)
+                )
+            }
+
+            TargetsItem.SecretTitle -> Column(
+                modifier = Modifier.testTag(GoalEditorTags.SECRET_SECTION)
+            ) {
                 Text(
                     text = stringResource(R.string.goal_targets_secret_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -76,56 +128,23 @@ internal fun LazyListScope.targetsSection(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-        }
-        targetRows(
-            state.secretTargets,
-            state.isSaving,
-            actions,
-            GoalEditorTags.SECRET_PROGRESS,
-            focusFor
-        )
-    }
-}
 
-private fun LazyListScope.targetRows(
-    targets: List<EditorTarget>,
-    busy: Boolean,
-    actions: GoalEditorActions,
-    progressTag: String,
-    focusFor: (String) -> FocusRequester
-) {
-    // The count is shown only when the server has read every card, never a guess for a new one.
-    if (targets.isNotEmpty() && targets.all { it.owned != null }) {
-        item {
-            val acquired = targets.count { (it.owned ?: 0) >= quantityOf(it) }
-            Text(
-                text = stringResource(R.string.goal_targets_progress, acquired, targets.size),
-                modifier = Modifier.testTag(progressTag)
-            )
+            is TargetsItem.Row ->
+                TargetRow(item.target, state.isSaving, actions, focusFor(item.target.card.id))
         }
-    }
-    items(targets, key = { it.card.id }) { target ->
-        TargetRow(target, busy, actions, focusFor(target.card.id))
     }
 }
 
 /**
- * The position, in the list of the form, of the row of the card [cardId] (the form lists its header, then the
- * targets with their titles and counts, then the search): where to scroll to reach its quantity field.
+ * The position, in the list of the form (its header, then [targetsSection]), of the row of the card
+ * [cardId]: where to scroll to reach its quantity field. It reads the same list the section draws.
  */
 internal fun targetItemIndex(state: GoalEditorUiState, cardId: String): Int {
-    var index = 1 // the header: name, kind, extension
-    index++ // « Cartes voulues »
-    if (state.targets.isEmpty()) index++
-    for ((position, group) in listOf(state.baseTargets, state.secretTargets).withIndex()) {
-        if (position == 1 && group.isNotEmpty()) index++ // the title of the secret cards
-        if (group.isNotEmpty() && group.all { it.owned != null }) index++ // « x sur y obtenues »
-        val row = group.indexOfFirst { it.card.id == cardId }
-        if (row >= 0) return index + row
-        index += group.size
-    }
-    return index
+    val position = targetsItems(state).indexOfFirst { it is TargetsItem.Row && it.key == cardId }
+    return HEADER_ITEMS + position.coerceAtLeast(0)
 }
+
+private const val HEADER_ITEMS = 1 // the header: name, kind, extension
 
 // A quantity that is not a valid number counts as 1 for the display only; saving still refuses it.
 private fun quantityOf(target: EditorTarget): Int = target.quantityText.trim().toIntOrNull() ?: 1
