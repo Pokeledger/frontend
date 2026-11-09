@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -92,7 +93,10 @@ class MockGoalsApiTest {
         val created = create(request(kind = "custom"))
 
         assertTrue(created.targets.isEmpty())
-        assertEquals(GoalProgressDto(0, 0), api.listGoals().body()!!.items.single().progress)
+        assertEquals(
+            GoalProgressDto(0, 0, 0, 0, 0),
+            api.listGoals().body()!!.items.single().progress
+        )
     }
 
     @Test
@@ -109,15 +113,18 @@ class MockGoalsApiTest {
     @Test
     fun addingAWantedCard_raisesTheProgress() = runTest {
         val created = create(request(targets = listOf(target(EEVEE, 2), target(PIKACHU))))
-        assertEquals(GoalProgressDto(0, 2), created.progress)
+        assertEquals(GoalProgressDto(0, 2, 0, 3, 3), created.progress)
 
         own(PIKACHU)
         own(EEVEE)
         // One copy of two: Eevee is not reached yet.
-        assertEquals(GoalProgressDto(1, 2), api.listGoals().body()!!.items.single().progress)
+        assertEquals(
+            GoalProgressDto(1, 2, 2, 3, 1),
+            api.listGoals().body()!!.items.single().progress
+        )
 
         own(EEVEE, "holo")
-        assertEquals(GoalProgressDto(2, 2), api.getGoal(created.id).body()!!.progress)
+        assertEquals(GoalProgressDto(2, 2, 3, 3, 0), api.getGoal(created.id).body()!!.progress)
     }
 
     @Test
@@ -128,8 +135,8 @@ class MockGoalsApiTest {
 
         assertEquals(3, first.targets.single().owned)
         assertEquals(3, second.targets.single().owned)
-        assertEquals(GoalProgressDto(1, 1), first.progress)
-        assertEquals(GoalProgressDto(0, 1), second.progress)
+        assertEquals(GoalProgressDto(1, 1, 2, 2, 0), first.progress)
+        assertEquals(GoalProgressDto(0, 1, 3, 4, 1), second.progress)
         assertEquals(3, inventory.listItems(1, 50).body()!!.items.single().quantity)
     }
 
@@ -165,7 +172,7 @@ class MockGoalsApiTest {
             }.map { it.card.name }
         )
         // RM-GOL-09: the secret card is owned, yet the base set progress does not move.
-        assertEquals(GoalProgressDto(0, BASE_151), created.progress)
+        assertEquals(GoalProgressDto(0, BASE_151, 0, BASE_151, BASE_151), created.progress)
     }
 
     @Test
@@ -318,7 +325,8 @@ class MockGoalsApiTest {
         val items = goals.listGoals().body()!!.items
 
         assertEquals(listOf("Extension 151", "Famille Évoli"), items.map { it.name })
-        assertEquals(GoalProgressDto(6, 9), items[1].progress)
+        assertEquals(6, items[1].progress!!.completed)
+        assertEquals(9, items[1].progress!!.total)
         val missing = goals.missingCards().body()!!.items
         assertEquals(listOf("high", "high"), missing.take(2).map { it.priority })
         assertEquals("low", missing.last().priority)
@@ -334,5 +342,57 @@ class MockGoalsApiTest {
 
         // Bulbasaur, Charmander, Squirtle, Pikachu, Eevee, Vaporeon, Jolteon, Flareon, Mew ex, Energy Sticker.
         const val BASE_151 = 10
+    }
+
+    @Test
+    fun theProgress_givesTheCopiesTheScreenShows() = runTest {
+        own(EEVEE, quantity = 1)
+        val created = create(request(targets = listOf(target(EEVEE, 3), target(PIKACHU, 2))))
+
+        assertEquals(GoalProgressDto(0, 2, acquired = 1, target = 5, missing = 4), created.progress)
+        own(PIKACHU, quantity = 5)
+        assertEquals(
+            GoalProgressDto(1, 2, acquired = 3, target = 5, missing = 2),
+            api.listGoals().body()!!.items.single().progress
+        )
+    }
+
+    @Test
+    fun aCompletedGoal_isReported_afterTheInventoryChanged() = runTest {
+        val created = create(request(targets = listOf(target(EEVEE, 2))))
+        assertEquals(0, created.progress!!.completed)
+
+        own(EEVEE, quantity = 2)
+
+        val progress = api.listGoals().body()!!.items.single().progress!!
+        assertEquals(progress.total, progress.completed)
+        assertEquals(0, progress.missing)
+    }
+
+    @Test
+    fun theSecretCards_ofASetGoal_haveTheirOwnProgress() = runTest {
+        own(CHARIZARD, "holo")
+        val created = create(
+            request(
+                name = "151",
+                kind = "set",
+                setId = SET_151,
+                targets = listOf(target(CHARIZARD))
+            )
+        )
+
+        assertEquals(
+            GoalProgressDto(1, 1, acquired = 1, target = 1, missing = 0),
+            created.secretProgress
+        )
+        assertEquals(0, created.progress!!.completed)
+        assertEquals(created.secretProgress, api.listGoals().body()!!.items.single().secretProgress)
+    }
+
+    @Test
+    fun aGoalWithoutSecretCards_hasNoSecretProgress() = runTest {
+        val created = create(request(targets = listOf(target(EEVEE))))
+
+        assertNull(created.secretProgress)
     }
 }

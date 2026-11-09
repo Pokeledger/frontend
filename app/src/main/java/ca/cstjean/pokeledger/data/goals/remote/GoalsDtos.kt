@@ -29,9 +29,18 @@ data class GoalTargetDto(
     val isSecret: Boolean = false
 )
 
-/** Cards that reached their target, out of the cards counted (secret cards of a set goal are not). */
+/**
+ * Cards that reached their target, out of the cards counted (secret cards of a set goal are not), and the
+ * copies: [acquired] (at most the target of each card), [target] and [missing] (RM-GOL-06).
+ */
 @Serializable
-data class GoalProgressDto(val completed: Int, val total: Int)
+data class GoalProgressDto(
+    val completed: Int,
+    val total: Int,
+    val acquired: Int = 0,
+    val target: Int = 0,
+    val missing: Int? = null
+)
 
 @Serializable
 data class GoalDto(
@@ -41,7 +50,8 @@ data class GoalDto(
     val setId: String? = null,
     val setName: String? = null,
     val targets: List<GoalTargetDto> = emptyList(),
-    val progress: GoalProgressDto? = null
+    val progress: GoalProgressDto? = null,
+    val secretProgress: GoalProgressDto? = null
 )
 
 @Serializable
@@ -52,7 +62,8 @@ data class GoalSummaryDto(
     val setId: String? = null,
     val setName: String? = null,
     val targetCount: Int = 0,
-    val progress: GoalProgressDto? = null
+    val progress: GoalProgressDto? = null,
+    val secretProgress: GoalProgressDto? = null
 )
 
 @Serializable

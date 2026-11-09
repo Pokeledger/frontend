@@ -55,7 +55,10 @@ class MockMixedModeTest {
         assertEquals(201, goal.code())
         assertEquals(201, inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 2)).code())
         assertEquals(2, inventory.listItems(1, 10).body()!!.items.single().quantity)
-        assertEquals(GoalProgressDto(1, 1), goals.listGoals().body()!!.items.single().progress)
+        assertEquals(
+            GoalProgressDto(1, 1, 2, 2, 0),
+            goals.listGoals().body()!!.items.single().progress
+        )
         assertEquals(2, goals.getGoal(goal.body()!!.id).body()!!.targets.single().owned)
         assertTrue(goals.missingCards().body()!!.items.isEmpty())
     }

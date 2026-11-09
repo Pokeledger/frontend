@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ object GoalsTags {
     const val RETRY = "goals_retry"
     const val NOTICE = "goals_notice"
     const val MISSING = "goals_missing"
+    const val REFRESH = "goals_refresh"
     const val MISSING_NONE = "goals_missing_none"
     const val MISSING_ERROR = "goals_missing_error"
     const val DELETE_DIALOG = "goals_delete_dialog"
@@ -79,6 +81,9 @@ object GoalsTags {
     fun delete(id: String) = "goals_delete_$id"
 
     fun missing(cardId: String) = "goals_missing_$cardId"
+    fun complete(id: String) = "goals_complete_$id"
+    fun copies(id: String) = "goals_copies_$id"
+    fun secret(id: String) = "goals_secret_$id"
 }
 
 /** Callbacks of [GoalsScreen], grouped so the screen stays independent from the ViewModel. */
@@ -86,6 +91,7 @@ data class GoalsActions(
     val onCreate: () -> Unit = {},
     val onEdit: (GoalSummary) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onPullToRefresh: () -> Unit = {},
     val onAskDelete: (GoalSummary) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onCancelDelete: () -> Unit = {},
@@ -105,6 +111,7 @@ fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSum
             onCreate = onCreate,
             onEdit = onEdit,
             onRetry = viewModel::refresh,
+            onPullToRefresh = viewModel::pullToRefresh,
             onAskDelete = viewModel::askDelete,
             onConfirmDelete = viewModel::confirmDelete,
             onCancelDelete = viewModel::cancelDelete,
@@ -200,21 +207,27 @@ private fun GoalsContent(state: GoalsUiState, actions: GoalsActions) {
 
 @Composable
 private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onPullToRefresh,
+        modifier = Modifier.fillMaxSize().testTag(GoalsTags.REFRESH)
     ) {
-        items(state.goals, key = { it.id }) { goal -> GoalCard(goal, actions) }
-        state.failure?.let { failure ->
-            item {
-                ErrorBanner(
-                    text = stringResource(requestFailureMessage(failure)),
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(state.goals, key = { it.id }) { goal -> GoalCard(goal, actions) }
+            state.failure?.let { failure ->
+                item {
+                    ErrorBanner(
+                        text = stringResource(requestFailureMessage(failure)),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
             }
+            item { MissingHeader() }
+            missingSection(state.missing, state.missingFailure)
         }
-        item { MissingHeader() }
-        missingSection(state.missing, state.missingFailure)
     }
 }
 
@@ -253,6 +266,7 @@ private fun GoalCard(goal: GoalSummary, actions: GoalsActions) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             GoalProgressBar(fraction = goal.progress.fraction())
+            ProgressDetails(goal)
             GoalButtons(goal, actions)
         }
     }
@@ -279,6 +293,50 @@ private fun GoalButtons(goal: GoalSummary, actions: GoalsActions) {
                 color = MaterialTheme.colorScheme.error
             )
         }
+    }
+}
+
+// What the service counted: the copies (acquired, target, missing), « Objectif terminé » when every card
+// is reached, and the secret cards of an extension apart, never in the percentage of the set.
+@Composable
+private fun ProgressDetails(goal: GoalSummary) {
+    val progress = goal.progress
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (progress.isComplete) {
+        Text(
+            text = stringResource(R.string.goals_complete),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag(GoalsTags.complete(goal.id))
+        )
+    }
+    if (progress.hasCopies) {
+        Text(
+            text = stringResource(
+                R.string.goals_copies,
+                progress.acquired,
+                progress.target,
+                progress.missing
+            ),
+            style = style,
+            color = color,
+            modifier = Modifier.testTag(GoalsTags.copies(goal.id))
+        )
+    }
+    goal.secretProgress?.let { secret ->
+        Text(
+            text = stringResource(
+                R.string.goals_secret_progress,
+                secret.completed,
+                secret.total,
+                secret.missing
+            ),
+            style = style,
+            color = color,
+            modifier = Modifier.testTag(GoalsTags.secret(goal.id))
+        )
     }
 }
 

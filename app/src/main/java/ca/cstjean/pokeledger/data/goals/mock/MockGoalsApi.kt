@@ -23,6 +23,7 @@ import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi.Companion.card
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi.Companion.ownedByCard
 import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalRules
 import ca.cstjean.pokeledger.domain.goals.GoalTarget
 import ca.cstjean.pokeledger.domain.goals.Priority
@@ -199,7 +200,8 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
             setId = full.setId,
             setName = full.setName,
             targetCount = full.targets.size,
-            progress = full.progress
+            progress = full.progress,
+            secretProgress = full.secretProgress
         )
     }
 
@@ -223,8 +225,11 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
             setName = stored.setId?.let { setNameOf(it) },
             targets = targets
         )
-        val progress = dto.toGoal().progress
-        return dto.copy(progress = GoalProgressDto(progress.completed, progress.total))
+        val goal = dto.toGoal()
+        return dto.copy(
+            progress = goal.progress.toDto(),
+            secretProgress = goal.secretProgress?.toDto()
+        )
     }
 
     private fun <T> notFound(): Response<T> =
@@ -261,6 +266,8 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
         /** Extensions a set goal can follow: the supported ones of the simulated catalog. */
         fun setNameOf(id: String): String? =
             MockCatalogData.sets.firstOrNull { it.id == id && it.supported }?.name
+
+        fun GoalProgress.toDto() = GoalProgressDto(completed, total, acquired, target, missing)
 
         // The progress rule is the domain's, so the mock and the screen never disagree.
         fun GoalDto.toGoal() = Goal(

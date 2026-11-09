@@ -29,20 +29,33 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
      * Reads the list and the missing cards again, so the progress follows the cards added since. What is
      * on screen stays until the new answers arrive.
      */
-    fun refresh() {
+    fun refresh() = load(pulled = false)
+
+    /** « Pull to refresh »: the same reading, the goals staying on screen; a pull while one runs is ignored. */
+    fun pullToRefresh() {
+        if (mutableState.value.isRefreshing) return
+        load(pulled = true)
+    }
+
+    private fun load(pulled: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             mutableState.update {
-                it.copy(isLoading = it.goals.isEmpty(), failure = null, missingFailure = null)
+                it.copy(
+                    isLoading = it.goals.isEmpty() && !pulled,
+                    isRefreshing = pulled,
+                    failure = null,
+                    missingFailure = null
+                )
             }
             val missing = async { repository.missing() }
             when (val result = repository.list()) {
                 is GoalsResult.Success -> mutableState.update {
-                    it.copy(goals = result.goals, isLoading = false)
+                    it.copy(goals = result.goals, isLoading = false, isRefreshing = false)
                 }
 
                 is GoalsResult.Failed -> mutableState.update {
-                    it.copy(isLoading = false, failure = result.failure)
+                    it.copy(isLoading = false, isRefreshing = false, failure = result.failure)
                 }
             }
             when (val result = missing.await()) {

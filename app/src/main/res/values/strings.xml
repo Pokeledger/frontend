@@ -356,6 +356,9 @@
     <!-- %1$d = cartes atteintes, %2$d = cartes comptées. -->
     <string name="goals_progress_count">%1$d cartes sur %2$d</string>
     <string name="goals_no_card">aucune carte</string>
+    <string name="goals_complete">Objectif terminé</string>
+    <string name="goals_copies">%1$d sur %2$d exemplaires · manque %3$d</string>
+    <string name="goals_secret_progress">Cartes secrètes : %1$d sur %2$d · manque %3$d exemplaires</string>
     <string name="goals_percent">%1$d %%</string>
     <string name="goals_percent_none">—</string>
     <!-- %1$s = type, %2$s = extension. -->
