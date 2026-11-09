@@ -15,9 +15,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.cstjean.pokeledger.domain.scan.OcrLine
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -37,7 +37,11 @@ class CameraScanner {
         .build()
 
     // Latin script model, bundled with the app: the cards are English and nothing is downloaded.
-    private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    // Created on the first picture: the screen opens without the camera permission, without ML Kit.
+    private val recognizerHolder = lazy {
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    }
+    private val recognizer by recognizerHolder
 
     internal fun bind(
         provider: ProcessCameraProvider,
@@ -83,7 +87,9 @@ class CameraScanner {
             }
     }
 
-    internal fun close() = recognizer.close()
+    internal fun close() {
+        if (recognizerHolder.isInitialized()) recognizer.close()
+    }
 
     private fun Text.toLines(photoHeight: Float): List<OcrLine> = textBlocks
         .flatMap { it.lines }

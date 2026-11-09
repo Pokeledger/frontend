@@ -1,80 +1,342 @@
 package ca.cstjean.pokeledger.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
 import ca.cstjean.pokeledger.ui.addcard.AddCardStart
-import ca.cstjean.pokeledger.ui.home.HomeScreen
+import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
+import ca.cstjean.pokeledger.ui.binders.BinderDetailViewModel
+import ca.cstjean.pokeledger.ui.binders.BindersRoute
+import ca.cstjean.pokeledger.ui.binders.BindersViewModel
+import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
+import ca.cstjean.pokeledger.ui.card.CardDetailRoute
+import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
+import ca.cstjean.pokeledger.ui.goals.GoalsRoute
+import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
+import ca.cstjean.pokeledger.ui.inventory.CollectionTab
+import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
+import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
-
-private enum class PrivateScreen { HOME, INVENTORY, ADD_CARD, SCAN }
+import java.util.UUID
+import kotlin.random.Random
 
 /**
- * Minimal navigation between the private screens that exist, without a navigation library: the home,
- * the inventory, the scan of a card and the add-a-card flow. From the home, "back" leaves the app
- * (see [AppRoot]).
+ * The private screens, without a navigation library: the bottom bar chooses a tab; the card detail opens
+ * over a tab (the bar stays), the addition of a card and the goal form take the whole screen. « Back »
+ * closes what is open, then returns to Collection; from Collection it leaves the app (see [AppRoot]).
+ * The ViewModels of the tabs are keyed by this session, so another account never sees the previous one's
+ * criteria or lists.
  */
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod") // A flat routing table: one branch per screen.
 fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
-    var screen by rememberSaveable { mutableStateOf(PrivateScreen.HOME) }
-    // Each visit to the add-card flow or to the scan gets its own ViewModel, so it always starts
-    // blank. Coming back from the add flow to the scan keeps the same one, and so the candidates.
-    var addFlow by rememberSaveable { mutableIntStateOf(0) }
-    var scanFlow by rememberSaveable { mutableIntStateOf(0) }
-    // Where "back" goes from the scan and from the add flow.
-    var scanOrigin by rememberSaveable { mutableStateOf(PrivateScreen.HOME) }
-    var addOrigin by rememberSaveable { mutableStateOf(PrivateScreen.INVENTORY) }
-    // What the scan hands to the add flow. Lost with the process: the add flow then starts blank.
-    var start by remember { mutableStateOf(AddCardStart()) }
+    val session = rememberSaveable { UUID.randomUUID().toString() }
+    var tab by rememberSaveable { mutableStateOf(MainTab.COLLECTION) }
 
-    fun openScan(from: PrivateScreen) {
-        scanFlow++
-        scanOrigin = from
-        screen = PrivateScreen.SCAN
+    // Kept here: the Collection leaves the composition while a card is open, its tab must not.
+    var collectionTab by rememberSaveable { mutableStateOf(CollectionTab.INVENTORY) }
+    // The card detail open over the tab, if any.
+    var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
+    var detailVisit by rememberSaveable { mutableIntStateOf(0) }
+    // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
+    var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var addStart by remember { mutableStateOf(AddCardStart()) }
+    // The addition was opened from the scan: once added, the next scan starts from the camera.
+    var addFromScan by rememberSaveable { mutableStateOf(false) }
+    var scanFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
+    var editorVisit by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
+    var editorOpen by rememberSaveable { mutableStateOf(false) }
+    var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
+    var goalSaved by rememberSaveable { mutableStateOf(false) }
+    // The binder open in Collection, if any; its content is read again each time it is shown.
+    var binderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
+    var openSetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
+    val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
+    val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
+    val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
+    val binders = hiltViewModel<BindersViewModel>(key = "binders-$session")
+    val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
+    val binderState by binderDetail.state.collectAsStateWithLifecycle()
+    val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
+
+    fun openCard(card: CatalogCard) {
+        detailVisit++
+        detailCard = card
+        detailCardId = card.id
     }
 
-    fun openAddFlow(from: PrivateScreen, card: CatalogCard?, query: String) {
+    fun openAdd(card: CatalogCard?, query: String = "", fromScan: Boolean = false) {
         addFlow++
-        addOrigin = from
-        start = AddCardStart(card, query)
-        screen = PrivateScreen.ADD_CARD
+        addStart = AddCardStart(card, query)
+        addFromScan = fromScan
+        addOpen = true
     }
 
-    BackHandler(enabled = screen == PrivateScreen.INVENTORY) { screen = PrivateScreen.HOME }
-    when (screen) {
-        PrivateScreen.HOME -> HomeScreen(
-            user = user,
-            onSignOut = onSignOut,
-            onOpenInventory = { screen = PrivateScreen.INVENTORY },
-            onScan = { openScan(PrivateScreen.HOME) }
+    fun select(next: MainTab) {
+        // Each visit to the Scan tab starts from the camera; coming back from the addition keeps the candidates.
+        if (next == MainTab.SCAN && tab != MainTab.SCAN) scanFlow++
+        detailCardId = null
+        binderId = null
+        openSetKey = null
+        goalSaved = false
+        tab = next
+    }
+
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId != null) { detailCardId = null }
+    BackHandler(
+        enabled =
+            !addOpen && !editorOpen && detailCardId == null && tab != MainTab.COLLECTION
+    ) {
+        select(MainTab.COLLECTION)
+    }
+    // Back from a binder closes it; while the placement is being edited it first asks about the moves.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && binderId != null) {
+        if (binderState.isEditing) binderDetail.cancelEditing() else binderId = null
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openSetKey != null) {
+        openSetKey = null
+    }
+    BackHandler(enabled = editorOpen) {
+        goalSaved = false
+        editorOpen = false
+    }
+
+    when {
+        editorOpen -> GoalEditorRoute(
+            editorKey = editorVisit,
+            goalId = editedGoal,
+            onClose = {
+                goalSaved = false
+                editorOpen = false
+            },
+            onSaved = {
+                goalSaved = true
+                editorOpen = false
+            }
         )
 
-        PrivateScreen.INVENTORY -> InventoryRoute(
-            onAdd = { openAddFlow(PrivateScreen.INVENTORY, null, "") },
-            onScan = { openScan(PrivateScreen.INVENTORY) }
-        )
-
-        PrivateScreen.SCAN -> ScanRoute(
-            flowId = scanFlow,
-            onClose = { screen = scanOrigin },
-            onPick = { card -> openAddFlow(PrivateScreen.SCAN, card, "") },
-            onManualSearch = { name -> openAddFlow(PrivateScreen.SCAN, null, name) }
-        )
-
-        PrivateScreen.ADD_CARD -> AddCardRoute(
+        addOpen -> AddCardRoute(
             flowId = addFlow,
-            onClose = { screen = addOrigin },
-            onAdded = { screen = PrivateScreen.INVENTORY },
-            start = start
+            start = addStart,
+            onClose = { addOpen = false },
+            onAdded = {
+                addOpen = false
+                if (addFromScan) {
+                    scanFlow++
+                    select(MainTab.COLLECTION)
+                }
+            }
         )
+
+        else -> MainScaffold(tab = tab, onSelect = ::select) {
+            val cardId = detailCardId
+            if (cardId != null) {
+                val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
+                val cardBinders =
+                    hiltViewModel<CardBindersViewModel>(key = "card-binders-$session-$detailVisit")
+                // Also when coming back from an addition: the copies owned are read again.
+                LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
+                CardDetailRoute(
+                    viewModel = detail,
+                    bindersViewModel = cardBinders,
+                    onBack = { detailCardId = null },
+                    onAdd = { openAdd(it) },
+                    onOpenGoals = { select(MainTab.GOALS) }
+                )
+            } else {
+                when (tab) {
+                    MainTab.COLLECTION -> {
+                        val openBinder = binderId
+                        if (openBinder != null) {
+                            LaunchedEffect(openBinder) { binderDetail.open(openBinder) }
+                            BinderDetailRoute(
+                                viewModel = binderDetail,
+                                onBack = { binderId = null },
+                                onOpenCard = ::openCard
+                            )
+                        } else if (openSetKey != null) {
+                            val setKey = checkNotNull(openSetKey)
+                            LaunchedEffect(setKey) { setInventory.open(setKey, openSetName) }
+                            SetInventoryRoute(
+                                viewModel = setInventory,
+                                onBack = { openSetKey = null },
+                                onOpenCard = { openCard(it.card) }
+                            )
+                        } else {
+                            InventoryRoute(
+                                inventory = inventory,
+                                duplicates = duplicates,
+                                selected = collectionTab,
+                                onSelectTab = { collectionTab = it },
+                                onAdd = { openAdd(null) },
+                                onOpenCard = { openCard(it.card) },
+                                onOpenSet = {
+                                    openSetName = it.setName
+                                    openSetKey = it.key
+                                },
+                                bindersContent = {
+                                    LaunchedEffect(Unit) { binders.open() }
+                                    BindersRoute(binders, onOpenBinder = { binderId = it.id })
+                                }
+                            )
+                        }
+                    }
+
+                    MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
+
+                    MainTab.SCAN -> ScanRoute(
+                        flowId = scanFlow,
+                        onClose = { select(MainTab.COLLECTION) },
+                        onPick = { openAdd(it, fromScan = true) },
+                        onManualSearch = { openAdd(null, it, fromScan = true) }
+                    )
+
+                    MainTab.GOALS -> {
+                        LaunchedEffect(Unit) { goals.open(goalSaved) }
+                        GoalsRoute(
+                            viewModel = goals,
+                            onCreate = {
+                                editorVisit++
+                                editedGoal = null
+                                goalSaved = false
+                                editorOpen = true
+                            },
+                            onEdit = {
+                                editorVisit++
+                                editedGoal = it.id
+                                goalSaved = false
+                                editorOpen = true
+                            }
+                        )
+                    }
+
+                    MainTab.MORE -> MoreScreen(user = user, onSignOut = onSignOut)
+                }
+            }
+        }
+    }
+}
+
+/** A tab and the bottom bar of the mock-up. */
+@Composable
+private fun MainScaffold(
+    tab: MainTab,
+    onSelect: (MainTab) -> Unit,
+    content: @Composable () -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        ) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
+            BottomBar(tab, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                )
+            )
+            .padding(vertical = 8.dp)
+            .testTag(AppTags.BOTTOM_BAR),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        MainTab.entries.forEach { tab ->
+            val isSelected = tab == selected
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.medium)
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(vertical = 4.dp)
+                    .testTag(tab.tag)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(
+                        painter = painterResource(tab.icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Text(
+                    text = stringResource(tab.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
     }
 }

@@ -1,0 +1,553 @@
+@file:Suppress("TooManyFunctions") // The small building blocks of the Évoli mock-up.
+
+package ca.cstjean.pokeledger.ui.common
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.goals.priorityLabel
+
+/** Title of a main screen (« Collection », « Catalogue »…), with an optional action on the right. */
+@Composable
+fun ScreenTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        action?.invoke()
+    }
+}
+
+/** The small rounded button of the mock-up (« + Créer »). */
+@Composable
+fun PillButton(text: String, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.testTag(tag)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+/**
+ * The rounded search field of the mock-up, placeholder centred. [compact] makes it lower (about 40 dp instead of
+ * 56 dp).
+ */
+@Composable
+@Suppress("LongParameterList") // A Compose field: each parameter is one independent input.
+fun SearchPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    trailing: (@Composable () -> Unit)? = null,
+    compact: Boolean = false
+) {
+    if (compact) {
+        CompactSearchPill(
+            value,
+            onValueChange,
+            placeholder,
+            tag,
+            modifier,
+            error,
+            keyboardOptions,
+            trailing
+        )
+        return
+    }
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = {
+            Text(
+                text = placeholder,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        supportingText = error?.let { text -> { Text(text) } },
+        isError = error != null,
+        singleLine = true,
+        trailingIcon = trailing,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = KeyboardActions.Default,
+        shape = RoundedCornerShape(14.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
+            cursorColor = MaterialTheme.colorScheme.secondary,
+            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .semantics {
+                contentDescription = placeholder
+                if (error != null) error(error)
+            }
+    )
+}
+
+/** One choice of a [FilterChipMenu]: [value] null means « every value ». */
+data class FilterOption<T>(
+    val value: T?,
+    val label: String,
+    val enabled: Boolean = true,
+    /** What the chip shows once this option is chosen, when [label] is too long for a chip. */
+    val shortLabel: String? = null
+)
+
+/**
+ * A filter of the mock-up (« Extension », « Rareté »…): a chip that opens its choices. The chip shows the
+ * chosen value, filled with the accent, or its [label] when nothing is chosen.
+ */
+@Composable
+@Suppress("LongParameterList", "CyclomaticComplexMethod") // A Compose control.
+fun <T> FilterChipMenu(
+    label: String,
+    selected: T?,
+    options: List<FilterOption<T>>,
+    onSelect: (T?) -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    /** The chip fills the width it is given, its text centred (a row of chips of the same size). */
+    fill: Boolean = false,
+    /** A fixed height, the text centred in it (to sit level with other controls of that height). */
+    chipHeight: Dp? = null
+) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = options.firstOrNull { it.value != null && it.value == selected }
+    Box(modifier = modifier) {
+        Surface(
+            onClick = { open = true },
+            shape = RoundedCornerShape(10.dp),
+            color = if (chosen != null) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            contentColor = if (chosen != null) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            modifier = Modifier
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .then(if (chipHeight != null) Modifier.height(chipHeight) else Modifier)
+                .testTag(tag)
+                .semantics { contentDescription = chosen?.let { "$label : ${it.label}" } ?: label }
+        ) {
+            Text(
+                text = chosen?.let { it.shortLabel ?: it.label } ?: label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                    .then(
+                        if (chipHeight != null) {
+                            Modifier.fillMaxHeight().wrapContentHeight(Alignment.CenterVertically)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = if (fill) 6.dp else 18.dp, vertical = 8.dp)
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    enabled = option.enabled,
+                    onClick = {
+                        open = false
+                        onSelect(option.value)
+                    },
+                    modifier = Modifier.testTag("${tag}_${option.value ?: "all"}")
+                )
+            }
+        }
+    }
+}
+
+/** Placeholder of a card picture, as in the mock-up (no picture is downloaded yet). */
+@Composable
+fun CardArt(modifier: Modifier = Modifier, dashed: Boolean = false) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .aspectRatio(CARD_ASPECT_RATIO)
+            .clip(shape)
+            .then(
+                if (dashed) {
+                    Modifier.border(
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        shape
+                    )
+                } else {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                }
+            )
+    )
+}
+
+/** A card of the inventory grid: its picture, its name, [subtitle] and an optional [badge]. */
+@Composable
+@Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
+fun CardTile(
+    card: CatalogCard,
+    subtitle: String,
+    onClick: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    badge: String? = null
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        CardArt(Modifier.fillMaxWidth())
+        Text(
+            text = card.name,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        badge?.let { InfoBadge(it, Modifier.testTag("${tag}_badge")) }
+        if (card.isLocal) LocalBadge()
+    }
+}
+
+/** A line of the catalogue: a round marker, the name, then the extension and the number. */
+@Composable
+fun CardLine(card: CatalogCard, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = card.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = cardReference(card),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (card.isLocal) LocalBadge()
+    }
+}
+
+/** « 151 · 133/165 »: the extension and the number, what identifies a card printed. */
+@Composable
+fun cardReference(card: CatalogCard): String {
+    val set = card.setName ?: stringResource(R.string.card_no_set)
+    return listOfNotNull(set, card.collectorNumber).joinToString(" · ")
+}
+
+/** Progress bar of a goal, accent on the field colour. */
+@Composable
+fun GoalProgressBar(fraction: Float, modifier: Modifier = Modifier) {
+    LinearProgressIndicator(
+        progress = { fraction.coerceIn(0f, 1f) },
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+        modifier = modifier.fillMaxWidth().height(8.dp)
+    )
+}
+
+/** Priority of a wanted card: Haute filled, Moyenne on the field colour, Basse outlined. */
+@Composable
+fun PriorityPill(priority: Priority, modifier: Modifier = Modifier) {
+    val (container, border) = when (priority) {
+        Priority.HIGH -> MaterialTheme.colorScheme.primary to null
+        Priority.MEDIUM -> MaterialTheme.colorScheme.surfaceVariant to null
+        Priority.LOW -> Color.Transparent to BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    }
+    Surface(
+        shape = CircleShape,
+        color = container,
+        contentColor = if (priority == Priority.HIGH) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        border = border,
+        modifier = modifier
+    ) {
+        Text(
+            text = stringResource(priorityLabel(priority)),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/** A row of the card detail: the label on the left, the value on the right. */
+@Composable
+fun DetailRow(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = label, modifier = Modifier.weight(1f))
+            Text(
+                text = value,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+    }
+}
+
+@Composable
+fun LoadingLine(text: String, tag: String, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .padding(16.dp)
+            .testTag(tag)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(text)
+    }
+}
+
+/** A request that failed, with « Réessayer ». */
+@Composable
+fun FailureWithRetry(
+    failure: RequestFailure,
+    onRetry: () -> Unit,
+    tag: String,
+    retryTag: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.padding(16.dp).testTag(tag)
+    ) {
+        ErrorBanner(stringResource(requestFailureMessage(failure)))
+        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(retryTag)) {
+            Text(stringResource(R.string.action_retry))
+        }
+    }
+}
+
+/** An explanation in a panel: an empty list, a feature to come. */
+@Composable
+fun InfoPanel(title: String, message: String, tag: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.fillMaxWidth().padding(16.dp).testTag(tag)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(text = message, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Space between the filter chips of a row. */
+val FilterSpacing = Arrangement.spacedBy(12.dp)
+
+private const val CARD_ASPECT_RATIO = 63f / 88f
+
+// The same field with less room above and below the text: the M3 field keeps 56 dp, this one only what it holds.
+@Composable
+@Suppress("LongParameterList") // Same inputs as SearchPill.
+private fun CompactSearchPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    tag: String,
+    modifier: Modifier,
+    error: String?,
+    keyboardOptions: KeyboardOptions,
+    trailing: (@Composable () -> Unit)?
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = TextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+        cursorColor = MaterialTheme.colorScheme.secondary,
+        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = KeyboardActions.Default,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .semantics {
+                contentDescription = placeholder
+                if (error != null) error(error)
+            },
+        decorationBox = { innerTextField ->
+            TextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = innerTextField,
+                enabled = true,
+                singleLine = true,
+                visualTransformation = VisualTransformation.None,
+                interactionSource = interactionSource,
+                isError = error != null,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                trailingIcon = trailing,
+                supportingText = error?.let { text -> { Text(text) } },
+                shape = RoundedCornerShape(14.dp),
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+    )
+}

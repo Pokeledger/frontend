@@ -89,19 +89,19 @@ class MatchCatalogTest {
         http.enqueue(
             200,
             """{"items":[
-                {"id":"a","name":"A","category":"pokemon","imageUrl":"https://img.example/a.png","pokedexNumber":133},
-                {"id":"b","name":"B","category":"pokemon","imageUrl":"http://img.example/b.png"},
-                {"id":"c","name":"C","category":"pokemon"}
+                {"id":"a","name":"A","supertype":"Pokémon","imageSmall":"https://img.example/a.png","nationalPokedexNumbers":[133]},
+                {"id":"b","name":"B","supertype":"Pokémon","imageSmall":"http://img.example/b.png"},
+                {"id":"c","name":"C","supertype":"Pokémon"}
             ],"page":1,"pageSize":10,"total":3}"""
         )
 
         val items = (real.match(MatchQuery("A"), 1) as SearchResult.Success).cards.items
 
         assertEquals("https://img.example/a.png", items[0].imageUrl)
-        assertEquals(133, items[0].pokedexNumber)
+        assertEquals(listOf(133), items[0].pokedexNumbers)
         assertNull(items[1].imageUrl)
         assertNull(items[2].imageUrl)
-        assertNull(items[2].pokedexNumber)
+        assertTrue(items[2].pokedexNumbers.isEmpty())
     }
 
     @Test
@@ -127,18 +127,18 @@ class MatchCatalogTest {
         // The name is wrong but the Pokédex number is right: the number is the priority key.
         val items = mockMatch(MatchQuery("Vaporeon", pokedexNumber = 133)).items
 
-        assertEquals(listOf("Eevee", "Vaporeon"), items.map { it.name })
-        assertEquals(133, items.first().pokedexNumber)
+        assertEquals(listOf("Eevee", "Eevee", "Eevee ex", "Vaporeon"), items.map { it.name })
+        assertEquals(listOf(133), items.first().pokedexNumbers)
     }
 
     @Test
     fun mock_aNameAlone_findsTheCard_evenWithExtraOrMissingWords() = runTest {
-        assertEquals("Eevee", mockMatch(MatchQuery("eevee")).items.single().name)
+        assertEquals("Vaporeon", mockMatch(MatchQuery("vaporeon")).items.single().name)
         assertEquals("Charizard ex", mockMatch(MatchQuery("Charizard")).items.single().name)
         assertEquals("Charizard ex", mockMatch(MatchQuery("Charizard ex")).items.single().name)
         assertEquals(
-            "Basic Fire Energy",
-            mockMatch(MatchQuery("Basic Fire Energy")).items.single().name
+            "Basic Water Energy",
+            mockMatch(MatchQuery("Basic Water Energy")).items.single().name
         )
     }
 

@@ -1,20 +1,25 @@
-# Contrat API — Catalogue et inventaire (`/catalog/*`, `/collection/*`)
+# Contrat API — Catalogue et inventaire (`/cards`, `/sets`, `/catalog/*`, `/collection/*`)
 
-Récit P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
-backend BE-07). Service : **Core**.
+Récits P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
+backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08), P2A26E1-13 et P2A26E1-77
+(catalogue). Service : **Core**.
 
-> **Statut : proposé par le frontend, à valider par le backend.** Le schéma Prisma de Core est encore vide :
-> aucune de ces routes n'existe. Le frontend les propose en suivant l'architecture (`docs/` du dépôt
-> d'infrastructure) et les règles RM-INV-01 à 15, RM-CAT-12 à 14. Le mock `MockInventoryApi` /
-> `MockCatalogApi` répond exactement comme ce document; toute modification est reportée ici, puis dans les
-> DTO et les tests.
+> **Statut : proposé par le frontend, à valider par le backend.** Relevé des dépôts backend le 2026-11-05,
+> toutes les branches : Core n'expose que `GET /cards` (route temporaire de développement, filtres `name`,
+> `setId`, `rarity`, `supertype`, `type`, réponse `[{ "id" }]` sans pagination) et propose `GET /cards/:cardId`
+> (`ROUTES.md`, branche `docs/routes`). Le frontend utilise **ces chemins et ces noms de paramètres**; ce que
+> Core n'a pas encore (pagination, champs de la carte, `number`, `nationalPokedexNumber`, `finish`,
+> `GET /sets`, inventaire) est une proposition, signalée comme telle. Les champs d'une carte reprennent les
+> noms de la table `catalog.cards` de Core (`id`, `setId`, `name`, `number`, `rarity`, `supertype`, `types`,
+> `imageSmall`). Les mocks `MockCatalogApi` / `MockInventoryApi` répondent exactement comme ce document;
+> toute modification est reportée ici, puis dans les DTO et les tests.
 
 ## Principes
 
 - Toutes les routes sont privées : `Authorization: Bearer <token>` (voir `auth.md`). Un `401 UNAUTHORIZED`
   veut dire session perdue (reconnexion). Un `403` ne déconnecte pas.
 - Une **possession** = utilisateur + carte + finition + quantité (RM-INV-01). L'utilisateur vient de la
-  session, jamais du corps de la requête. Une possession d'un autre compte est invisible : `404`.
+  session, jamais du corps de la requête ni du chemin. Une possession d'un autre compte est invisible : `404`.
 - Finitions : `normal`, `holo`, `reverse` (pas de `promo`). Pas d'état physique, pas de langue : l'anglais.
 - Une opération refusée n'a **aucun effet** (RM-INV-14).
 - Le scan et la recherche ne créent jamais de possession (RM-SCN-08) : seul `POST /collection/items` en crée.
@@ -25,34 +30,54 @@ backend BE-07). Service : **Core**.
 
 | Étape | L'application fait | Le serveur répond |
 | --- | --- | --- |
-| Choisir une carte | `GET /catalog/cards?query=eevee&page=1` | `200` avec une page de cartes |
+| Parcourir ou chercher le catalogue | `GET /cards?name=eevee&page=1&pageSize=10` | `200` avec une page de cartes |
+| Ouvrir une fiche | `GET /cards/{cardId}` | `200` avec la carte, `404 CARD_NOT_FOUND` |
+| Lister les extensions | `GET /sets` | `200` avec toutes les extensions |
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
+| Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
+| Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
+| Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
 | Scanner une carte | `POST /catalog/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
-| Voir l'inventaire | `GET /collection/items?page=1` | `200` avec une page de possessions |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
+| Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
 ## Cartes du catalogue
 
-### `GET /catalog/cards`
+### `GET /cards`
 
-Paramètres : `query` (nom, optionnel, 100 caractères au plus), `page` (défaut 1), `pageSize` (défaut 20,
-50 au plus). Liste paginée (RM-CAT-13), **classée par pertinence** : les noms qui commencent par `query` d'abord, puis ceux dont un mot commence par `query`, puis ceux qui la contiennent (la plus proche du début d'abord). Le classement se fait avant la pagination.
+Chemin et filtres de la route de Core, comparés **exactement, sans égard à la casse**, tous combinés :
+`name`, `setId`, `rarity`, `supertype` (`Pokémon`, `Trainer`, `Energy`). **Proposés en plus** : `number`
+(numéro de collection : `133`, `0133` et `133/165` désignent la même carte), `nationalPokedexNumber` (1 à
+1025; une espèce, donc plusieurs cartes possibles, toutes extensions), `finish` (`normal`, `holo`, `reverse`),
+`page` (défaut 1) et `pageSize` (défaut 20, 50 au plus). Un paramètre absent n'est pas envoyé. Écarts avec la
+route actuelle de Core, à valider :
+
+- `name` : Core compare le nom **exactement**; l'application l'envoie pendant la frappe (après 300 ms de pause)
+  et attend une recherche **par contenu, classée par pertinence** : le nom qui commence par le texte, puis un
+  mot qui commence par le texte, puis le nom qui le contient (le plus près du début d'abord).
+- Réponse : Core renvoie aujourd'hui `[{ "id" }]` sans pagination; l'application attend la page ci-dessous.
+  Sans critère, la liste est tout le catalogue, page par page (RM-CAT-13).
+- Core refuse aujourd'hui les paramètres inconnus (`400`) : `page`, `pageSize` et les filtres proposés sont à
+  ajouter à sa liste.
 
 ```json
 {
   "items": [
     {
-      "id": "9a5d1c0e-3b2f-4c59-8d41-7e6f0a1b2c3d",
+      "id": "sv3pt5-133",
       "name": "Eevee",
-      "collectorNumber": "133/165",
+      "setId": "sv3pt5",
       "setName": "151",
-      "category": "pokemon",
+      "number": "133",
+      "printedTotal": 165,
       "rarity": "Common",
+      "supertype": "Pokémon",
+      "types": ["Colorless"],
+      "nationalPokedexNumbers": [133],
+      "imageSmall": "https://…",
       "availableFinishes": ["normal", "holo", "reverse"],
-      "isLocal": false,
-      "imageUrl": "https://images.example/151/133.png",
-      "pokedexNumber": 133
+      "isLocal": false
     }
   ],
   "page": 1,
@@ -63,19 +88,42 @@ Paramètres : `query` (nom, optionnel, 100 caractères au plus), `page` (défaut
 
 | Champ | Règles |
 | --- | --- |
-| `id` | Identifiant de la carte **dans PokeLedger**. Ce n'est pas l'identifiant du fournisseur Cardex, qui reste côté serveur |
-| `collectorNumber` | Numéro de collection affiché sur la carte (`133/165`). Distinct du numéro Pokédex |
-| `setName` | Extension officielle; `null` pour une carte locale (jamais dans un set officiel) |
-| `category` | `pokemon`, `trainer` ou `energy` |
-| `rarity` | Texte du fournisseur ou `null` |
+| `id` | Identifiant opaque du fournisseur, comme `catalog.cards.id` (`sv3pt5-133`). L'application n'en déduit rien |
+| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi |
+| `setId`, `setName` | Extension officielle; `null` pour une carte locale (jamais dans un set officiel) |
+| `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
+| `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
+| `nationalPokedexNumbers` | Numéros nationaux des espèces de la carte; vide pour Dresseur et Énergie |
+| `imageSmall` | URL **https** de l'image, ou `null` (P2A26E1-19 : affichée dans les candidats du scan pour distinguer les impressions; « Pas d'image » si absente ou en `http://`) |
 | `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune |
 | `isLocal` | `true` pour une carte créée par l'utilisateur |
-| `imageUrl` | Optionnel (P2A26E1-19) : URL **https** de l'image de la carte, pour distinguer les variantes dans les candidats du scan. `null` si le catalogue n'en a pas : l'application affiche alors « Pas d'image ». Une URL `http://` est ignorée |
-| `pokedexNumber` | Optionnel (P2A26E1-19) : numéro national du Pokédex d'une carte Pokémon; `null` pour un Dresseur, une Énergie ou une carte locale |
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | page invalide, `name` de plus de 100 caractères, `setId` inconnu |
+| `403` | `SET_NOT_SUPPORTED` | extension non prise en charge (RM-CAT-09); l'application ne la propose pas au filtre |
+
+### `GET /cards/{cardId}` (proposé par `ROUTES.md` de Core)
+
+La carte, même forme qu'un élément de `GET /cards`. `404 CARD_NOT_FOUND` si elle est inconnue. Sert la fiche
+d'une carte que l'utilisateur ne possède pas; pour une carte possédée, la fiche lit la carte dans ses
+possessions (une carte locale n'est pas dans le catalogue).
+
+### `GET /sets` (proposé)
+
+Toutes les extensions, sans pagination (environ 200), pour les filtres Extension et les objectifs d'extension :
+
+```json
+{ "items": [{ "id": "sv3pt5", "name": "151", "printedTotal": 165, "supported": true }] }
+```
+
+`supported: false` : extension affichée mais non prise en charge (RM-CAT-09). Une liste incomplète ne doit
+jamais être présentée comme complète : en cas de panne, l'application affiche « Réessayer ».
 
 ### `POST /catalog/verify`
 
-Demande au serveur si la carte existe chez le fournisseur (RM-CAT-14).
+Demande au serveur si la carte existe chez le fournisseur (RM-CAT-14). Chemin prévu par Core (`ROUTES.md`);
+le corps et la réponse ci-dessous sont proposés.
 
 ```json
 { "name": "Pikachu des Alpes", "collectorNumber": "12/99" }
@@ -143,7 +191,7 @@ Cardex, aucun set officiel. Exige un verdict `absent` récent.
 {
   "name": "Pikachu des Alpes",
   "collectorNumber": "12/99",
-  "category": "pokemon",
+  "supertype": "Pokémon",
   "rarity": "Rare",
   "verificationId": "c2f7e6a4-5b1d-4e0a-9f3c-1d2e3f4a5b6c"
 }
@@ -153,12 +201,12 @@ Cardex, aucun set officiel. Exige un verdict `absent` récent.
 | --- | --- |
 | `name` | Obligatoire. 100 caractères au plus. Le serveur retire les espaces autour |
 | `collectorNumber` | Optionnel. 20 caractères au plus |
-| `category` | Obligatoire : `pokemon`, `trainer`, `energy` |
+| `supertype` | Obligatoire : `Pokémon`, `Trainer`, `Energy` (comme une carte du catalogue) |
 | `rarity` | Optionnelle. 50 caractères au plus |
 | `verificationId` | Obligatoire : celui du dernier `absent` pour ce `name` |
 
-`201 Created` : la carte (même forme que dans `GET /catalog/cards`, `isLocal: true`, `setName: null`,
-`availableFinishes` : les trois).
+`201 Created` : la carte (même forme que dans `GET /cards`, `isLocal: true`, `setId` et `setName` à `null`,
+`number` : le numéro saisi, `availableFinishes` : les trois).
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
@@ -173,7 +221,7 @@ Ajoute des exemplaires. `quantity` est un **incrément** : ajouter 2 puis 3 donn
 atomique : deux ajouts simultanés ne perdent aucun exemplaire.
 
 ```json
-{ "cardId": "9a5d1c0e-3b2f-4c59-8d41-7e6f0a1b2c3d", "finish": "holo", "quantity": 2 }
+{ "cardId": "sv3pt5-133", "finish": "holo", "quantity": 2 }
 ```
 
 | Champ | Règles |
@@ -187,13 +235,14 @@ atomique : deux ajouts simultanés ne perdent aucun exemplaire.
 ```json
 {
   "id": "7b1e4d2a-6c3f-4a8e-b5d0-9e8f7a6b5c4d",
-  "card": { "id": "9a5d1c0e-3b2f-4c59-8d41-7e6f0a1b2c3d", "name": "Eevee", "...": "..." },
+  "card": { "id": "sv3pt5-133", "name": "Eevee", "...": "..." },
   "finish": "holo",
-  "quantity": 5
+  "quantity": 5,
+  "duplicates": 4
 }
 ```
 
-`quantity` de la réponse est le **total** après ajout.
+`quantity` de la réponse est le **total** après ajout; `duplicates` suit la règle des doubles ci-dessous.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
@@ -204,32 +253,165 @@ atomique : deux ajouts simultanés ne perdent aucun exemplaire.
 
 ### `GET /collection/items`
 
-Possessions du compte, paginées (`page`, `pageSize` comme pour le catalogue), triées par nom de carte puis
-finition. Une collection vide donne `200` avec `items: []` et `total: 0` : ce n'est pas une erreur
-(RM-INV-15).
+Possessions du compte, paginées (`page`, `pageSize` comme pour le catalogue). Une collection vide donne `200`
+avec `items: []` et `total: 0` : ce n'est pas une erreur (RM-INV-15). Récit P2A26E1-28 (RU08) : inventaire et
+doubles.
+
+Filtres facultatifs (proposés), tous combinés, mêmes noms que `GET /cards` quand ils existent (RM-INV-12, Q15) :
+
+| Paramètre | Règle |
+| --- | --- |
+| `name` | Contenu dans le nom, sans égard à la casse; 100 caractères au plus |
+| `nationalPokedexNumber` | 1 à 1025 : les possessions dont la carte porte ce numéro (toutes extensions, toutes finitions) |
+| `setId`, `rarity`, `finish` | Comme `GET /cards`. `setId=personal` : les cartes personnelles, qui n'ont aucune extension |
+| `quantity` | Entier ≥ 1 : quantité **exacte d'une possession** (une carte dans une finition), jamais le total de la carte |
+| `minQuantity` | Entier ≥ 1 : quantité **minimale d'une possession**. La vue Doubles envoie `minQuantity=2` |
+| `cardId` | Les possessions d'une carte, toutes finitions (la fiche de la carte) |
+| `sort` | `name` (défaut), `set`, `rarity`, `quantity` ou `quantity_asc`, voir ci-dessous |
+
+Avec 1 normale + 1 holo d'une carte, `minQuantity=2` ne renvoie rien : la règle porte sur chaque finition.
+Un `setId` ou une `rarity` qu'aucune possession ne porte n'est pas une erreur : `200` avec une liste vide
+(le filtre porte sur les possessions du compte, pas sur le catalogue; contrairement à `GET /cards`).
+
+Ordre (`sort`), les possessions d'une même carte restant ensemble :
+
+- `name` : nom de la carte (sans égard à la casse), puis identifiant de la carte, puis finition dans l'ordre
+  `normal`, `holo`, `reverse`. C'est l'ordre de la route sans `sort`.
+- `set` : nom de l'extension (sans égard à la casse; les cartes personnelles, sans extension, à la fin), puis
+  numéro de collection (valeur numérique de ses premiers chiffres, `25` avant `133`; sans chiffres à la fin),
+  puis les clés de `name`. L'écran d'une extension s'en sert avec `setId`. La vue « Par extension » de
+  l'application, elle, lit `GET /collection/sets`.
+- `rarity` : les plus rares d'abord (ordre du fournisseur, à confirmer), puis les clés de `name`; une rareté
+  inconnue ou absente à la fin.
+- `quantity` : le plus d'exemplaires d'abord (toutes finitions de la carte additionnées), puis les clés de
+  `name`.
+- `quantity_asc` : le moins d'exemplaires d'abord (même total par carte), puis les clés de `name`.
+
+Les finitions d'une même carte se suivent : l'application les regroupe en une vignette (une carte coupée entre
+deux pages est réunie quand la suite arrive). L'ordre doit être stable d'une page à l'autre.
+
+L'onglet Inventaire propose « Par extension » (`set`) ou « Par carte » avec le choix du tri (`name`, `rarity`,
+ou une puce « Quantité » : croissant `quantity_asc` ou décroissant `quantity`). Ces ordres classent les cartes
+une à une : ils passent à la vue « Par carte », et « Ordre par défaut » rend la vue et le tri d'avant.
 
 ```json
-{ "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5 } ], "page": 1, "pageSize": 20, "total": 1 }
+{ "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5, "duplicates": 4 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```
+
+### `GET /collection/sets` (proposé)
+
+La vue « Par extension » de la Collection : **une ligne par extension**, avec les premières cartes possédées, pour
+qu'une extension lointaine ne demande pas de charger les cartes de celles qui la précèdent. Paginé **par
+extension** (`page` à partir de 1, `pageSize` comme pour les cartes), triées par nom (sans égard à la casse), les
+cartes personnelles (qui n'ont aucune extension) en dernier. Filtres facultatifs, mêmes noms que
+`GET /collection/items` : `name`, `nationalPokedexNumber`, `rarity`, `finish`, `quantity`, `minQuantity` (ils
+réduisent les cartes de chaque ligne; une extension sans carte correspondante n'est pas listée). L'extension
+(`setId`) ne s'applique pas. `sort` ordonne les extensions : `name` (défaut, par nom), `cards` (le plus de
+cartes possédées d'abord) ou `cards_asc` (le moins d'abord), puis par nom; un autre `sort` donne `400`. C'est la
+puce « Quantité » de la vue « Par extension ». Mêmes erreurs `400` que `GET /collection/items`.
+
+```json
+{
+  "items": [
+    {
+      "setId": "sv3pt5",
+      "setName": "151",
+      "cardCount": 7,
+      "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 1 } ]
+    },
+    { "cardCount": 1, "items": [ { "id": "...", "card": { "...": "..." }, "finish": "normal", "quantity": 2 } ] }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "total": 3
+}
+```
+
+| Champ | Règles |
+| --- | --- |
+| `setId`, `setName` | Absents pour les cartes personnelles (aucune extension officielle) |
+| `cardCount` | Nombre de **cartes** (pas de possessions) que le compte possède de l'extension |
+| `items` | Les possessions des **10 premières cartes** de l'extension, par numéro de collection (les finitions d'une carte ensemble). Si `cardCount` dépasse 10, la ligne se termine par « Voir tout » |
+
+Une ligne montre trois cartes à la fois; on la fait glisser pour voir les autres. Toucher le **nom de l'extension**
+(ou « Voir tout ») ouvre toutes ses cartes : `GET /collection/items?setId=<setId>&sort=set` (les cartes
+personnelles : `setId=personal`), paginé comme l'inventaire.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `401` | `UNAUTHORIZED` | session absente, expirée ou révoquée |
+| `400` | `VALIDATION_FAILED` | `page` < 1; `name` trop long; `finish` inconnue; `nationalPokedexNumber` hors de 1 à 1025; `quantity` ou `minQuantity` < 1; `sort` inconnu. `errors` nomme le paramètre |
+
+#### Doubles (Q7)
+
+Règle du service, confirmée par le client : les doubles se comptent **par carte et par finition**.
+`duplicates = max(quantity - 1, 0)` pour chaque possession. 1 normale + 1 holo = aucun double; 2 holo =
+1 double; 3 holo + 2 reverse = 3 doubles. Le champ `duplicates` est **obligatoire** dans toute possession
+renvoyée (`GET`, `POST` et `PATCH /collection/items`) : l'application l'affiche et ne le recalcule pas. Une
+possession sans `duplicates` rend la réponse illisible (erreur serveur pour l'application).
+
+### `GET /collection/summary` (proposé)
+
+Totaux des possessions qui répondent aux mêmes filtres que `GET /collection/items` (sans `page`, `pageSize`,
+`sort` ni `cardId`), calculés par le serveur sur toute la collection, pas seulement sur une page (Q29 :
+environ 10 000 cartes par compte).
+
+```json
+{ "copies": 412, "distinctCards": 287, "duplicates": 38 }
+```
+
+| Champ | Règle |
+| --- | --- |
+| `copies` | Somme des quantités (exemplaires totaux) |
+| `distinctCards` | Cartes différentes : une carte possédée en deux finitions compte une fois |
+| `duplicates` | Somme des `duplicates` des possessions retenues |
+
+L'onglet Doubles l'appelle avec ses filtres et `minQuantity=2` : « 38 doubles · sur 25 cartes »
+(`duplicates`, `distinctCards`). Mêmes erreurs `400` que `GET /collection/items`.
 
 ### `PATCH /collection/items/{id}`
 
-Change la finition d'une possession (RM-INV-05). Si le compte possède déjà cette carte dans la finition
+Change la finition et/ou la quantité d'une possession (RM-INV-05, P2A26E1-25). `quantity`, si fournie,
+est le **total souhaité**, pas un incrément. Sans elle, le total courant est conservé pour l'ancien
+parcours. L'écran d'édition envoie toujours les deux champs en une requête atomique.
+Si le compte possède déjà cette carte dans la finition
 visée, les deux possessions sont **fusionnées** et les quantités s'additionnent. 🟡 *Règle RM-INV-08 à écrire
 côté backend : cette somme est la proposition du frontend.*
 
 ```json
-{ "finish": "reverse" }
+{ "finish": "reverse", "quantity": 3 }
 ```
 
-`200 OK` : la possession résultante (même corps que `POST /collection/items`). Si la fusion a eu lieu, `id`
+`200 OK` : la possession résultante, même corps que `POST /collection/items`, `duplicates` compris :
+`{ "id": "...", "card": { "...": "..." }, "finish": "reverse", "quantity": 3, "duplicates": 2 }`. Si la fusion a eu lieu, `id`
 est celui de la possession conservée.
+La quantité saisie remplace celle de la source **avant** fusion : 2 holo + 4 reverse,
+saisie 3 reverse → 7 reverse. Cette sémantique reste proposée, à confirmer avec le backend.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE` |
+| `400` | `VALIDATION_FAILED` | `finish` : `INVALID`, `NOT_AVAILABLE`; `quantity` : `NOT_INTEGER`, `NOT_POSITIVE`, `TOO_LARGE` |
 | `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
 | `409` | `QUANTITY_OVERFLOW` | la fusion donnerait un total au-delà de 2 147 483 647 |
+
+### `DELETE /collection/items/{id}`
+
+Retire tous les exemplaires de la possession (carte + finition), sans toucher aux autres finitions.
+Pour un retrait partiel, utiliser `PATCH` avec une quantité entière d'au moins 1.
+`200 OK` : `{ "id": "identifiant-retiré" }`; l'application exige cet acquittement.
+Un corps illisible ou un identifiant différent est une erreur, jamais un succès.
+`404 ITEM_NOT_FOUND` : possession déjà retirée, inconnue ou appartenant à un autre compte.
+
+Après succès ou `404`, la fiche corrige les possessions affichées puis les relit. Un échec de relecture
+conserve le résultat confirmé avec un message d'erreur et une action Réessayer. Les lectures antérieures
+sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collection relit les pages déjà chargées si l'inventaire a changé dans l'application (pages de 50, `pageSize` de ce contrat, 5 requêtes au plus), en gardant la position; les changements faits sur un autre téléphone se lisent en tirant pour rafraîchir.
+
+Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
+leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
+Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `binders-contract.md`) : la
+confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
+serveur simulé retire ces associations.
+La résolution des modifications simultanées reste à confirmer avec le client.
 
 ## Erreurs communes
 
@@ -238,13 +420,34 @@ est celui de la possession conservée.
 | `401` | `UNAUTHORIZED` | session absente, expirée ou révoquée |
 | `500` | `INTERNAL_ERROR` | erreur inattendue |
 
+## Points relevés dans le backend, hors de ce contrat
+
+- La branche `feature/ajout-carte-cartable` de Core (non fusionnée, sans documentation) ajoute des classeurs
+  (`/:userId/binder`, `binder/:binderId/cards`…). Son modèle porte une quantité et des états
+  `normal`/`holographique`/`reverse-holo`/`full-holo` par carte de classeur, et l'utilisateur dans le chemin.
+  Cela diffère des règles (RM-BND-03 : un classeur associe des possessions sans dupliquer les quantités;
+  RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs de l'application suivent
+  les règles : voir `binders-contract.md`.
+
 ## État dans l'application
 
-- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »).
-- Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Le catalogue est une
-  liste fixe (`MockCatalogData`); les possessions et les cartes personnelles sont gardées en mémoire par
-  `MockInventoryApi`, perdues à la fermeture de l'application.
-- Le jeton Bearer est envoyé par le client OkHttp partagé (connexion, P2A26E1-68); un `401` renvoie à la
-  connexion (`SessionLostInterceptor`). Les mocks ne vérifient pas le jeton.
-- Écrans : scan d'une carte (P2A26E1-19, voir `docs/ocr-prototype.md`), choix d'une carte (recherche + page suivante), ajout (finition, quantité), carte hors catalogue
-  (vérification puis création), inventaire avec changement de finition. Thème Évoli, clair et sombre.
+- Mocks : `pokeledger.mock.catalog` et `pokeledger.mock.inventory` (voir le README). Un seul catalogue simulé
+  (`MockCatalogData` : identifiants du fournisseur, cartes de la maquette Évoli) sert le catalogue, l'ajout,
+  l'inventaire et les objectifs. Les possessions et cartes personnelles appartiennent au compte connecté et
+  sont gardées par le serveur simulé (`MockServer`) dans les préférences privées de l'application debug :
+  elles survivent à un redémarrage. Le compte de démo Ash démarre avec un inventaire (`MockSeed`) : 18
+  exemplaires de 10 cartes, 7 doubles sur 4 cartes, et Eevee en 1 normale + 1 holo (aucun double). Le compte
+  administrateur n'a aucune possession (collection vide). Une recherche `offline`, `servererror`, `toomany` ou
+  `unauthorized` dans la Collection simule l'échec correspondant de la liste et du résumé.
+- Le jeton Bearer est envoyé par le client OkHttp partagé; un `401` renvoie à la connexion
+  (`SessionLostInterceptor`). Sans session, les mocks répondent `401`. Avec Auth simulé, ils vérifient son
+  jeton; avec Auth réel, ils utilisent l'identifiant du compte connecté, sans stocker son jeton, dans un
+  espace de données simulées distinct de celui des comptes Auth simulés.
+- Écrans : Collection, onglets Inventaire (grille d'une vignette par carte sous le nom de son extension, ou « Par
+  carte » avec un tri; recherche par nom ou n° Pokédex, filtres Rareté, Finition, Quantité; le filtre `setId` de la
+  route n'y est plus offert), Doubles (mêmes critères sauf la quantité, « +1 Holo » par finition, résumé des
+  doubles) et Classeur,
+  Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
+  Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
+  (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.
+- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/ocr-prototype.md`).

@@ -1,25 +1,24 @@
+@file:Suppress("TooManyFunctions") // One screen: a function per part of it.
+
 package ca.cstjean.pokeledger.ui.inventory
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,256 +26,465 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
+import ca.cstjean.pokeledger.domain.inventory.InventorySort
+import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.ui.common.BusyButton
-import ca.cstjean.pokeledger.ui.common.CardSummary
-import ca.cstjean.pokeledger.ui.common.ErrorBanner
-import ca.cstjean.pokeledger.ui.common.FinishSelector
-import ca.cstjean.pokeledger.ui.common.finishLabel
-import ca.cstjean.pokeledger.ui.common.requestFailureMessage
+import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
+import ca.cstjean.pokeledger.domain.inventory.SetShelf
+import ca.cstjean.pokeledger.domain.inventory.ShelfSort
+import ca.cstjean.pokeledger.ui.common.CardFilterActions
+import ca.cstjean.pokeledger.ui.common.CardFilterRow
+import ca.cstjean.pokeledger.ui.common.CardFilterValues
+import ca.cstjean.pokeledger.ui.common.FilterChipMenu
+import ca.cstjean.pokeledger.ui.common.FilterOption
+import ca.cstjean.pokeledger.ui.common.PillButton
+import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the inventory screen. */
+/** The tabs of the Collection screen, in their order. */
+enum class CollectionTab { INVENTORY, DUPLICATES, BINDERS }
+
+/** Test tags of the Collection screen. A tag of a list is `<prefix>_<name>` (`inventory`, `duplicates`). */
 object InventoryTags {
     const val ADD = "inventory_add"
-    const val SCAN = "inventory_scan"
+    const val TAB_INVENTORY = "collection_tab_inventory"
+    const val TAB_DUPLICATES = "collection_tab_duplicates"
+    const val TAB_BINDERS = "collection_tab_binders"
+    const val INVENTORY = "inventory"
+    const val DUPLICATES = "duplicates"
+    const val SUMMARY = "duplicates_summary"
+    const val SUMMARY_FAILED = "duplicates_summary_failed"
+
+    // Tags of the Inventaire tab.
+    const val SEARCH = "inventory_search"
     const val LOADING = "inventory_loading"
     const val EMPTY = "inventory_empty"
+    const val NO_MATCH = "inventory_no_match"
+    const val CLEAR_FILTERS = "inventory_clear_filters"
     const val ERROR = "inventory_error"
     const val RETRY = "inventory_retry"
     const val MORE = "inventory_more"
-    const val DIALOG_ERROR = "inventory_dialog_error"
-    const val DIALOG_CANCEL = "inventory_dialog_cancel"
+    const val SHELVES = "inventory_shelves"
+    const val VIEW_SET = "inventory_view_set"
+    const val VIEW_CARD = "inventory_view_card"
+    const val QUANTITY_ORDER = "inventory_quantity_order"
 
-    fun item(id: String) = "inventory_item_$id"
+    fun sort(sort: InventorySort) = "inventory_sort_${sort.apiValue}"
 
-    fun changeFinish(id: String) = "inventory_change_finish_$id"
+    fun header(key: String) = "inventory_set_$key"
+
+    fun shelf(key: String) = "inventory_shelf_$key"
+
+    fun seeAll(key: String) = "inventory_see_all_$key"
+
+    fun card(id: String) = "inventory_card_$id"
+
+    fun duplicateCard(id: String) = "duplicates_card_$id"
+
+    fun of(prefix: String, name: String) = "${prefix}_$name"
 }
 
-/** Callbacks of [InventoryScreen], grouped so the screen stays independent from the ViewModel. */
-data class InventoryActions(
-    val onAdd: () -> Unit = {},
-    val onScan: () -> Unit = {},
+/** Callbacks of one list of the Collection (Inventaire or Doubles). */
+data class CollectionListActions(
     val onRetry: () -> Unit = {},
+    val onPullToRefresh: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
-    val onEdit: (Possession) -> Unit = {},
-    val onDismissEdit: () -> Unit = {},
-    val onSelectFinish: (Finish) -> Unit = {}
+    val onOpenCard: (OwnedCard) -> Unit = {},
+    val onOpenSet: (SetShelf) -> Unit = {},
+    val onTextChange: (String) -> Unit = {},
+    val onFieldChange: (SearchField) -> Unit = {},
+    val onSetChange: (String?) -> Unit = {},
+    val onRarityChange: (String?) -> Unit = {},
+    val onFinishChange: (Finish?) -> Unit = {},
+    val onQuantityChange: (QuantityFilter?) -> Unit = {},
+    val onSortChange: (InventorySort) -> Unit = {},
+    val onViewChange: (byCard: Boolean) -> Unit = {},
+    val onQuantityOrderChange: (InventorySort?) -> Unit = {},
+    val onShelfSortChange: (ShelfSort?) -> Unit = {},
+    val onClearFilters: () -> Unit = {},
+    val onSaveScroll: (listId: Int, index: Int, offset: Int) -> Unit = { _, _, _ -> }
 )
 
-/** Inventory bound to [InventoryViewModel]. It reads the list again each time it is shown. */
+/** Callbacks of [InventoryScreen], grouped so the screen stays independent from the ViewModels. */
+data class InventoryActions(
+    val onAdd: () -> Unit = {},
+    val onSelectTab: (CollectionTab) -> Unit = {},
+    val inventory: CollectionListActions = CollectionListActions(),
+    val duplicates: CollectionListActions = CollectionListActions()
+)
+
+private fun CollectionListViewModel.actions(
+    onOpenCard: (OwnedCard) -> Unit,
+    onOpenSet: (SetShelf) -> Unit = {}
+) = CollectionListActions(
+    onRetry = ::refresh,
+    onPullToRefresh = ::pullToRefresh,
+    onLoadMore = ::loadMore,
+    onOpenCard = onOpenCard,
+    onOpenSet = onOpenSet,
+    onTextChange = ::onTextChange,
+    onFieldChange = ::onFieldChange,
+    onSetChange = ::onSetChange,
+    onRarityChange = ::onRarityChange,
+    onFinishChange = ::onFinishChange,
+    onQuantityChange = ::onQuantityChange,
+    onSortChange = ::onSortChange,
+    onViewChange = ::onViewChange,
+    onQuantityOrderChange = ::onQuantityOrderChange,
+    onShelfSortChange = ::onShelfSortChange,
+    onClearFilters = ::clearFilters,
+    onSaveScroll = ::saveScroll
+)
+
+/**
+ * The Collection tab bound to its ViewModels. Each time the Collection or a tab is shown, its list is read
+ * again if the inventory changed in this app (addition, edit, removal); otherwise its pages and its scroll
+ * position stay. Changes made on another phone are read by « tirer pour rafraîchir ».
+ */
 @Composable
+@Suppress("LongParameterList") // Two ViewModels, the tab kept by the caller and the navigation.
 fun InventoryRoute(
+    inventory: InventoryViewModel,
+    duplicates: DuplicatesViewModel,
+    selected: CollectionTab,
+    onSelectTab: (CollectionTab) -> Unit,
     onAdd: () -> Unit,
-    onScan: () -> Unit = {},
-    viewModel: InventoryViewModel = hiltViewModel()
+    onOpenCard: (OwnedCard) -> Unit,
+    onOpenSet: (SetShelf) -> Unit,
+    bindersContent: @Composable () -> Unit
 ) {
-    LaunchedEffect(Unit) { viewModel.refresh() }
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(selected) {
+        when (selected) {
+            CollectionTab.INVENTORY -> inventory.onShown()
+            CollectionTab.DUPLICATES -> duplicates.onShown()
+            CollectionTab.BINDERS -> Unit
+        }
+    }
+    val inventoryState by inventory.state.collectAsStateWithLifecycle()
+    val duplicatesState by duplicates.state.collectAsStateWithLifecycle()
     InventoryScreen(
-        state = state,
+        tab = selected,
+        inventory = inventoryState,
+        duplicates = duplicatesState,
         actions = InventoryActions(
             onAdd = onAdd,
-            onScan = onScan,
-            onRetry = viewModel::refresh,
-            onLoadMore = viewModel::loadMore,
-            onEdit = viewModel::startEditing,
-            onDismissEdit = viewModel::stopEditing,
-            onSelectFinish = viewModel::changeFinish
+            onSelectTab = onSelectTab,
+            inventory = inventory.actions(onOpenCard, onOpenSet),
+            duplicates = duplicates.actions(onOpenCard)
+        ),
+        bindersContent = bindersContent
+    )
+}
+
+/** « Collection » of the Évoli mock-up: the Inventaire, Doubles and Classeur tabs. */
+@Composable
+@Suppress("LongParameterList") // The tab, a state per list, callbacks, Classeur content.
+fun InventoryScreen(
+    tab: CollectionTab,
+    inventory: InventoryUiState,
+    duplicates: InventoryUiState,
+    actions: InventoryActions,
+    modifier: Modifier = Modifier,
+    bindersContent: @Composable () -> Unit = {}
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        ScreenTitle(
+            text = stringResource(R.string.collection_title),
+            // « + Ajouter » adds a card to the inventory: it has no place on the Classeur tab.
+            action = if (tab != CollectionTab.BINDERS) {
+                {
+                    PillButton(
+                        text = stringResource(R.string.inventory_add),
+                        onClick = actions.onAdd,
+                        tag = InventoryTags.ADD
+                    )
+                }
+            } else {
+                null
+            }
         )
+        CollectionTabs(selected = tab, onSelect = actions.onSelectTab)
+        when (tab) {
+            CollectionTab.INVENTORY -> InventoryTab(inventory, actions.inventory)
+            CollectionTab.DUPLICATES -> DuplicatesTab(duplicates, actions.duplicates)
+            CollectionTab.BINDERS -> bindersContent()
+        }
+    }
+}
+
+@Composable
+private fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -> Unit) {
+    PrimaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = MaterialTheme.colorScheme.background,
+        indicator = {
+            TabRowDefaults.PrimaryIndicator(
+                modifier = Modifier.tabIndicatorOffset(selected.ordinal, matchContentSize = false),
+                color = MaterialTheme.colorScheme.primary,
+                width = 96.dp
+            )
+        },
+        divider = {}
+    ) {
+        CollectionTab.entries.forEach { entry ->
+            val (label, tag) = when (entry) {
+                CollectionTab.INVENTORY ->
+                    R.string.collection_tab_inventory to InventoryTags.TAB_INVENTORY
+
+                CollectionTab.DUPLICATES ->
+                    R.string.collection_tab_duplicates to InventoryTags.TAB_DUPLICATES
+
+                CollectionTab.BINDERS ->
+                    R.string.collection_tab_binders to InventoryTags.TAB_BINDERS
+            }
+            Tab(
+                selected = entry == selected,
+                onClick = { onSelect(entry) },
+                selectedContentColor = MaterialTheme.colorScheme.onBackground,
+                unselectedContentColor = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.testTag(tag),
+                text = {
+                    Text(
+                        text = stringResource(label),
+                        fontWeight = if (entry == selected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions) {
+    val tags = CollectionControlTags(InventoryTags.INVENTORY)
+    Column(
+        modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Every control has the same width and sits in the middle, so their edges line up.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .widthIn(max = CONTROLS_WIDTH.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            // The search by name or Pokédex number (the field is chosen in the bar), then
+            // « Par extension | Par carte », then the filters (Rareté, Finition, Quantité).
+            CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
+            ViewChoice(state.filter.sort, actions)
+            // « Par extension »: Rareté, Finition and Quantité (extensions by number of cards owned).
+            // « Par carte »: Rareté and Finition, then Nom and Quantité: two boxes per line.
+            val byCard = state.filter.sort != InventorySort.SET
+            CardFilterRow(
+                values = CardFilterValues(
+                    sets = emptyList(),
+                    setId = null,
+                    rarity = state.filter.rarity,
+                    finish = state.filter.finish
+                ),
+                actions = CardFilterActions(
+                    onSet = null,
+                    onRarity = actions.onRarityChange,
+                    onFinish = actions.onFinishChange
+                ),
+                extra = if (byCard) {
+                    null
+                } else {
+                    { ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f)) }
+                },
+                fill = true
+            )
+            if (byCard) CardSorts(state.filter.sort, actions)
+        }
+        PullToRefreshList(
+            state = state,
+            actions = actions,
+            prefix = InventoryTags.INVENTORY,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+// « Par extension | Par carte »: two choices of the same size, centred.
+@Composable
+private fun ViewChoice(sort: InventorySort, actions: CollectionListActions) {
+    val byCard = sort != InventorySort.SET
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        ViewChip(
+            label = stringResource(R.string.inventory_view_by_set),
+            selected = !byCard,
+            tag = InventoryTags.VIEW_SET,
+            onClick = { actions.onViewChange(false) },
+            modifier = Modifier.weight(1f)
+        )
+        ViewChip(
+            label = stringResource(R.string.inventory_view_by_card),
+            selected = byCard,
+            tag = InventoryTags.VIEW_CARD,
+            onClick = { actions.onViewChange(true) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ViewChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        modifier = modifier.height(CHIP_HEIGHT.dp).testTag(tag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+// « Par carte »: the order of the cards, by name or by copies owned (fewest or most first). Two boxes of the
+// same size, like the two filters above them.
+@Composable
+private fun CardSorts(sort: InventorySort, actions: CollectionListActions) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        ViewChip(
+            label = stringResource(R.string.inventory_sort_name),
+            selected = sort == InventorySort.NAME,
+            tag = InventoryTags.sort(InventorySort.NAME),
+            onClick = { actions.onSortChange(InventorySort.NAME) },
+            modifier = Modifier.weight(1f)
+        )
+        QuantityOrder(sort, actions, Modifier.weight(1f))
+    }
+}
+
+// The cards in order of copies owned, fewest first or most first.
+@Composable
+private fun QuantityOrder(sort: InventorySort, actions: CollectionListActions, modifier: Modifier) {
+    QuantityMenu(
+        selected = sort.takeIf { it == InventorySort.QUANTITY || it == InventorySort.QUANTITY_ASC },
+        ascending = InventorySort.QUANTITY_ASC,
+        descending = InventorySort.QUANTITY,
+        onSelect = actions.onQuantityOrderChange,
+        modifier = modifier
+    )
+}
+
+// « Par extension »: the same menu, ordering the extensions by how many cards are owned of them.
+@Composable
+private fun ShelfQuantityOrder(
+    order: ShelfSort,
+    actions: CollectionListActions,
+    modifier: Modifier
+) {
+    QuantityMenu(
+        selected = order.takeIf { it != ShelfSort.NAME },
+        ascending = ShelfSort.CARDS_ASC,
+        descending = ShelfSort.CARDS,
+        onSelect = actions.onShelfSortChange,
+        modifier = modifier
     )
 }
 
 @Composable
-fun InventoryScreen(
-    state: InventoryUiState,
-    actions: InventoryActions,
-    modifier: Modifier = Modifier
+private fun <T : Any> QuantityMenu(
+    selected: T?,
+    ascending: T,
+    descending: T,
+    onSelect: (T?) -> Unit,
+    modifier: Modifier
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.inventory_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
+    FilterChipMenu(
+        label = stringResource(R.string.inventory_quantity),
+        selected = selected,
+        options = listOf(
+            FilterOption<T>(null, stringResource(R.string.inventory_quantity_default)),
+            FilterOption(
+                ascending,
+                stringResource(R.string.inventory_quantity_asc),
+                shortLabel = stringResource(R.string.inventory_quantity_asc_short)
+            ),
+            FilterOption(
+                descending,
+                stringResource(R.string.inventory_quantity_desc),
+                shortLabel = stringResource(R.string.inventory_quantity_desc_short)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = actions.onAdd,
-                    modifier = Modifier.weight(1f).testTag(InventoryTags.ADD)
-                ) {
-                    Text(stringResource(R.string.inventory_add))
-                }
-                OutlinedButton(
-                    onClick = actions.onScan,
-                    modifier = Modifier.weight(1f).testTag(InventoryTags.SCAN)
-                ) {
-                    Text(stringResource(R.string.inventory_scan))
-                }
-            }
-            InventoryContent(state, actions)
-        }
-        state.editing?.let { FinishDialog(it, state, actions) }
-    }
+        ),
+        onSelect = onSelect,
+        tag = InventoryTags.QUANTITY_ORDER,
+        modifier = modifier,
+        fill = true,
+        chipHeight = CHIP_HEIGHT.dp
+    )
 }
 
 @Composable
-private fun InventoryContent(state: InventoryUiState, actions: InventoryActions) {
-    val failure = state.failure
-    when {
-        state.isLoading -> LoadingMessage()
-        state.items.isEmpty() && failure != null -> LoadFailure(failure, actions.onRetry)
-        state.items.isEmpty() -> EmptyInventory()
-        else -> PossessionList(state, actions)
+private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListActions) {
+    val tags = CollectionControlTags(InventoryTags.DUPLICATES)
+    Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
+        CollectionSearchBar(state.filter, inputErrorText(state), actions, tags)
+        CardFilterRow(
+            values = CardFilterValues(
+                sets = state.sets,
+                setId = state.filter.setId,
+                rarity = state.filter.rarity,
+                finish = state.filter.finish
+            ),
+            actions = CardFilterActions(
+                onSet = actions.onSetChange,
+                onRarity = actions.onRarityChange,
+                onFinish = actions.onFinishChange
+            ),
+            modifier = Modifier.padding(vertical = 8.dp),
+            extra = { SortChip(state.filter.sort, actions.onSortChange, tags) }
+        )
+        DuplicatesSummary(state)
+        PullToRefreshList(state, actions, InventoryTags.DUPLICATES, Modifier.weight(1f))
     }
 }
 
-@Composable
-private fun LoadingMessage() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .testTag(InventoryTags.LOADING)
-            .semantics { liveRegion = LiveRegionMode.Polite }
-    ) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
-        Text(stringResource(R.string.inventory_loading))
-    }
-}
-
-@Composable
-private fun LoadFailure(failure: RequestFailure, onRetry: () -> Unit) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.testTag(InventoryTags.ERROR)
-    ) {
-        ErrorBanner(stringResource(requestFailureMessage(failure)))
-        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(InventoryTags.RETRY)) {
-            Text(stringResource(R.string.action_retry))
-        }
-    }
-}
-
-@Composable
-private fun EmptyInventory() {
-    // Panel of the mock-up ("Panneau" color).
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().testTag(InventoryTags.EMPTY)
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.inventory_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = stringResource(R.string.inventory_empty_message),
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun PossessionList(state: InventoryUiState, actions: InventoryActions) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(state.items, key = { it.id }) { possession ->
-            PossessionRow(possession, onEdit = { actions.onEdit(possession) })
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
-                if (state.hasMore) {
-                    BusyButton(
-                        text = stringResource(R.string.inventory_load_more),
-                        busyText = stringResource(R.string.inventory_loading),
-                        busy = state.isLoadingMore,
-                        onClick = actions.onLoadMore,
-                        modifier = Modifier.testTag(InventoryTags.MORE)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PossessionRow(possession: Possession, onEdit: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().testTag(InventoryTags.item(possession.id))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CardSummary(possession.card)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Text(
-                        text = stringResource(finishLabel(possession.finish)),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.inventory_quantity, possession.quantity),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            TextButton(
-                onClick = onEdit,
-                modifier = Modifier.testTag(InventoryTags.changeFinish(possession.id))
-            ) {
-                Text(
-                    text = stringResource(R.string.inventory_change_finish),
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
-        }
-    }
-}
+/** The width of the controls above the list, as wide as two chips of 160 dp and the gap between them. */
+private const val CONTROLS_WIDTH = 328
+private const val CHIP_HEIGHT = 36
 
 private val previewCard = CatalogCard(
-    id = "eevee",
+    id = "sv3pt5-133",
     name = "Eevee",
     collectorNumber = "133/165",
     setName = "151",
@@ -286,22 +494,40 @@ private val previewCard = CatalogCard(
     isLocal = false
 )
 
+private val previewItems = listOf(
+    Possession("1", previewCard, Finish.HOLO, 3, duplicates = 2),
+    Possession("2", previewCard, Finish.NORMAL, 1)
+)
+
 @Preview(showBackground = true)
 @Composable
 private fun InventoryScreenPreview() {
     PokeLedgerTheme {
         InventoryScreen(
-            state = InventoryUiState(
-                items = listOf(
-                    Possession("1", previewCard, Finish.HOLO, 2),
-                    Possession(
-                        "2",
-                        previewCard.copy(id = "mine", isLocal = true, setName = null),
-                        Finish.NORMAL,
-                        1
-                    )
-                ),
+            tab = CollectionTab.INVENTORY,
+            inventory = InventoryUiState(
+                filter = InventoryFilter(sort = InventorySort.NAME),
+                items = previewItems,
+                hasShelves = true,
                 isLoading = false
+            ),
+            duplicates = InventoryUiState(),
+            actions = InventoryActions()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DuplicatesScreenPreview() {
+    PokeLedgerTheme {
+        InventoryScreen(
+            tab = CollectionTab.DUPLICATES,
+            inventory = InventoryUiState(),
+            duplicates = InventoryUiState(
+                items = previewItems.take(1),
+                isLoading = false,
+                summary = CollectionSummary(copies = 3, distinctCards = 1, duplicates = 2)
             ),
             actions = InventoryActions()
         )
@@ -312,6 +538,11 @@ private fun InventoryScreenPreview() {
 @Composable
 private fun InventoryScreenEmptyDarkPreview() {
     PokeLedgerTheme(darkTheme = true) {
-        InventoryScreen(state = InventoryUiState(isLoading = false), actions = InventoryActions())
+        InventoryScreen(
+            tab = CollectionTab.INVENTORY,
+            inventory = InventoryUiState(hasShelves = true, isLoading = false),
+            duplicates = InventoryUiState(),
+            actions = InventoryActions()
+        )
     }
 }

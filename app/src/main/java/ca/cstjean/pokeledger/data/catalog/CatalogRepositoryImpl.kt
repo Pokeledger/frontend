@@ -7,10 +7,14 @@ import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
+import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -22,11 +26,24 @@ class CatalogRepositoryImpl @Inject constructor(
     private val caller: ApiCaller
 ) : CatalogRepository {
 
-    override suspend fun search(query: String, page: Int): SearchResult = toSearchResult(
-        caller.execute {
-            api.searchCards(query.trim(), page, PagedResult.PAGE_SIZE)
-        }
-    )
+    override suspend fun browse(query: CardQuery, page: Int): SearchResult {
+        val text = query.trimmed.ifEmpty { null }
+        return toSearchResult(
+            caller.execute {
+                api.cards(
+                    name = text.takeIf { query.field == SearchField.NAME },
+                    setId = query.setId,
+                    rarity = query.rarity,
+                    supertype = query.category?.apiValue,
+                    number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
+                    nationalPokedexNumber = query.pokedexNumber,
+                    finish = query.finish?.apiValue,
+                    page = page,
+                    pageSize = PagedResult.PAGE_SIZE
+                )
+            }
+        )
+    }
 
     override suspend fun match(query: MatchQuery, page: Int): SearchResult {
         val request = MatchRequestDto(
@@ -55,6 +72,26 @@ class CatalogRepositoryImpl @Inject constructor(
         is ApiOutcome.Failed -> SearchResult.Failed(outcome.failure)
     }
 
+    override suspend fun card(id: String): CardResult =
+        when (val outcome = caller.execute { api.card(id) }) {
+            is ApiOutcome.Success -> CardResult.Success(outcome.body.toDomain())
+
+            is ApiOutcome.Rejected ->
+                if (outcome.error.code == CODE_CARD_NOT_FOUND) {
+                    CardResult.NotFound
+                } else {
+                    CardResult.Failed(RequestFailure.SERVER)
+                }
+
+            is ApiOutcome.Failed -> CardResult.Failed(outcome.failure)
+        }
+
+    override suspend fun sets(): SetsResult = when (val outcome = caller.execute { api.sets() }) {
+        is ApiOutcome.Success -> SetsResult.Success(outcome.body.items.map { it.toDomain() })
+        is ApiOutcome.Rejected -> SetsResult.Failed(RequestFailure.SERVER)
+        is ApiOutcome.Failed -> SetsResult.Failed(outcome.failure)
+    }
+
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
         val request = VerifyRequestDto(
             name = draft.name.trim(),
@@ -79,5 +116,9 @@ class CatalogRepositoryImpl @Inject constructor(
         "unavailable" -> VerifyResult.Unavailable
 
         else -> VerifyResult.Failed(RequestFailure.SERVER)
+    }
+
+    private companion object {
+        const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
     }
 }

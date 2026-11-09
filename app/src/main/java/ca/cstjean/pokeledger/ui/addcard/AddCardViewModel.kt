@@ -57,7 +57,6 @@ class AddCardViewModel @Inject constructor(
 
     private var searchJob: Job? = null
     private var started = false
-    private var cameFromScan = false
 
     init {
         search()
@@ -72,8 +71,7 @@ class AddCardViewModel @Inject constructor(
         if (started) return
         started = true
         if (card != null) {
-            cameFromScan = true
-            selectCard(card)
+            startWith(card)
         } else if (query.isNotBlank()) {
             savedStateHandle[KEY_QUERY] = query
             mutableState.update { it.copy(query = query) }
@@ -177,23 +175,27 @@ class AddCardViewModel @Inject constructor(
         }
     }
 
+    // The flow opened from a card detail: it starts on that card, and « back » returns to the detail.
+    private var startedWithCard = false
+
+    /** Starts the flow on [card] (« Ajouter à ma collection » of the card detail). Once per flow. */
+    fun startWith(card: CatalogCard) {
+        if (startedWithCard) return
+        startedWithCard = true
+        selectCard(card)
+    }
+
     /** Goes one step back. Returns false at the first step: the caller leaves the flow. */
     fun onBack(): Boolean {
         val current = mutableState.value
+        // Started on a card, the details are the first step: back leaves, except during the request.
+        val firstStep = current.step == AddStep.SEARCH ||
+            (startedWithCard && current.step == AddStep.DETAILS)
         val busy = current.isSubmitting || current.manual.isChecking
-        return when {
-            current.step == AddStep.SEARCH -> false
-
-            busy -> true
-
-            // Opened on a scanned card: back goes to the scan, not to a search the user never made.
-            cameFromScan && current.step == AddStep.DETAILS -> false
-
-            else -> {
-                mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
-                true
-            }
+        if (!firstStep && !busy) {
+            mutableState.update { it.copy(step = AddStep.SEARCH, failure = null) }
         }
+        return !firstStep || (busy && current.step != AddStep.SEARCH)
     }
 
     // --- Step 2: finish and quantity ---------------------------------------------------------

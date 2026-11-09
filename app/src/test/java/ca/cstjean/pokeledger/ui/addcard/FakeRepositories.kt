@@ -1,19 +1,28 @@
 package ca.cstjean.pokeledger.ui.addcard
 
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardResult
+import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
+import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
+import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.CompletableDeferred
 
 fun card(
@@ -57,12 +66,20 @@ class Hold<T> {
 
 class FakeCatalogRepository : CatalogRepository {
     val searches = mutableListOf<Pair<String, Int>>()
+    val queries = mutableListOf<Pair<CardQuery, Int>>()
     val verified = mutableListOf<LocalCardDraft>()
     val matched = mutableListOf<Pair<MatchQuery, Int>>()
     var matchResult: SearchResult = SearchResult.Success(PagedResult(emptyList(), 1, 0))
     private val matchHold = Hold<SearchResult>()
+    val cardCalls = mutableListOf<String>()
     var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
     var verifyResult: VerifyResult = VerifyResult.Absent("v1")
+    var cardResult: CardResult = CardResult.Success(card())
+    var setsResult: SetsResult = SetsResult.Success(
+        listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", supported = false))
+    )
+    var setsCalls = 0
+        private set
     private val searchHold = Hold<SearchResult>()
     private val verifyHold = Hold<VerifyResult>()
 
@@ -78,14 +95,25 @@ class FakeCatalogRepository : CatalogRepository {
 
     fun answerVerify(result: VerifyResult) = verifyHold.release(result)
 
-    override suspend fun search(query: String, page: Int): SearchResult {
-        searches += query to page
+    override suspend fun browse(query: CardQuery, page: Int): SearchResult {
+        searches += query.text to page
+        queries += query to page
         return searchHold.awaitOr { searchResult }
     }
 
     override suspend fun match(query: MatchQuery, page: Int): SearchResult {
         matched += query to page
         return matchHold.awaitOr { matchResult }
+    }
+
+    override suspend fun card(id: String): CardResult {
+        cardCalls += id
+        return cardResult
+    }
+
+    override suspend fun sets(): SetsResult {
+        setsCalls++
+        return setsResult
     }
 
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
@@ -101,6 +129,15 @@ class FakeInventoryRepository : InventoryRepository {
     val created = mutableListOf<Pair<LocalCardDraft, String>>()
     val changes = mutableListOf<Pair<String, Finish>>()
     val listCalls = mutableListOf<Int>()
+    val filters = mutableListOf<InventoryFilter>()
+    val shelfCalls = mutableListOf<Int>()
+    val shelfFilters = mutableListOf<InventoryFilter>()
+    var shelvesResult: ShelvesResult = ShelvesResult.Success(PagedResult(emptyList(), 1, 0))
+    private val shelvesHold = Hold<ShelvesResult>()
+    val updates = mutableListOf<Triple<String, Finish, Int>>()
+    val removals = mutableListOf<String>()
+    var removeResult: RemoveResult = RemoveResult.Success
+    private val removeHold = Hold<RemoveResult>()
     var listResult: InventoryResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
     var addResult: AddResult? = null
     var createResult: CreateCardResult = CreateCardResult.Created(
@@ -119,13 +156,44 @@ class FakeInventoryRepository : InventoryRepository {
 
     fun answerChange(result: ChangeFinishResult) = changeHold.release(result)
 
+    fun holdShelves() = shelvesHold.arm()
+
+    fun answerShelves(result: ShelvesResult) = shelvesHold.release(result)
+
     fun holdList() = listHold.arm()
 
     fun answerList(result: InventoryResult) = listHold.release(result)
 
-    override suspend fun list(page: Int): InventoryResult {
+    val summaryFilters = mutableListOf<InventoryFilter>()
+    var summaryResult: SummaryResult = SummaryResult.Success(CollectionSummary(0, 0, 0))
+    private val summaryHold = Hold<SummaryResult>()
+
+    fun holdSummary() = summaryHold.arm()
+
+    fun answerSummary(result: SummaryResult) = summaryHold.release(result)
+
+    fun holdRemove() = removeHold.arm()
+
+    fun answerRemove(result: RemoveResult) = removeHold.release(result)
+
+    override suspend fun sets(page: Int, filter: InventoryFilter): ShelvesResult {
+        shelfCalls += page
+        shelfFilters += filter
+        return shelvesHold.awaitOr { shelvesResult }
+    }
+
+    val pageSizes = mutableListOf<Int>()
+
+    override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult {
         listCalls += page
+        pageSizes += pageSize
+        filters += filter
         return listHold.awaitOr { listResult }
+    }
+
+    override suspend fun summary(filter: InventoryFilter): SummaryResult {
+        summaryFilters += filter
+        return summaryHold.awaitOr { summaryResult }
     }
 
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
@@ -144,5 +212,19 @@ class FakeInventoryRepository : InventoryRepository {
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {
         changes += possessionId to finish
         return changeHold.awaitOr { changeResult }
+    }
+
+    override suspend fun update(
+        possessionId: String,
+        finish: Finish,
+        quantity: Int
+    ): ChangeFinishResult {
+        updates += Triple(possessionId, finish, quantity)
+        return changeFinish(possessionId, finish)
+    }
+
+    override suspend fun remove(possessionId: String): RemoveResult {
+        removals += possessionId
+        return removeHold.awaitOr { removeResult }
     }
 }

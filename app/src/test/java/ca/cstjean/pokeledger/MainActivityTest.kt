@@ -1,7 +1,11 @@
 package ca.cstjean.pokeledger
 
-import android.os.Looper
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,27 +14,46 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
+import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
+import ca.cstjean.pokeledger.domain.auth.MutableClock
+import ca.cstjean.pokeledger.domain.auth.SessionManager
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
-import ca.cstjean.pokeledger.ui.home.HomeTags
+import ca.cstjean.pokeledger.ui.card.CardDetailTags
+import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
+import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
+import ca.cstjean.pokeledger.ui.goals.GoalsTags
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
+import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.more.MoreTags
+import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
+import ca.cstjean.pokeledger.ui.register.RegisterRoute
 import ca.cstjean.pokeledger.ui.register.RegisterTags
+import ca.cstjean.pokeledger.ui.register.RegisterViewModel
+import ca.cstjean.pokeledger.ui.scan.ScanTags
+import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator. The app is
-// wired by Hilt as in production, with the simulated Auth service.
+// wired by Hilt as in production, with the simulated services and their seed (Ash's collection).
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+// English device on purpose: the app ships French only, whatever the phone language. A tall screen,
+// so that the lists show their first cards without scrolling.
+@Config(qualifiers = "en-w411dp-h1600dp")
 class MainActivityTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()
@@ -39,11 +62,28 @@ class MainActivityTest {
         activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun waitForText(text: String) = activityRule.waitUntil(WAIT_MILLIS) {
+        activityRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun back() = activityRule.activity.onBackPressedDispatcher.onBackPressed()
+
     private fun signIn(identifier: String, password: String) {
         waitForTag(LoginTags.IDENTIFIER)
         activityRule.onNodeWithTag(LoginTags.IDENTIFIER).performTextInput(identifier)
         activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput(password)
         activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
+    }
+
+    private fun signInAsAsh() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+    }
+
+    private fun open(tab: MainTab) {
+        activityRule.onNodeWithTag(tab.tag).performClick()
     }
 
     @Test
@@ -52,10 +92,7 @@ class MainActivityTest {
 
         activityRule.onNodeWithText("PokeLedger").assertIsDisplayed()
         activityRule.onNodeWithTag(LoginTags.SUBMIT).assertIsDisplayed()
-        assertEquals(
-            0,
-            activityRule.onAllNodesWithTag(AppTags.RESTORING).fetchSemanticsNodes().size
-        )
+        assertEquals(0, count(AppTags.RESTORING))
     }
 
     @Test
@@ -69,51 +106,134 @@ class MainActivityTest {
         }
     }
 
-    private fun openTheInventory() {
-        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
-        waitForTag(HomeTags.INVENTORY)
-        activityRule.onNodeWithTag(HomeTags.INVENTORY).performClick()
-        waitForTag(InventoryTags.EMPTY)
+    @Test
+    fun signIn_opensTheCollection_withTheSeededCards() {
+        signInAsAsh()
+
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).assertIsSelected()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").assertIsDisplayed()
     }
 
     @Test
-    fun addingACard_endsOnTheUpdatedInventory() {
-        openTheInventory()
+    fun theCatalogue_opensACardDetail_andBackReturnsThroughTheTabs() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.card(EEVEE))
+        activityRule.onNodeWithTag(CatalogueTags.card(EEVEE)).performClick()
+        waitForText("2 (Normale ×1, Holo ×1)")
+        activityRule.onNodeWithTag(AppTags.BOTTOM_BAR).assertIsDisplayed()
 
-        activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
-        waitForTag(AddCardTags.card("mock-card-eevee"))
-        activityRule.onNodeWithTag(AddCardTags.card("mock-card-eevee")).performScrollTo()
-            .performClick()
+        back()
+        waitForTag(CatalogueTags.SEARCH)
+        back()
+        waitForTag(InventoryTags.SEARCH)
+        back()
+        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
+    }
+
+    @Test
+    fun addingFromTheCardDetail_updatesWhatIsOwned() {
+        signInAsAsh()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForText("2 (Normale ×1, Holo ×1)")
+
+        activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
+        waitForTag(AddCardTags.CONFIRM)
         activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
-        activityRule.waitUntil(WAIT_MILLIS) {
-            activityRule.onAllNodesWithText("Quantité : 1").fetchSemanticsNodes().isNotEmpty()
-        }
 
-        activityRule.onNodeWithText("Eevee").assertIsDisplayed()
-        assertEquals(
-            0,
-            activityRule.onAllNodesWithTag(InventoryTags.EMPTY).fetchSemanticsNodes().size
-        )
+        waitForText("3 (Normale ×2, Holo ×1)")
     }
 
     @Test
-    fun leavingTheAddFlow_returnsToTheInventory() {
-        openTheInventory()
+    fun editingAndRemovingFromTheDetail_updatesCollectionAndGoalShortfalls() {
+        signInAsAsh()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForTag(CardDetailTags.changeFinish("seed-possession-3"))
+        // Dialog interactions are covered by CardDetailScreenTest. Here the real Hilt model
+        // verifies shared persistence and navigation without Robolectric's activity-dialog idle loop.
+        val detail = currentCardDetail()
+        activityRule.runOnUiThread {
+            val holo = detail.state.value.owned!!.possessions.first { it.finish == Finish.HOLO }
+            detail.startEditing(holo)
+            detail.changeQuantity("8")
+            detail.selectFinish(Finish.NORMAL)
+            detail.saveEdits()
+        }
+        waitForText("9 (Normale ×9)")
+        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        waitForText("9 (Normale ×9)")
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForTag(CardDetailTags.remove("seed-possession-4"))
+        val reopened = currentCardDetail()
+        activityRule.runOnUiThread {
+            val normal = reopened.state.value.owned!!.possessions.single()
+            reopened.startRemoving(normal)
+            reopened.stopRemoving()
+        }
+        activityRule.onNodeWithText("9 (Normale ×9)").performScrollTo().assertIsDisplayed()
+        activityRule.runOnUiThread {
+            reopened.startRemoving(reopened.state.value.owned!!.possessions.single())
+            reopened.confirmRemoval()
+        }
+        waitForText("0")
+        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        waitForTag(InventoryTags.SEARCH)
+        activityRule.waitUntil(WAIT_MILLIS) { count(InventoryTags.card(EEVEE)) == 0 }
+        open(MainTab.GOALS)
+        waitForTag(GoalsTags.missing(EEVEE))
+        activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
+    }
+
+    private fun currentCardDetail(): CardDetailViewModel {
+        val activity = activityRule.activity
+        val key = activity.viewModelStore.keys().filterIsInstance<String>()
+            .filter { it.startsWith("card-") }
+            .maxBy { it.substringAfterLast('-').toInt() }
+        return ViewModelProvider(activity)[key, CardDetailViewModel::class.java]
+    }
+
+    @Test
+    fun leavingAnAdditionStartedFromTheDetail_returnsToTheDetail() {
+        signInAsAsh()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        waitForTag(CardDetailTags.ADD)
+        activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
+        waitForTag(AddCardTags.BACK)
+
+        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+
+        waitForTag(CardDetailTags.NAME)
+    }
+
+    @Test
+    fun theScanTab_opensTheManualSearch() {
+        signInAsAsh()
+        open(MainTab.SCAN)
+        waitForTag(ScanTags.MANUAL)
+
+        activityRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
+        waitForTag(AddCardTags.QUERY)
+        back()
+
+        waitForTag(ScanTags.MANUAL)
+        back()
+        waitForTag(InventoryTags.SEARCH)
+    }
+
+    @Test
+    fun theInventoryAddButton_opensTheAddition_andBackReturns() {
+        signInAsAsh()
+        waitForTag(InventoryTags.ADD)
         activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
         waitForTag(AddCardTags.BACK)
 
         activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
 
         waitForTag(InventoryTags.ADD)
-    }
-
-    @Test
-    fun inventory_backGoesToTheHome() {
-        openTheInventory()
-
-        activityRule.activity.onBackPressedDispatcher.onBackPressed()
-
-        waitForTag(HomeTags.GREETING)
     }
 
     @Test
@@ -124,26 +244,21 @@ class MainActivityTest {
 
         activityRule.onNodeWithText("Courriel, nom d'utilisateur ou mot de passe incorrect.")
             .assertIsDisplayed()
-        assertEquals(
-            0,
-            activityRule.onAllNodesWithTag(HomeTags.GREETING).fetchSemanticsNodes().size
-        )
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
     }
 
     @Test
-    fun signIn_opensThePrivateHome_andSignOutBringsTheSignInBack() {
+    fun theMoreTab_greets_andSignOutBringsTheSignInBack() {
         signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
-
-        waitForTag(HomeTags.GREETING)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.MORE)
+        waitForTag(MoreTags.USERNAME)
         activityRule.onNodeWithText("Bonjour, Ash_Ketchum!").assertIsDisplayed()
 
-        activityRule.onNodeWithTag(HomeTags.SIGN_OUT).performClick()
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
 
         waitForTag(LoginTags.IDENTIFIER)
-        assertEquals(
-            0,
-            activityRule.onAllNodesWithTag(HomeTags.GREETING).fetchSemanticsNodes().size
-        )
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
         // A fresh form: the previous user's input is not left behind.
         assertEquals(
             0,
@@ -151,51 +266,44 @@ class MainActivityTest {
                 MockAuthScenarios.USER_USERNAME
             ).fetchSemanticsNodes().size
         )
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
     }
 
     @Test
-    fun admin_seesTheAdminMark() {
+    fun anotherAccount_neverSeesThePreviousCriteria() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("zzz")
+        waitForTag(CatalogueTags.EMPTY)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+
         signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        waitForTag(InventoryTags.EMPTY)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
+        open(MainTab.CATALOGUE)
 
-        waitForTag(HomeTags.ADMIN)
-
-        activityRule.onNodeWithTag(HomeTags.ADMIN).assertIsDisplayed()
+        waitForTag(CatalogueTags.card(EEVEE))
     }
 
     @Test
-    fun signedIn_backLeavesTheApp_insteadOfGoingToSignIn() {
-        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
-        waitForTag(HomeTags.GREETING)
-
-        activityRule.activity.onBackPressedDispatcher.onBackPressed()
-
-        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
-    }
-
-    @Test
-    fun afterSignOut_backLeavesTheApp_neverTheHome() {
-        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
-        waitForTag(HomeTags.SIGN_OUT)
-        activityRule.onNodeWithTag(HomeTags.SIGN_OUT).performClick()
-        waitForTag(LoginTags.IDENTIFIER)
-
-        activityRule.activity.onBackPressedDispatcher.onBackPressed()
-
-        activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
-    }
-
-    @Test
-    fun theHomeSurvivesARecreationOfTheActivity() {
-        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
-        waitForTag(HomeTags.GREETING)
+    fun theOpenTab_survivesARecreationOfTheActivity() {
+        signInAsAsh()
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.SEARCH)
 
         activityRule.activityRule.scenario.recreate()
 
-        waitForTag(HomeTags.GREETING)
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).assertIsSelected()
     }
 
     @Test
-    fun signUpThenContinue_prefillsTheSignInWithTheNewEmail() {
+    fun signUp_signsTheNewAccountInAtOnce() {
         waitForTag(LoginTags.CREATE_ACCOUNT)
         activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
         waitForTag(RegisterTags.EMAIL)
@@ -206,12 +314,13 @@ class MainActivityTest {
             RegisterTags.PASSWORD_CONFIRMATION
         ).performTextInput("Staryu1234")
         activityRule.onNodeWithTag(RegisterTags.SUBMIT).performScrollTo().performClick()
-        waitForTag(RegisterTags.CONTINUE)
 
-        activityRule.onNodeWithTag(RegisterTags.CONTINUE).performScrollTo().performClick()
-
-        waitForTag(LoginTags.IDENTIFIER)
-        activityRule.onNodeWithText("misty@pokeledger.test").assertIsDisplayed()
+        // No detour through the sign-in screen: the new account's (empty) collection opens.
+        waitForTag(AppTags.BOTTOM_BAR)
+        waitForTag(InventoryTags.EMPTY)
+        assertEquals(0, count(LoginTags.IDENTIFIER))
+        open(MainTab.MORE)
+        waitForText("Bonjour, Misty!")
     }
 
     @Test
@@ -224,9 +333,80 @@ class MainActivityTest {
 
         activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
         waitForTag(RegisterTags.EMAIL)
-        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        back()
 
         waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    @Test
+    fun aCreatedAccountRestoredWithoutASession_continuesToPrefilledSignIn() {
+        waitForTag(LoginTags.CREATE_ACCOUNT)
+        activityRule.onNodeWithTag(LoginTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.runOnUiThread {
+            val activity = activityRule.activity
+            val key = activity.viewModelStore.keys().filterIsInstance<String>()
+                .single { it.startsWith("register-") }
+            val repository = FakeAuthRepository()
+            val restored = SavedStateHandle(
+                mapOf(
+                    "register_account_id" to "restored-account",
+                    "register_account_email" to "misty@pokeledger.test",
+                    "register_account_username" to "Misty"
+                )
+            )
+            activity.viewModelStore.put(
+                key,
+                RegisterViewModel(
+                    repository,
+                    SessionManager(FakeSessionStore(), repository, MutableClock()),
+                    restored
+                )
+            )
+        }
+        activityRule.activityRule.scenario.recreate()
+        waitForTag(RegisterTags.CONTINUE)
+        activityRule.onNodeWithTag(RegisterTags.CONTINUE).performScrollTo().performClick()
+
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithText("misty@pokeledger.test").assertIsDisplayed()
+        assertEquals(0, count(AppTags.BOTTOM_BAR))
+    }
+
+    @Test
+    fun publicAndGoalRoutes_resolveTheirDefaultHiltViewModels() {
+        var route by mutableStateOf(0)
+        activityRule.runOnUiThread {
+            activityRule.activity.setContent {
+                PokeLedgerTheme {
+                    when (route) {
+                        0 -> RegisterRoute(onRegistered = {})
+
+                        1 -> LoginRoute(
+                            sessionLost = false,
+                            prefilledIdentifier = "",
+                            onForgotPassword = {},
+                            onCreateAccount = {}
+                        )
+
+                        else -> GoalEditorRoute(
+                            editorKey = 1,
+                            goalId = null,
+                            onClose = {},
+                            onSaved = {}
+                        )
+                    }
+                }
+            }
+        }
+        waitForTag(RegisterTags.EMAIL)
+        activityRule.onNodeWithTag(RegisterTags.SIGN_IN).performScrollTo().performClick()
+        activityRule.runOnUiThread { route = 1 }
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.runOnUiThread { route = 2 }
+        waitForTag(GoalEditorTags.NAME)
+        activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
+        activityRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
     }
 
     @Test
@@ -242,5 +422,6 @@ class MainActivityTest {
 
     private companion object {
         const val WAIT_MILLIS = 10_000L
+        const val EEVEE = "sv3pt5-133"
     }
 }

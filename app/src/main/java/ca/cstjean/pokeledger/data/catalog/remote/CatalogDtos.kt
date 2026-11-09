@@ -2,20 +2,32 @@ package ca.cstjean.pokeledger.data.catalog.remote
 
 import kotlinx.serialization.Serializable
 
-// JSON shapes of the catalog contract (docs/api/inventory.md).
+// JSON shapes of the catalog contract (docs/api/inventory.md). Field names follow the `catalog.cards`
+// table of Core (id, setId, name, number, rarity, supertype, types, imageSmall); the other fields are
+// proposed by the frontend.
 
 @Serializable
 data class CatalogCardDto(
     val id: String,
     val name: String,
-    val collectorNumber: String? = null,
+    val setId: String? = null,
     val setName: String? = null,
-    val category: String,
+    /** Number printed on the card, without the set size (`133`); for a personal card, as typed. */
+    val number: String? = null,
+    /** Size of the set printed after the number (`165`), when the set has one. */
+    val printedTotal: Int? = null,
     val rarity: String? = null,
+    val supertype: String? = null,
+    val types: List<String> = emptyList(),
+    val nationalPokedexNumbers: List<Int> = emptyList(),
+    val imageSmall: String? = null,
+    /**
+     * Name of the card this one evolves from (`"Eevee"` for Vaporeon), when the provider gives it. Proposed:
+     * Core keeps it only in the card detail (RM-BND-06). Absent means unknown, never "no evolution".
+     */
+    val evolvesFrom: String? = null,
     val availableFinishes: List<String> = emptyList(),
-    val isLocal: Boolean = false,
-    val imageUrl: String? = null,
-    val pokedexNumber: Int? = null
+    val isLocal: Boolean = false
 )
 
 @Serializable
@@ -25,6 +37,17 @@ data class CatalogPageDto(
     val pageSize: Int,
     val total: Int
 )
+
+@Serializable
+data class CardSetDto(
+    val id: String,
+    val name: String,
+    val printedTotal: Int? = null,
+    val supported: Boolean = true
+)
+
+@Serializable
+data class CardSetListDto(val items: List<CardSetDto>)
 
 @Serializable
 data class VerifyRequestDto(val name: String, val collectorNumber: String? = null)

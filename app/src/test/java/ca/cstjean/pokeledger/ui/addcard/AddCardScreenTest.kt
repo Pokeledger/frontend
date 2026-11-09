@@ -86,6 +86,19 @@ class AddCardScreenTest {
     }
 
     @Test
+    fun manual_verificationExpired_requiresANewVerification() {
+        show(
+            AddCardUiState(
+                step = AddStep.MANUAL,
+                manual = ManualUiState(notice = ManualNotice.VERIFICATION_EXPIRED)
+            )
+        )
+        composeRule.onNodeWithText(
+            "La vérification a expiré. Vérifiez la carte à nouveau."
+        ).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun search_typingAndSubmittingFromTheKeyboard_callTheActions() {
         show(AddCardUiState())
 
@@ -292,7 +305,7 @@ class AddCardScreenTest {
         composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
 
         assertEquals(
-            listOf("name Pika", "number 1/2", "category energy", "rarity Rare", "submit", "submit"),
+            listOf("name Pika", "number 1/2", "category Energy", "rarity Rare", "submit", "submit"),
             calls
         )
     }
