@@ -130,17 +130,23 @@ fun CameraPreview(
         val future = ProcessCameraProvider.getInstance(context)
         // The provider the listener got: disposing never waits for the future on the main thread.
         var provider: ProcessCameraProvider? = null
+        var active = true
         future.addListener(
             {
-                runCatching {
-                    provider = future.get()
-                    scanner.bind(future.get(), owner, view)
-                }.onFailure { onUnavailable() }
+                // Left before the camera provider was ready: nothing is bound for a view that is gone.
+                if (active) {
+                    runCatching {
+                        provider = future.get()
+                        scanner.bind(future.get(), owner, view)
+                    }.onFailure { onUnavailable() }
+                }
             },
             ContextCompat.getMainExecutor(context)
         )
-        onDispose { provider?.let { runCatching { it.unbindAll() } } }
+        onDispose {
+            active = false
+            provider?.let { runCatching { it.unbindAll() } }
+        }
     }
-    DisposableEffect(scanner) { onDispose { scanner.close() } }
     AndroidView(factory = { view }, modifier = modifier)
 }

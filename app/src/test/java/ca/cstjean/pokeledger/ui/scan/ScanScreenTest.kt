@@ -2,6 +2,10 @@ package ca.cstjean.pokeledger.ui.scan
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -147,14 +151,58 @@ class ScanScreenTest {
         problemShows(ScanProblem.CAMERA_UNAVAILABLE, "caméra n'est pas disponible")
 
     @Test
-    fun whileReadingOrMatching_aProgressMessageReplacesTheCamera() {
+    fun whileReading_theCameraStays_butNothingCanBePressedAgain() {
         show(granted.copy(stage = ScanStage.READING))
         tag(ScanTags.BUSY).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "Lecture de la carte",
             substring = true
         ).performScrollTo().assertIsDisplayed()
-        tag(ScanTags.CAMERA).assertDoesNotExist()
+        // The camera has to stay: taking it out would cancel the picture being read.
+        tag(ScanTags.CAMERA).assertExists()
+        tag(ScanTags.CAPTURE).assertDoesNotExist()
+        tag(ScanTags.MANUAL).assertDoesNotExist()
+    }
+
+    @Test
+    fun theCamera_isNotRemovedWhenTheReadingStarts_onlyOnceItIsDone() {
+        var state by mutableStateOf(granted)
+        var created = 0
+        var disposed = 0
+        composeRule.setContent {
+            PokeLedgerTheme {
+                ScanScreen(
+                    state = state,
+                    actions = actions,
+                    camera = {
+                        DisposableEffect(Unit) {
+                            created++
+                            onDispose { disposed++ }
+                        }
+                        Box(it) { Text("camera stand-in") }
+                    }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        state = granted.copy(stage = ScanStage.READING)
+        composeRule.waitForIdle()
+        // Same camera view: not recreated, not disposed (it would unbind the camera).
+        assertEquals(1, created)
+        assertEquals(0, disposed)
+
+        state = granted.copy(stage = ScanStage.PREVIEW, problem = ScanProblem.NO_TEXT)
+        composeRule.waitForIdle()
+        assertEquals(1, created)
+        assertEquals(0, disposed)
+
+        state = granted.copy(stage = ScanStage.READING)
+        composeRule.waitForIdle()
+        state = granted.copy(stage = ScanStage.MATCHING)
+        composeRule.waitForIdle()
+        // The picture was read: the camera can go.
+        assertEquals(1, disposed)
     }
 
     @Test

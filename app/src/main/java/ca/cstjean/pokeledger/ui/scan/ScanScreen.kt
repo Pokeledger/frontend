@@ -132,9 +132,12 @@ private fun ScanBody(
     camera: @Composable (Modifier) -> Unit
 ) {
     when (state.stage) {
-        ScanStage.PREVIEW -> PreviewPanel(state.problem, actions, camera)
-        ScanStage.READING -> BusyPanel(R.string.scan_reading)
+        // One branch for both: the camera stays composed while the picture is read. Taking it out when
+        // the button is pressed would unbind the camera and cancel the picture being taken.
+        ScanStage.PREVIEW, ScanStage.READING -> CameraPanel(state, actions, camera)
+
         ScanStage.MATCHING -> BusyPanel(R.string.scan_matching)
+
         ScanStage.RESULTS -> ResultsPanel(state, actions)
     }
 }
@@ -181,15 +184,21 @@ private fun PermissionPanel(permission: CameraPermission, actions: ScanActions) 
 }
 
 @Composable
-private fun PreviewPanel(
-    problem: ScanProblem?,
+private fun CameraPanel(
+    state: ScanUiState,
     actions: ScanActions,
     camera: @Composable (Modifier) -> Unit
 ) {
-    Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.bodyLarge)
-    problem?.let {
+    val reading = state.stage == ScanStage.READING
+    val problem = state.problem
+    if (reading) {
+        BusyPanel(R.string.scan_reading)
+    } else {
+        Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.bodyLarge)
+    }
+    if (!reading && problem != null) {
         ErrorBanner(
-            text = stringResource(problemMessage(it)),
+            text = stringResource(problemMessage(problem)),
             modifier = Modifier.testTag(ScanTags.PROBLEM)
         )
     }
@@ -209,14 +218,16 @@ private fun PreviewPanel(
                 .border(2.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
         )
     }
-    Button(
-        onClick = actions.onCapture,
-        enabled = problem != ScanProblem.CAMERA_UNAVAILABLE,
-        modifier = Modifier.fillMaxWidth().testTag(ScanTags.CAPTURE)
-    ) {
-        Text(stringResource(R.string.scan_capture))
+    if (!reading) {
+        Button(
+            onClick = actions.onCapture,
+            enabled = problem != ScanProblem.CAMERA_UNAVAILABLE,
+            modifier = Modifier.fillMaxWidth().testTag(ScanTags.CAPTURE)
+        ) {
+            Text(stringResource(R.string.scan_capture))
+        }
+        ManualSearchButton(actions)
     }
-    ManualSearchButton(actions)
 }
 
 @Composable
