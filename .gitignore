@@ -86,4 +86,5 @@ captures/
 .fake
 
 # Local project specifications and visual mockups.
-/docs/
+/docs/*
+!/docs/ocr-prototype.md
