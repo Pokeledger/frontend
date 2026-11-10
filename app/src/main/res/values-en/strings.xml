@@ -369,11 +369,21 @@
     <!-- Goals and wishlist (P2A26E1-37), progress. -->
     <string name="goals_title">Goals</string>
     <string name="goals_create">+ Create</string>
-    <string name="goals_progress_count">%1$d of %2$d cards</string>
+    <plurals name="goals_progress_count">
+        <!-- "Cards: 0 of 1": no noun after the numbers, so no agreement to get wrong. -->
+        <item quantity="one">Cards: %1$d of %2$d</item>
+        <item quantity="other">Cards: %1$d of %2$d</item>
+    </plurals>
     <string name="goals_no_card">no cards</string>
     <string name="goals_complete">Goal complete</string>
-    <string name="goals_copies">%1$d of %2$d copies · %3$d missing</string>
-    <string name="goals_secret_progress">Secret cards: %1$d of %2$d · %3$d copies missing</string>
+    <plurals name="goals_copies">
+        <item quantity="one">%1$d of %2$d copy · %3$d missing</item>
+        <item quantity="other">%1$d of %2$d copies · %3$d missing</item>
+    </plurals>
+    <plurals name="goals_secret_progress">
+        <item quantity="one">Secret cards: %1$d of %2$d · %3$d copy missing</item>
+        <item quantity="other">Secret cards: %1$d of %2$d · %3$d copies missing</item>
+    </plurals>
     <string name="goals_percent">%1$d%%</string>
     <string name="goals_percent_none">—</string>
     <string name="goals_kind_with_set">%1$s %2$s</string>

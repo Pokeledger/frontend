@@ -192,9 +192,9 @@ Supprime l'objectif et ses cartes recherchées; **l'inventaire et les autres obj
   cartes ajoutées depuis.
 - Chaque objectif affiche : le pourcentage (cartes atteintes sur cartes comptées, entre 0 et 100 %, « — » pour un
   objectif vide), « 4 sur 7 exemplaires · manque 3 », « Objectif terminé » quand toutes les cartes sont atteintes
-  (jamais pour un objectif vide) et, pour une extension, « Cartes secrètes : 1 sur 1 · manque 0 exemplaires » à
+  (jamais pour un objectif vide) et, pour une extension, « Cartes secrètes : 1 sur 1 · 0 exemplaire manquant » à
   part. Chargement, liste vide, erreur réseau (avec « Réessayer », la liste affichée restant en place en cas
-  d'échec d'une relecture) et objectif terminé sont des états distincts. Tirer la liste vers le bas la relit.
+  d'échec d'une relecture) et objectif terminé sont des états distincts. Tirer la liste vers le bas la relit, même vide ou en erreur. Les mots « exemplaire » et « manquant » s’accordent (pluriels Android).
 - Le mock (`pokeledger.mock.goals=true`) garde les objectifs du compte connecté dans le serveur simulé
   (`MockServer`, persistant), lit `owned` dans l'inventaire simulé et calcule la progression avec la même règle
   que l'application (`GoalRules.progress`). Le compte de démo Ash démarre avec « Famille Évoli » (6 cartes sur

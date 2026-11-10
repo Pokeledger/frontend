@@ -375,11 +375,23 @@
     <string name="goals_title">Objectifs</string>
     <string name="goals_create">+ Créer</string>
     <!-- %1$d = cartes atteintes, %2$d = cartes comptées. -->
-    <string name="goals_progress_count">%1$d cartes sur %2$d</string>
+    <plurals name="goals_progress_count">
+        <item quantity="one">%1$d carte sur %2$d</item>
+        <item quantity="many">%1$d cartes sur %2$d</item>
+        <item quantity="other">%1$d cartes sur %2$d</item>
+    </plurals>
     <string name="goals_no_card">aucune carte</string>
     <string name="goals_complete">Objectif terminé</string>
-    <string name="goals_copies">%1$d sur %2$d exemplaires · manque %3$d</string>
-    <string name="goals_secret_progress">Cartes secrètes : %1$d sur %2$d · manque %3$d exemplaires</string>
+    <plurals name="goals_copies">
+        <item quantity="one">%1$d sur %2$d exemplaire · manque %3$d</item>
+        <item quantity="many">%1$d sur %2$d exemplaires · manque %3$d</item>
+        <item quantity="other">%1$d sur %2$d exemplaires · manque %3$d</item>
+    </plurals>
+    <plurals name="goals_secret_progress">
+        <item quantity="one">Cartes secrètes : %1$d sur %2$d · %3$d exemplaire manquant</item>
+        <item quantity="many">Cartes secrètes : %1$d sur %2$d · %3$d exemplaires manquants</item>
+        <item quantity="other">Cartes secrètes : %1$d sur %2$d · %3$d exemplaires manquants</item>
+    </plurals>
     <string name="goals_percent">%1$d %%</string>
     <string name="goals_percent_none">—</string>
     <!-- %1$s = type, %2$s = extension. -->

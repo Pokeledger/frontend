@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -192,16 +195,33 @@ private fun GoalsContent(state: GoalsUiState, actions: GoalsActions) {
     when {
         state.isLoading -> LoadingLine(stringResource(R.string.goals_loading), GoalsTags.LOADING)
 
-        state.goals.isEmpty() && failure != null ->
+        state.goals.isEmpty() && failure != null -> Pullable(state, actions) {
             FailureWithRetry(failure, actions.onRetry, GoalsTags.ERROR, GoalsTags.RETRY)
+        }
 
-        state.goals.isEmpty() -> InfoPanel(
-            title = stringResource(R.string.goals_empty_title),
-            message = stringResource(R.string.goals_empty_message),
-            tag = GoalsTags.EMPTY
-        )
+        state.goals.isEmpty() -> Pullable(state, actions) {
+            InfoPanel(
+                title = stringResource(R.string.goals_empty_title),
+                message = stringResource(R.string.goals_empty_message),
+                tag = GoalsTags.EMPTY
+            )
+        }
 
         else -> GoalList(state, actions)
+    }
+}
+
+// The empty and error states can be pulled too: a goal created elsewhere shows up without leaving the tab.
+@Composable
+private fun Pullable(state: GoalsUiState, actions: GoalsActions, content: @Composable () -> Unit) {
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onPullToRefresh,
+        modifier = Modifier.fillMaxSize().testTag(GoalsTags.REFRESH)
+    ) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            content()
+        }
     }
 }
 
@@ -314,8 +334,9 @@ private fun ProgressDetails(goal: GoalSummary) {
     }
     if (progress.hasCopies) {
         Text(
-            text = stringResource(
-                R.string.goals_copies,
+            text = pluralStringResource(
+                R.plurals.goals_copies,
+                progress.target,
                 progress.acquired,
                 progress.target,
                 progress.missing
@@ -327,8 +348,9 @@ private fun ProgressDetails(goal: GoalSummary) {
     }
     goal.secretProgress?.let { secret ->
         Text(
-            text = stringResource(
-                R.string.goals_secret_progress,
+            text = pluralStringResource(
+                R.plurals.goals_secret_progress,
+                secret.missing,
                 secret.completed,
                 secret.total,
                 secret.missing
@@ -352,7 +374,12 @@ private fun subtitle(goal: GoalSummary): String {
     val count = if (goal.progress.total == 0) {
         stringResource(R.string.goals_no_card)
     } else {
-        stringResource(R.string.goals_progress_count, goal.progress.completed, goal.progress.total)
+        pluralStringResource(
+            R.plurals.goals_progress_count,
+            goal.progress.completed,
+            goal.progress.completed,
+            goal.progress.total
+        )
     }
     return "$label · $count"
 }

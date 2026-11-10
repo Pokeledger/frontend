@@ -325,7 +325,7 @@ class GoalsScreenTest {
         composeRule.onNodeWithTag(GoalsTags.percent("g7"), useUnmergedTree = true)
             .assertTextEquals("50 %")
         composeRule.onNodeWithTag(GoalsTags.secret("g7"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 1 sur 1 · manque 0 exemplaires")
+            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaires manquants")
         composeRule.onNodeWithTag(GoalsTags.secret("g1")).assertDoesNotExist()
     }
 
@@ -334,5 +334,36 @@ class GoalsScreenTest {
         show(GoalsUiState(goals = listOf(wishlist), isLoading = false))
 
         composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+    }
+
+    @Test
+    fun withASingleCopy_theWordsAreInTheSingular() {
+        val goal = summary("g8", "Une carte", GoalKind.SET, setName = "151", count = 2)
+            .copy(
+                progress = GoalProgress(0, 1, acquired = 0, target = 1, missing = 1),
+                secretProgress = GoalProgress(0, 1, acquired = 0, target = 1, missing = 1)
+            )
+        show(GoalsUiState(goals = listOf(goal), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.copies("g8"), useUnmergedTree = true)
+            .assertTextEquals("0 sur 1 exemplaire · manque 1")
+        composeRule.onNodeWithTag(GoalsTags.secret("g8"), useUnmergedTree = true)
+            .assertTextEquals("Cartes secrètes : 0 sur 1 · 1 exemplaire manquant")
+    }
+
+    @Test
+    fun theEmptyAndErrorStates_canBePulledToo() {
+        show(GoalsUiState(isLoading = false))
+        composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.EMPTY).assertIsDisplayed()
+    }
+
+    @Test
+    fun theErrorState_keepsItsRetryInsideThePullZone() {
+        show(GoalsUiState(isLoading = false, failure = RequestFailure.NETWORK))
+
+        composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.ERROR).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.RETRY).assertIsDisplayed()
     }
 }
