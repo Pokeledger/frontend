@@ -44,6 +44,7 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
+import ca.cstjean.pokeledger.ui.addcard.AddCardStart
 import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
 import ca.cstjean.pokeledger.ui.binders.BinderDetailViewModel
 import ca.cstjean.pokeledger.ui.binders.BindersRoute
@@ -63,7 +64,7 @@ import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
-import ca.cstjean.pokeledger.ui.scan.ScanScreen
+import ca.cstjean.pokeledger.ui.scan.ScanRoute
 import java.util.UUID
 import kotlin.random.Random
 
@@ -89,7 +90,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
-    var addCard by remember { mutableStateOf<CatalogCard?>(null) }
+    var addStart by remember { mutableStateOf(AddCardStart()) }
+    // The addition was opened from the scan: once added, the next scan starts from the camera.
+    var addFromScan by rememberSaveable { mutableStateOf(false) }
+    var scanFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var editorVisit by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,13 +119,16 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         detailCardId = card.id
     }
 
-    fun openAdd(card: CatalogCard?) {
+    fun openAdd(card: CatalogCard?, query: String = "", fromScan: Boolean = false) {
         addFlow++
-        addCard = card
+        addStart = AddCardStart(card, query)
+        addFromScan = fromScan
         addOpen = true
     }
 
     fun select(next: MainTab) {
+        // Each visit to the Scan tab starts from the camera; coming back from the addition keeps the candidates.
+        if (next == MainTab.SCAN && tab != MainTab.SCAN) scanFlow++
         detailCardId = null
         binderId = null
         openSetKey = null
@@ -164,9 +171,15 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
         addOpen -> AddCardRoute(
             flowId = addFlow,
-            initialCard = addCard,
+            start = addStart,
             onClose = { addOpen = false },
-            onAdded = { addOpen = false }
+            onAdded = {
+                addOpen = false
+                if (addFromScan) {
+                    scanFlow++
+                    select(MainTab.COLLECTION)
+                }
+            }
         )
 
         else -> MainScaffold(tab = tab, onSelect = ::select) {
@@ -225,7 +238,12 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                     MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
 
-                    MainTab.SCAN -> ScanScreen(onManualSearch = { openAdd(null) })
+                    MainTab.SCAN -> ScanRoute(
+                        flowId = scanFlow,
+                        onClose = { select(MainTab.COLLECTION) },
+                        onPick = { openAdd(it, fromScan = true) },
+                        onManualSearch = { openAdd(null, it, fromScan = true) }
+                    )
 
                     MainTab.GOALS -> {
                         LaunchedEffect(Unit) { goals.open(goalSaved) }

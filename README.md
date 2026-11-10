@@ -12,7 +12,7 @@ toutes ses cartes; ou « Par carte » avec un tri (nom, rareté, quantité); rec
 Rareté, Finition, Quantité; l'onglet Doubles liste les possessions en double avec son résumé, « tirer pour
 rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
-(provisoire : recherche manuelle), **Objectifs** (pourcentage, exemplaires acquis, cibles et manquants par objectif, cartes secrètes à part et cartes manquantes) et **Plus**
+(caméra et lecture du texte, voir « Scénarios du scan »), **Objectifs** (pourcentage, exemplaires acquis, cibles et manquants par objectif, cartes secrètes à part et cartes manquantes) et **Plus**
 (profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
 édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
 l'application ne redemande pas la connexion.
@@ -25,8 +25,8 @@ Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est 
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
 [`docs/api/inventory.md`](docs/api/inventory.md), [`goals-contract.md`](goals-contract.md) et
 [`binders-contract.md`](binders-contract.md). **L'API réelle n'est pas encore intégrée** : seul Auth est
-implémenté côté backend; les mocks ne constituent pas un mode hors ligne de l'application finale. Le scan par
-caméra n'est pas encore réalisé.
+implémenté côté backend; les mocks ne constituent pas un mode hors ligne de l'application finale.
+Le scan par caméra est réalisé (P2A26E1-19), mais ses mesures sur téléphone ne le sont pas.
 
 ## Prérequis
 
@@ -152,6 +152,28 @@ finition cumule les quantités.
 | Compte `admin@pokeledger.test` | Collection vide (Inventaire et Doubles) |
 | Compte `ash@pokeledger.test`, onglet Doubles | 7 doubles sur 4 cartes; Eevee (1 normale + 1 holo) n'y est pas |
 | Toute autre saisie valide | Succès, avec le total cumulé |
+
+### Scénarios du scan (P2A26E1-19)
+
+Avec `pokeledger.mock.catalog=true`, `POST /catalog/match` (voir [`docs/api/inventory.md`](docs/api/inventory.md))
+répond sans réseau, d'après ce que l'OCR a lu. La **caméra et l'OCR sont toujours réels** : le mock ne remplace
+que le serveur. Détail de la lecture et protocole de mesure : [`docs/ocr-prototype.md`](docs/ocr-prototype.md).
+L'inventaire est celui du mock (`pokeledger.mock.inventory`); un scan n'y ajoute rien tant que la confirmation
+n'a pas réussi.
+
+| Ce que le scan lit (nom) | Réponse simulée |
+| --- | --- |
+| `Vaporeon`, `Jolteon`, `Flareon`, `Leafeon`, `Sylveon`, `Charizard ex`… | La carte de ce nom (le nom lu peut avoir des mots en trop ou en moins : `Charizard` trouve `Charizard ex`) |
+| `Eevee`, `Umbreon`, `Glaceon` | Quelques candidats : toutes les impressions du nom (`Eevee` trouve aussi `Eevee ex`) |
+| `Pikachu` | **12 candidats** : 10 au premier affichage, puis « Plus… » donne les 2 suivants |
+| `Basic Water Energy` | La carte Énergie du catalogue simulé |
+| Numéro Pokédex lu (`No. 133`) | Les cartes de ce numéro d'abord, même si le nom lu est différent |
+| Tout autre nom (`Missingno`) | Aucune correspondance : message, « Scanner une autre carte », ou recherche à la main préremplie avec le nom |
+| `offline`, `servererror`, `toomany`, `unauthorized` | Erreur réseau, 500, 429, 401 (« Réessayer » reste possible) |
+
+Sans caméra sous la main (émulateur), l'écran de scan se comporte comme un téléphone refusé : la recherche à la
+main reste disponible. Sur l'émulateur, la caméra virtuelle peut afficher une image de carte; sinon, mesurer
+sur le téléphone.
 
 **Édition et retrait (P2A26E1-25)** : toucher une carte dans Collection ou Catalogue ouvre sa fiche.
 « Modifier », à côté d'une finition possédée, préremplit la quantité et la finition; « Enregistrer »
@@ -288,7 +310,8 @@ explicitement au lieu de tronquer le contenu.
 
 La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover). Une couverture des lignes
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
-(`BuildConfig`, `ComposableSingletons`) et les fonctions `@Preview` sont exclues du calcul.
+(`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
+(`CameraScannerKt`, `ScanRouteKt`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
 
 ## Intégration continue
 
@@ -331,6 +354,7 @@ app/
     domain/inventory/         Possession, carte possédée (finitions regroupées), filtres, interface InventoryRepository
     domain/goals/             Objectif, progression, cartes manquantes, interface GoalRepository
     domain/binders/           Classeur, entrée, tris (numéro, lignée), règles du nom, interface BinderRepository
+    domain/scan/              Lecture du texte OCR d'une carte (CardTextParser), sans dépendance Android
     domain/common/            Échecs de requête et page de résultats
     data/auth/                AuthRepositoryImpl : contrat API -> résultats du domaine
       remote/                 AuthApi (Retrofit) et DTO du contrat
@@ -344,8 +368,9 @@ app/
     ui/card/                  Fiche de la carte : finition, classeurs, retrait de l'inventaire
     ui/goals/                 Objectifs : liste, progression, cartes manquantes, formulaire
     ui/binders/               Classeurs : liste, formulaire, un classeur (tris, placement par glisser), sélecteur de la fiche
-    ui/scan/, ui/more/        Onglets Scan (provisoire) et Plus (profil, déconnexion)
+    ui/more/                 Onglet Plus (profil, déconnexion)
     ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
+    ui/scan/                  Scan d'une carte : permission, caméra (CameraX), OCR (ML Kit), candidats
     ui/common/                Composants partagés (carte, finitions, champ, messages)
     ui/PrivateNavigation.kt   Barre du bas (MainTab) et écrans privés, sans bibliothèque de navigation
     ui/theme/                 Thèmes : palette par thème (Évoli par défaut), clair et sombre

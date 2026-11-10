@@ -8,6 +8,8 @@ import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
  * opaque provider ids of `catalog.cards` (`sv3pt5-133`); names, numbers and rarities are illustrative and
  * prove nothing about the provider. The names and numbers of the Évoli mock-up are kept.
  * Searching for a scenario word, or adding one of the scenario cards, produces that failure.
+ * The same scenario words work for the scan match (`POST /catalog/match`) on the recognized name.
+ * Pikachu has more than ten variants, so the scan shows the "Plus…" button; no card has a picture.
  */
 object MockCatalogData {
     const val OFFLINE = "offline"
@@ -45,6 +47,8 @@ object MockCatalogData {
 
     // The one family the simulated catalog gives lineage for; the other cards are honestly "unknown".
     private const val EEVEE = "Eevee"
+    private const val PIKACHU_DEX = 25
+    private const val PIKACHU_VARIANTS = 11
 
     private val all = listOf("normal", "holo", "reverse")
     private val noHolo = listOf("normal", "reverse")
@@ -87,6 +91,23 @@ object MockCatalogData {
         supertype = "Pokémon",
         availableFinishes = all
     )
+
+    // Other printings of Pikachu (same name and Pokédex number), only for the scan match: they sit in the
+    // scenario set, so they are not listed, and eleven more make the "Plus…" button appear.
+    private val pikachuVariants: List<CatalogCardDto> = (1..PIKACHU_VARIANTS).map { index ->
+        CatalogCardDto(
+            id = "mock-pikachu-$index",
+            name = "Pikachu",
+            setId = SET_SCENARIOS,
+            setName = "Mock",
+            number = "%03d".format(index * 7),
+            printedTotal = 100 + index * 9,
+            rarity = if (index % 2 == 0) "Rare" else "Common",
+            supertype = "Pokémon",
+            nationalPokedexNumbers = listOf(PIKACHU_DEX),
+            availableFinishes = all
+        )
+    }
 
     val cards: List<CatalogCardDto> = listOf(
         card(SET_151, "001", "Bulbasaur", "Common", 1),
@@ -146,7 +167,7 @@ object MockCatalogData {
         scenario(CARD_SERVER_ERROR, "ServerError Test Card"),
         scenario(CARD_TOO_MANY_REQUESTS, "TooMany Test Card"),
         scenario(CARD_UNAUTHORIZED, "Unauthorized Test Card")
-    )
+    ) + pikachuVariants
 
     fun find(id: String): CatalogCardDto? = cards.firstOrNull { it.id == id }
 

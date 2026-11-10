@@ -31,7 +31,7 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         isLocal = isLocal,
         setId = setId,
         pokedexNumbers = nationalPokedexNumbers,
-        imageUrl = imageSmall,
+        imageUrl = imageSmall?.takeIf { it.startsWith("https://") },
         evolvesFrom = evolvesFrom?.trim()?.ifEmpty { null }
     )
 }

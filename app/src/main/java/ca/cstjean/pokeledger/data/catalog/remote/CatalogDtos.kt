@@ -58,3 +58,11 @@ data class VerifyResponseDto(
     val verificationId: String? = null,
     val matches: List<CatalogCardDto> = emptyList()
 )
+
+/** What was read on a physical card; absent fields are not sent. */
+@Serializable
+data class MatchRequestDto(
+    val name: String? = null,
+    val collectorNumber: String? = null,
+    val pokedexNumber: Int? = null
+)

@@ -56,9 +56,27 @@ class AddCardViewModel @Inject constructor(
     val state: StateFlow<AddCardUiState> = mutableState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var started = false
 
     init {
         search()
+    }
+
+    /**
+     * Starts the flow from the scan, once per flow: on [card] when the user picked a candidate (back then
+     * leaves the flow instead of going to the search), or on a search for [query] when the scan found
+     * nothing, so the user can correct the criteria. Without either, nothing changes.
+     */
+    fun start(card: CatalogCard?, query: String) {
+        if (started) return
+        started = true
+        if (card != null) {
+            startWith(card)
+        } else if (query.isNotBlank()) {
+            savedStateHandle[KEY_QUERY] = query
+            mutableState.update { it.copy(query = query) }
+            search()
+        }
     }
 
     // --- Step 1: choose a catalog card -------------------------------------------------------

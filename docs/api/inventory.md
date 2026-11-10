@@ -38,6 +38,7 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
 | Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
 | Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
+| Scanner une carte | `POST /catalog/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 | Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
@@ -93,7 +94,7 @@ route actuelle de Core, à valider :
 | `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
 | `nationalPokedexNumbers` | Numéros nationaux des espèces de la carte; vide pour Dresseur et Énergie |
-| `imageSmall` | URL de l'image, ou `null`. Pas encore téléchargée : une vignette neutre la remplace |
+| `imageSmall` | URL **https** de l'image, ou `null` (P2A26E1-19 : affichée dans les candidats du scan pour distinguer les impressions; « Pas d'image » si absente ou en `http://`) |
 | `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune |
 | `isLocal` | `true` pour une carte créée par l'utilisateur |
 
@@ -143,6 +144,41 @@ le corps et la réponse ci-dessous sont proposés.
 | Statut | `code` | Quand |
 | --- | --- | --- |
 | `400` | `VALIDATION_FAILED` | `name` vide ou trop long (100 caractères au plus) |
+
+### `POST /catalog/match`
+
+Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance » (frontend, **proposé**). Propose des cartes
+du catalogue pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
+(RM-SCN-08) : l'utilisateur choisit une carte, puis `POST /collection/items` ajoute, avec la finition et la
+quantité qu'il a confirmées.
+
+Paramètres de requête : `page` (défaut 1), `pageSize` (défaut 20, 50 au plus; l'application demande 10).
+
+```json
+{ "name": "Eevee", "collectorNumber": "133/165", "pokedexNumber": 133 }
+```
+
+| Champ | Règles |
+| --- | --- |
+| `name` | Nom anglais lu par l'OCR (100 caractères au plus). Optionnel si `pokedexNumber` est fourni. Peut contenir des erreurs de lecture ou des mots en trop : le serveur le rapproche du nom des cartes |
+| `collectorNumber` | Numéro imprimé dans l'extension (`133/165`). Optionnel. Sert à départager les impressions d'une même carte |
+| `pokedexNumber` | Numéro **national** du Pokédex (1 à 1500), prioritaire pour trouver le Pokémon (confirmé par le client). Optionnel : il n'est pas imprimé de façon lisible sur toutes les cartes, voir `docs/ocr-prototype.md`. Ce n'est pas le numéro de collection |
+
+Au moins `name` ou `pokedexNumber` est exigé. Les champs absents ne sont pas envoyés (jamais de chaîne vide).
+
+`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`), **classée par
+pertinence** : correspondance du numéro Pokédex d'abord, puis du numéro de collection, puis le nom le plus proche.
+Aucune correspondance donne `200` avec `items: []` et `total: 0` : ce n'est pas une erreur. Il n'y a **pas de
+plafond** sur `total`; l'application affiche les 10 premières propositions (`pageSize=10`) et un bouton « Plus… »
+qui demande la page suivante.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | ni `name` ni `pokedexNumber`, ou `name` trop long |
+| `401` | `UNAUTHORIZED` | session perdue |
+| `429` | `TOO_MANY_REQUESTS` | trop de requêtes |
+
+La recherche doit répondre en moins de 5 secondes (exigence du client).
 
 ## Carte locale
 
@@ -414,3 +450,4 @@ La résolution des modifications simultanées reste à confirmer avec le client.
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.
+- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/ocr-prototype.md`).

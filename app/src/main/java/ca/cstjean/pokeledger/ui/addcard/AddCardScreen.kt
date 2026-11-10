@@ -64,6 +64,9 @@ object AddCardTags {
     fun category(category: CardCategory) = "manual_category_${category.apiValue}"
 }
 
+/** What the scan hands to the add flow: a candidate the user picked, or the name to search by hand. */
+data class AddCardStart(val card: CatalogCard? = null, val query: String = "")
+
 /** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
 data class AddCardActions(
     val onBack: () -> Unit = {},
@@ -87,18 +90,19 @@ data class AddCardActions(
 /**
  * The "add a card" flow bound to [AddCardViewModel]. [flowId] gives each flow its own ViewModel:
  * leaving and coming back starts from an empty search. [onClose] leaves the flow without adding
- * anything; [onAdded] is called once the possession exists.
+ * anything; [onAdded] is called once the possession exists. [start] comes from the
+ * scan: a candidate the user picked, or the name to search by hand when nothing matched.
  */
 @Composable
 fun AddCardRoute(
     flowId: Int,
     onClose: () -> Unit,
     onAdded: () -> Unit,
-    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId"),
-    initialCard: CatalogCard? = null
+    start: AddCardStart = AddCardStart(),
+    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId")
 ) {
-    LaunchedEffect(initialCard) { initialCard?.let(viewModel::startWith) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(flowId) { viewModel.start(start.card, start.query) }
     LaunchedEffect(state.added) { if (state.added != null) onAdded() }
     val back = { if (!viewModel.onBack()) onClose() }
     BackHandler(onBack = back)
