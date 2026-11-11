@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -278,11 +277,10 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
         modifier = Modifier.fillMaxSize().padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Every control has the same width and sits in the middle, so their edges line up.
+        // The controls span the screen, 16 dp from each edge like the lists, so their edges line up.
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
-                .widthIn(max = CONTROLS_WIDTH.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
         ) {
@@ -502,8 +500,6 @@ private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListAction
     }
 }
 
-/** The width of the controls above the list, as wide as two chips of 160 dp and the gap between them. */
-private const val CONTROLS_WIDTH = 328
 private const val CHIP_HEIGHT = 36
 
 private val previewCard = CatalogCard(
