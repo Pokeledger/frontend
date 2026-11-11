@@ -52,11 +52,15 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   contraire); le bouton « + Ajouter » n'est que sur cet onglet; une vignette par carte, finitions regroupées
   « 2 (Normale ×1, Holo ×1) », recherche par nom ou n° Pokédex et filtres Rareté et Finition envoyés au serveur,
   sans filtre Extension puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
-  Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
-  dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
-  Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec
-  « Modifier » et « Retirer », classeurs, « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
-  « Ajouter à un classeur ». Scan : caméra et lecture du texte (voir « Scan d'une carte » plus bas); « Rechercher à la main » ouvre l'ajout existant.
+  Catalogue (P2A26E1-147) : s'ouvre sur la **liste des extensions**; en choisir une liste ses cartes page par
+  page (« ‹ Toutes les extensions » ou « retour » revient à la liste); recherche par nom, n° Pokédex ou n° de
+  collection (sélecteur dans le champ) et filtres Rareté, Finition, Catégorie, **Pokémon** (et Extension dans
+  les cartes) : sans extension, ils cherchent dans tout le catalogue. Chaque ligne montre les finitions de la
+  carte (badge icône + nom). Fiche de la carte (depuis la collection ou le catalogue) : image (photo de
+  l'exemplaire si elle existe), sélecteur de **finition** (holo et reverse brillent chacun à leur façon sur
+  l'image; la finition choisie est préchoisie par « Ajouter à ma collection »), rareté, catégorie, possédées
+  par finition (badge) avec « Photo », « Modifier » et « Retirer », classeurs, « Ajouter à ma collection »
+  (ouvre l'ajout sur cette carte), « Ajouter à un classeur ». Scan : caméra et lecture du texte (voir « Scan d'une carte » plus bas); « Rechercher à la main » ouvre l'ajout existant.
   Plus : nom d'utilisateur, mention administrateur, déconnexion. Retour : ferme ce qui est ouvert, puis revient
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
   ne voit jamais les critères ni les listes du précédent.
@@ -125,6 +129,19 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   `MockSeed` crée les comptes de démo; Ash démarre avec un inventaire et deux objectifs proches de la maquette.
   Un seul catalogue simulé (`MockCatalogData`, identifiants du fournisseur, cartes de la maquette) sert tous les
   écrans : l'ancien catalogue d'interface (`MockCatalogueRepository`, sélecteur de scénarios) est supprimé.
+  **Aucune donnée simulée n'a d'image de carte** (demande du client, P2A26E1-147) : les écrans montrent le cadre
+  neutre « Pas d'image ». Les photos d'exemplaires envoyées au mock sont gardées dans un dossier privé de
+  l'application debug (`mock-photos`) et servies au chargeur d'images par `MockPhotoInterceptor` (domaine
+  réservé `photos.pokeledger.invalid`, jamais résolu).
+- **Finitions, photos, filtre Pokémon** (P2A26E1-147, retours du client) : badge de finition (icône + nom,
+  jamais la couleur seule) dans le catalogue, l'inventaire (icônes sur les vignettes) et la fiche; reflet
+  arc-en-ciel pour holo, stries acier pour reverse, rien pour normale (`Modifier.finishShine`). Sur la fiche,
+  « Photo » d'un exemplaire : prendre une photo (application caméra, permission demandée à ce moment) ou
+  choisir dans la galerie (sélecteur de photos, sans permission), puis envoi (`PUT /collection/items/{id}/photo`,
+  **proposé**, backend P2A26E1-148, simulé par `pokeledger.mock.inventory`); la photo remplace l'image du
+  catalogue sur la fiche, les vignettes et les classeurs; « Revenir à l'image du catalogue » la retire. Filtre
+  Pokémon (`GET /pokemon`, proposé) dans le catalogue, l'Inventaire et les Doubles. Icône du lanceur : le logo
+  Évoli du projet (`docs/logo/claire/evoli.png`) dans la carte; l'icône monochrome en est un tracé vectoriel.
 - **Scan d'une carte** (P2A26E1-19) : onglet **Scan** de la barre du bas (chaque visite repart de la caméra).
   Permission caméra demandée sur l'écran de
   scan, après une explication (jamais au lancement); un refus garde la recherche à la main. Une photo à la fois
@@ -186,7 +203,13 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Scan : caméra et OCR | CameraX 1.6 (`ImageCapture`, photo en mémoire, jamais écrite sur le téléphone) et ML Kit Text Recognition (modèle latin **embarqué**, pas de téléchargement par Google Play services). `CameraScanner` est le seul code qui touche CameraX et ML Kit; il reste mince, et tout ce qu'il lit passe par `ScanViewModel`. `uses-feature camera.any` vaut `required=false` | « Une bibliothèque OCR existante » (récit); le modèle embarqué fonctionne sans réseau et sans Play services. Le code qui exige une caméra est exclu de Kover (`CameraScanner*`, `ScanRouteKt`) et vérifié sur téléphone |
 | Scan : lecture et envoi | `CardTextParser` (domaine, pur) transforme les lignes OCR en `MatchQuery` (nom, numéro de collection, numéro Pokédex), tous optionnels. Le scan ne connaît pas l'inventaire : le `ScanViewModel` n'a que `CatalogRepository`. Le choix d'une carte ouvre `AddCardRoute` avec `AddCardStart` (carte choisie, ou nom pour la recherche à la main) | RM-SCN-08 : scanner ou chercher ne crée jamais de possession; seule la confirmation de l'écran d'ajout le fait, avec les protections existantes contre le double appui |
 | Numéro Pokédex | Prioritaire pour trouver le Pokémon quand il est lu, mais **jamais garanti** : sinon le nom anglais. Ne pas le confondre avec le numéro de collection (`133/165`), qui ne départage que les impressions | Confirmé par le client; présence et lisibilité à mesurer (`docs/ocr-prototype.md`) |
-| Images des cartes | Coil 3 (`coil-compose` + `coil-network-okhttp`), URL `https://` seulement (une URL `http://` est ignorée), repli « Pas d'image » en cas d'absence, de chargement ou d'échec | Une image manquante ne doit jamais empêcher de choisir une carte. Le mock ne fournit pas d'images |
+| Images des cartes | Coil 3 (`coil-compose` + `coil-network-okhttp`), URL `https://` seulement (une URL `http://` est ignorée), repli « Pas d'image » en cas d'absence, de chargement ou d'échec (sans texte sous 64 dp, lu par les lecteurs d'écran). Partout où une carte est dessinée (`CardImage`) : plus de vignette grise ni de rond coloré à la place d'une image. Le chargeur d'images (`ImageModule`) a son propre client HTTP, **sans jeton de session** | Une image manquante ne doit jamais empêcher de choisir une carte. Le client ne veut pas de fausses images dans les données simulées (P2A26E1-147) |
+| Finitions à l'écran | Badge `FinishBadge` : icône (carte nue, étincelle, stries) + nom, ou icône seule avec description sur les vignettes; contour arc-en-ciel (holo) ou acier (reverse) en décoration seulement. Reflet sur l'image (`finishShine`) : dégradé arc-en-ciel pour holo, stries diagonales pour reverse, aucun pour normale; statique (pas d'animation). Une vignette d'inventaire brille selon la finition possédée la plus brillante (holo, puis reverse) | Critère du client : reconnaître la finition d'un coup d'œil sans dépendre de la couleur. Le texte garde les couleurs de la surface, donc le contraste AA de `ThemeTest` |
+| Finition sur la fiche | La fiche montre d'abord la finition possédée la plus brillante, sinon normale; le choix est transmis à l'ajout (`AddCardStart.finish`), qui le préchoisit si la carte existe dans cette finition | « Choisir la finition depuis le catalogue avant l'ajout »; rien n'est ajouté sans la confirmation de l'écran d'ajout (RM-SCN-08 inchangé) |
+| Photo d'un exemplaire | Une photo par possession (carte + finition). Appareil photo du système (`TakePicture`, fichier unique dans le cache privé partagé par un `FileProvider`) ou sélecteur de photos (`PickVisualMedia`, sans permission de stockage). JPEG/PNG/WebP ≤ 5 Mio envoyés tels quels; sinon réduits à 2048 px, JPEG, redressés (EXIF). Multipart `image`. Aucun succès avant `200`; erreurs distinctes (hors ligne, serveur, trop gros, format, permission refusée, pas de caméra, illisible, exemplaire retiré) | Contrat **proposé** en attendant P2A26E1-148. Une photo de 50 Mpx dépasserait la limite : la réduction évite un refus systématique. `PhotoPickersKt` exige un vrai téléphone : exclu de Kover, le parcours est testé par `CardPhotoViewModel` |
+| Filtre Pokémon | Puce « Pokémon » : liste `GET /pokemon` (proposée), lue une fois par session (`SharedPokemon`); envoie `nationalPokedexNumber`. Combinée aux autres filtres; un numéro Pokédex tapé différent ne donne aucun résultat, sans requête | La route existante prend déjà ce paramètre; seule la liste des Pokémon est nouvelle. Nom retenu par numéro à décider par le backend |
+| Catalogue par extension | Premier écran = extensions (`GET /sets`), aucune carte demandée; une extension = `setId`. Texte ou filtre sans extension = tout le catalogue. « Retour » revient aux extensions avant de quitter l'onglet | Demande du client : cibler rapidement un set. Réutilise le filtre `setId` existant, sans nouvelle route |
+| Icône du lanceur | Couche avant = la carte vectorielle + le logo Évoli du projet (PNG `drawable-nodpi`); monochrome = contour de la carte + tracé vectoriel du même logo (le système ne garde que l'alpha) | Demande du client; le logo existe déjà dans `docs/logo` (choix de la PO) |
 | Constantes de premier niveau | Pas de `const val` de premier niveau : ktlint les veut en `SCREAMING_SNAKE_CASE` et la config detekt en PascalCase. On les met dans un `object` (privé ou non) | Sortir de ce conflit sans désactiver une règle |
 | Journalisation réseau | Aucun intercepteur de log | Les corps de requête contiennent des mots de passe |
 | HTTP en clair | Interdit, sauf en debug vers `10.0.2.2`/`localhost`/`127.0.0.1` (`src/debug/res/xml`) | Le backend local tourne en HTTP |
@@ -208,7 +231,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   possible de 100 % (100 % des lignes à P2A26E1-65). Les branches restantes sont celles que le compilateur
   Compose ajoute aux `@Composable` (masques `$changed`). Exclusions :
   `BuildConfig`, `ComposableSingletons*`, les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
-  (`CameraScanner*`, `ScanRouteKt`).
+  (`CameraScanner*`, `ScanRouteKt`), ou l'application caméra et le sélecteur de photos du système
+  (`PhotoPickersKt`).
 - **Android Lint** (`abortOnError`, `checkDependencies`), **ktlint** 1.8 (`ktlint_code_style = android_studio`,
   soit le guide de style Kotlin de Google) et **detekt** 1.23.8 (`config/detekt/detekt.yml`, construit sur la
   configuration par défaut).

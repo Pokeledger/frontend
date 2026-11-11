@@ -191,6 +191,12 @@ Créer une carte personnelle avec l'un des noms ci-dessous, l'ajouter, puis tent
 | `inventory-servererror` | Erreur serveur; possession inchangée |
 | `inventory-missing` | Retrait simulé sur un autre téléphone, puis `404`; possession obsolète retirée de la fiche |
 
+Les mêmes noms valent pour la **photo d'un exemplaire** (P2A26E1-147, bouton « Photo » de la fiche) : erreur
+réseau, erreur serveur, ou exemplaire retiré ailleurs. Une image de plus de 5 Mio qui ne peut pas être réduite,
+ou un format que le téléphone ne sait pas lire, est refusé avant l'envoi; refuser la permission caméra laisse
+la galerie. Sans ces noms, la photo est gardée par le mock (dossier privé `mock-photos` de l'application debug)
+et remplace l'image du catalogue sur la fiche, les vignettes et les classeurs.
+
 Au retour de la fiche, la Collection relit les pages déjà chargées si une possession a changé (en gardant la position); sinon, « tirer pour rafraîchir » relit les changements faits sur un autre téléphone; les objectifs et cartes manquantes sont recalculés à
 l'ouverture de leur onglet, sans supprimer les cibles recherchées. Les associations aux classeurs restent
 une dépendance non implémentée. Les vérifications sur téléphone réel, la CI et la revue par un pair restent

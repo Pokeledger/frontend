@@ -49,7 +49,9 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 Chemin et filtres de la route de Core, comparés **exactement, sans égard à la casse**, tous combinés :
 `name`, `setId`, `rarity`, `supertype` (`Pokémon`, `Trainer`, `Energy`). **Proposés en plus** : `number`
 (numéro de collection : `133`, `0133` et `133/165` désignent la même carte), `nationalPokedexNumber` (1 à
-1025; une espèce, donc plusieurs cartes possibles, toutes extensions), `finish` (`normal`, `holo`, `reverse`),
+1025; une espèce, donc plusieurs cartes possibles, toutes extensions; le **filtre Pokémon** de l'application,
+P2A26E1-147, envoie aussi ce paramètre : si l'utilisateur a en plus tapé un autre numéro Pokédex dans la
+recherche, aucune carte ne peut répondre aux deux et l'application n'envoie pas de requête), `finish` (`normal`, `holo`, `reverse`),
 `page` (défaut 1) et `pageSize` (défaut 20, 50 au plus). Un paramètre absent n'est pas envoyé. Écarts avec la
 route actuelle de Core, à valider :
 
@@ -94,7 +96,7 @@ route actuelle de Core, à valider :
 | `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
 | `nationalPokedexNumbers` | Numéros nationaux des espèces de la carte; vide pour Dresseur et Énergie |
-| `imageSmall` | URL **https** de l'image, ou `null` (P2A26E1-19 : affichée dans les candidats du scan pour distinguer les impressions; « Pas d'image » si absente ou en `http://`) |
+| `imageSmall` | URL **https** de l'image, ou `null`. Affichée dans le catalogue, l'inventaire, la fiche, les classeurs, les objectifs et les candidats du scan (P2A26E1-19, P2A26E1-147); un cadre neutre « Pas d'image » si absente, en `http://` ou en échec. Le catalogue simulé n'en donne **aucune** : le client ne veut pas de fausses images |
 | `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune |
 | `isLocal` | `true` pour une carte créée par l'utilisateur |
 
@@ -119,6 +121,27 @@ Toutes les extensions, sans pagination (environ 200), pour les filtres Extension
 
 `supported: false` : extension affichée mais non prise en charge (RM-CAT-09). Une liste incomplète ne doit
 jamais être présentée comme complète : en cas de panne, l'application affiche « Réessayer ».
+
+Depuis P2A26E1-147, c'est aussi le **premier écran du catalogue** : l'application liste les extensions, puis
+les cartes de celle choisie (`GET /cards?setId=`). Une recherche ou un filtre sans extension interroge tout le
+catalogue.
+
+### `GET /pokemon` (proposé, P2A26E1-147)
+
+Les Pokémon dont le catalogue a des cartes, pour le filtre Pokémon du catalogue et de l'inventaire, sans
+pagination (1025 au plus) :
+
+```json
+{ "items": [{ "nationalPokedexNumber": 133, "name": "Eevee" }] }
+```
+
+`name` est le nom du fournisseur (anglais, comme les cartes). Le filtre envoie le **numéro national**
+(`nationalPokedexNumber` de `GET /cards`, `GET /collection/items`, `/sets` et `/summary`), jamais un numéro de
+collection ni un identifiant fournisseur. L'application trie par numéro, garde un seul nom par numéro et ignore
+un numéro ≤ 0 ou un nom vide. Core peut calculer la liste depuis `catalog.cards` (numéros distincts); le nom à
+retenir pour un numéro (« Eevee » plutôt que « Eevee ex ») est **à décider par le backend** (le mock prend le
+nom de carte le plus court, sans « ex »). Une panne affiche « Pokémon indisponibles. Réessayer »; les autres
+filtres restent utilisables.
 
 ### `POST /catalog/verify`
 
@@ -298,6 +321,11 @@ une à une : ils passent à la vue « Par carte », et « Ordre par défaut » r
 { "items": [ { "id": "...", "card": { "...": "..." }, "finish": "holo", "quantity": 5, "duplicates": 4 } ], "page": 1, "pageSize": 20, "total": 1 }
 ```
 
+`photoUrl` (proposé, P2A26E1-147 et P2A26E1-148) : URL **https** de la photo de cet exemplaire envoyée par
+l'utilisateur, absente sans photo. Toute réponse qui porte une possession (`/collection/items`,
+`/collection/sets`, `POST`, `PATCH`) la donne. L'application l'affiche **à la place** de `imageSmall`; une URL
+`http://` est ignorée.
+
 ### `GET /collection/sets` (proposé)
 
 La vue « Par extension » de la Collection : **une ligne par extension**, avec les premières cartes possédées, pour
@@ -412,6 +440,35 @@ Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `
 confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
 serveur simulé retire ces associations.
 La résolution des modifications simultanées reste à confirmer avec le client.
+
+### `PUT /collection/items/{id}/photo` (proposé, backend P2A26E1-148)
+
+Envoie la photo d'un exemplaire (la carte physique de l'utilisateur, dans cette finition) et remplace la
+précédente. `multipart/form-data`, une seule partie `image` (nom de fichier indicatif). Types acceptés :
+`image/jpeg`, `image/png`, `image/webp`; **5 Mio au plus**. L'application réduit d'abord une grande photo
+(2048 px de côté au plus, JPEG, redressée selon l'EXIF) et refuse avant l'envoi ce que le serveur refuserait.
+
+`200 OK` : la possession, même corps que `POST /collection/items`, avec `photoUrl`. Proposition : `photoUrl` est
+une URL **signée et à durée limitée** (ou publique et non devinable) que l'application charge comme une image du
+catalogue, **sans** jeton de session : le chargeur d'images n'envoie jamais le jeton. Le stockage et la durée de
+conservation sont à décider par le backend (P2A26E1-148). La photo est privée : jamais visible d'un autre compte.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `404` | `ITEM_NOT_FOUND` | possession inconnue ou d'un autre compte |
+| `413` | `PHOTO_TOO_LARGE` | plus de 5 Mio |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | ni JPEG, ni PNG, ni WebP |
+
+### `DELETE /collection/items/{id}/photo` (proposé, backend P2A26E1-148)
+
+Retire la photo : l'image du catalogue est de nouveau affichée. `200 OK` : la possession, sans `photoUrl`;
+`404 ITEM_NOT_FOUND` comme ci-dessus. Proposition : retirer la possession retire aussi sa photo; une fusion de
+finitions (`PATCH`) garde la photo de la possession conservée.
+
+Messages de l'application : hors ligne (« Impossible de joindre le serveur »), erreur serveur, fichier trop
+gros (« 5 Mo au maximum »), format non pris en charge, permission caméra refusée (la galerie reste
+disponible), aucune application de caméra, image illisible, exemplaire retiré ailleurs. Aucun succès n'est
+affiché avant la réponse `200`.
 
 ## Erreurs communes
 
