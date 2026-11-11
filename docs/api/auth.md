@@ -8,6 +8,9 @@ de manière sécurisée » (frontend P2A26E1-68, backend P2A26E1-8). Service : *
 > déconnexion. Toute modification est reportée dans ce fichier, puis dans les DTO et les tests.
 >
 > Ce que l'application fait déjà de ce contrat : voir [État dans l'application](#état-dans-lapplication).
+>
+> Récupération du mot de passe (P2A26E1-132) : les ajouts **proposés**, non publiés par le backend,
+> sont séparés dans [`password-recovery-contract.md`](../../password-recovery-contract.md).
 
 ## Parcours
 
