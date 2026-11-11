@@ -459,4 +459,34 @@
     <string name="goal_search_in_goal">Déjà ajoutée</string>
     <string name="goal_save">Enregistrer</string>
     <string name="goal_saving">Enregistrement…</string>
+    <!-- P2A26E1-147: finishes, photo of a copy, catalogue by extension, Pokémon filter. -->
+    <string name="action_close">Fermer</string>
+    <string name="card_finish_choice">Finition</string>
+    <string name="card_photo_description">Photo de ma carte %1$s</string>
+    <string name="card_photo_add">Photo</string>
+    <string name="card_photo_change">Ma photo</string>
+    <string name="card_photo_title">Photo de ma carte (%1$s)</string>
+    <string name="card_photo_explanation">La photo remplace l\'image du catalogue pour cet exemplaire. Elle est envoyée au serveur.</string>
+    <string name="card_photo_camera">Prendre une photo</string>
+    <string name="card_photo_gallery">Choisir dans la galerie</string>
+    <string name="card_photo_restore">Revenir à l\'image du catalogue</string>
+    <string name="card_photo_sending">Envoi de la photo…</string>
+    <string name="card_photo_sent">Photo envoyée : elle remplace l\'image du catalogue.</string>
+    <string name="card_photo_removed">L\'image du catalogue est rétablie.</string>
+    <string name="card_photo_error_permission">Accès à la caméra refusé. Choisissez une image dans la galerie, ou autorisez la caméra dans les réglages du téléphone.</string>
+    <string name="card_photo_error_camera">Aucune application de caméra n\'est disponible. Choisissez une image dans la galerie.</string>
+    <string name="card_photo_error_unreadable">Impossible de lire cette image. Choisissez-en une autre.</string>
+    <string name="card_photo_error_too_large">Image trop volumineuse : %1$d Mo au maximum.</string>
+    <string name="card_photo_error_type">Format non pris en charge : choisissez une photo JPEG, PNG ou WebP.</string>
+    <string name="card_photo_error_not_found">Cet exemplaire n\'est plus dans votre collection.</string>
+    <string name="catalogue_sets_title">Extensions</string>
+    <string name="catalogue_sets_hint">Choisissez une extension pour voir ses cartes, ou cherchez dans tout le catalogue.</string>
+    <string name="catalogue_sets_loading">Chargement des extensions…</string>
+    <string name="catalogue_sets_empty">Aucune extension dans le catalogue.</string>
+    <string name="catalogue_sets_unsupported">Extension non prise en charge</string>
+    <string name="catalogue_all_sets">Toutes les extensions</string>
+    <string name="catalogue_search_everywhere">Résultats dans tout le catalogue</string>
+    <string name="filter_pokemon">Pokémon</string>
+    <string name="filter_pokemon_option">n° %1$d · %2$s</string>
+    <string name="filter_pokemon_retry">Pokémon indisponibles. Réessayer</string>
 </resources>

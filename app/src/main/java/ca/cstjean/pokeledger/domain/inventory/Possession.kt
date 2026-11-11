@@ -12,7 +12,9 @@ data class Possession(
     val card: CatalogCard,
     val finish: Finish,
     val quantity: Int,
-    val duplicates: Int = 0
+    val duplicates: Int = 0,
+    /** The photo of the user's own copy, shown instead of the catalog picture; null without one. */
+    val photoUrl: String? = null
 )
 
 /** Every finish owned of one card, as the inventory grid and the card detail show it. */
@@ -32,7 +34,26 @@ data class OwnedCard(val card: CatalogCard, val possessions: List<Possession>) {
     /** The finishes that have a duplicate, in the order of [Finish]. */
     val duplicated: List<Possession> get() = possessions.filter { it.duplicates > 0 }
 
+    /** The finishes owned, in the order of [Finish]. */
+    val finishes: List<Finish> get() = possessions.map {
+        it.finish
+    }.distinct().sortedBy { it.ordinal }
+
+    /**
+     * The finish whose shine the tile shows: holo, then reverse, then normal (no shine), so a card owned
+     * holo looks holo even if a normal copy is owned too.
+     */
+    val showcaseFinish: Finish?
+        get() = SHOWCASE_ORDER.firstOrNull { it in finishes }
+
+    /** The photo of a copy, if one has one: the copy of [showcaseFinish] first. */
+    val photoUrl: String?
+        get() = possessions.sortedBy { SHOWCASE_ORDER.indexOf(it.finish) }
+            .firstNotNullOfOrNull { it.photoUrl }
+
     companion object {
+        private val SHOWCASE_ORDER = listOf(Finish.HOLO, Finish.REVERSE, Finish.NORMAL)
+
         /**
          * Groups [possessions] by card, in the order of their first appearance, finishes in the order of
          * [Finish]. A card split over two pages is merged once both are loaded.

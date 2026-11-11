@@ -108,6 +108,7 @@ data class CollectionListActions(
     val onSetChange: (String?) -> Unit = {},
     val onRarityChange: (String?) -> Unit = {},
     val onFinishChange: (Finish?) -> Unit = {},
+    val onPokemonChange: (Int?) -> Unit = {},
     val onQuantityChange: (QuantityFilter?) -> Unit = {},
     val onSortChange: (InventorySort) -> Unit = {},
     val onViewChange: (byCard: Boolean) -> Unit = {},
@@ -139,6 +140,7 @@ private fun CollectionListViewModel.actions(
     onSetChange = ::onSetChange,
     onRarityChange = ::onRarityChange,
     onFinishChange = ::onFinishChange,
+    onPokemonChange = ::onPokemonChange,
     onQuantityChange = ::onQuantityChange,
     onSortChange = ::onSortChange,
     onViewChange = ::onViewChange,
@@ -285,20 +287,23 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
             // « Par extension | Par carte », then the filters (Rareté, Finition, Quantité).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
             ViewChoice(state.filter.sort, actions)
-            // « Par extension »: Rareté, Finition and Quantité (extensions by number of cards owned).
-            // « Par carte »: Rareté and Finition, then Nom and Quantité: two boxes per line.
+            // « Par extension »: Rareté, Finition, Pokémon and Quantité (extensions by number of cards owned).
+            // « Par carte »: Rareté, Finition and Pokémon, then Nom and Quantité.
             val byCard = state.filter.sort != InventorySort.SET
             CardFilterRow(
                 values = CardFilterValues(
                     sets = emptyList(),
                     setId = null,
                     rarity = state.filter.rarity,
-                    finish = state.filter.finish
+                    finish = state.filter.finish,
+                    pokemon = state.pokemon,
+                    pokemonNumber = state.filter.pokemon
                 ),
                 actions = CardFilterActions(
                     onSet = null,
                     onRarity = actions.onRarityChange,
-                    onFinish = actions.onFinishChange
+                    onFinish = actions.onFinishChange,
+                    onPokemon = actions.onPokemonChange
                 ),
                 extra = if (byCard) {
                     null
@@ -464,12 +469,15 @@ private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListAction
                 sets = state.sets,
                 setId = state.filter.setId,
                 rarity = state.filter.rarity,
-                finish = state.filter.finish
+                finish = state.filter.finish,
+                pokemon = state.pokemon,
+                pokemonNumber = state.filter.pokemon
             ),
             actions = CardFilterActions(
                 onSet = actions.onSetChange,
                 onRarity = actions.onRarityChange,
-                onFinish = actions.onFinishChange
+                onFinish = actions.onFinishChange,
+                onPokemon = actions.onPokemonChange
             ),
             modifier = Modifier.padding(vertical = 8.dp),
             extra = { SortChip(state.filter.sort, actions.onSortChange, tags) }

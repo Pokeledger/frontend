@@ -21,6 +21,7 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
+import ca.cstjean.pokeledger.ui.addcard.FakeCardPhotoRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -45,6 +46,7 @@ class CardDetailScreenTest {
     private val holo = Possession("p1", eevee, Finish.HOLO, 1)
     private val normal = Possession("p2", eevee, Finish.NORMAL, 1)
     private val bindersViewModel = CardBindersViewModel(FakeBinderRepository())
+    private val photoViewModel = CardPhotoViewModel(FakeCardPhotoRepository())
 
     private fun show(state: CardDetailUiState, actions: CardDetailActions = CardDetailActions()) {
         composeRule.setContent { PokeLedgerTheme { CardDetailScreen(state, actions) } }
@@ -78,7 +80,7 @@ class CardDetailScreenTest {
                 owned = OwnedCard(eevee, emptyList()),
                 isLoading = false
             ),
-            CardDetailActions(onAdd = { added = it }, onBack = { back++ })
+            CardDetailActions(onAdd = { card, _ -> added = card }, onBack = { back++ })
         )
 
         composeRule.onNodeWithText("0").performScrollTo().assertIsDisplayed()
@@ -209,8 +211,9 @@ class CardDetailScreenTest {
                 CardDetailRoute(
                     viewModel,
                     bindersViewModel,
+                    photoViewModel,
                     onBack = {},
-                    onAdd = {},
+                    onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )
             }
@@ -239,8 +242,9 @@ class CardDetailScreenTest {
                 CardDetailRoute(
                     viewModel,
                     bindersViewModel,
+                    photoViewModel,
                     onBack = {},
-                    onAdd = {},
+                    onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )
             }
@@ -269,8 +273,9 @@ class CardDetailScreenTest {
                 CardDetailRoute(
                     viewModel,
                     bindersViewModel,
+                    photoViewModel,
                     onBack = {},
-                    onAdd = {},
+                    onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )
             }

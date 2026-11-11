@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
+import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -416,7 +417,12 @@ class InventoryViewModelTest {
     }
 
     private fun TestScope.duplicates(result: InventoryResult = page(holo, normal)) =
-        DuplicatesViewModel(repository, sets, changes).also {
+        DuplicatesViewModel(
+            repository,
+            sets,
+            changes,
+            SharedPokemon(FakeCatalogRepository())
+        ).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -750,6 +756,7 @@ private class CardListViewModel(
     repository,
     sets,
     changes,
+    SharedPokemon(FakeCatalogRepository()),
     fixedQuantity = null,
     withSummary = false,
     withShelves = false

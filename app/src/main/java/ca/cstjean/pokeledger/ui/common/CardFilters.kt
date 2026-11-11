@@ -11,12 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 
 /** Test tags of the filter chips; each choice is `<chip>_<value>` (`_all` to clear). */
 object FilterTags {
@@ -24,6 +26,7 @@ object FilterTags {
     const val RARITY = "filter_rarity"
     const val FINISH = "filter_finish"
     const val CATEGORY = "filter_category"
+    const val POKEMON = "filter_pokemon"
 }
 
 /** What a row of filters shows and changes. [onCategory] and [onSet] null hide the category and extension chips. */
@@ -32,14 +35,19 @@ data class CardFilterValues(
     val setId: String?,
     val rarity: String?,
     val finish: Finish?,
-    val category: CardCategory? = null
+    val category: CardCategory? = null,
+    /** The Pokémon offered by the Pokémon filter, and the one chosen (its Pokédex number). */
+    val pokemon: List<PokemonSpecies> = emptyList(),
+    val pokemonNumber: Int? = null
 )
 
 data class CardFilterActions(
     val onSet: ((String?) -> Unit)? = {},
     val onRarity: (String?) -> Unit = {},
     val onFinish: (Finish?) -> Unit = {},
-    val onCategory: ((CardCategory?) -> Unit)? = null
+    val onCategory: ((CardCategory?) -> Unit)? = null,
+    /** Null hides the Pokémon chip. */
+    val onPokemon: ((Int?) -> Unit)? = null
 )
 
 /**
@@ -116,6 +124,9 @@ fun CardFilterRow(
             fill = fill,
             chipHeight = height
         )
+        actions.onPokemon?.let { onPokemon ->
+            PokemonChip(values, onPokemon, chip, fill, height)
+        }
         actions.onCategory?.let { onCategory ->
             FilterChipMenu(
                 label = stringResource(R.string.filter_category),
@@ -133,6 +144,37 @@ fun CardFilterRow(
         }
         extra?.invoke(this)
     }
+}
+
+/**
+ * The Pokémon filter (P2A26E1-147): one choice per Pokémon of the catalog, by Pokédex number, combined with
+ * the other filters. The chip shows the chosen name.
+ */
+@Composable
+private fun PokemonChip(
+    values: CardFilterValues,
+    onPokemon: (Int?) -> Unit,
+    modifier: Modifier,
+    fill: Boolean,
+    height: Dp?
+) {
+    val all = stringResource(R.string.filter_all)
+    FilterChipMenu(
+        label = stringResource(R.string.filter_pokemon),
+        selected = values.pokemonNumber,
+        options = listOf(FilterOption<Int>(null, all)) + values.pokemon.map {
+            FilterOption(
+                it.pokedexNumber,
+                stringResource(R.string.filter_pokemon_option, it.pokedexNumber, it.name),
+                shortLabel = it.name
+            )
+        },
+        onSelect = onPokemon,
+        tag = FilterTags.POKEMON,
+        modifier = modifier,
+        fill = fill,
+        chipHeight = height
+    )
 }
 
 /** The height of the chips of a row that fills its width (as the view chips of the inventory). */

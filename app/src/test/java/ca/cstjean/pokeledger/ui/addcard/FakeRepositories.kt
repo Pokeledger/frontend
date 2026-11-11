@@ -9,17 +9,23 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
+import ca.cstjean.pokeledger.domain.catalog.PokemonResult
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
+import ca.cstjean.pokeledger.domain.inventory.CardPhotoRepository
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
+import ca.cstjean.pokeledger.domain.inventory.PhotoResult
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.RemoveResult
 import ca.cstjean.pokeledger.domain.inventory.ShelvesResult
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
@@ -120,6 +126,42 @@ class FakeCatalogRepository : CatalogRepository {
         verified += draft
         return verifyHold.awaitOr { verifyResult }
     }
+
+    var pokemonResult: PokemonResult = PokemonResult.Success(
+        listOf(PokemonSpecies(25, "Pikachu"), PokemonSpecies(133, "Eevee"))
+    )
+    var pokemonCalls = 0
+        private set
+
+    override suspend fun pokemon(): PokemonResult {
+        pokemonCalls++
+        return pokemonResult
+    }
+}
+
+/** Photos of copies: records each call and answers [result] (the possession is echoed back by default). */
+class FakeCardPhotoRepository : CardPhotoRepository {
+    val uploads = mutableListOf<Pair<String, PhotoUpload>>()
+    val removals = mutableListOf<String>()
+    var result: ((String, String?) -> PhotoResult)? = null
+    private val hold = Hold<PhotoResult>()
+
+    fun hold() = hold.arm()
+
+    fun answer(value: PhotoResult) = hold.release(value)
+
+    override suspend fun upload(possessionId: String, photo: PhotoUpload): PhotoResult {
+        uploads += possessionId to photo
+        return hold.awaitOr { answerFor(possessionId, "https://photos.test/$possessionId.jpg") }
+    }
+
+    override suspend fun remove(possessionId: String): PhotoResult {
+        removals += possessionId
+        return hold.awaitOr { answerFor(possessionId, null) }
+    }
+
+    private fun answerFor(id: String, url: String?): PhotoResult = result?.invoke(id, url)
+        ?: PhotoResult.Success(Possession(id, card(), Finish.NORMAL, 1, photoUrl = url))
 }
 
 class FakeInventoryRepository : InventoryRepository {

@@ -6,6 +6,7 @@ import ca.cstjean.pokeledger.data.common.mock.StoredGoal
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
@@ -28,7 +29,7 @@ class MockInventoryApiTest {
 
     @Test
     fun theDefaultLatencyConstructor_exists() {
-        MockInventoryApi(test.json, test.server)
+        MockInventoryApi(test.json, test.server, InMemoryMockPhotoFiles())
     }
 
     @Test

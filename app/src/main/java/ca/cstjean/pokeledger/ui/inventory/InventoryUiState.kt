@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.CardSet
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
@@ -32,6 +33,8 @@ data class InventoryUiState(
     val page: Int = 0,
     val hasMore: Boolean = false,
     val sets: List<CardSet> = emptyList(),
+    /** The Pokémon of the Pokémon filter. */
+    val pokemon: List<PokemonSpecies> = emptyList(),
     val summary: CollectionSummary? = null,
     val summaryFailed: Boolean = false,
     /** Incremented by each new list (criteria changed, « Réessayer »); a pull keeps it. */

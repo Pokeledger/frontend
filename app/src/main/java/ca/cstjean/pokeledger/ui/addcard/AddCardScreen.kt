@@ -65,7 +65,12 @@ object AddCardTags {
 }
 
 /** What the scan hands to the add flow: a candidate the user picked, or the name to search by hand. */
-data class AddCardStart(val card: CatalogCard? = null, val query: String = "")
+data class AddCardStart(
+    val card: CatalogCard? = null,
+    val query: String = "",
+    /** The finish chosen on the card detail, preselected in the details step (P2A26E1-147). */
+    val finish: Finish? = null
+)
 
 /** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
 data class AddCardActions(
@@ -102,7 +107,7 @@ fun AddCardRoute(
     viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId")
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(flowId) { viewModel.start(start.card, start.query) }
+    LaunchedEffect(flowId) { viewModel.start(start.card, start.query, start.finish) }
     LaunchedEffect(state.added) { if (state.added != null) onAdded() }
     val back = { if (!viewModel.onBack()) onClose() }
     BackHandler(onBack = back)

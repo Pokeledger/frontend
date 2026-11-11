@@ -57,7 +57,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.ui.common.CardArt
+import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -383,7 +383,13 @@ private fun EntryRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CardArt(Modifier.width(44.dp))
+            CardImage(
+                imageUrl = card.imageUrl,
+                cardName = card.name,
+                modifier = Modifier.width(44.dp),
+                finish = entry.possession.finish,
+                photoUrl = entry.possession.photoUrl
+            )
             EntryTexts(entry, Modifier.weight(1f))
             if (row.editing) {
                 DragHandle(entry.id, reorder)

@@ -34,6 +34,10 @@ interface CatalogApi {
     @GET("sets")
     suspend fun sets(): Response<CardSetListDto>
 
+    /** The Pokémon the catalog has cards of, for the Pokémon filter (proposed). */
+    @GET("pokemon")
+    suspend fun pokemon(): Response<PokemonListDto>
+
     @POST("catalog/verify")
     suspend fun verify(@Body body: VerifyRequestDto): Response<VerifyResponseDto>
 

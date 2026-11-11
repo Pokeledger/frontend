@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The photo of a copy taken with the camera application (card detail): one file in the private cache,
+     replaced by the next photo. Nothing else is shared. -->
+<paths>
+    <cache-path
+        name="photos"
+        path="photos/" />
+</paths>

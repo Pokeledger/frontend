@@ -467,7 +467,7 @@ class InventoryShelvesScreenTest {
     }
 
     @Test
-    fun theCardView_hasTwoBoxesPerLine_RarityAndFinishThenNameAndQuantity_alignedOnTheViewChips() {
+    fun theCardView_hasRarityFinishAndPokemon_thenNameAndQuantity_alignedOnTheViewChips() {
         show(
             ui(
                 isLoading = false,
@@ -482,22 +482,24 @@ class InventoryShelvesScreenTest {
         val card = boundsOf(InventoryTags.VIEW_CARD)
         val rarity = boundsOf(FilterTags.RARITY)
         val finish = boundsOf(FilterTags.FINISH)
+        val pokemon = boundsOf(FilterTags.POKEMON)
         val byName = boundsOf(InventoryTags.sort(InventorySort.NAME))
         val byQuantity = boundsOf(InventoryTags.QUANTITY_ORDER)
 
         // The search field spans what the two view chips span.
         assertEquals(set.left, search.left, 1f)
         assertEquals(card.right, search.right, 1f)
-        // Line 1: Rareté | Finition, the same two boxes as « Par extension | Par carte ».
+        // Line 1: Rareté | Finition | Pokémon (P2A26E1-147), three boxes of one size across the view chips.
         assertEquals(set.left, rarity.left, 1f)
-        assertEquals(card.right, finish.right, 1f)
-        assertEquals(set.width, rarity.width, 1f)
-        assertEquals(set.width, finish.width, 1f)
-        // Line 2: Nom | Quantité, one under the other.
-        assertEquals(rarity.left, byName.left, 1f)
-        assertEquals(finish.left, byQuantity.left, 1f)
-        assertEquals(rarity.width, byName.width, 1f)
-        assertEquals(rarity.width, byQuantity.width, 1f)
+        assertEquals(card.right, pokemon.right, 1f)
+        assertEquals(rarity.width, finish.width, 1f)
+        assertEquals(rarity.width, pokemon.width, 1f)
+        assertEquals(rarity.top, pokemon.top, 0.5f)
+        // Line 2: Nom | Quantité, the same two boxes as « Par extension | Par carte ».
+        assertEquals(set.left, byName.left, 1f)
+        assertEquals(card.right, byQuantity.right, 1f)
+        assertEquals(set.width, byName.width, 1f)
+        assertEquals(set.width, byQuantity.width, 1f)
         assertEquals(set.height, byName.height, 1f)
         // Level with « Nom »: same top, same bottom.
         assertEquals(byName.top, byQuantity.top, 0.5f)

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
 import ca.cstjean.pokeledger.ui.addcard.AddCardStart
 import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
@@ -52,6 +53,7 @@ import ca.cstjean.pokeledger.ui.binders.BindersViewModel
 import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
 import ca.cstjean.pokeledger.ui.card.CardDetailRoute
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
@@ -119,9 +121,14 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         detailCardId = card.id
     }
 
-    fun openAdd(card: CatalogCard?, query: String = "", fromScan: Boolean = false) {
+    fun openAdd(
+        card: CatalogCard?,
+        query: String = "",
+        fromScan: Boolean = false,
+        finish: Finish? = null
+    ) {
         addFlow++
-        addStart = AddCardStart(card, query)
+        addStart = AddCardStart(card, query, finish)
         addFromScan = fromScan
         addOpen = true
     }
@@ -188,13 +195,16 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
                 val cardBinders =
                     hiltViewModel<CardBindersViewModel>(key = "card-binders-$session-$detailVisit")
+                val cardPhoto =
+                    hiltViewModel<CardPhotoViewModel>(key = "card-photo-$session-$detailVisit")
                 // Also when coming back from an addition: the copies owned are read again.
                 LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
                 CardDetailRoute(
                     viewModel = detail,
                     bindersViewModel = cardBinders,
+                    photoViewModel = cardPhoto,
                     onBack = { detailCardId = null },
-                    onAdd = { openAdd(it) },
+                    onAdd = { card, finish -> openAdd(card, finish = finish) },
                     onOpenGoals = { select(MainTab.GOALS) }
                 )
             } else {

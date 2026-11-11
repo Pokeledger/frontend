@@ -40,9 +40,11 @@ import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.binders.CardBindersUiState
 import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
-import ca.cstjean.pokeledger.ui.common.CardArt
+import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
+import ca.cstjean.pokeledger.ui.common.FinishBadge
+import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.LocalBadge
@@ -74,14 +76,30 @@ object CardDetailTags {
     const val REMOVE_CANCEL = "card_remove_cancel"
     const val REMOVE_ERROR = "card_remove_error"
 
+    const val FINISHES = "card_finishes"
+    const val IMAGE = "card_image"
+    const val PHOTO_SENDING = "card_photo_sending"
+    const val PHOTO_ERROR = "card_photo_error"
+    const val PHOTO_DONE = "card_photo_done"
+    const val PHOTO_CAMERA = "card_photo_camera"
+    const val PHOTO_GALLERY = "card_photo_gallery"
+    const val PHOTO_REMOVE = "card_photo_remove"
+    const val PHOTO_CANCEL = "card_photo_cancel"
+
     fun changeFinish(possessionId: String) = "card_change_finish_$possessionId"
 
     fun remove(possessionId: String) = "card_remove_$possessionId"
+
+    fun photo(possessionId: String) = "card_photo_$possessionId"
+
+    /** A chip of the finish looked at, and added by « Ajouter à ma collection ». */
+    fun viewFinish(finish: Finish) = "card_view_finish_${finish.apiValue}"
 }
 
 data class CardDetailActions(
     val onBack: () -> Unit = {},
-    val onAdd: (CatalogCard) -> Unit = {},
+    /** « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). */
+    val onAdd: (CatalogCard, Finish?) -> Unit = { _, _ -> },
     val onRetry: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
     val onDismissEdit: () -> Unit = {},
@@ -95,22 +113,50 @@ data class CardDetailActions(
     val onOpenGoals: () -> Unit = {}
 )
 
+/** Callbacks of the photo of a copy (P2A26E1-147). */
+data class CardPhotoActions(
+    val onChoose: (Possession) -> Unit = {},
+    val onDismiss: () -> Unit = {},
+    val onTakePhoto: () -> Unit = {},
+    val onChooseFromGallery: () -> Unit = {},
+    val onRemovePhoto: () -> Unit = {},
+    val onClearMessage: () -> Unit = {}
+)
+
 @Composable
-@Suppress("LongParameterList") // The route wires two ViewModels and the exits.
+@Suppress("LongParameterList", "LongMethod") // The route wires three ViewModels and the exits.
 fun CardDetailRoute(
     viewModel: CardDetailViewModel,
     bindersViewModel: CardBindersViewModel,
+    photoViewModel: CardPhotoViewModel,
     onBack: () -> Unit,
-    onAdd: (CatalogCard) -> Unit,
+    onAdd: (CatalogCard, Finish?) -> Unit,
     onOpenGoals: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val bindersState by bindersViewModel.state.collectAsStateWithLifecycle()
+    val photoState by photoViewModel.state.collectAsStateWithLifecycle()
     // The binders are read again each time the possessions were: a removal or a merge changes them.
     val cardId = state.card?.id
     LaunchedEffect(cardId, state.owned) {
         if (cardId != null && state.owned != null) bindersViewModel.load(cardId)
     }
+    // After a photo was sent or removed, the possessions (and their photos) are read again.
+    LaunchedEffect(photoState.completed) {
+        if (photoState.completed > 0) viewModel.refresh()
+    }
+    val pickers = rememberPhotoPickers(
+        PhotoPickerCallbacks(
+            onRead = { read ->
+                when (read) {
+                    is PhotoRead.Ready -> photoViewModel.send(read.upload)
+                    is PhotoRead.Refused -> photoViewModel.fail(read.error)
+                }
+            },
+            onCancelled = photoViewModel::cancelPicking,
+            onFailed = photoViewModel::fail
+        )
+    )
     CardDetailScreen(
         state = state,
         actions = CardDetailActions(
@@ -134,6 +180,21 @@ fun CardDetailRoute(
             onClose = bindersViewModel::clearMessages,
             onSearch = bindersViewModel::search,
             onClosedByItself = bindersViewModel::consumeClose
+        ),
+        photoState = photoState,
+        photoActions = CardPhotoActions(
+            onChoose = photoViewModel::choose,
+            onDismiss = photoViewModel::dismiss,
+            onTakePhoto = {
+                photoViewModel.startPicking()
+                pickers.takePhoto()
+            },
+            onChooseFromGallery = {
+                photoViewModel.startPicking()
+                pickers.chooseFromGallery()
+            },
+            onRemovePhoto = photoViewModel::removePhoto,
+            onClearMessage = photoViewModel::clearMessage
         )
     )
 }
@@ -152,12 +213,16 @@ private fun DetailHeader(onBack: () -> Unit) {
 
 /** « Fiche de la carte » of the Évoli mock-up. */
 @Composable
+// The detail, its binders and its photos: one state and its actions each.
+@Suppress("LongParameterList")
 fun CardDetailScreen(
     state: CardDetailUiState,
     actions: CardDetailActions,
     modifier: Modifier = Modifier,
     bindersState: CardBindersUiState = CardBindersUiState(),
-    binderActions: CardBinderActions = CardBinderActions()
+    binderActions: CardBinderActions = CardBinderActions(),
+    photoState: CardPhotoUiState = CardPhotoUiState(),
+    photoActions: CardPhotoActions = CardPhotoActions()
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     val possessions = state.owned?.possessions.orEmpty()
@@ -208,10 +273,12 @@ fun CardDetailScreen(
                 state = state,
                 actions = actions,
                 bindersState = bindersState,
-                onOpenPicker = { pickerOpen = true }
+                onOpenPicker = { pickerOpen = true },
+                photo = CardPhotoSectionState(photoState, photoActions)
             )
         }
     }
+    photoState.choosing?.let { PhotoSourceDialog(it, photoActions) }
     state.editing?.let { FinishDialog(it, state, actions) }
     state.removing?.let { possession ->
         val known = bindersState.takeIf { it.failure == null && !it.isLoading }
@@ -219,14 +286,29 @@ fun CardDetailScreen(
     }
 }
 
+/**
+ * The finish shown first: the one owned that shines most (holo, then reverse), else normal, else the first
+ * the card exists in.
+ */
+private fun initialFinish(card: CatalogCard, owned: OwnedCard?): Finish? =
+    owned?.showcaseFinish?.takeIf { it in card.availableFinishes }
+        ?: Finish.NORMAL.takeIf { it in card.availableFinishes }
+        ?: card.availableFinishes.firstOrNull()
+
 @Composable
+@Suppress("LongParameterList", "LongMethod") // The sections of the detail, top to bottom.
 private fun CardContent(
     card: CatalogCard,
     state: CardDetailUiState,
     actions: CardDetailActions,
     bindersState: CardBindersUiState,
-    onOpenPicker: () -> Unit
+    onOpenPicker: () -> Unit,
+    photo: CardPhotoSectionState
 ) {
+    // The finish looked at, and added by « Ajouter à ma collection » (P2A26E1-147).
+    var chosen by rememberSaveable(card.id) { mutableStateOf<Finish?>(null) }
+    val shown = chosen?.takeIf { it in card.availableFinishes } ?: initialFinish(card, state.owned)
+    val shownPossession = state.owned?.possessions?.firstOrNull { it.finish == shown }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -234,7 +316,13 @@ private fun CardContent(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CardArt(Modifier.width(150.dp))
+        CardImage(
+            imageUrl = card.imageUrl,
+            cardName = card.name,
+            finish = shown,
+            photoUrl = shownPossession?.photoUrl,
+            modifier = Modifier.width(150.dp).testTag(CardDetailTags.IMAGE)
+        )
         Text(
             text = card.name,
             style = MaterialTheme.typography.headlineSmall,
@@ -244,6 +332,19 @@ private fun CardContent(
         )
         Text(text = cardReference(card), style = MaterialTheme.typography.bodyMedium)
         if (card.isLocal) LocalBadge(Modifier.padding(top = 4.dp))
+        Text(
+            text = stringResource(R.string.card_finish_choice),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+        )
+        FinishSelector(
+            available = card.availableFinishes,
+            selected = shown,
+            onSelect = { chosen = it },
+            enabled = !state.isMutating,
+            chipTag = CardDetailTags::viewFinish,
+            modifier = Modifier.testTag(CardDetailTags.FINISHES)
+        )
         Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             DetailRow(
                 stringResource(R.string.card_rarity),
@@ -253,7 +354,7 @@ private fun CardContent(
                 stringResource(R.string.card_category),
                 stringResource(categoryLabel(card.category))
             )
-            OwnedRows(state, actions)
+            OwnedRows(state, actions, photo)
             DetailRow(
                 stringResource(R.string.card_binders),
                 bindersSummary(bindersState),
@@ -270,7 +371,7 @@ private fun CardContent(
         }
         val owned = state.owned.takeIf { !state.isLoading }
         CardButtons(
-            onAdd = { actions.onAdd(card) },
+            onAdd = { actions.onAdd(card, shown) },
             enabled = !state.isMutating,
             binder = BinderButton(
                 enabled = owned?.possessions?.isNotEmpty() == true && !state.isMutating,
@@ -360,7 +461,12 @@ private fun UnownedNote(onOpenGoals: () -> Unit) {
 }
 
 @Composable
-private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
+@Suppress("LongMethod") // One row per copy: its badge, then its photo, edit and remove buttons.
+private fun OwnedRows(
+    state: CardDetailUiState,
+    actions: CardDetailActions,
+    photo: CardPhotoSectionState
+) {
     val failure = state.failure
     val owned = state.owned.takeIf { !state.isLoading }
     val value = when {
@@ -374,20 +480,38 @@ private fun OwnedRows(state: CardDetailUiState, actions: CardDetailActions) {
         if (failure != null) {
             FailureWithRetry(failure, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
         }
+        PhotoStatus(photo)
         owned?.possessions?.forEach { possession ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                FinishBadge(
+                    finish = possession.finish,
                     text = stringResource(
                         R.string.owned_finish_count,
                         stringResource(finishLabel(possession.finish)),
                         possession.quantity
                     ),
-                    style = MaterialTheme.typography.bodyMedium
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                TextButton(
+                    onClick = { photo.actions.onChoose(possession) },
+                    enabled = !photo.state.isSending && !state.isMutating,
+                    modifier = Modifier.testTag(CardDetailTags.photo(possession.id))
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (possession.photoUrl != null) {
+                                R.string.card_photo_change
+                            } else {
+                                R.string.card_photo_add
+                            }
+                        ),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
                 TextButton(
                     onClick = { actions.onEdit(possession) },
                     modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))

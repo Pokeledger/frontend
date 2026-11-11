@@ -4,7 +4,6 @@ package ca.cstjean.pokeledger.ui.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.ui.goals.priorityLabel
@@ -254,28 +254,10 @@ fun <T> FilterChipMenu(
     }
 }
 
-/** Placeholder of a card picture, as in the mock-up (no picture is downloaded yet). */
-@Composable
-fun CardArt(modifier: Modifier = Modifier, dashed: Boolean = false) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .aspectRatio(CARD_ASPECT_RATIO)
-            .clip(shape)
-            .then(
-                if (dashed) {
-                    Modifier.border(
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        shape
-                    )
-                } else {
-                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-                }
-            )
-    )
-}
-
-/** A card of the inventory grid: its picture, its name, [subtitle] and an optional [badge]. */
+/**
+ * A card of the inventory grid: its picture (the user's [photoUrl] first) with the shine of [shine], its
+ * name, [subtitle], the [finishes] owned as icons, and an optional [badge].
+ */
 @Composable
 @Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
 fun CardTile(
@@ -284,7 +266,10 @@ fun CardTile(
     onClick: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
-    badge: String? = null
+    badge: String? = null,
+    finishes: List<Finish> = emptyList(),
+    shine: Finish? = null,
+    photoUrl: String? = null
 ) {
     Column(
         modifier = modifier
@@ -294,7 +279,14 @@ fun CardTile(
             .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        CardArt(Modifier.fillMaxWidth())
+        CardImage(
+            imageUrl = card.imageUrl,
+            cardName = card.name,
+            finish = shine,
+            photoUrl = photoUrl,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (finishes.isNotEmpty()) FinishBadges(finishes, compact = true)
         Text(
             text = card.name,
             style = MaterialTheme.typography.labelLarge,
@@ -314,7 +306,10 @@ fun CardTile(
     }
 }
 
-/** A line of the catalogue: a round marker, the name, then the extension and the number. */
+/**
+ * A line of the catalogue: the picture (or its neutral frame), the name, the extension and the number, then
+ * the finishes the card exists in, each with its icon and name.
+ */
 @Composable
 fun CardLine(card: CatalogCard, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
     Row(
@@ -326,19 +321,18 @@ fun CardLine(card: CatalogCard, onClick: () -> Unit, tag: String, modifier: Modi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        Column(modifier = Modifier.weight(1f)) {
+        CardImage(card.imageUrl, card.name, Modifier.width(44.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(text = card.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = cardReference(card),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            FinishBadges(card.availableFinishes, Modifier.padding(top = 2.dp))
         }
         if (card.isLocal) LocalBadge()
     }
@@ -481,8 +475,6 @@ fun InfoPanel(title: String, message: String, tag: String, modifier: Modifier = 
 
 /** Space between the filter chips of a row. */
 val FilterSpacing = Arrangement.spacedBy(12.dp)
-
-private const val CARD_ASPECT_RATIO = 63f / 88f
 
 // The same field with less room above and below the text: the M3 field keeps 56 dp, this one only what it holds.
 @Composable

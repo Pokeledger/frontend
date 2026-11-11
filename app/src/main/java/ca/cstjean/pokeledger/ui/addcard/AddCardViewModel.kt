@@ -67,11 +67,11 @@ class AddCardViewModel @Inject constructor(
      * leaves the flow instead of going to the search), or on a search for [query] when the scan found
      * nothing, so the user can correct the criteria. Without either, nothing changes.
      */
-    fun start(card: CatalogCard?, query: String) {
+    fun start(card: CatalogCard?, query: String, finish: Finish? = null) {
         if (started) return
         started = true
         if (card != null) {
-            startWith(card)
+            startWith(card, finish)
         } else if (query.isNotBlank()) {
             savedStateHandle[KEY_QUERY] = query
             mutableState.update { it.copy(query = query) }
@@ -146,12 +146,15 @@ class AddCardViewModel @Inject constructor(
         }
     }
 
-    fun selectCard(card: CatalogCard) {
-        // normal is the usual finish; a card without it starts on its first one.
-        val finish = if (Finish.NORMAL in card.availableFinishes) {
-            Finish.NORMAL
-        } else {
-            card.availableFinishes.first()
+    /**
+     * Opens the details of [card], on [preferred] when the card exists in it (the finish chosen on the card
+     * detail); otherwise normal, the usual finish, or the first one of a card without it.
+     */
+    fun selectCard(card: CatalogCard, preferred: Finish? = null) {
+        val finish = when {
+            preferred != null && preferred in card.availableFinishes -> preferred
+            Finish.NORMAL in card.availableFinishes -> Finish.NORMAL
+            else -> card.availableFinishes.first()
         }
         savedStateHandle[KEY_QUANTITY] = DEFAULT_QUANTITY
         mutableState.update {
@@ -178,11 +181,14 @@ class AddCardViewModel @Inject constructor(
     // The flow opened from a card detail: it starts on that card, and « back » returns to the detail.
     private var startedWithCard = false
 
-    /** Starts the flow on [card] (« Ajouter à ma collection » of the card detail). Once per flow. */
-    fun startWith(card: CatalogCard) {
+    /**
+     * Starts the flow on [card] (« Ajouter à ma collection » of the card detail), on the [finish] chosen
+     * there. Once per flow.
+     */
+    fun startWith(card: CatalogCard, finish: Finish? = null) {
         if (startedWithCard) return
         startedWithCard = true
-        selectCard(card)
+        selectCard(card, finish)
     }
 
     /** Goes one step back. Returns false at the first step: the caller leaves the flow. */

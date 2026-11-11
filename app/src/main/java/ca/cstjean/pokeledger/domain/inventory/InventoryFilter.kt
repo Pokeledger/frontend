@@ -61,7 +61,9 @@ data class InventoryFilter(
     val sort: InventorySort = InventorySort.NAME,
     val cardId: String? = null,
     /** The order of the extensions in « Par extension »; like [sort], it is not a criterion. */
-    val shelfSort: ShelfSort = ShelfSort.NAME
+    val shelfSort: ShelfSort = ShelfSort.NAME,
+    /** National Pokédex number of the Pokémon filter; combined with every other criterion. */
+    val pokemon: Int? = null
 ) {
     private val query get() = CardQuery(text = text, field = this.field)
 
@@ -69,13 +71,20 @@ data class InventoryFilter(
     val name: String?
         get() = text.trim().takeIf { this.field == SearchField.NAME && it.isNotEmpty() }
 
-    /** The Pokédex number to send, or null (also null while the text is invalid). */
+    /** The Pokédex number typed in the search, or null (also null while the text is invalid). */
     val pokedexNumber: Int? get() = query.pokedexNumber
+
+    /** The one Pokédex number to send: the Pokémon filter, or the number typed in the search. */
+    val pokedexFilter: Int? get() = pokemon ?: pokedexNumber
+
+    /** The Pokémon filter and a typed Pokédex number disagree: no possession can match both. */
+    val isContradictory: Boolean
+        get() = pokemon != null && pokedexNumber != null && pokemon != pokedexNumber
 
     /** True when a criterion narrows the list; the order is not a criterion. */
     val isEmpty: Boolean
         get() = text.isBlank() && setId == null && rarity == null && finish == null &&
-            quantity == null && cardId == null
+            quantity == null && cardId == null && pokemon == null
 
     /** The error of the text for its [field], or null when the filter can be sent. */
     fun validate(): SearchInputError? = query.validate()
