@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
+import ca.cstjean.pokeledger.domain.inventory.PhotoRules
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
@@ -26,8 +27,10 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import retrofit2.Response
 
 /**
@@ -43,12 +46,14 @@ import retrofit2.Response
 class MockInventoryApi(
     json: Json,
     private val server: MockServer,
-    private val latencyMillis: Long
+    private val latencyMillis: Long,
+    private val photos: MockPhotoFiles = InMemoryMockPhotoFiles()
 ) : InventoryApi {
     private val responses = MockResponses(json)
 
     @Inject
-    constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
+    constructor(json: Json, server: MockServer, photos: MockPhotoFiles) :
+        this(json, server, DEFAULT_LATENCY_MILLIS, photos)
 
     override suspend fun exportInventory(): Response<ResponseBody> {
         delay(latencyMillis)
@@ -375,6 +380,12 @@ class MockInventoryApi(
             addTo(other, quantity, card).also {
                 if (it.isSuccessful) {
                     possessions.removeAt(index)
+                    current.photo?.let(photos::delete)
+                    // The copy shown in the inventory stays shown: the one kept takes its place.
+                    if (current.cover) {
+                        val kept = possessions.indexOfFirst { it.id == keptId }
+                        possessions[kept] = possessions[kept].copy(cover = true)
+                    }
                     foldPossession(current.id, keptId)
                 }
             }
@@ -385,13 +396,95 @@ class MockInventoryApi(
         delay(latencyMillis)
         return server.asUser { data ->
             data.mutationFailure<RemovedItemDto>(id)?.let { return@asUser it }
-            // Its places in binders go with it (RM-INV-09).
+            // Its places in binders go with it (RM-INV-09), and its photo.
+            val photo = data.possessions.firstOrNull { it.id == id }?.photo
             if (data.removePossession(id)) {
+                photo?.let(photos::delete)
                 Response.success(RemovedItemDto(id))
             } else {
                 responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
             }
         } ?: unauthorized()
+    }
+
+    // The photo of a copy (proposed contract, backend P2A26E1-148): kept in [photos], its URL answered by
+    // MockPhotoInterceptor. Same rules as the real server: JPEG, PNG or WebP, 5 MiB at most.
+    override suspend fun uploadPhoto(
+        id: String,
+        image: MultipartBody.Part
+    ): Response<PossessionDto> {
+        delay(latencyMillis)
+        val type = image.body.contentType()?.let { "${it.type}/${it.subtype}" }
+        val bytes = Buffer().also { image.body.writeTo(it) }.readByteArray()
+        return server.asUser { data ->
+            data.mutationFailure<PossessionDto>(id) ?: data.setPhoto(id, type, bytes)
+        } ?: unauthorized()
+    }
+
+    private fun MockUserData.setPhoto(
+        id: String,
+        type: String?,
+        bytes: ByteArray
+    ): Response<PossessionDto> {
+        val index = possessions.indexOfFirst { it.id == id }
+        val current = possessions.getOrNull(index)
+        val card = current?.let { cardOf(it.cardId) }
+        return when {
+            current == null || card == null ->
+                responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+
+            type == null || type !in PhotoRules.TYPES ->
+                responses.error(HTTP_UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE")
+
+            bytes.size > PhotoRules.MAX_BYTES ->
+                responses.error(HTTP_PAYLOAD_TOO_LARGE, "PHOTO_TOO_LARGE")
+
+            else -> {
+                // A new name for each photo: the image loader never shows the previous one from its cache.
+                val name = "${UUID.randomUUID()}.${MockPhotos.extensionOf(type)}"
+                photos.save(name, bytes)
+                current.photo?.let(photos::delete)
+                val updated = current.copy(photo = name)
+                possessions[index] = updated
+                Response.success(dtoOf(updated, card))
+            }
+        }
+    }
+
+    override suspend fun removePhoto(id: String): Response<PossessionDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            data.mutationFailure<PossessionDto>(id) ?: data.clearPhoto(id)
+        } ?: unauthorized()
+    }
+
+    private fun MockUserData.clearPhoto(id: String): Response<PossessionDto> {
+        val index = possessions.indexOfFirst { it.id == id }
+        val current = possessions.getOrNull(index)
+        val card = current?.let { cardOf(it.cardId) }
+            ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+        current.photo?.let(photos::delete)
+        val updated = current.copy(photo = null)
+        possessions[index] = updated
+        return Response.success(dtoOf(updated, card))
+    }
+
+    // One copy per card is shown in the inventory: choosing one clears the others of the same card.
+    override suspend fun setCover(id: String): Response<PossessionDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            data.mutationFailure<PossessionDto>(id) ?: data.cover(id)
+        } ?: unauthorized()
+    }
+
+    private fun MockUserData.cover(id: String): Response<PossessionDto> {
+        val chosen = possessions.firstOrNull { it.id == id }
+        val card = chosen?.let { cardOf(it.cardId) }
+            ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+        possessions.replaceAll {
+            if (it.cardId == chosen.cardId) it.copy(cover = it.id == id) else it
+        }
+        return Response.success(dtoOf(possessions.first { it.id == id }, card))
     }
 
     private fun <T> MockUserData.mutationFailure(id: String): Response<T>? {
@@ -439,6 +532,8 @@ class MockInventoryApi(
             card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
 
         private const val HTTP_CREATED = 201
+        private const val HTTP_PAYLOAD_TOO_LARGE = 413
+        private const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
         private val SHELF_SORTS = setOf("name", "cards", "cards_asc")
         private const val MAX_PAGE_SIZE = 50
 
@@ -455,7 +550,9 @@ class MockInventoryApi(
                 card,
                 stored.finish,
                 stored.quantity,
-                duplicatesOf(stored.quantity)
+                duplicatesOf(stored.quantity),
+                stored.photo?.let(MockPhotos::urlOf),
+                stored.cover
             )
 
         /** The possessions whose card is still known, as the API shows them. */

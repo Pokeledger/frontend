@@ -44,41 +44,59 @@ class InventoryRepositoryImpl @Inject constructor(
 ) : InventoryRepository {
 
     override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
-        when (
-            val outcome = caller.execute {
-                api.listItems(
-                    page = page,
-                    pageSize = pageSize.coerceIn(1, MAX_PAGE_SIZE),
-                    name = filter.name,
-                    setId = filter.setId,
-                    rarity = filter.rarity,
-                    finish = filter.finish?.apiValue,
-                    cardId = filter.cardId,
-                    nationalPokedexNumber = filter.pokedexNumber,
-                    quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
-                    minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
-                    sort = filter.sort.apiValue
-                )
-            }
-        ) {
-            is ApiOutcome.Success -> {
-                val items = outcome.body.items.mapNotNull { it.toDomain() }
-                InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
-            }
-
-            is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
-
-            is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+        // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
+        if (filter.isContradictory) {
+            InventoryResult.Success(PagedResult(emptyList(), page, 0))
+        } else {
+            listMatching(page, filter, pageSize)
         }
 
-    override suspend fun summary(filter: InventoryFilter): SummaryResult = when (
+    private suspend fun listMatching(
+        page: Int,
+        filter: InventoryFilter,
+        pageSize: Int
+    ): InventoryResult = when (
+        val outcome = caller.execute {
+            api.listItems(
+                page = page,
+                pageSize = pageSize.coerceIn(1, MAX_PAGE_SIZE),
+                name = filter.name,
+                setId = filter.setId,
+                rarity = filter.rarity,
+                finish = filter.finish?.apiValue,
+                cardId = filter.cardId,
+                nationalPokedexNumber = filter.pokedexFilter,
+                quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
+                minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
+                sort = filter.sort.apiValue
+            )
+        }
+    ) {
+        is ApiOutcome.Success -> {
+            val items = outcome.body.items.mapNotNull { it.toDomain() }
+            InventoryResult.Success(PagedResult(items, outcome.body.page, outcome.body.total))
+        }
+
+        is ApiOutcome.Rejected -> InventoryResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Failed -> InventoryResult.Failed(outcome.failure)
+    }
+
+    override suspend fun summary(filter: InventoryFilter): SummaryResult =
+        if (filter.isContradictory) {
+            SummaryResult.Success(CollectionSummary(copies = 0, distinctCards = 0, duplicates = 0))
+        } else {
+            summaryMatching(filter)
+        }
+
+    private suspend fun summaryMatching(filter: InventoryFilter): SummaryResult = when (
         val outcome = caller.execute {
             api.summary(
                 name = filter.name,
                 setId = filter.setId,
                 rarity = filter.rarity,
                 finish = filter.finish?.apiValue,
-                nationalPokedexNumber = filter.pokedexNumber,
+                nationalPokedexNumber = filter.pokedexFilter,
                 quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
                 minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value
             )
@@ -93,7 +111,14 @@ class InventoryRepositoryImpl @Inject constructor(
         is ApiOutcome.Failed -> SummaryResult.Failed(outcome.failure)
     }
 
-    override suspend fun sets(page: Int, filter: InventoryFilter): ShelvesResult = when (
+    override suspend fun sets(page: Int, filter: InventoryFilter): ShelvesResult =
+        if (filter.isContradictory) {
+            ShelvesResult.Success(PagedResult(emptyList(), page, 0))
+        } else {
+            setsMatching(page, filter)
+        }
+
+    private suspend fun setsMatching(page: Int, filter: InventoryFilter): ShelvesResult = when (
         val outcome = caller.execute {
             api.listSets(
                 page = page,
@@ -101,7 +126,7 @@ class InventoryRepositoryImpl @Inject constructor(
                 name = filter.name,
                 rarity = filter.rarity,
                 finish = filter.finish?.apiValue,
-                nationalPokedexNumber = filter.pokedexNumber,
+                nationalPokedexNumber = filter.pokedexFilter,
                 quantity = (filter.quantity as? QuantityFilter.Exactly)?.value,
                 minQuantity = (filter.quantity as? QuantityFilter.AtLeast)?.value,
                 sort = filter.shelfSort.takeIf { it != ShelfSort.NAME }?.apiValue
@@ -242,7 +267,9 @@ class InventoryRepositoryImpl @Inject constructor(
             card = card.toDomain(),
             finish = it,
             quantity = quantity,
-            duplicates = duplicates
+            duplicates = duplicates,
+            photoUrl = photoUrlOf(photoUrl),
+            isCover = cover
         )
     }
 

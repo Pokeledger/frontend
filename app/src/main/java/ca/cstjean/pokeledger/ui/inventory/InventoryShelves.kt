@@ -50,7 +50,10 @@ internal fun OwnedTile(
         subtitle = ownedSummary(owned),
         onClick = { onOpenCard(owned) },
         tag = InventoryTags.card(owned.card.id),
-        modifier = modifier
+        modifier = modifier,
+        finishes = owned.finishes,
+        shine = owned.showcaseFinish,
+        photoUrl = owned.photoUrl
     )
 }
 

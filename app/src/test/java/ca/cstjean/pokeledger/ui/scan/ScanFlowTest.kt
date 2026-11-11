@@ -115,7 +115,7 @@ class ScanFlowTest {
     }
 
     private fun scanAndPick(id: String = "eevee") {
-        composeRule.onNodeWithTag(ScanTags.CAPTURE).performScrollTo().performClick()
+        composeRule.onNodeWithTag(ScanTags.CAPTURE).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ScanTags.candidate(id)).performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -186,7 +186,7 @@ class ScanFlowTest {
         catalog.matchResult = SearchResult.Success(PagedResult(emptyList(), 1, 0))
         show()
 
-        composeRule.onNodeWithTag(ScanTags.CAPTURE).performScrollTo().performClick()
+        composeRule.onNodeWithTag(ScanTags.CAPTURE).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ScanTags.NO_MATCH).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
@@ -204,7 +204,7 @@ class ScanFlowTest {
         catalog.matchResult = SearchResult.Failed(RequestFailure.NETWORK)
         show()
 
-        composeRule.onNodeWithTag(ScanTags.CAPTURE).performScrollTo().performClick()
+        composeRule.onNodeWithTag(ScanTags.CAPTURE).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ScanTags.FAILURE).performScrollTo().assertIsDisplayed()
         catalog.matchResult = matchesOf(eevee)

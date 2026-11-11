@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.scan
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
@@ -24,6 +25,8 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * The camera and the OCR, the only code that touches CameraX and ML Kit. It cannot run on the JVM
@@ -54,31 +57,56 @@ class CameraScanner {
         provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
     }
 
-    /** Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. */
-    fun capture(context: Context, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+    /**
+     * Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. [onPicture] receives
+     * the picture itself and its rotation, before the reading, when it could be turned into a bitmap: the add
+     * flow may offer it as the photo of the copy (P2A26E1-147). It stays in memory.
+     */
+    fun capture(
+        context: Context,
+        onLines: (List<OcrLine>) -> Unit,
+        onFailure: () -> Unit,
+        onPicture: (Bitmap, Int) -> Unit = { _, _ -> }
+    ) {
+        val main = ContextCompat.getMainExecutor(context)
         imageCapture.takePicture(
-            ContextCompat.getMainExecutor(context),
+            PICTURES,
             object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) = read(image, onLines, onFailure)
+                override fun onCaptureSuccess(image: ImageProxy) = read(
+                    image,
+                    onLines = { lines -> main.execute { onLines(lines) } },
+                    onFailure = { main.execute { onFailure() } },
+                    onPicture = onPicture
+                )
 
                 override fun onError(exception: ImageCaptureException) {
                     Log.w(TAG, "The picture could not be taken", exception)
-                    onFailure()
+                    main.execute { onFailure() }
                 }
             }
         )
     }
 
     @OptIn(ExperimentalGetImage::class)
-    private fun read(image: ImageProxy, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+    private fun read(
+        image: ImageProxy,
+        onLines: (List<OcrLine>) -> Unit,
+        onFailure: () -> Unit,
+        onPicture: (Bitmap, Int) -> Unit
+    ) {
         val rotation = image.imageInfo.rotationDegrees
+        // One bitmap for the photo of the copy and, when needed, for the OCR.
+        val bitmap = runCatching { image.toBitmap() }
+            .onFailure { Log.w(TAG, "The picture could not be turned into a bitmap", it) }
+            .getOrNull()
+        bitmap?.let { onPicture(it, rotation) }
         // The photo height as the OCR sees it, once turned upright.
         val height = if (rotation % HALF_TURN == 0) image.height else image.width
         // The in-memory picture is not always backed by a media image (a JPEG made by CameraX is not):
         // the bitmap is the way that works for both.
         val input = runCatching {
             image.image?.let { InputImage.fromMediaImage(it, rotation) }
-                ?: InputImage.fromBitmap(image.toBitmap(), rotation)
+                ?: bitmap?.let { InputImage.fromBitmap(it, rotation) }
         }.onFailure { Log.w(TAG, "The picture could not be prepared for the OCR", it) }
             .getOrNull()
         if (input == null) {
@@ -112,6 +140,16 @@ class CameraScanner {
 
     private companion object {
         const val HALF_TURN = 180
+
+        /**
+         * The picture arrives here, off the main thread: turning it into a bitmap (for the photo of the copy and,
+         * when needed, the OCR) takes a moment that must not freeze the screen. One for the whole process, never
+         * shut down: a picture still on its way when the scan screen leaves must not be refused by a closed
+         * executor (CameraX would throw on its own thread).
+         */
+        val PICTURES: Executor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "scan-pictures").apply { isDaemon = true }
+        }
         const val TAG = "CameraScanner"
     }
 }

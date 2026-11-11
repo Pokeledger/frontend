@@ -4,8 +4,9 @@
     <!-- Auth and Core services. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Card scan: asked on the scan screen, after an explanation (never at launch). The camera is
-         optional: without it, or if the user refuses, the manual search still works. -->
+    <!-- Card scan, and the photo of a copy (card detail): asked on the scan screen after an explanation,
+         or when the user chooses « Prendre une photo » (never at launch). The camera is optional: without it,
+         or if the user refuses, the manual search and the gallery still work. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -33,6 +34,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Shares with the camera application the one file where it writes the photo of a copy
+             (card detail, P2A26E1-147): xml/photo_paths.xml. Not exported. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
     </application>
 
 </manifest>

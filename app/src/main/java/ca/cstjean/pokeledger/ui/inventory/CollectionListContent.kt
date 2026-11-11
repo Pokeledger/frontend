@@ -205,7 +205,10 @@ private fun CardGrid(state: InventoryUiState, actions: CollectionListActions, pr
                         card = owned.card,
                         subtitle = duplicatesDetail(owned),
                         onClick = { actions.onOpenCard(owned) },
-                        tag = InventoryTags.duplicateCard(owned.card.id)
+                        tag = InventoryTags.duplicateCard(owned.card.id),
+                        finishes = owned.duplicated.map { it.finish },
+                        shine = owned.showcaseFinish,
+                        photoUrl = owned.photoUrl
                     )
                 } else {
                     OwnedTile(owned, actions.onOpenCard)

@@ -12,6 +12,8 @@ import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
+import ca.cstjean.pokeledger.domain.catalog.PokemonResult
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
@@ -28,6 +30,8 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun browse(query: CardQuery, page: Int): SearchResult {
         val text = query.trimmed.ifEmpty { null }
+        // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
+        if (query.isContradictory) return SearchResult.Success(PagedResult(emptyList(), page, 0))
         return toSearchResult(
             caller.execute {
                 api.cards(
@@ -36,7 +40,7 @@ class CatalogRepositoryImpl @Inject constructor(
                     rarity = query.rarity,
                     supertype = query.category?.apiValue,
                     number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
-                    nationalPokedexNumber = query.pokedexNumber,
+                    nationalPokedexNumber = query.pokedexFilter,
                     finish = query.finish?.apiValue,
                     page = page,
                     pageSize = PagedResult.PAGE_SIZE
@@ -96,6 +100,22 @@ class CatalogRepositoryImpl @Inject constructor(
         is ApiOutcome.Rejected -> SetsResult.Failed(RequestFailure.SERVER)
         is ApiOutcome.Failed -> SetsResult.Failed(outcome.failure)
     }
+
+    // Sorted by Pokédex number, each number once: the filter lists them in the order of the Pokédex.
+    override suspend fun pokemon(): PokemonResult =
+        when (val outcome = caller.execute { api.pokemon() }) {
+            is ApiOutcome.Success -> PokemonResult.Success(
+                outcome.body.items
+                    .filter { it.nationalPokedexNumber > 0 && it.name.isNotBlank() }
+                    .distinctBy { it.nationalPokedexNumber }
+                    .sortedBy { it.nationalPokedexNumber }
+                    .map { PokemonSpecies(it.nationalPokedexNumber, it.name.trim()) }
+            )
+
+            is ApiOutcome.Rejected -> PokemonResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Failed -> PokemonResult.Failed(outcome.failure)
+        }
 
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
         val request = VerifyRequestDto(

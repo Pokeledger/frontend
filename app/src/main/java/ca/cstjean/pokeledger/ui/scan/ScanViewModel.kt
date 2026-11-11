@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.scan.CardTextParser
 import ca.cstjean.pokeledger.domain.scan.OcrLine
+import ca.cstjean.pokeledger.domain.scan.ScanPhotoHolder
 import ca.cstjean.pokeledger.domain.scan.ScanReading
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -24,11 +26,21 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One flow, many small user actions.
-class ScanViewModel @Inject constructor(private val catalog: CatalogRepository) : ViewModel() {
+class ScanViewModel @Inject constructor(
+    private val catalog: CatalogRepository,
+    /** The photo of the scan, offered to the add flow as the photo of the copy (P2A26E1-147). */
+    private val scanPhotos: ScanPhotoHolder = ScanPhotoHolder()
+) : ViewModel() {
     private val mutableState = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = mutableState.asStateFlow()
 
     private var matchJob: Job? = null
+
+    init {
+        // A new visit of the scan: the photo of a previous one is never offered (another card, or another
+        // account on the same phone).
+        scanPhotos.clear()
+    }
 
     /** Records the permission seen at start or after a return from the settings. */
     fun onPermissionChecked(granted: Boolean) {
@@ -59,8 +71,19 @@ class ScanViewModel @Inject constructor(private val catalog: CatalogRepository) 
         if (current.permission != CameraPermission.GRANTED || current.stage != ScanStage.PREVIEW) {
             return false
         }
+        // A new picture: the photo of the previous one is never offered for this card.
+        scanPhotos.clear()
         mutableState.update { it.copy(stage = ScanStage.READING, problem = null) }
         return true
+    }
+
+    /**
+     * The photo of the picture being read, ready to send ([photo] is null when it could not be prepared). Kept
+     * in memory for the add flow; a photo that arrives after the user left the reading is dropped.
+     */
+    fun onPhoto(photo: PhotoUpload?) {
+        if (mutableState.value.stage == ScanStage.PREVIEW) return
+        scanPhotos.keep(photo)
     }
 
     /** The OCR finished: [lines] is everything it read. A result that arrives late is dropped. */
@@ -152,6 +175,7 @@ class ScanViewModel @Inject constructor(private val catalog: CatalogRepository) 
     /** Back to the camera for another card. The permission is kept. */
     fun scanAgain() {
         matchJob?.cancel()
+        scanPhotos.clear()
         mutableState.update { ScanUiState(permission = it.permission, stage = ScanStage.PREVIEW) }
     }
 

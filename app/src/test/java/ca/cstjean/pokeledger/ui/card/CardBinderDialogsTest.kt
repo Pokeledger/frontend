@@ -242,7 +242,8 @@ class CardBinderDialogsTest {
             actions = CardDetailActions(onOpenGoals = { goals++ })
         )
 
-        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsNotEnabled()
+        // No binder button at all for a card not owned (RM-BND-07): only the note to the wishlist.
+        composeRule.onNodeWithTag(CardDetailTags.BINDER).assertDoesNotExist()
         composeRule.onNodeWithTag(CardBinderTags.UNOWNED_NOTE).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardBinderTags.OPEN_GOALS).performScrollTo().performClick()
         assertEquals(1, goals)

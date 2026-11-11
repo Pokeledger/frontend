@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -59,7 +60,7 @@ class InventoryShelvesViewModelTest {
     }
 
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
-        InventoryViewModel(repository, sets, changes).also {
+        InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository())).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -112,7 +113,13 @@ class InventoryShelvesViewModelTest {
                     Possession("p9", card("leafeon", "Leafeon"), Finish.NORMAL, 1)
                 )
             repository.shelvesResult = shelves(first, second, total = 12)
-            val viewModel = InventoryViewModel(repository, sets, changes)
+            val viewModel =
+                InventoryViewModel(
+                    repository,
+                    sets,
+                    changes,
+                    SharedPokemon(FakeCatalogRepository())
+                )
 
             viewModel.refresh()
             advanceUntilIdle()
@@ -143,7 +150,8 @@ class InventoryShelvesViewModelTest {
 
     @Test
     fun noExtension_isEmpty_notAnError_andAFailureIsKeptUntilTheRetry() = runTest(dispatcher) {
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel =
+            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
         viewModel.refresh()
         advanceUntilIdle()
         assertTrue(viewModel.state.value.isEmptyList)
@@ -165,7 +173,8 @@ class InventoryShelvesViewModelTest {
     @Test
     fun aFailureOfTheNextPageOfExtensions_keepsTheOnesShown() = runTest(dispatcher) {
         repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo), total = 12)
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel =
+            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
         viewModel.refresh()
         advanceUntilIdle()
 
@@ -180,7 +189,8 @@ class InventoryShelvesViewModelTest {
 
     @Test
     fun anOlderPageOfExtensions_neverReplacesANewerView() = runTest(dispatcher) {
-        val viewModel = InventoryViewModel(repository, sets, changes)
+        val viewModel =
+            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
         repository.holdShelves()
         viewModel.refresh()
         advanceUntilIdle()
@@ -225,7 +235,13 @@ class InventoryShelvesViewModelTest {
     fun theQuantityOrder_switchesToTheCardView_andClearingItGivesBackWhatTheUserHad() =
         runTest(dispatcher) {
             // From the extensions.
-            val fromExtensions = InventoryViewModel(repository, sets, changes)
+            val fromExtensions =
+                InventoryViewModel(
+                    repository,
+                    sets,
+                    changes,
+                    SharedPokemon(FakeCatalogRepository())
+                )
             fromExtensions.refresh()
             advanceUntilIdle()
             fromExtensions.onQuantityOrderChange(InventorySort.QUANTITY_ASC)
@@ -265,7 +281,13 @@ class InventoryShelvesViewModelTest {
     fun theShelfQuantityOrder_ordersTheExtensions_andSurvivesClearingTheFilters() =
         runTest(dispatcher) {
             repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo))
-            val viewModel = InventoryViewModel(repository, sets, changes)
+            val viewModel =
+                InventoryViewModel(
+                    repository,
+                    sets,
+                    changes,
+                    SharedPokemon(FakeCatalogRepository())
+                )
             viewModel.refresh()
             advanceUntilIdle()
 

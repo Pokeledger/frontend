@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
 import ca.cstjean.pokeledger.ui.addcard.AddCardStart
 import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
@@ -52,6 +53,7 @@ import ca.cstjean.pokeledger.ui.binders.BindersViewModel
 import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
 import ca.cstjean.pokeledger.ui.card.CardDetailRoute
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
@@ -89,6 +91,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
     var detailVisit by rememberSaveable { mutableIntStateOf(0) }
+    var detailFromCatalogue by rememberSaveable { mutableStateOf(false) }
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
@@ -116,15 +119,22 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
 
-    fun openCard(card: CatalogCard) {
+    // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
+    fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
+        detailFromCatalogue = fromCatalogue
         detailVisit++
         detailCard = card
         detailCardId = card.id
     }
 
-    fun openAdd(card: CatalogCard?, query: String = "", fromScan: Boolean = false) {
+    fun openAdd(
+        card: CatalogCard?,
+        query: String = "",
+        fromScan: Boolean = false,
+        finish: Finish? = null
+    ) {
         addFlow++
-        addStart = AddCardStart(card, query)
+        addStart = AddCardStart(card, query, finish, fromScan)
         addFromScan = fromScan
         addOpen = true
     }
@@ -191,13 +201,20 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
                 val cardBinders =
                     hiltViewModel<CardBindersViewModel>(key = "card-binders-$session-$detailVisit")
+                val cardPhoto =
+                    hiltViewModel<CardPhotoViewModel>(key = "card-photo-$session-$detailVisit")
                 // Also when coming back from an addition: the copies owned are read again.
                 LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
                 CardDetailRoute(
                     viewModel = detail,
                     bindersViewModel = cardBinders,
+                    photoViewModel = cardPhoto,
                     onBack = { detailCardId = null },
-                    onAdd = { openAdd(it) },
+                    onAdd = if (detailFromCatalogue) {
+                        { card, finish -> openAdd(card, finish = finish) }
+                    } else {
+                        null
+                    },
                     onOpenGoals = { select(MainTab.GOALS) }
                 )
             } else {
@@ -240,7 +257,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
-                    MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
+                    MainTab.CATALOGUE -> CatalogueRoute(
+                        catalogue,
+                        onOpenCard = { openCard(it, fromCatalogue = true) }
+                    )
 
                     MainTab.SCAN -> ScanRoute(
                         flowId = scanFlow,

@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
 import okhttp3.OkHttpClient
@@ -75,7 +76,7 @@ class ModulesTest {
                 Provider {
                     core
                 },
-                Provider { MockInventoryApi(json, server) }
+                Provider { MockInventoryApi(json, server, InMemoryMockPhotoFiles()) }
             )
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)

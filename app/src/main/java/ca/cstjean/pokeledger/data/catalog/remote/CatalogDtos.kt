@@ -66,3 +66,10 @@ data class MatchRequestDto(
     val collectorNumber: String? = null,
     val pokedexNumber: Int? = null
 )
+
+/** A Pokémon of `GET /pokemon` (proposed): its national Pokédex number and the provider's name. */
+@Serializable
+data class PokemonDto(val nationalPokedexNumber: Int, val name: String)
+
+@Serializable
+data class PokemonListDto(val items: List<PokemonDto>)
