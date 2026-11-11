@@ -24,6 +24,10 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
+import okhttp3.Headers.Companion.headersOf
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
 /**
@@ -45,6 +49,17 @@ class MockInventoryApi(
 
     @Inject
     constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
+
+    override suspend fun exportInventory(): Response<ResponseBody> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            val csv = inventoryCsv(data.possessions) { data.cardOf(it) }
+            Response.success(
+                csv.toResponseBody("text/csv; charset=utf-8".toMediaType()),
+                headersOf("Content-Disposition", "attachment; filename=pokeledger-inventory.csv")
+            )
+        } ?: unauthorized()
+    }
 
     override suspend fun listItems(
         page: Int,

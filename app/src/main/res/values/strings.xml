@@ -459,4 +459,13 @@
     <string name="goal_search_in_goal">Déjà ajoutée</string>
     <string name="goal_save">Enregistrer</string>
     <string name="goal_saving">Enregistrement…</string>
+    <string name="inventory_export">Exporter l’inventaire</string>
+    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Pour mTCG, vérifiez les correspondances avant l’import. Les cartes personnalisées et certaines finitions peuvent être ignorées. mTCG accepte jusqu’à 5 000 lignes, 5 Mo et 99 exemplaires par ligne.</string>
+    <string name="inventory_export_choose">Choisir la destination</string>
+    <string name="inventory_export_downloading">Téléchargement de l’inventaire…</string>
+    <string name="inventory_export_writing">Écriture du fichier…</string>
+    <string name="inventory_export_saved">Inventaire exporté.</string>
+    <string name="inventory_export_download_error">Téléchargement impossible. Réessayez.</string>
+    <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
+    <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
 </resources>

@@ -163,6 +163,7 @@ fun InventoryRoute(
     onAdd: () -> Unit,
     onOpenCard: (OwnedCard) -> Unit,
     onOpenSet: (SetShelf) -> Unit,
+    exportContent: @Composable () -> Unit = {},
     bindersContent: @Composable () -> Unit
 ) {
     LaunchedEffect(selected) {
@@ -184,6 +185,7 @@ fun InventoryRoute(
             inventory = inventory.actions(onOpenCard, onOpenSet),
             duplicates = duplicates.actions(onOpenCard)
         ),
+        exportContent = exportContent,
         bindersContent = bindersContent
     )
 }
@@ -197,6 +199,7 @@ fun InventoryScreen(
     duplicates: InventoryUiState,
     actions: InventoryActions,
     modifier: Modifier = Modifier,
+    exportContent: @Composable () -> Unit = {},
     bindersContent: @Composable () -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -217,8 +220,13 @@ fun InventoryScreen(
         )
         CollectionTabs(selected = tab, onSelect = actions.onSelectTab)
         when (tab) {
-            CollectionTab.INVENTORY -> InventoryTab(inventory, actions.inventory)
+            CollectionTab.INVENTORY -> {
+                Box(Modifier.padding(horizontal = 16.dp)) { exportContent() }
+                InventoryTab(inventory, actions.inventory)
+            }
+
             CollectionTab.DUPLICATES -> DuplicatesTab(duplicates, actions.duplicates)
+
             CollectionTab.BINDERS -> bindersContent()
         }
     }

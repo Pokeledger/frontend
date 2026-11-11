@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -9,6 +10,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /**
  * Core inventory endpoints (docs/api/inventory.md, proposed: Core has no route for them yet).
@@ -16,6 +18,10 @@ import retrofit2.http.Query
  * names of `GET /cards`; a null filter is not sent. `GET /collection/summary` takes the same filters.
  */
 interface InventoryApi {
+    @Streaming
+    @GET("collection/export")
+    suspend fun exportInventory(): Response<ResponseBody>
+
     @Suppress("LongParameterList") // One parameter per filter of the route.
     @GET("collection/items")
     suspend fun listItems(
