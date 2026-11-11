@@ -432,6 +432,7 @@ private fun ShelfQuantityOrder(
         ascending = ShelfSort.CARDS_ASC,
         descending = ShelfSort.CARDS,
         onSelect = actions.onShelfSortChange,
+        defaultLabel = stringResource(R.string.inventory_order_name),
         modifier = modifier
     )
 }

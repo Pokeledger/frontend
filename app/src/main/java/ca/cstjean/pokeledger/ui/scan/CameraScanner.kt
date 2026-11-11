@@ -25,6 +25,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /**
@@ -45,10 +46,6 @@ class CameraScanner {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
     private val recognizer by recognizerHolder
-
-    // The picture arrives here, off the main thread: turning it into a bitmap (for the photo of the copy and,
-    // when needed, the OCR) takes a moment that must not freeze the screen. One picture at a time.
-    private val pictures = Executors.newSingleThreadExecutor()
 
     internal fun bind(
         provider: ProcessCameraProvider,
@@ -73,7 +70,7 @@ class CameraScanner {
     ) {
         val main = ContextCompat.getMainExecutor(context)
         imageCapture.takePicture(
-            pictures,
+            PICTURES,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) = read(
                     image,
@@ -130,7 +127,6 @@ class CameraScanner {
     }
 
     internal fun close() {
-        pictures.shutdown()
         if (recognizerHolder.isInitialized()) recognizer.close()
     }
 
@@ -144,6 +140,16 @@ class CameraScanner {
 
     private companion object {
         const val HALF_TURN = 180
+
+        /**
+         * The picture arrives here, off the main thread: turning it into a bitmap (for the photo of the copy and,
+         * when needed, the OCR) takes a moment that must not freeze the screen. One for the whole process, never
+         * shut down: a picture still on its way when the scan screen leaves must not be refused by a closed
+         * executor (CameraX would throw on its own thread).
+         */
+        val PICTURES: Executor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "scan-pictures").apply { isDaemon = true }
+        }
         const val TAG = "CameraScanner"
     }
 }
