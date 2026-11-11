@@ -323,8 +323,13 @@ une à une : ils passent à la vue « Par carte », et « Ordre par défaut » r
 
 `photoUrl` (proposé, P2A26E1-147 et P2A26E1-148) : URL **https** de la photo de cet exemplaire envoyée par
 l'utilisateur, absente sans photo. Toute réponse qui porte une possession (`/collection/items`,
-`/collection/sets`, `POST`, `PATCH`) la donne. L'application l'affiche **à la place** de `imageSmall`; une URL
-`http://` est ignorée.
+`/collection/sets`, `POST`, `PATCH`) la donne. L'application l'affiche **à la place** de `imageSmall`, dans la
+collection de l'utilisateur seulement (le catalogue ne change jamais); une URL `http://` est ignorée.
+
+`cover` (proposé, P2A26E1-147) : `true` pour l'exemplaire que l'utilisateur a choisi pour montrer la carte dans
+l'inventaire (au plus un par carte), absent ou `false` sinon. La vignette de l'inventaire prend alors la photo de
+cet exemplaire, ou l'image de la carte avec le reflet de sa finition s'il n'a pas de photo. Sans choix, elle prend
+la finition la plus brillante possédée (holo, puis reverse) et la photo d'un exemplaire s'il y en a une.
 
 ### `GET /collection/sets` (proposé)
 
@@ -446,7 +451,11 @@ La résolution des modifications simultanées reste à confirmer avec le client.
 Envoie la photo d'un exemplaire (la carte physique de l'utilisateur, dans cette finition) et remplace la
 précédente. `multipart/form-data`, une seule partie `image` (nom de fichier indicatif). Types acceptés :
 `image/jpeg`, `image/png`, `image/webp`; **5 Mio au plus**. L'application réduit d'abord une grande photo
-(2048 px de côté au plus, JPEG, redressée selon l'EXIF) et refuse avant l'envoi ce que le serveur refuserait.
+(2048 px de côté au plus, JPEG, redressée selon l'EXIF), ne lit jamais plus de 40 Mio d'un fichier, et refuse
+avant l'envoi ce que le serveur refuserait. La photo vient de l'appareil photo, de la galerie, ou du **scan** :
+en confirmant une carte scannée, l'utilisateur peut cocher « Utiliser la photo du scan pour cette carte »; la
+photo est alors envoyée par cette route pour l'exemplaire que `POST /collection/items` vient de créer ou de
+compléter (jamais sans cette case cochée).
 
 `200 OK` : la possession, même corps que `POST /collection/items`, avec `photoUrl`. Proposition : `photoUrl` est
 une URL **signée et à durée limitée** (ou publique et non devinable) que l'application charge comme une image du
@@ -464,6 +473,17 @@ conservation sont à décider par le backend (P2A26E1-148). La photo est privée
 Retire la photo : l'image du catalogue est de nouveau affichée. `200 OK` : la possession, sans `photoUrl`;
 `404 ITEM_NOT_FOUND` comme ci-dessus. Proposition : retirer la possession retire aussi sa photo; une fusion de
 finitions (`PATCH`) garde la photo de la possession conservée.
+
+### `PUT /collection/items/{id}/cover` (proposé, P2A26E1-147)
+
+Choisit cet exemplaire pour montrer sa carte dans l'inventaire; les autres exemplaires de la même carte du compte
+perdent ce choix (`cover: false`). Sans corps. `200 OK` : la possession, avec `cover: true`.
+`404 ITEM_NOT_FOUND` comme ci-dessus. Proposition : quand une fusion de finitions (`PATCH`) fait disparaître
+l'exemplaire choisi, la possession conservée devient l'exemplaire choisi.
+
+Si la carte a été ajoutée mais que sa photo du scan n'a pas pu être enregistrée, l'écran d'ajout le dit
+(« La carte est ajoutée, mais la photo n'est pas enregistrée : … ») et propose « Réessayer la photo » ou
+« Continuer sans la photo »; la carte n'est jamais ajoutée deux fois.
 
 Messages de l'application : hors ligne (« Impossible de joindre le serveur »), erreur serveur, fichier trop
 gros (« 5 Mo au maximum »), format non pris en charge, permission caméra refusée (la galerie reste

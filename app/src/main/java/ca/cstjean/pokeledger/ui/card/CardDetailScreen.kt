@@ -92,6 +92,12 @@ object CardDetailTags {
 
     fun photo(possessionId: String) = "card_photo_$possessionId"
 
+    /** The tile of a copy in « Mes exemplaires ». */
+    fun copy(possessionId: String) = "card_copy_$possessionId"
+
+    /** « Dans l'inventaire » of a copy. */
+    fun cover(possessionId: String) = "card_cover_$possessionId"
+
     /** A chip of the finish looked at, and added by « Ajouter à ma collection ». */
     fun viewFinish(finish: Finish) = "card_view_finish_${finish.apiValue}"
 }
@@ -120,6 +126,7 @@ data class CardPhotoActions(
     val onTakePhoto: () -> Unit = {},
     val onChooseFromGallery: () -> Unit = {},
     val onRemovePhoto: () -> Unit = {},
+    val onShowInInventory: (Possession) -> Unit = {},
     val onClearMessage: () -> Unit = {}
 )
 
@@ -194,6 +201,7 @@ fun CardDetailRoute(
                 pickers.chooseFromGallery()
             },
             onRemovePhoto = photoViewModel::removePhoto,
+            onShowInInventory = photoViewModel::showInInventory,
             onClearMessage = photoViewModel::clearMessage
         )
     )
@@ -461,7 +469,6 @@ private fun UnownedNote(onOpenGoals: () -> Unit) {
 }
 
 @Composable
-@Suppress("LongMethod") // One row per copy: its badge, then its photo, edit and remove buttons.
 private fun OwnedRows(
     state: CardDetailUiState,
     actions: CardDetailActions,
@@ -481,56 +488,15 @@ private fun OwnedRows(
             FailureWithRetry(failure, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
         }
         PhotoStatus(photo)
-        owned?.possessions?.forEach { possession ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                FinishBadge(
-                    finish = possession.finish,
-                    text = stringResource(
-                        R.string.owned_finish_count,
-                        stringResource(finishLabel(possession.finish)),
-                        possession.quantity
-                    ),
-                    modifier = Modifier.weight(1f, fill = false)
+        if (owned != null && owned.possessions.isNotEmpty()) {
+            CopyGrid(
+                owned = owned,
+                actions = CopyActions(
+                    detail = actions,
+                    photo = photo,
+                    enabled = !photo.state.isSending && !state.isMutating
                 )
-                TextButton(
-                    onClick = { photo.actions.onChoose(possession) },
-                    enabled = !photo.state.isSending && !state.isMutating,
-                    modifier = Modifier.testTag(CardDetailTags.photo(possession.id))
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (possession.photoUrl != null) {
-                                R.string.card_photo_change
-                            } else {
-                                R.string.card_photo_add
-                            }
-                        ),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                TextButton(
-                    onClick = { actions.onEdit(possession) },
-                    modifier = Modifier.testTag(CardDetailTags.changeFinish(possession.id))
-                ) {
-                    Text(
-                        text = stringResource(R.string.inventory_edit),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                TextButton(
-                    onClick = { actions.onRemove(possession) },
-                    modifier = Modifier.testTag(CardDetailTags.remove(possession.id))
-                ) {
-                    Text(
-                        stringResource(R.string.inventory_remove),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            )
         }
     }
 }

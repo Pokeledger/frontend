@@ -36,7 +36,9 @@ data class PossessionDto(
      * The photo of this copy sent by the user (`PUT /collection/items/{id}/photo`, proposed), shown instead
      * of the catalog picture. Absent without a photo.
      */
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    /** The copy shown in the inventory for its card (`PUT /collection/items/{id}/cover`, proposed). */
+    val cover: Boolean = false
 )
 
 /**

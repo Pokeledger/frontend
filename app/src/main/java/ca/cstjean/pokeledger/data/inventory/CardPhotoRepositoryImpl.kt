@@ -43,6 +43,9 @@ class CardPhotoRepositoryImpl @Inject constructor(
     override suspend fun remove(possessionId: String): PhotoResult =
         result(changing { api.removePhoto(possessionId) })
 
+    override suspend fun setCover(possessionId: String): PhotoResult =
+        result(changing { api.setCover(possessionId) })
+
     private fun result(outcome: ApiOutcome<PossessionDto>): PhotoResult = when (outcome) {
         is ApiOutcome.Success ->
             outcome.body.toDomain()?.let { PhotoResult.Success(it) }

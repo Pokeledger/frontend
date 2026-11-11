@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -46,7 +47,7 @@ class CardDetailScreenTest {
     private val holo = Possession("p1", eevee, Finish.HOLO, 1)
     private val normal = Possession("p2", eevee, Finish.NORMAL, 1)
     private val bindersViewModel = CardBindersViewModel(FakeBinderRepository())
-    private val photoViewModel = CardPhotoViewModel(FakeCardPhotoRepository())
+    private val photoViewModel = CardPhotoViewModel(FakeCardPhotoRepository(), SavedStateHandle())
 
     private fun show(state: CardDetailUiState, actions: CardDetailActions = CardDetailActions()) {
         composeRule.setContent { PokeLedgerTheme { CardDetailScreen(state, actions) } }

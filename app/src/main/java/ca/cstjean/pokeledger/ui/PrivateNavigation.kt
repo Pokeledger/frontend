@@ -128,7 +128,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         finish: Finish? = null
     ) {
         addFlow++
-        addStart = AddCardStart(card, query, finish)
+        addStart = AddCardStart(card, query, finish, fromScan)
         addFromScan = fromScan
         addOpen = true
     }

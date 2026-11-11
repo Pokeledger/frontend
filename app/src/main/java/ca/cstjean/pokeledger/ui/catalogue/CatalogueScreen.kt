@@ -210,9 +210,14 @@ private fun CardsHeader(state: CatalogueUiState, onShowSets: () -> Unit) {
             )
         }
         Text(
-            text = state.openSet?.name
-                ?: state.query.setId
-                ?: stringResource(R.string.catalogue_search_everywhere),
+            text = when {
+                state.openSet != null -> checkNotNull(state.openSet).name
+
+                // The extensions could not be read: no raw identifier, the word « Extension ».
+                state.query.setId != null -> stringResource(R.string.filter_extension)
+
+                else -> stringResource(R.string.catalogue_search_everywhere)
+            },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier

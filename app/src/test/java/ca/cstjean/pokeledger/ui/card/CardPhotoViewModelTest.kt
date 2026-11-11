@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.card
 
+import androidx.lifecycle.SavedStateHandle
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.PhotoError
@@ -23,11 +24,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The photo of a copy (P2A26E1-147): nothing is shown as sent before the server answered. */
+/** The photo of a copy (P2A26E1-147): nothing is shown as done before the server answered. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardPhotoViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeCardPhotoRepository()
+    private val saved = SavedStateHandle()
     private val holo = Possession("p1", card(), Finish.HOLO, 1)
     private val photo = PhotoUpload(byteArrayOf(1), "image/jpeg")
 
@@ -37,9 +39,11 @@ class CardPhotoViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun viewModel() = CardPhotoViewModel(repository, saved)
+
     @Test
     fun aPhotoTaken_isSentForTheCopyOfTheMenu_thenCounted() = runTest(dispatcher) {
-        val viewModel = CardPhotoViewModel(repository)
+        val viewModel = viewModel()
         repository.hold()
 
         viewModel.choose(holo)
@@ -67,8 +71,34 @@ class CardPhotoViewModelTest {
     }
 
     @Test
-    fun removingThePhoto_bringsTheCatalogPictureBack() = runTest(dispatcher) {
-        val viewModel = CardPhotoViewModel(repository)
+    fun theCopyOfTheCamera_survivesTheEndOfTheProcess() = runTest(dispatcher) {
+        val before = viewModel()
+        before.choose(holo)
+        before.startPicking()
+
+        // Android stopped the app while the camera was open: a new ViewModel, the same saved state.
+        val after = viewModel()
+        assertEquals("p1", after.state.value.pendingFor)
+        after.send(photo)
+        advanceUntilIdle()
+
+        assertEquals(listOf("p1"), repository.uploads.map { it.first })
+        assertNull(viewModel().state.value.pendingFor)
+    }
+
+    @Test
+    fun aPictureForNoCopy_isReported_neverDroppedSilently() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.send(photo)
+
+        assertEquals(PhotoError.Unreadable, viewModel.state.value.error)
+        assertTrue(repository.uploads.isEmpty())
+    }
+
+    @Test
+    fun removingThePhoto_bringsTheOriginalPictureBack() = runTest(dispatcher) {
+        val viewModel = viewModel()
 
         viewModel.choose(holo.copy(photoUrl = "https://p/1.jpg"))
         viewModel.removePhoto()
@@ -80,8 +110,20 @@ class CardPhotoViewModelTest {
     }
 
     @Test
+    fun aCopy_canBeTheOneShownInTheInventory() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.showInInventory(holo)
+        advanceUntilIdle()
+
+        assertEquals(listOf("p1"), repository.covers)
+        assertEquals(PhotoOutcome.COVER, viewModel.state.value.outcome)
+        assertEquals(1, viewModel.state.value.completed)
+    }
+
+    @Test
     fun theFailures_haveTheirMessage_andAGoneCopyIsReadAgain() = runTest(dispatcher) {
-        val viewModel = CardPhotoViewModel(repository)
+        val viewModel = viewModel()
         repository.result =
             { _, _ -> PhotoResult.Failed(PhotoError.Request(RequestFailure.NETWORK)) }
 
@@ -104,12 +146,11 @@ class CardPhotoViewModelTest {
 
     @Test
     fun aRefusedPermission_orNothingChosen_sendsNothing() = runTest(dispatcher) {
-        val viewModel = CardPhotoViewModel(repository)
+        val viewModel = viewModel()
 
         viewModel.choose(holo)
         viewModel.startPicking()
         viewModel.cancelPicking()
-        viewModel.send(photo)
         viewModel.dismiss()
         viewModel.removePhoto()
         viewModel.choose(holo)
@@ -120,5 +161,6 @@ class CardPhotoViewModelTest {
         assertTrue(repository.uploads.isEmpty() && repository.removals.isEmpty())
         assertEquals(PhotoError.PermissionDenied, viewModel.state.value.error)
         assertNull(viewModel.state.value.pendingFor)
+        assertNull(viewModel().state.value.pendingFor)
     }
 }

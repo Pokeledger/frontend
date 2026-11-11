@@ -13,8 +13,10 @@ data class Possession(
     val finish: Finish,
     val quantity: Int,
     val duplicates: Int = 0,
-    /** The photo of the user's own copy, shown instead of the catalog picture; null without one. */
-    val photoUrl: String? = null
+    /** The photo of the user's own copy, shown instead of the picture of the card; null without one. */
+    val photoUrl: String? = null,
+    /** The copy the user chose to show the card in the inventory (one per card at most). */
+    val isCover: Boolean = false
 )
 
 /** Every finish owned of one card, as the inventory grid and the card detail show it. */
@@ -39,17 +41,30 @@ data class OwnedCard(val card: CatalogCard, val possessions: List<Possession>) {
         it.finish
     }.distinct().sortedBy { it.ordinal }
 
+    /** The copy the user chose to show the card in the inventory, if any. */
+    val cover: Possession? get() = possessions.firstOrNull { it.isCover }
+
     /**
-     * The finish whose shine the tile shows: holo, then reverse, then normal (no shine), so a card owned
-     * holo looks holo even if a normal copy is owned too.
+     * The finish whose shine the tile shows: the one of [cover] when the user chose a copy; otherwise holo,
+     * then reverse, then normal (no shine), so a card owned holo looks holo even if a normal copy is owned too.
      */
     val showcaseFinish: Finish?
-        get() = SHOWCASE_ORDER.firstOrNull { it in finishes }
+        get() = cover?.finish ?: SHOWCASE_ORDER.firstOrNull { it in finishes }
 
-    /** The photo of a copy, if one has one: the copy of [showcaseFinish] first. */
+    /**
+     * The photo the tile shows: the one of [cover] when the user chose a copy (none if that copy has no
+     * photo: the picture of the card then); otherwise the photo of a copy, the one of [showcaseFinish] first.
+     */
     val photoUrl: String?
-        get() = possessions.sortedBy { SHOWCASE_ORDER.indexOf(it.finish) }
-            .firstNotNullOfOrNull { it.photoUrl }
+        get() {
+            val chosen = cover
+            return if (chosen != null) {
+                chosen.photoUrl
+            } else {
+                possessions.sortedBy { SHOWCASE_ORDER.indexOf(it.finish) }
+                    .firstNotNullOfOrNull { it.photoUrl }
+            }
+        }
 
     companion object {
         private val SHOWCASE_ORDER = listOf(Finish.HOLO, Finish.REVERSE, Finish.NORMAL)

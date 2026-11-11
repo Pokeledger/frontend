@@ -66,6 +66,38 @@ class CatalogueSetsScreenTest {
     }
 
     @Test
+    fun aLongPokemonList_isLazy_andStillChosen() {
+        var chosen: Int? = null
+        show(
+            CatalogueUiState(
+                query = CardQuery(text = "a"),
+                isLoading = false,
+                pokemon = (1..400).map { PokemonSpecies(it, "Pokémon $it") }
+            ),
+            CatalogueActions(onPokemonChange = { chosen = it })
+        )
+
+        composeRule.onNodeWithTag(FilterTags.POKEMON).performClick()
+        // Only the choices in view are composed, not the 400.
+        composeRule.onAllNodesWithTag("${FilterTags.POKEMON}_400").assertCountEquals(0)
+        composeRule.onNodeWithTag("${FilterTags.POKEMON}_2").performClick()
+        assertEquals(2, chosen)
+    }
+
+    @Test
+    fun anExtensionWhoseNameIsUnknown_isNeverShownByItsIdentifier() {
+        show(
+            CatalogueUiState(
+                query = CardQuery(setId = "sv3pt5"),
+                cards = listOf(card()),
+                isLoading = false
+            )
+        )
+
+        composeRule.onNodeWithTag(CatalogueTags.HEADER).assertTextEquals("Extension")
+    }
+
+    @Test
     fun theExtensions_haveTheirLoadingEmptyAndFailedStates() {
         var retried = 0
         var state by mutableStateOf(

@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.card
 
 import ca.cstjean.pokeledger.domain.inventory.PhotoError
+import java.io.ByteArrayInputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -23,5 +24,15 @@ class PhotoReaderTest {
             PhotoRead.Refused(PhotoError.Unreadable),
             PhotoReader.prepare(ByteArray(0), "image/png")
         )
+    }
+
+    @Test
+    fun aHugeFile_isNeverReadWhole() {
+        val huge = ByteArrayInputStream(ByteArray(1000))
+        val small = ByteArrayInputStream(ByteArray(10) { it.toByte() })
+
+        // One byte more than the limit: enough to know it is too large.
+        assertEquals(101, PhotoReader.readAtMost(huge, 100).size)
+        assertArrayEquals(ByteArray(10) { it.toByte() }, PhotoReader.readAtMost(small, 100))
     }
 }

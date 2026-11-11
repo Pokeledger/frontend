@@ -12,7 +12,8 @@ internal fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let
         card = card.toDomain(),
         finish = it,
         quantity = quantity,
-        photoUrl = photoUrlOf(photoUrl)
+        photoUrl = photoUrlOf(photoUrl),
+        isCover = cover
     )
 }
 

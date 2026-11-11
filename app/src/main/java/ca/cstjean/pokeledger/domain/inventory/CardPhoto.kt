@@ -63,4 +63,10 @@ interface CardPhotoRepository {
 
     /** Removes the photo: the catalog picture is shown again. */
     suspend fun remove(possessionId: String): PhotoResult
+
+    /**
+     * Shows this copy in the inventory: its photo, or the picture of the card in its finish. The other copies
+     * of the card stop being the one shown.
+     */
+    suspend fun setCover(possessionId: String): PhotoResult
 }

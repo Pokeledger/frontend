@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -126,8 +129,50 @@ class CardDetailFinishTest {
             )
         )
 
-        composeRule.onNodeWithTag(CardImageTags.PHOTO, useUnmergedTree = true).assertExists()
+        // The big picture and the tile of the copy both show the photo of the copy.
+        composeRule.onAllNodesWithTag(
+            CardImageTags.PHOTO,
+            useUnmergedTree = true
+        ).assertCountEquals(2)
         composeRule.onNodeWithText("Ma photo").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Changer la photo").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun eachCopy_hasItsTile_withItsOwnPicture_andOneIsChosenForTheInventory() {
+        val normal =
+            Possession("p2", eevee, Finish.NORMAL, 1, photoUrl = "https://photos.invalid/p2.jpg")
+        var shown: Possession? = null
+        show(
+            CardDetailUiState(
+                card = eevee,
+                owned = OwnedCard(eevee, listOf(normal, holo)),
+                isLoading = false
+            ),
+            photoActions = CardPhotoActions(onShowInInventory = { shown = it })
+        )
+
+        composeRule.onNodeWithText("Mes exemplaires").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.copy("p1")).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.copy("p2")).assertExists()
+        composeRule.onNodeWithText("Image d'origine").performScrollTo().assertIsDisplayed()
+        // Without a choice, the holo copy shows the card in the inventory (it shines most).
+        composeRule.onNodeWithTag(CardDetailTags.cover("p1")).performScrollTo().assertIsSelected()
+        composeRule.onNodeWithTag(CardDetailTags.cover("p2")).performScrollTo().performClick()
+        assertEquals(normal, shown)
+    }
+
+    @Test
+    fun aSingleCopy_hasNoInventoryChoice() {
+        show(
+            CardDetailUiState(
+                card = eevee,
+                owned = OwnedCard(eevee, listOf(holo)),
+                isLoading = false
+            )
+        )
+
+        composeRule.onAllNodesWithTag(CardDetailTags.cover("p1")).assertCountEquals(0)
     }
 
     @Test
@@ -214,11 +259,14 @@ class CardDetailFinishTest {
             CardDetailTags.PHOTO_SENDING
         ).performScrollTo().assertIsDisplayed()
         state = CardPhotoUiState(outcome = PhotoOutcome.SENT)
-        composeRule.onNodeWithText("Photo envoyée : elle remplace l'image du catalogue.")
+        composeRule.onNodeWithText("Photo enregistrée : elle s'affiche dans votre collection.")
             .performScrollTo().assertIsDisplayed()
         state = CardPhotoUiState(outcome = PhotoOutcome.REMOVED)
         composeRule.onNodeWithText(
-            "L'image du catalogue est rétablie."
+            "Photo retirée : votre collection montre de nouveau l'image d'origine."
         ).performScrollTo().assertIsDisplayed()
+        state = CardPhotoUiState(outcome = PhotoOutcome.COVER)
+        composeRule.onNodeWithText("Cet exemplaire s'affiche maintenant dans votre inventaire.")
+            .performScrollTo().assertIsDisplayed()
     }
 }

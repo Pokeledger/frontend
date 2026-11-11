@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -185,7 +186,7 @@ data class FilterOption<T>(
  * chosen value, filled with the accent, or its [label] when nothing is chosen.
  */
 @Composable
-@Suppress("LongParameterList", "CyclomaticComplexMethod") // A Compose control.
+@Suppress("LongParameterList", "CyclomaticComplexMethod", "LongMethod") // A Compose control.
 fun <T> FilterChipMenu(
     label: String,
     selected: T?,
@@ -239,7 +240,7 @@ fun <T> FilterChipMenu(
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
+            val item: @Composable (FilterOption<T>) -> Unit = { option ->
                 DropdownMenuItem(
                     text = { Text(option.label) },
                     enabled = option.enabled,
@@ -249,6 +250,14 @@ fun <T> FilterChipMenu(
                     },
                     modifier = Modifier.testTag("${tag}_${option.value ?: "all"}")
                 )
+            }
+            if (options.size > LAZY_MENU_THRESHOLD) {
+                // A long list (the Pokémon: up to 1025) composes only the choices in view.
+                LazyColumn(modifier = Modifier.size(LAZY_MENU_WIDTH, LAZY_MENU_HEIGHT)) {
+                    items(options.size) { item(options[it]) }
+                }
+            } else {
+                options.forEach { item(it) }
             }
         }
     }
@@ -472,6 +481,11 @@ fun InfoPanel(title: String, message: String, tag: String, modifier: Modifier = 
         }
     }
 }
+
+/** Beyond this many choices, a filter menu is a lazy list of a fixed size. */
+private const val LAZY_MENU_THRESHOLD = 30
+private val LAZY_MENU_WIDTH = 240.dp
+private val LAZY_MENU_HEIGHT = 360.dp
 
 /** Space between the filter chips of a row. */
 val FilterSpacing = Arrangement.spacedBy(12.dp)

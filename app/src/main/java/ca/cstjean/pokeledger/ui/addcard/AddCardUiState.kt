@@ -6,6 +6,8 @@ import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.LocalCardError
 import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.inventory.PhotoError
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 
@@ -57,5 +59,12 @@ data class AddCardUiState(
     val failure: AddFailure? = null,
     /** Set once the possession is added: the screen then hands over to the inventory. */
     val added: Possession? = null,
-    val manual: ManualUiState = ManualUiState()
+    val manual: ManualUiState = ManualUiState(),
+    /** The photo of the scan, when the flow comes from the scan: offered, never sent unless chosen. */
+    val scanPhoto: PhotoUpload? = null,
+    val useScanPhoto: Boolean = false,
+    /** The card is added and its copy waits for the photo of the scan (sent, or failed). */
+    val photoPendingFor: Possession? = null,
+    val isSavingPhoto: Boolean = false,
+    val photoError: PhotoError? = null
 )

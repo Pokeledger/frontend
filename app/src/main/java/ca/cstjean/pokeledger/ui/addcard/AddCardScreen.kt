@@ -48,6 +48,10 @@ object AddCardTags {
     const val PLUS = "add_plus"
     const val CONFIRM = "add_confirm"
     const val FAILURE = "add_failure"
+    const val SCAN_PHOTO = "add_scan_photo"
+    const val PHOTO_FAILURE = "add_photo_failure"
+    const val PHOTO_RETRY = "add_photo_retry"
+    const val PHOTO_SKIP = "add_photo_skip"
     const val MANUAL_NOTICE = "manual_notice"
     const val MANUAL_NAME = "manual_name"
     const val MANUAL_NUMBER = "manual_number"
@@ -69,7 +73,9 @@ data class AddCardStart(
     val card: CatalogCard? = null,
     val query: String = "",
     /** The finish chosen on the card detail, preselected in the details step (P2A26E1-147). */
-    val finish: Finish? = null
+    val finish: Finish? = null,
+    /** Opened from the scan: the photo of the scan may become the photo of the copy (P2A26E1-147). */
+    val fromScan: Boolean = false
 )
 
 /** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
@@ -85,6 +91,9 @@ data class AddCardActions(
     val onIncrease: () -> Unit = {},
     val onDecrease: () -> Unit = {},
     val onConfirm: () -> Unit = {},
+    val onUseScanPhotoChange: (Boolean) -> Unit = {},
+    val onRetryPhoto: () -> Unit = {},
+    val onSkipPhoto: () -> Unit = {},
     val onManualNameChange: (String) -> Unit = {},
     val onManualNumberChange: (String) -> Unit = {},
     val onManualRarityChange: (String) -> Unit = {},
@@ -107,7 +116,9 @@ fun AddCardRoute(
     viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId")
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(flowId) { viewModel.start(start.card, start.query, start.finish) }
+    LaunchedEffect(flowId) {
+        viewModel.start(start.card, start.query, start.finish, start.fromScan)
+    }
     LaunchedEffect(state.added) { if (state.added != null) onAdded() }
     val back = { if (!viewModel.onBack()) onClose() }
     BackHandler(onBack = back)
@@ -125,6 +136,9 @@ fun AddCardRoute(
             onIncrease = viewModel::increaseQuantity,
             onDecrease = viewModel::decreaseQuantity,
             onConfirm = viewModel::confirm,
+            onUseScanPhotoChange = viewModel::onUseScanPhotoChange,
+            onRetryPhoto = viewModel::retryPhoto,
+            onSkipPhoto = viewModel::skipPhoto,
             onManualNameChange = viewModel::onManualNameChange,
             onManualNumberChange = viewModel::onManualNumberChange,
             onManualRarityChange = viewModel::onManualRarityChange,

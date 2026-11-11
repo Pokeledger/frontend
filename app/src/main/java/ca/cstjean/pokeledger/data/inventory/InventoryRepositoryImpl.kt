@@ -268,7 +268,8 @@ class InventoryRepositoryImpl @Inject constructor(
             finish = it,
             quantity = quantity,
             duplicates = duplicates,
-            photoUrl = photoUrlOf(photoUrl)
+            photoUrl = photoUrlOf(photoUrl),
+            isCover = cover
         )
     }
 

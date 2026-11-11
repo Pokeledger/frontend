@@ -13,10 +13,15 @@ import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
+import ca.cstjean.pokeledger.domain.inventory.CardPhotoRepository
 import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
+import ca.cstjean.pokeledger.domain.inventory.PhotoResult
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
+import ca.cstjean.pokeledger.domain.scan.ScanPhotoHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -36,7 +41,10 @@ import kotlinx.coroutines.launch
 class AddCardViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val inventory: InventoryRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    /** Sends the photo of the scan as the photo of the copy, when the user asks for it. */
+    private val photos: CardPhotoRepository? = null,
+    private val scanPhotos: ScanPhotoHolder = ScanPhotoHolder()
 ) : ViewModel() {
 
     // Only what the user typed survives process death; results are fetched again.
@@ -67,9 +75,17 @@ class AddCardViewModel @Inject constructor(
      * leaves the flow instead of going to the search), or on a search for [query] when the scan found
      * nothing, so the user can correct the criteria. Without either, nothing changes.
      */
-    fun start(card: CatalogCard?, query: String, finish: Finish? = null) {
+    fun start(
+        card: CatalogCard?,
+        query: String,
+        finish: Finish? = null,
+        fromScan: Boolean = false
+    ) {
         if (started) return
         started = true
+        // Only a flow opened from the scan offers the photo of the scan; never chosen for the user.
+        val scanPhoto = scanPhotos.photo.takeIf { fromScan && photos != null }
+        mutableState.update { it.copy(scanPhoto = scanPhoto, useScanPhoto = false) }
         if (card != null) {
             startWith(card, finish)
         } else if (query.isNotBlank()) {
@@ -232,7 +248,7 @@ class AddCardViewModel @Inject constructor(
         // Ignore repeated taps while a request is running or once the possession exists.
         val card = current.selected
         val finish = current.finish
-        val busy = current.isSubmitting || current.added != null
+        val busy = current.isSubmitting || current.added != null || current.photoPendingFor != null
         if (busy || card == null || finish == null) return
         when (val input = QuantityRules.parse(current.quantityText)) {
             is QuantityInput.Valid -> add(card, finish, input.value)
@@ -246,7 +262,68 @@ class AddCardViewModel @Inject constructor(
         mutableState.update { it.copy(isSubmitting = true, quantityError = null, failure = null) }
         viewModelScope.launch {
             val result = inventory.add(card.id, finish, quantity)
-            mutableState.update { it.withAddResult(result) }
+            val photo = mutableState.value.scanPhoto.takeIf { mutableState.value.useScanPhoto }
+            if (result is AddResult.Success && photo != null) {
+                // The card is added: its copy gets the photo of the scan before the flow closes.
+                mutableState.update { it.copy(photoPendingFor = result.possession) }
+                savePhoto(result.possession, photo)
+            } else {
+                mutableState.update { it.withAddResult(result) }
+            }
+        }
+    }
+
+    // --- The photo of the scan (P2A26E1-147) --------------------------------------------------
+
+    /** « Utiliser la photo du scan pour cette carte ». */
+    fun onUseScanPhotoChange(use: Boolean) {
+        if (mutableState.value.isSubmitting) return
+        mutableState.update { it.copy(useScanPhoto = use && it.scanPhoto != null) }
+    }
+
+    /** The card was added but its photo was not saved: sends it again. */
+    fun retryPhoto() {
+        val current = mutableState.value
+        val possession = current.photoPendingFor
+        val photo = current.scanPhoto
+        if (possession != null && photo != null && !current.isSubmitting) {
+            viewModelScope.launch { savePhoto(possession, photo) }
+        }
+    }
+
+    /** The card was added but its photo was not saved: leaves without it. */
+    fun skipPhoto() {
+        val current = mutableState.value
+        val possession = current.photoPendingFor ?: return
+        if (current.isSubmitting) return
+        scanPhotos.clear()
+        mutableState.update {
+            it.copy(added = possession, photoPendingFor = null, photoError = null)
+        }
+    }
+
+    private suspend fun savePhoto(possession: Possession, photo: PhotoUpload) {
+        val repository = photos ?: return
+        mutableState.update {
+            it.copy(isSubmitting = true, isSavingPhoto = true, photoError = null)
+        }
+        val result = repository.upload(possession.id, photo)
+        if (result is PhotoResult.Success) scanPhotos.clear()
+        mutableState.update {
+            when (result) {
+                is PhotoResult.Success -> it.copy(
+                    isSubmitting = false,
+                    isSavingPhoto = false,
+                    added = result.possession,
+                    photoPendingFor = null
+                )
+
+                is PhotoResult.Failed -> it.copy(
+                    isSubmitting = false,
+                    isSavingPhoto = false,
+                    photoError = result.error
+                )
+            }
         }
     }
 

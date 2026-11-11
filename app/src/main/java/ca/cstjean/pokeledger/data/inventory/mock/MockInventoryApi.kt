@@ -366,6 +366,11 @@ class MockInventoryApi(
                 if (it.isSuccessful) {
                     possessions.removeAt(index)
                     current.photo?.let(photos::delete)
+                    // The copy shown in the inventory stays shown: the one kept takes its place.
+                    if (current.cover) {
+                        val kept = possessions.indexOfFirst { it.id == keptId }
+                        possessions[kept] = possessions[kept].copy(cover = true)
+                    }
                     foldPossession(current.id, keptId)
                 }
             }
@@ -449,6 +454,24 @@ class MockInventoryApi(
         return Response.success(dtoOf(updated, card))
     }
 
+    // One copy per card is shown in the inventory: choosing one clears the others of the same card.
+    override suspend fun setCover(id: String): Response<PossessionDto> {
+        delay(latencyMillis)
+        return server.asUser { data ->
+            data.mutationFailure<PossessionDto>(id) ?: data.cover(id)
+        } ?: unauthorized()
+    }
+
+    private fun MockUserData.cover(id: String): Response<PossessionDto> {
+        val chosen = possessions.firstOrNull { it.id == id }
+        val card = chosen?.let { cardOf(it.cardId) }
+            ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+        possessions.replaceAll {
+            if (it.cardId == chosen.cardId) it.copy(cover = it.id == id) else it
+        }
+        return Response.success(dtoOf(possessions.first { it.id == id }, card))
+    }
+
     private fun <T> MockUserData.mutationFailure(id: String): Response<T>? {
         val current = possessions.find { it.id == id } ?: return null
         return when (cardOf(current.cardId)?.name?.lowercase()) {
@@ -513,7 +536,8 @@ class MockInventoryApi(
                 stored.finish,
                 stored.quantity,
                 duplicatesOf(stored.quantity),
-                stored.photo?.let(MockPhotos::urlOf)
+                stored.photo?.let(MockPhotos::urlOf),
+                stored.cover
             )
 
         /** The possessions whose card is still known, as the API shows them. */

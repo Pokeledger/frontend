@@ -110,6 +110,33 @@ class CardPhotoTest {
     }
 
     @Test
+    fun oneCopyPerCard_isShownInTheInventory_andAMergeKeepsTheChoice() = runTest {
+        val holo = owned()
+        val normal = mock.addItem(AddItemRequestDto("sv3pt5-133", "normal", 1)).body()!!.id
+        mock.addItem(AddItemRequestDto("sv3pt5-25", "normal", 1))
+
+        assertTrue((photos.setCover(holo) as PhotoResult.Success).possession.isCover)
+        assertTrue((photos.setCover(normal) as PhotoResult.Success).possession.isCover)
+
+        val listed = (
+            inventory.list(
+                1,
+                InventoryFilter()
+            ) as InventoryResult.Success
+            ).possessions.items
+        assertEquals(listOf(normal), listed.filter { it.isCover }.map { it.id })
+        mock.changeFinish(normal, ChangeFinishRequestDto("holo"))
+        val merged = (
+            inventory.list(
+                1,
+                InventoryFilter()
+            ) as InventoryResult.Success
+            ).possessions.items
+        assertEquals(listOf(holo), merged.filter { it.isCover }.map { it.id })
+        assertEquals(PhotoResult.Failed(PhotoError.NotFound), photos.setCover("missing"))
+    }
+
+    @Test
     fun aPictureTheServerWouldRefuse_isNotSent() = runTest {
         val id = owned()
         val big = PhotoUpload(ByteArray((PhotoRules.MAX_BYTES + 1).toInt()), "image/jpeg")

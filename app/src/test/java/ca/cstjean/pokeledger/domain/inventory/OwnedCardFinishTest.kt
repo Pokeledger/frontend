@@ -40,6 +40,20 @@ class OwnedCardFinishTest {
     }
 
     @Test
+    fun theCopyChosenForTheInventory_givesTheTileItsPictureAndShine() {
+        val normal = Possession("n", eevee, Finish.NORMAL, 1, photoUrl = "https://p/n.jpg")
+        val holo = Possession("h", eevee, Finish.HOLO, 1, photoUrl = "https://p/h.jpg")
+
+        val normalShown = owned(normal.copy(isCover = true), holo)
+        assertEquals(Finish.NORMAL, normalShown.showcaseFinish)
+        assertEquals("https://p/n.jpg", normalShown.photoUrl)
+        // The copy chosen has no photo: the picture of the card, never the photo of another copy.
+        val plainShown = owned(normal.copy(photoUrl = null, isCover = true), holo)
+        assertNull(plainShown.photoUrl)
+        assertEquals(normal.id, plainShown.cover?.id)
+    }
+
+    @Test
     fun thePokemonFilter_isACriterion_andDisagreesWithAnotherTypedNumber() {
         assertFalse(InventoryFilter(pokemon = 133).isEmpty)
         assertEquals(133, InventoryFilter(pokemon = 133).pokedexFilter)

@@ -91,4 +91,8 @@ interface InventoryApi {
     /** Removes the photo of a copy: the catalog picture is shown again (proposed, P2A26E1-148). */
     @DELETE("collection/items/{id}/photo")
     suspend fun removePhoto(@Path("id") id: String): Response<PossessionDto>
+
+    /** Shows this copy in the inventory for its card; the other copies of the card stop (proposed). */
+    @PUT("collection/items/{id}/cover")
+    suspend fun setCover(@Path("id") id: String): Response<PossessionDto>
 }

@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.scan
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
@@ -54,12 +55,22 @@ class CameraScanner {
         provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
     }
 
-    /** Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. */
-    fun capture(context: Context, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+    /**
+     * Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. [onPicture] receives
+     * the picture itself and its rotation, before the reading, when it could be turned into a bitmap: the add
+     * flow may offer it as the photo of the copy (P2A26E1-147). It stays in memory.
+     */
+    fun capture(
+        context: Context,
+        onLines: (List<OcrLine>) -> Unit,
+        onFailure: () -> Unit,
+        onPicture: (Bitmap, Int) -> Unit = { _, _ -> }
+    ) {
         imageCapture.takePicture(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) = read(image, onLines, onFailure)
+                override fun onCaptureSuccess(image: ImageProxy) =
+                    read(image, onLines, onFailure, onPicture)
 
                 override fun onError(exception: ImageCaptureException) {
                     Log.w(TAG, "The picture could not be taken", exception)
@@ -70,15 +81,25 @@ class CameraScanner {
     }
 
     @OptIn(ExperimentalGetImage::class)
-    private fun read(image: ImageProxy, onLines: (List<OcrLine>) -> Unit, onFailure: () -> Unit) {
+    private fun read(
+        image: ImageProxy,
+        onLines: (List<OcrLine>) -> Unit,
+        onFailure: () -> Unit,
+        onPicture: (Bitmap, Int) -> Unit
+    ) {
         val rotation = image.imageInfo.rotationDegrees
+        // One bitmap for the photo of the copy and, when needed, for the OCR.
+        val bitmap = runCatching { image.toBitmap() }
+            .onFailure { Log.w(TAG, "The picture could not be turned into a bitmap", it) }
+            .getOrNull()
+        bitmap?.let { onPicture(it, rotation) }
         // The photo height as the OCR sees it, once turned upright.
         val height = if (rotation % HALF_TURN == 0) image.height else image.width
         // The in-memory picture is not always backed by a media image (a JPEG made by CameraX is not):
         // the bitmap is the way that works for both.
         val input = runCatching {
             image.image?.let { InputImage.fromMediaImage(it, rotation) }
-                ?: InputImage.fromBitmap(image.toBitmap(), rotation)
+                ?: bitmap?.let { InputImage.fromBitmap(it, rotation) }
         }.onFailure { Log.w(TAG, "The picture could not be prepared for the OCR", it) }
             .getOrNull()
         if (input == null) {

@@ -53,6 +53,7 @@ private const val BYTES_PER_MIB = 1024L * 1024L
 private fun outcomeMessage(outcome: PhotoOutcome): Int = when (outcome) {
     PhotoOutcome.SENT -> R.string.card_photo_sent
     PhotoOutcome.REMOVED -> R.string.card_photo_removed
+    PhotoOutcome.COVER -> R.string.card_photo_cover_done
 }
 
 /** While a photo is sent: a line; after: what happened, or why it failed (announced, then closable). */

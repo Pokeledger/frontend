@@ -160,6 +160,18 @@ class FakeCardPhotoRepository : CardPhotoRepository {
         return hold.awaitOr { answerFor(possessionId, null) }
     }
 
+    val covers = mutableListOf<String>()
+
+    override suspend fun setCover(possessionId: String): PhotoResult {
+        covers += possessionId
+        return hold.awaitOr {
+            result?.invoke(possessionId, null)
+                ?: PhotoResult.Success(
+                    Possession(possessionId, card(), Finish.NORMAL, 1, isCover = true)
+                )
+        }
+    }
+
     private fun answerFor(id: String, url: String?): PhotoResult = result?.invoke(id, url)
         ?: PhotoResult.Success(Possession(id, card(), Finish.NORMAL, 1, photoUrl = url))
 }
