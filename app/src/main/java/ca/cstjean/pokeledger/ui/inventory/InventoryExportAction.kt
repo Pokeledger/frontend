@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +46,14 @@ internal fun InventoryExportAction(viewModel: InventoryExportViewModel) {
     }
 
     Column {
-        TextButton(onClick = { showDetails = true }, enabled = !status.busy) {
+        // secondary (accentText) meets WCAG AA on the background; primary is only for fills.
+        TextButton(
+            onClick = { showDetails = true },
+            enabled = !status.busy,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.secondary
+            )
+        ) {
             Text(stringResource(R.string.inventory_export))
         }
         ExportFeedback(status)
