@@ -29,7 +29,7 @@ object RegistrationRules {
         confirmationError(form)?.let { put(RegistrationField.PASSWORD_CONFIRMATION, it) }
     }
 
-    private fun emailError(email: String): FieldError? = when {
+    fun emailError(email: String): FieldError? = when {
         email.isEmpty() -> FieldError.REQUIRED
         email.length > EMAIL_MAX_LENGTH -> FieldError.TOO_LONG
         !emailPattern.matches(email) -> FieldError.INVALID_FORMAT
@@ -45,7 +45,7 @@ object RegistrationRules {
     }
 
     // No composition rule (letter, digit...): NIST SP 800-63B-4 forbids them, and so does the server.
-    private fun passwordError(password: String): FieldError? {
+    fun passwordError(password: String): FieldError? {
         val length = password.codePointCount(0, password.length)
         return when {
             password.isEmpty() -> FieldError.REQUIRED

@@ -343,10 +343,23 @@
     <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
     <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
 
-    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <!-- Récupération du mot de passe (P2A26E1-132). -->
     <string name="forgot_title">Mot de passe oublié</string>
-    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_message">Entrez le courriel de votre compte pour demander un code de récupération.</string>
     <string name="forgot_back">Retour à la connexion</string>
+    <string name="forgot_request">Demander un code</string>
+    <string name="forgot_neutral">Si un compte correspond à ce courriel, un code lui a été envoyé. Vérifiez aussi les courriels indésirables, puis entrez le code et votre nouveau mot de passe.</string>
+    <string name="forgot_code">Code à six chiffres</string>
+    <string name="forgot_code_format">Entrez les six chiffres du code reçu.</string>
+    <string name="forgot_new_password">Nouveau mot de passe</string>
+    <string name="forgot_reset">Changer le mot de passe</string>
+    <string name="forgot_submitting">Envoi en cours…</string>
+    <string name="forgot_resend">Demander un nouveau code</string>
+    <string name="forgot_change_email">Changer de courriel</string>
+    <string name="forgot_invalid_code">Code incorrect ou inutilisable. Vérifiez le courriel et le code, ou demandez un nouveau code.</string>
+    <string name="forgot_expired_code">Ce code a expiré. Demandez un nouveau code.</string>
+    <string name="forgot_refused">La récupération a été refusée. Vérifiez votre saisie ou réessayez plus tard.</string>
+    <string name="forgot_success">Votre mot de passe a été changé. Connectez-vous avec votre nouveau mot de passe.</string>
 
     <!-- Onglet Plus : profil. -->
     <string name="home_greeting">Bonjour, %1$s!</string>
