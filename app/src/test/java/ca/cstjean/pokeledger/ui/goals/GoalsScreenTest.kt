@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.MissingCard
 import ca.cstjean.pokeledger.domain.goals.Priority
@@ -284,5 +285,85 @@ class GoalsScreenTest {
         show(GoalsUiState(goals = listOf(wishlist, set), isLoading = false), dark = true)
 
         composeRule.onNodeWithTag(GoalsTags.item("g1")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theCopiesAcquiredTargetedAndMissing_areShownPerGoal() {
+        val goal = summary("g4", "Évoli", GoalKind.CUSTOM, count = 3, completed = 1)
+            .copy(progress = GoalProgress(1, 3, acquired = 4, target = 7, missing = 3))
+        show(GoalsUiState(goals = listOf(goal), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.copies("g4"), useUnmergedTree = true)
+            .assertTextEquals("4 sur 7 exemplaires · manque 3")
+        composeRule.onNodeWithTag(GoalsTags.complete("g4")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCompleteGoal_isAnnounced_unlikeAnEmptyOneOrOneInProgress() {
+        val done = summary("g5", "Fini", GoalKind.CUSTOM, count = 2)
+            .copy(progress = GoalProgress(2, 2, acquired = 2, target = 2, missing = 0))
+        val empty = summary("g6", "Vide", GoalKind.CUSTOM, count = 0)
+        show(GoalsUiState(goals = listOf(done, empty, wishlist), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.complete("g5"), useUnmergedTree = true)
+            .assertTextEquals("Objectif terminé")
+        composeRule.onNodeWithTag(GoalsTags.percent("g5"), useUnmergedTree = true)
+            .assertTextEquals("100 %")
+        composeRule.onNodeWithTag(GoalsTags.complete("g6")).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalsTags.complete("g1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSecretCards_areShownApart_andNotInTheSetPercentage() {
+        val goal = summary("g7", "151", GoalKind.SET, setName = "151", count = 11, completed = 5)
+            .copy(
+                progress = GoalProgress(5, 10, acquired = 5, target = 10, missing = 5),
+                secretProgress = GoalProgress(1, 1, acquired = 1, target = 1, missing = 0)
+            )
+        show(GoalsUiState(goals = listOf(goal), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.percent("g7"), useUnmergedTree = true)
+            .assertTextEquals("50 %")
+        composeRule.onNodeWithTag(GoalsTags.secret("g7"), useUnmergedTree = true)
+            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaires manquants")
+        composeRule.onNodeWithTag(GoalsTags.secret("g1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theList_canBePulledToRefresh() {
+        show(GoalsUiState(goals = listOf(wishlist), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+    }
+
+    @Test
+    fun withASingleCopy_theWordsAreInTheSingular() {
+        val goal = summary("g8", "Une carte", GoalKind.SET, setName = "151", count = 2)
+            .copy(
+                progress = GoalProgress(0, 1, acquired = 0, target = 1, missing = 1),
+                secretProgress = GoalProgress(0, 1, acquired = 0, target = 1, missing = 1)
+            )
+        show(GoalsUiState(goals = listOf(goal), isLoading = false))
+
+        composeRule.onNodeWithTag(GoalsTags.copies("g8"), useUnmergedTree = true)
+            .assertTextEquals("0 sur 1 exemplaire · manque 1")
+        composeRule.onNodeWithTag(GoalsTags.secret("g8"), useUnmergedTree = true)
+            .assertTextEquals("Cartes secrètes : 0 sur 1 · 1 exemplaire manquant")
+    }
+
+    @Test
+    fun theEmptyAndErrorStates_canBePulledToo() {
+        show(GoalsUiState(isLoading = false))
+        composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.EMPTY).assertIsDisplayed()
+    }
+
+    @Test
+    fun theErrorState_keepsItsRetryInsideThePullZone() {
+        show(GoalsUiState(isLoading = false, failure = RequestFailure.NETWORK))
+
+        composeRule.onNodeWithTag(GoalsTags.REFRESH).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.ERROR).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.RETRY).assertIsDisplayed()
     }
 }

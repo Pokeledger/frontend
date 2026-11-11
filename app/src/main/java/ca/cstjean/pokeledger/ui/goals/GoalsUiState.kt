@@ -21,6 +21,8 @@ enum class GoalsNotice { SAVED, DELETED }
 data class GoalsUiState(
     val goals: List<GoalSummary> = emptyList(),
     val isLoading: Boolean = true,
+    /** The list is read again by a pull, the goals staying on screen. */
+    val isRefreshing: Boolean = false,
     val failure: RequestFailure? = null,
     val notice: GoalsNotice? = null,
     /** Counts the notices announced: two in a row of the same kind each get their own 2 seconds. */

@@ -257,4 +257,42 @@ class GoalsViewModelTest {
 
         assertTrue(repository.deleted.isEmpty())
     }
+
+    @Test
+    fun aPull_readsAgain_keepsTheGoalsOnScreen_andStopsRefreshing() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdList()
+
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf(wishlist, set), viewModel.state.value.goals)
+
+        val updated = summary("g1", "Ma wishlist", count = 3, completed = 3)
+        repository.answerList(GoalsResult.Success(listOf(updated, set)))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals(listOf(updated, set), viewModel.state.value.goals)
+    }
+
+    @Test
+    fun aPullWhileOneRuns_isIgnored_andAFailedPullKeepsTheGoals() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdList()
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        val calls = repository.listCalls
+
+        viewModel.pullToRefresh()
+        advanceUntilIdle()
+        assertEquals(calls, repository.listCalls)
+
+        repository.answerList(GoalsResult.Failed(RequestFailure.NETWORK))
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
+        assertEquals(listOf(wishlist, set), viewModel.state.value.goals)
+    }
 }

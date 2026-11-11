@@ -29,6 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -370,5 +371,44 @@ class GoalRepositoryImplTest {
         http.close()
 
         assertEquals(GoalsResult.Failed(RequestFailure.NETWORK), offline.list())
+    }
+
+    @Test
+    fun list_readsTheCopiesAndTheSecretProgressGivenByTheService() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[
+                {"id":"g1","name":"A","kind":"set","setName":"151","targetCount":10,
+                 "progress":{"completed":6,"total":9,"acquired":12,"target":15,"missing":3},
+                 "secretProgress":{"completed":0,"total":1,"acquired":0,"target":1,"missing":1}},
+                {"id":"g2","name":"B","kind":"wishlist","targetCount":2,
+                 "progress":{"completed":0,"total":2,"acquired":1,"target":4}}
+            ]}"""
+        )
+
+        val goals = (repository.list() as GoalsResult.Success).goals
+
+        assertEquals(GoalProgress(6, 9, acquired = 12, target = 15, missing = 3), goals[0].progress)
+        assertEquals(
+            GoalProgress(0, 1, acquired = 0, target = 1, missing = 1),
+            goals[0].secretProgress
+        )
+        // Without a missing count, the shortfall is derived from the copies given.
+        assertEquals(3, goals[1].progress.missing)
+        assertNull(goals[1].secretProgress)
+    }
+
+    @Test
+    fun list_withoutCopies_showsNoneInsteadOfInventingThem() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[{"id":"g1","name":"A","kind":"custom","targetCount":2,
+                "progress":{"completed":1,"total":2}}]}"""
+        )
+
+        val progress = (repository.list() as GoalsResult.Success).goals.single().progress
+
+        assertFalse(progress.hasCopies)
+        assertEquals(0, progress.missing)
     }
 }

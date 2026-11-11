@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -20,12 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -63,6 +67,7 @@ object GoalsTags {
     const val RETRY = "goals_retry"
     const val NOTICE = "goals_notice"
     const val MISSING = "goals_missing"
+    const val REFRESH = "goals_refresh"
     const val MISSING_NONE = "goals_missing_none"
     const val MISSING_ERROR = "goals_missing_error"
     const val DELETE_DIALOG = "goals_delete_dialog"
@@ -79,6 +84,9 @@ object GoalsTags {
     fun delete(id: String) = "goals_delete_$id"
 
     fun missing(cardId: String) = "goals_missing_$cardId"
+    fun complete(id: String) = "goals_complete_$id"
+    fun copies(id: String) = "goals_copies_$id"
+    fun secret(id: String) = "goals_secret_$id"
 }
 
 /** Callbacks of [GoalsScreen], grouped so the screen stays independent from the ViewModel. */
@@ -86,6 +94,7 @@ data class GoalsActions(
     val onCreate: () -> Unit = {},
     val onEdit: (GoalSummary) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onPullToRefresh: () -> Unit = {},
     val onAskDelete: (GoalSummary) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onCancelDelete: () -> Unit = {},
@@ -105,6 +114,7 @@ fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSum
             onCreate = onCreate,
             onEdit = onEdit,
             onRetry = viewModel::refresh,
+            onPullToRefresh = viewModel::pullToRefresh,
             onAskDelete = viewModel::askDelete,
             onConfirmDelete = viewModel::confirmDelete,
             onCancelDelete = viewModel::cancelDelete,
@@ -185,36 +195,59 @@ private fun GoalsContent(state: GoalsUiState, actions: GoalsActions) {
     when {
         state.isLoading -> LoadingLine(stringResource(R.string.goals_loading), GoalsTags.LOADING)
 
-        state.goals.isEmpty() && failure != null ->
+        state.goals.isEmpty() && failure != null -> Pullable(state, actions) {
             FailureWithRetry(failure, actions.onRetry, GoalsTags.ERROR, GoalsTags.RETRY)
+        }
 
-        state.goals.isEmpty() -> InfoPanel(
-            title = stringResource(R.string.goals_empty_title),
-            message = stringResource(R.string.goals_empty_message),
-            tag = GoalsTags.EMPTY
-        )
+        state.goals.isEmpty() -> Pullable(state, actions) {
+            InfoPanel(
+                title = stringResource(R.string.goals_empty_title),
+                message = stringResource(R.string.goals_empty_message),
+                tag = GoalsTags.EMPTY
+            )
+        }
 
         else -> GoalList(state, actions)
     }
 }
 
+// The empty and error states can be pulled too: a goal created elsewhere shows up without leaving the tab.
+@Composable
+private fun Pullable(state: GoalsUiState, actions: GoalsActions, content: @Composable () -> Unit) {
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onPullToRefresh,
+        modifier = Modifier.fillMaxSize().testTag(GoalsTags.REFRESH)
+    ) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            content()
+        }
+    }
+}
+
 @Composable
 private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = actions.onPullToRefresh,
+        modifier = Modifier.fillMaxSize().testTag(GoalsTags.REFRESH)
     ) {
-        items(state.goals, key = { it.id }) { goal -> GoalCard(goal, actions) }
-        state.failure?.let { failure ->
-            item {
-                ErrorBanner(
-                    text = stringResource(requestFailureMessage(failure)),
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(state.goals, key = { it.id }) { goal -> GoalCard(goal, actions) }
+            state.failure?.let { failure ->
+                item {
+                    ErrorBanner(
+                        text = stringResource(requestFailureMessage(failure)),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
             }
+            item { MissingHeader() }
+            missingSection(state.missing, state.missingFailure)
         }
-        item { MissingHeader() }
-        missingSection(state.missing, state.missingFailure)
     }
 }
 
@@ -253,6 +286,7 @@ private fun GoalCard(goal: GoalSummary, actions: GoalsActions) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             GoalProgressBar(fraction = goal.progress.fraction())
+            ProgressDetails(goal)
             GoalButtons(goal, actions)
         }
     }
@@ -282,6 +316,52 @@ private fun GoalButtons(goal: GoalSummary, actions: GoalsActions) {
     }
 }
 
+// What the service counted: the copies (acquired, target, missing), « Objectif terminé » when every card
+// is reached, and the secret cards of an extension apart, never in the percentage of the set.
+@Composable
+private fun ProgressDetails(goal: GoalSummary) {
+    val progress = goal.progress
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (progress.isComplete) {
+        Text(
+            text = stringResource(R.string.goals_complete),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag(GoalsTags.complete(goal.id))
+        )
+    }
+    if (progress.hasCopies) {
+        Text(
+            text = pluralStringResource(
+                R.plurals.goals_copies,
+                progress.target,
+                progress.acquired,
+                progress.target,
+                progress.missing
+            ),
+            style = style,
+            color = color,
+            modifier = Modifier.testTag(GoalsTags.copies(goal.id))
+        )
+    }
+    goal.secretProgress?.let { secret ->
+        Text(
+            text = pluralStringResource(
+                R.plurals.goals_secret_progress,
+                secret.missing,
+                secret.completed,
+                secret.total,
+                secret.missing
+            ),
+            style = style,
+            color = color,
+            modifier = Modifier.testTag(GoalsTags.secret(goal.id))
+        )
+    }
+}
+
 // « Sélection personnelle · 6 cartes sur 9 » (an extension goal is named with its extension).
 @Composable
 private fun subtitle(goal: GoalSummary): String {
@@ -294,7 +374,12 @@ private fun subtitle(goal: GoalSummary): String {
     val count = if (goal.progress.total == 0) {
         stringResource(R.string.goals_no_card)
     } else {
-        stringResource(R.string.goals_progress_count, goal.progress.completed, goal.progress.total)
+        pluralStringResource(
+            R.plurals.goals_progress_count,
+            goal.progress.completed,
+            goal.progress.completed,
+            goal.progress.total
+        )
     }
     return "$label · $count"
 }

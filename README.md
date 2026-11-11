@@ -12,7 +12,7 @@ toutes ses cartes; ou « Par carte » avec un tri (nom, rareté, quantité); rec
 Rareté, Finition, Quantité; l'onglet Doubles liste les possessions en double avec son résumé, « tirer pour
 rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
-(caméra et lecture du texte, voir « Scénarios du scan »), **Objectifs** (pourcentage par objectif et cartes manquantes) et **Plus**
+(caméra et lecture du texte, voir « Scénarios du scan »), **Objectifs** (pourcentage, exemplaires acquis, cibles et manquants par objectif, cartes secrètes à part et cartes manquantes) et **Plus**
 (profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
 édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
 l'application ne redemande pas la connexion.

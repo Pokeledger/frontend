@@ -52,8 +52,23 @@ data class GoalTarget(
  * How far a goal is: [completed] cards reached their target, out of [total] counted cards.
  * Rule chosen with the product owner while RM-GOL-11 is open with the client: a card counts once the
  * copies owned, all finishes together, reach its target quantity.
+ *
+ * The copies, as the service gives them (RM-GOL-06): [acquired] (never more than the target of a card),
+ * [target] and [missing]. All zero when the service gave none: nothing is invented.
  */
-data class GoalProgress(val completed: Int, val total: Int) {
+data class GoalProgress(
+    val completed: Int,
+    val total: Int,
+    val acquired: Int = 0,
+    val target: Int = 0,
+    val missing: Int = (target - acquired).coerceAtLeast(0)
+) {
+    /** Every counted card reached its target; never true for an empty goal (RM-GOL-07). */
+    val isComplete: Boolean get() = total > 0 && completed >= total
+
+    /** The copies are known: the service gave a target. */
+    val hasCopies: Boolean get() = target > 0
+
     /**
      * Rounded percentage, never 100 before every card is reached; null for an empty goal (RM-GOL-07),
      * which has nothing to complete.
@@ -84,6 +99,9 @@ data class Goal(
     val secretTargets: List<GoalTarget> get() = targets.filter { it.isSecret }
 
     val progress: GoalProgress get() = GoalRules.progress(kind, targets)
+
+    /** The secret cards of a set goal, counted apart from its base set (RM-GOL-09); null when there is none. */
+    val secretProgress: GoalProgress? get() = GoalRules.secretProgress(kind, targets)
 }
 
 /** A goal as listed, with its progress; the wanted cards are read when it is opened. */
@@ -93,7 +111,9 @@ data class GoalSummary(
     val kind: GoalKind,
     val setName: String?,
     val targetCount: Int,
-    val progress: GoalProgress = GoalProgress(0, targetCount)
+    val progress: GoalProgress = GoalProgress(0, targetCount),
+    /** The secret cards of a set goal, apart from [progress]; null when the goal has none. */
+    val secretProgress: GoalProgress? = null
 )
 
 /** A card still missing from the goals: the largest shortfall, the highest priority (RM-GOL-05). */

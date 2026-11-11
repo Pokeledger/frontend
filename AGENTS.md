@@ -77,8 +77,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   téléphone se lisent par « tirer pour rafraîchir » (Q28), qui relit la page 1 en gardant les cartes, et un
   échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`), et relues en tirant pour rafraîchir.
   Chargement, vide, aucun résultat, erreur et texte invalide sont des états distincts.
-- **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143) : liste avec pourcentage, ligne « Sélection
-  personnelle · 6 cartes sur 9 » et barre de progression, puis « Cartes manquantes » de tous les objectifs
+- **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143 et P2A26E1-40) : liste avec pourcentage, ligne « Sélection
+  personnelle · 6 cartes sur 9 », barre de progression, exemplaires « 4 sur 7 exemplaires · manque 3 » (fournis par
+  le service), « Objectif terminé » et, pour une extension, ses secrètes à part (`secretProgress`, jamais dans le %
+  du set); tirer la liste la relit. Puis « Cartes manquantes » de tous les objectifs
   (une fois chacune, plus grand manque, priorité la plus haute, triées Haute → Basse). Création, modification et
   suppression avec confirmation, sans écriture locale : tout est relu depuis le serveur à chaque ouverture de
   l'onglet, et aucun succès n'est affiché avant la réponse `2xx`. Wishlist et objectifs partagent une seule
