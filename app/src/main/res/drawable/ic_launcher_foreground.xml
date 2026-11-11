@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder icon: a plain card outline. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFF3E1C2"
-        android:pathData="M40,32h28a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-28a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
-</vector>
+<!-- Launcher icon (P2A26E1-147): the card, with the logo of Évoli of the project (docs/logo/claire/evoli.png,
+     copied as ic_launcher_logo) inside it, 34 dp wide, centred in the 66 dp safe zone. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_card" />
+    <item
+        android:bottom="37dp"
+        android:drawable="@drawable/ic_launcher_logo"
+        android:left="37dp"
+        android:right="37dp"
+        android:top="37dp" />
+</layer-list>
