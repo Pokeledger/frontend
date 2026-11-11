@@ -18,7 +18,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.domain.auth.SessionState
 import ca.cstjean.pokeledger.domain.auth.SignOutReason
-import ca.cstjean.pokeledger.ui.login.ForgotPasswordScreen
+import ca.cstjean.pokeledger.ui.login.ForgotPasswordRoute
+import ca.cstjean.pokeledger.ui.login.ForgotPasswordViewModel
 import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginViewModel
 import ca.cstjean.pokeledger.ui.register.RegisterRoute
@@ -65,14 +66,19 @@ private fun SignedOutFlow(sessionLost: Boolean) {
     var createdEmail by rememberSaveable { mutableStateOf("") }
     // A new key per sign-out, so the forms start empty instead of showing the previous user's input.
     val visit = rememberSaveable { UUID.randomUUID().toString() }
+    var recoveryVisit by rememberSaveable { mutableStateOf("") }
+    var loginVisit by rememberSaveable { mutableStateOf(visit) }
     BackHandler(enabled = screen != PublicScreen.LOGIN) { screen = PublicScreen.LOGIN }
     when (screen) {
         PublicScreen.LOGIN -> LoginRoute(
             sessionLost = sessionLost,
             prefilledIdentifier = createdEmail,
-            onForgotPassword = { screen = PublicScreen.FORGOT_PASSWORD },
+            onForgotPassword = {
+                recoveryVisit = UUID.randomUUID().toString()
+                screen = PublicScreen.FORGOT_PASSWORD
+            },
             onCreateAccount = { screen = PublicScreen.REGISTER },
-            viewModel = hiltViewModel<LoginViewModel>(key = "login-$visit")
+            viewModel = hiltViewModel<LoginViewModel>(key = "login-$loginVisit")
         )
 
         PublicScreen.REGISTER -> RegisterRoute(
@@ -85,6 +91,14 @@ private fun SignedOutFlow(sessionLost: Boolean) {
         )
 
         PublicScreen.FORGOT_PASSWORD ->
-            ForgotPasswordScreen(onBack = { screen = PublicScreen.LOGIN })
+            ForgotPasswordRoute(
+                onBack = { screen = PublicScreen.LOGIN },
+                onRecovered = {
+                    createdEmail = it
+                    loginVisit = UUID.randomUUID().toString()
+                    screen = PublicScreen.LOGIN
+                },
+                viewModel = hiltViewModel<ForgotPasswordViewModel>(key = "recovery-$recoveryVisit")
+            )
     }
 }

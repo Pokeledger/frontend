@@ -338,10 +338,23 @@
     <string name="login_error_server">Something went wrong on the server. Try again later.</string>
     <string name="login_error_too_many_requests">Too many attempts. Try again later.</string>
 
-    <!-- Password recovery: temporary screen (built in P2A26E1-130). -->
+    <!-- Password recovery (P2A26E1-132). -->
     <string name="forgot_title">Forgot your password</string>
-    <string name="forgot_message">Password recovery will be offered soon. It is not available yet.</string>
+    <string name="forgot_message">Enter your account email to request a recovery code.</string>
     <string name="forgot_back">Back to sign in</string>
+    <string name="forgot_request">Request a code</string>
+    <string name="forgot_neutral">If an account matches this email, a code has been sent to it. Check your spam folder too, then enter the code and your new password.</string>
+    <string name="forgot_code">Six-digit code</string>
+    <string name="forgot_code_format">Enter the six digits of the code you received.</string>
+    <string name="forgot_new_password">New password</string>
+    <string name="forgot_reset">Change password</string>
+    <string name="forgot_submitting">Sending…</string>
+    <string name="forgot_resend">Request a new code</string>
+    <string name="forgot_change_email">Change email</string>
+    <string name="forgot_invalid_code">Incorrect or unusable code. Check the email and code, or request a new code.</string>
+    <string name="forgot_expired_code">This code has expired. Request a new code.</string>
+    <string name="forgot_refused">Recovery was refused. Check your input or try again later.</string>
+    <string name="forgot_success">Your password has been changed. Sign in with your new password.</string>
 
     <!-- More tab: profile. -->
     <string name="home_greeting">Hello, %1$s!</string>

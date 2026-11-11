@@ -129,6 +129,20 @@ Connexion (identifiant = courriel ou nom d'utilisateur, sans tenir compte de la 
 
 La déconnexion retire le token du mock : un renouvellement avec ce token répond ensuite 401.
 
+### Mot de passe oublié (P2A26E1-132)
+
+Depuis la connexion, demander un code avec le courriel du compte. Avec `pokeledger.mock.auth=true`,
+aucun courriel ne part : entrer **`123456`**, puis le nouveau mot de passe et sa confirmation.
+Le changement est gardé par le serveur simulé : se connecter ensuite avec le nouveau mot de passe,
+même après redémarrage. Les données de collection ne changent pas; les anciennes sessions du compte
+sont révoquées. La confirmation de demande reste neutre pour un courriel inconnu.
+
+Code `000000` : expiration simulée; autre code : refus. Demandes espacées de 60 secondes,
+expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `servererror@`,
+`toomany@` et `refused@` du domaine `pokeledger.test` simulent réseau, serveur, limitation et refus.
+Le contrat et ses choix **proposés** au backend sont dans
+[`password-recovery-contract.md`](password-recovery-contract.md).
+
 ### Scénarios des mocks Catalogue et Inventaire
 
 Avec `pokeledger.mock.catalog=true` et `pokeledger.mock.inventory=true`, les réponses suivent
@@ -293,6 +307,7 @@ Toutes les commandes s'exécutent à la racine du dépôt; la CI utilise exactem
 | Tests unitaires et Compose (JVM, Robolectric) | `./gradlew testDebugUnitTest` |
 | Couverture (rapport HTML/XML) | `./gradlew koverHtmlReportDebug koverXmlReportDebug` |
 | Vérifier le seuil de couverture (90 % des lignes) | `./gradlew koverVerifyDebug` |
+| Récupération du mot de passe : 100 % des lignes par classe | `./gradlew :app:koverVerifyRecovery :app:koverLogRecovery` |
 | Android Lint | `./gradlew lintDebug` |
 | Style Kotlin (ktlint) | `./gradlew ktlintCheck` |
 | Corriger le style automatiquement | `./gradlew ktlintFormat` |
@@ -321,6 +336,11 @@ La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover)
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
 (`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
 (`CameraScannerKt`, `ScanRouteKt`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
+
+Les classes de récupération (domaine, DTO, dépôt, mock, état, ViewModel, Compose et injection)
+exigent **100 % des lignes par classe** avec `koverVerifyRecovery`, aussi appelé par `koverVerifyDebug`
+en CI. Ce rapport ciblé reprend les exclusions existantes et ne remplace pas le rapport global :
+la navigation partagée (`AppRoot`), exercée par les tests de parcours, reste dans le seuil global.
 
 ## Intégration continue
 
