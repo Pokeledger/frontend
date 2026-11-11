@@ -55,15 +55,15 @@ class AddCardScanPhotoTest {
         val scan = ScanViewModel(FakeCatalogRepository(), holder)
         scan.onPermissionResult(granted = true, canAskAgain = true)
         scan.onPhoto(photo)
-        assertNull(holder.photo)
+        assertNull(holder.photo.value)
 
         scan.beginCapture()
         scan.onPhoto(photo)
-        assertSame(photo, holder.photo)
+        assertSame(photo, holder.photo.value)
         scan.onRecognized(listOf(OcrLine("Eevee", 0.05f, 0.04f)))
         advanceUntilIdle()
         scan.scanAgain()
-        assertNull(holder.photo)
+        assertNull(holder.photo.value)
     }
 
     @Test
@@ -73,6 +73,7 @@ class AddCardScanPhotoTest {
         val fromDetail = viewModel().also { it.start(card(), "", fromScan = false) }
         assertNull(fromDetail.state.value.scanPhoto)
         val fromScan = viewModel().also { it.start(card(), "", fromScan = true) }
+        advanceUntilIdle()
         assertSame(photo, fromScan.state.value.scanPhoto)
         assertFalse(fromScan.state.value.useScanPhoto)
 
@@ -87,6 +88,7 @@ class AddCardScanPhotoTest {
     fun whenChosen_thePhotoIsSentForTheCopyAdded_beforeTheFlowCloses() = runTest(dispatcher) {
         holder.keep(photo)
         val viewModel = viewModel().also { it.start(card(), "", fromScan = true) }
+        advanceUntilIdle()
 
         viewModel.onUseScanPhotoChange(true)
         viewModel.confirm()
@@ -97,7 +99,7 @@ class AddCardScanPhotoTest {
         assertSame(photo, photos.uploads.single().second)
         assertEquals("eevee", added.cardId)
         assertTrue(viewModel.state.value.added != null)
-        assertNull(holder.photo)
+        assertNull(holder.photo.value)
     }
 
     @Test
@@ -105,6 +107,7 @@ class AddCardScanPhotoTest {
         holder.keep(photo)
         photos.result = { _, _ -> PhotoResult.Failed(PhotoError.Request(RequestFailure.NETWORK)) }
         val viewModel = viewModel().also { it.start(card(), "", fromScan = true) }
+        advanceUntilIdle()
         viewModel.onUseScanPhotoChange(true)
 
         viewModel.confirm()
@@ -131,6 +134,7 @@ class AddCardScanPhotoTest {
         holder.keep(photo)
         photos.result = { _, _ -> PhotoResult.Failed(PhotoError.TooLarge) }
         val viewModel = viewModel().also { it.start(card(), "", fromScan = true) }
+        advanceUntilIdle()
         viewModel.onUseScanPhotoChange(true)
         viewModel.confirm()
         advanceUntilIdle()

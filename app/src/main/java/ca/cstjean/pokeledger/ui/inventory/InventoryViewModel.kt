@@ -233,6 +233,11 @@ abstract class CollectionListViewModel(
 
     fun onPokemonChange(pokemon: Int?) = change { copy(pokemon = pokemon) }
 
+    /** Shows or hides the filters of the Inventaire tab; nothing is read again. */
+    fun toggleFilters() {
+        mutableState.update { it.copy(filtersOpen = !it.filtersOpen) }
+    }
+
     fun onQuantityChange(quantity: QuantityFilter?) = change { copy(quantity = quantity) }
 
     /**

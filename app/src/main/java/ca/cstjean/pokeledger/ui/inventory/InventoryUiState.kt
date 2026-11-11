@@ -39,8 +39,13 @@ data class InventoryUiState(
     val summaryFailed: Boolean = false,
     /** Incremented by each new list (criteria changed, « Réessayer »); a pull keeps it. */
     val listId: Int = 0,
-    val scroll: GridScroll = GridScroll()
+    val scroll: GridScroll = GridScroll(),
+    /** The filters of the Inventaire tab are shown (hidden at first: the list gets the room). */
+    val filtersOpen: Boolean = false
 ) {
+    /** How many filters narrow the list (Rareté, Finition, Pokémon); the order is not one. */
+    val activeFilters: Int get() = listOfNotNull(filter.rarity, filter.finish, filter.pokemon).size
+
     val cards: List<OwnedCard> get() = OwnedCard.group(items)
 
     /** « Par extension »: rows of extensions instead of a grid of cards. */

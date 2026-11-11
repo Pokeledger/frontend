@@ -30,6 +30,11 @@ fun sortLabel(sort: BinderSort): Int = when (sort) {
     BinderSort.CUSTOM -> R.string.binder_sort_custom
     BinderSort.NUMBER -> R.string.binder_sort_number
     BinderSort.LINEAGE -> R.string.binder_sort_lineage
+    BinderSort.NAME -> R.string.binder_sort_name
+    BinderSort.SET -> R.string.binder_sort_set
+    BinderSort.RARITY -> R.string.binder_sort_rarity
+    BinderSort.FINISH -> R.string.binder_sort_finish
+    BinderSort.POKEDEX -> R.string.binder_sort_pokedex
 }
 
 @StringRes

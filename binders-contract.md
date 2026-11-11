@@ -48,6 +48,11 @@ plusieurs classeurs » (RU10, EF06). Service : **Core**. Règles : RM-BND-01 à 
   - `lineage` : les cartes dont la **lignée d'évolution est connue**, groupées par famille et par ordre
     d'évolution (la première de la famille, puis ses évolutions par numéro), puis toutes les autres **par
     numéro** (repli déterministe).
+  - Ajoutés par P2A26E1-147 (proposés, mêmes règles : des vues, jamais enregistrées; à égalité, l'ordre de
+    `number`) : `name` (nom A → Z), `set` (extension A → Z, cartes personnelles à la fin, puis numéro), `rarity`
+    (de la plus commune à la plus rare selon la liste des raretés connues; une rareté inconnue ou absente à la
+    fin), `finish` (normale, holo, reverse) et `pokedex` (numéro national le plus petit de la carte; Dresseurs
+    et Énergies, sans numéro, à la fin).
 - Dans chaque entrée, `position` reste la place de l'**ordre personnel**, quel que soit le tri : revenir à
   `custom`, y compris après un rechargement, rend l'ordre enregistré.
 - **Lignée** : une carte a une lignée connue quand la donnée dit de quelle carte elle évolue (`evolvesFrom`), ou
@@ -67,7 +72,7 @@ plusieurs classeurs » (RU10, EF06). Service : **Core**. Règles : RM-BND-01 à 
 | Créer | `POST /binders` `{ "name" }` | `201` avec le classeur |
 | Renommer | `PATCH /binders/{id}` `{ "name" }` | `200` avec le classeur |
 | Supprimer (après confirmation) | `DELETE /binders/{id}` | `200` `{ "id" }` |
-| Voir un classeur, trié | `GET /binders/{id}?sort=custom\|number\|lineage` | `200` avec les entrées |
+| Voir un classeur, trié | `GET /binders/{id}?sort=custom\|number\|lineage\|name\|set\|rarity\|finish\|pokedex` | `200` avec les entrées |
 | Placer une possession | `POST /binders/{id}/cards` `{ "possessionId" }` | `201` avec l'entrée |
 | Retirer une entrée (après confirmation) | `DELETE /binders/{id}/cards/{entryId}` | `200` `{ "id" }` |
 | Enregistrer le placement | `PUT /binders/{id}/order` `{ "entryIds" }` | `200` avec le classeur en ordre personnel |

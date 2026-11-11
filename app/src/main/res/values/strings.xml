@@ -212,6 +212,11 @@
     <string name="binder_sort_custom">Mon ordre</string>
     <string name="binder_sort_number">Numéro</string>
     <string name="binder_sort_lineage">Lignée</string>
+    <string name="binder_sort_name">Nom</string>
+    <string name="binder_sort_set">Extension</string>
+    <string name="binder_sort_rarity">Rareté</string>
+    <string name="binder_sort_finish">Finition</string>
+    <string name="binder_sort_pokedex">N° Pokédex</string>
     <string name="binder_lineage_coverage">Lignée d\'évolution connue pour %1$d carte(s) sur %2$d. Les autres sont classées par numéro : aucune évolution n\'est supposée sans donnée.</string>
     <string name="binder_edit_placement">Modifier le placement</string>
     <string name="binder_edit_hint">Faites glisser une carte par sa poignée ≡ pour la placer où vous voulez, puis enregistrez.</string>
@@ -501,4 +506,8 @@
     <string name="addcard_photo_failed">La carte est ajoutée, mais la photo n\'est pas enregistrée : %1$s</string>
     <string name="addcard_photo_retry">Réessayer la photo</string>
     <string name="addcard_photo_skip">Continuer sans la photo</string>
+    <string name="inventory_filters">Filtres</string>
+    <string name="inventory_filters_count">Filtres (%1$d)</string>
+    <string name="inventory_order">Ordre</string>
+    <string name="inventory_order_name">Nom (A → Z)</string>
 </resources>

@@ -36,6 +36,12 @@ class ScanViewModel @Inject constructor(
 
     private var matchJob: Job? = null
 
+    init {
+        // A new visit of the scan: the photo of a previous one is never offered (another card, or another
+        // account on the same phone).
+        scanPhotos.clear()
+    }
+
     /** Records the permission seen at start or after a return from the settings. */
     fun onPermissionChecked(granted: Boolean) {
         if (granted) {

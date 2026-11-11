@@ -192,9 +192,21 @@ private fun TileButton(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().testTag(tag)
     ) {
-        Text(text = text, color = color, textAlign = TextAlign.Center)
+        // A disabled button looks disabled: its colour is not forced over the greyed one.
+        Text(
+            text = text,
+            color = if (enabled) {
+                color
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(
+                    alpha = DISABLED_ALPHA
+                )
+            },
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 private const val COLUMNS = 2
 private const val TILE_IMAGE_WIDTH = 120
+private const val DISABLED_ALPHA = 0.38f

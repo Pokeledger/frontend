@@ -83,9 +83,21 @@ class AddCardViewModel @Inject constructor(
     ) {
         if (started) return
         started = true
-        // Only a flow opened from the scan offers the photo of the scan; never chosen for the user.
-        val scanPhoto = scanPhotos.photo.takeIf { fromScan && photos != null }
-        mutableState.update { it.copy(scanPhoto = scanPhoto, useScanPhoto = false) }
+        // Only a flow opened from the scan offers the photo of the scan, never checked for the user. The photo
+        // may still be on its way (it is prepared while the text is read): it is offered as soon as it arrives.
+        if (fromScan && photos != null) {
+            viewModelScope.launch {
+                scanPhotos.photo.collect { photo ->
+                    mutableState.update {
+                        if (it.isSubmitting || it.photoPendingFor != null || photo == null) {
+                            it
+                        } else {
+                            it.copy(scanPhoto = photo)
+                        }
+                    }
+                }
+            }
+        }
         if (card != null) {
             startWith(card, finish)
         } else if (query.isNotBlank()) {
@@ -210,6 +222,11 @@ class AddCardViewModel @Inject constructor(
     /** Goes one step back. Returns false at the first step: the caller leaves the flow. */
     fun onBack(): Boolean {
         val current = mutableState.value
+        // The card is added and only its photo failed: back goes on without the photo, like « Continuer ».
+        if (current.photoPendingFor != null && !current.isSubmitting) {
+            skipPhoto()
+            return true
+        }
         // Started on a card, the details are the first step: back leaves, except during the request.
         val firstStep = current.step == AddStep.SEARCH ||
             (startedWithCard && current.step == AddStep.DETAILS)

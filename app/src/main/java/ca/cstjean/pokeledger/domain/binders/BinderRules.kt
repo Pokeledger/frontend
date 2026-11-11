@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.domain.binders
 
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 
 /** Why a binder name is refused (RM-BND-01). */
@@ -92,6 +93,33 @@ object BinderSorting {
                     .then(byNumber)
             )
         }
+
+        BinderSort.NAME -> entries.sortedWith(compareBy<BinderEntry> { nameOf(it) }.then(byNumber))
+
+        // By extension (personal cards last), then number: the order of the printed sets.
+        BinderSort.SET -> entries.sortedWith(
+            compareBy<BinderEntry> { it.possession.card.setName == null }
+                .thenBy { it.possession.card.setName.orEmpty().lowercase() }
+                .then(byNumber)
+        )
+
+        // Commonest first, in the order of the known rarities; an unknown rarity goes last.
+        BinderSort.RARITY -> entries.sortedWith(
+            compareBy<BinderEntry> {
+                rarityRank(it)
+            }.then(byNumber)
+        )
+
+        BinderSort.FINISH -> entries.sortedWith(
+            compareBy<BinderEntry> { it.possession.finish.ordinal }.then(byNumber)
+        )
+
+        // The national Pokédex number; Trainer and Energy cards (none) go last.
+        BinderSort.POKEDEX -> entries.sortedWith(
+            compareBy<BinderEntry> {
+                it.possession.card.pokedexNumbers.minOrNull() ?: Int.MAX_VALUE
+            }.then(byNumber)
+        )
     }
 
     private class LineageKey(val known: Int, val root: String, val stage: Int)
@@ -115,6 +143,14 @@ object BinderSorting {
     private fun numberOf(entry: BinderEntry): Int =
         entry.possession.card.collectorNumber?.takeWhile { it.isDigit() }?.toIntOrNull()
             ?: Int.MAX_VALUE
+
+    private fun nameOf(entry: BinderEntry) = entry.possession.card.name.lowercase()
+
+    private fun rarityRank(entry: BinderEntry): Int {
+        val rarity = entry.possession.card.rarity ?: return Int.MAX_VALUE
+        val index = CardQuery.KNOWN_RARITIES.indexOfFirst { it.equals(rarity, ignoreCase = true) }
+        return if (index < 0) CardQuery.KNOWN_RARITIES.size else index
+    }
 
     private val byNumber: Comparator<BinderEntry> = compareBy<BinderEntry> { numberOf(it) }
         .thenBy { it.possession.card.setName.orEmpty().lowercase() }

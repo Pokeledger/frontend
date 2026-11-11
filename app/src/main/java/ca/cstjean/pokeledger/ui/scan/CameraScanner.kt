@@ -25,6 +25,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executors
 
 /**
  * The camera and the OCR, the only code that touches CameraX and ML Kit. It cannot run on the JVM
@@ -44,6 +45,10 @@ class CameraScanner {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
     private val recognizer by recognizerHolder
+
+    // The picture arrives here, off the main thread: turning it into a bitmap (for the photo of the copy and,
+    // when needed, the OCR) takes a moment that must not freeze the screen. One picture at a time.
+    private val pictures = Executors.newSingleThreadExecutor()
 
     internal fun bind(
         provider: ProcessCameraProvider,
@@ -66,15 +71,20 @@ class CameraScanner {
         onFailure: () -> Unit,
         onPicture: (Bitmap, Int) -> Unit = { _, _ -> }
     ) {
+        val main = ContextCompat.getMainExecutor(context)
         imageCapture.takePicture(
-            ContextCompat.getMainExecutor(context),
+            pictures,
             object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) =
-                    read(image, onLines, onFailure, onPicture)
+                override fun onCaptureSuccess(image: ImageProxy) = read(
+                    image,
+                    onLines = { lines -> main.execute { onLines(lines) } },
+                    onFailure = { main.execute { onFailure() } },
+                    onPicture = onPicture
+                )
 
                 override fun onError(exception: ImageCaptureException) {
                     Log.w(TAG, "The picture could not be taken", exception)
-                    onFailure()
+                    main.execute { onFailure() }
                 }
             }
         )
@@ -120,6 +130,7 @@ class CameraScanner {
     }
 
     internal fun close() {
+        pictures.shutdown()
         if (recognizerHolder.isInitialized()) recognizer.close()
     }
 

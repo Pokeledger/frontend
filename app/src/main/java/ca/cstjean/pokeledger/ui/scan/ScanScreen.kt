@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The scan: its permission, camera, reading and candidates.
+
 package ca.cstjean.pokeledger.ui.scan
 
 import androidx.annotation.StringRes
@@ -6,9 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -100,45 +105,52 @@ fun ScanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(onClick = actions.onBack, modifier = Modifier.testTag(ScanTags.BACK)) {
+            // « Retour » and the title on one line: the camera gets the room.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = actions.onBack, modifier = Modifier.testTag(ScanTags.BACK)) {
+                    Text(
+                        text = stringResource(R.string.action_back),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.action_back),
-                    color = MaterialTheme.colorScheme.secondary
+                    text = stringResource(R.string.scan_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 8.dp).semantics { heading() }
                 )
             }
-            Text(
-                text = stringResource(R.string.scan_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (state.permission == CameraPermission.GRANTED) {
-                ScanBody(state, actions, camera)
+            val showsCamera = state.stage == ScanStage.PREVIEW || state.stage == ScanStage.READING
+            if (state.permission == CameraPermission.GRANTED && showsCamera) {
+                // The camera takes the room left, so the capture button is always in view (P2A26E1-147).
+                CameraPanel(state, actions, camera, Modifier.weight(1f))
             } else {
-                PermissionPanel(state.permission, actions)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+                ) {
+                    if (state.permission == CameraPermission.GRANTED) {
+                        ScanBody(state, actions)
+                    } else {
+                        PermissionPanel(state.permission, actions)
+                    }
+                }
             }
         }
     }
 }
 
+// The stages after the picture. The camera stages are drawn by the caller: one branch for both, so the
+// camera stays composed while the picture is read (taking it out would cancel the picture being taken).
 @Composable
-private fun ScanBody(
-    state: ScanUiState,
-    actions: ScanActions,
-    camera: @Composable (Modifier) -> Unit
-) {
+private fun ScanBody(state: ScanUiState, actions: ScanActions) {
     when (state.stage) {
-        // One branch for both: the camera stays composed while the picture is read. Taking it out when
-        // the button is pressed would unbind the camera and cancel the picture being taken.
-        ScanStage.PREVIEW, ScanStage.READING -> CameraPanel(state, actions, camera)
-
         ScanStage.MATCHING -> BusyPanel(R.string.scan_matching)
-
         ScanStage.RESULTS -> ResultsPanel(state, actions)
+        ScanStage.PREVIEW, ScanStage.READING -> Unit
     }
 }
 
@@ -187,6 +199,18 @@ private fun PermissionPanel(permission: CameraPermission, actions: ScanActions) 
 private fun CameraPanel(
     state: ScanUiState,
     actions: ScanActions,
+    camera: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CameraContent(state, actions, camera)
+    }
+}
+
+@Composable
+private fun ColumnScope.CameraContent(
+    state: ScanUiState,
+    actions: ScanActions,
     camera: @Composable (Modifier) -> Unit
 ) {
     val reading = state.stage == ScanStage.READING
@@ -205,16 +229,18 @@ private fun CameraPanel(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(ScanLayout.CAMERA_RATIO)
+            .weight(1f)
+            .clip(RoundedCornerShape(12.dp))
             .testTag(ScanTags.CAMERA)
     ) {
         camera(Modifier.fillMaxSize())
-        // A card-shaped frame helps keep a single card in view.
+        // A frame in the shape of a card helps keep a single card in view.
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxSize()
-                .padding(24.dp)
+                .padding(16.dp)
+                .fillMaxHeight()
+                .aspectRatio(ScanLayout.CARD_RATIO)
                 .border(2.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
         )
     }
@@ -361,6 +387,6 @@ private fun problemMessage(problem: ScanProblem): Int = when (problem) {
 }
 
 private object ScanLayout {
-    const val CAMERA_RATIO = 3f / 4f
+    const val CARD_RATIO = 5f / 7f
     val IMAGE_WIDTH = 72.dp
 }

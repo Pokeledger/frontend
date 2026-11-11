@@ -207,6 +207,11 @@
     <string name="binder_sort_custom">My order</string>
     <string name="binder_sort_number">Number</string>
     <string name="binder_sort_lineage">Lineage</string>
+    <string name="binder_sort_name">Name</string>
+    <string name="binder_sort_set">Expansion</string>
+    <string name="binder_sort_rarity">Rarity</string>
+    <string name="binder_sort_finish">Finish</string>
+    <string name="binder_sort_pokedex">Pokédex no.</string>
     <string name="binder_lineage_coverage">Evolution line known for %1$d card(s) out of %2$d. The others are sorted by number: no evolution is assumed without data.</string>
     <string name="binder_edit_placement">Edit placement</string>
     <string name="binder_edit_hint">Drag a card by its ≡ handle to place it where you want, then save.</string>
@@ -491,4 +496,8 @@
     <string name="addcard_photo_failed">The card is added, but the photo is not saved: %1$s</string>
     <string name="addcard_photo_retry">Retry the photo</string>
     <string name="addcard_photo_skip">Continue without the photo</string>
+    <string name="inventory_filters">Filters</string>
+    <string name="inventory_filters_count">Filters (%1$d)</string>
+    <string name="inventory_order">Order</string>
+    <string name="inventory_order_name">Name (A → Z)</string>
 </resources>

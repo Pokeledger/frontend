@@ -89,6 +89,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
     var detailVisit by rememberSaveable { mutableIntStateOf(0) }
+    var detailFromCatalogue by rememberSaveable { mutableStateOf(false) }
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
@@ -115,7 +116,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
 
-    fun openCard(card: CatalogCard) {
+    // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
+    fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
+        detailFromCatalogue = fromCatalogue
         detailVisit++
         detailCard = card
         detailCardId = card.id
@@ -204,7 +207,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     bindersViewModel = cardBinders,
                     photoViewModel = cardPhoto,
                     onBack = { detailCardId = null },
-                    onAdd = { card, finish -> openAdd(card, finish = finish) },
+                    onAdd = if (detailFromCatalogue) {
+                        { card, finish -> openAdd(card, finish = finish) }
+                    } else {
+                        null
+                    },
                     onOpenGoals = { select(MainTab.GOALS) }
                 )
             } else {
@@ -246,7 +253,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
-                    MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
+                    MainTab.CATALOGUE -> CatalogueRoute(
+                        catalogue,
+                        onOpenCard = { openCard(it, fromCatalogue = true) }
+                    )
 
                     MainTab.SCAN -> ScanRoute(
                         flowId = scanFlow,

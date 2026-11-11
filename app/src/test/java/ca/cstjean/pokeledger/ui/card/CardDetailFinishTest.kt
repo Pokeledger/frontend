@@ -95,6 +95,21 @@ class CardDetailFinishTest {
     }
 
     @Test
+    fun fromTheCollection_theDetailHasNoAddButton() {
+        show(
+            CardDetailUiState(
+                card = eevee,
+                owned = OwnedCard(eevee, listOf(holo)),
+                isLoading = false
+            ),
+            CardDetailActions(onAdd = null)
+        )
+
+        composeRule.onAllNodesWithTag(CardDetailTags.ADD).assertCountEquals(0)
+        composeRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun aCopyOwned_hasItsBadge_itsShine_andItsPhotoMenu() {
         var chosen: Possession? = null
         show(

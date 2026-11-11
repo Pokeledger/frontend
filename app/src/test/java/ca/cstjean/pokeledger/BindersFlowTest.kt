@@ -413,7 +413,9 @@ class BindersFlowTest {
         )
 
         activityRule.onNodeWithTag(InventoryTags.VIEW_CARD).performClick()
-        waitForTag(InventoryTags.sort(InventorySort.NAME))
+        // The filters and the order are shown on demand (P2A26E1-147).
+        activityRule.onNodeWithTag(InventoryTags.FILTERS).performClick()
+        waitForTag(InventoryTags.QUANTITY_ORDER)
         activityRule.waitUntil(WAIT_MILLIS) {
             activityRule.onAllNodesWithTag(
                 InventoryTags.header("sv3pt5")
@@ -442,8 +444,11 @@ class BindersFlowTest {
         activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("umbreon")
         waitForTag(CatalogueTags.card(UMBREON))
         activityRule.onNodeWithTag(CatalogueTags.card(UMBREON)).performClick()
-        waitForTag(CardDetailTags.BINDER)
         waitForTag(CardBinderTags.UNOWNED_NOTE)
+        assertEquals(
+            0,
+            activityRule.onAllNodesWithTag(CardDetailTags.BINDER).fetchSemanticsNodes().size
+        )
 
         activityRule.onNodeWithTag(CardBinderTags.OPEN_GOALS).performScrollTo().performClick()
         waitForText("Sélection personnelle · 6 cartes sur 9")

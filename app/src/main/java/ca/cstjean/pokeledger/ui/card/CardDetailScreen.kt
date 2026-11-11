@@ -104,8 +104,11 @@ object CardDetailTags {
 
 data class CardDetailActions(
     val onBack: () -> Unit = {},
-    /** « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). */
-    val onAdd: (CatalogCard, Finish?) -> Unit = { _, _ -> },
+    /**
+     * « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). Null hides the button: a
+     * detail opened from the collection is about the copies owned, the catalogue is where cards are added.
+     */
+    val onAdd: ((CatalogCard, Finish?) -> Unit)? = { _, _ -> },
     val onRetry: () -> Unit = {},
     val onEdit: (Possession) -> Unit = {},
     val onDismissEdit: () -> Unit = {},
@@ -137,7 +140,7 @@ fun CardDetailRoute(
     bindersViewModel: CardBindersViewModel,
     photoViewModel: CardPhotoViewModel,
     onBack: () -> Unit,
-    onAdd: (CatalogCard, Finish?) -> Unit,
+    onAdd: ((CatalogCard, Finish?) -> Unit)?,
     onOpenGoals: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -379,7 +382,7 @@ private fun CardContent(
         }
         val owned = state.owned.takeIf { !state.isLoading }
         CardButtons(
-            onAdd = { actions.onAdd(card, shown) },
+            onAdd = actions.onAdd?.let { add -> { add(card, shown) } },
             enabled = !state.isMutating,
             binder = BinderButton(
                 enabled = owned?.possessions?.isNotEmpty() == true && !state.isMutating,
@@ -410,19 +413,26 @@ private fun bindersSummary(state: CardBindersUiState): String = when {
 
 // « Ajouter à ma collection », and « Ajouter à un classeur » of the mock-up.
 @Composable
-private fun CardButtons(onAdd: () -> Unit, enabled: Boolean, binder: BinderButton) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Button(
-            onClick = onAdd,
-            enabled = enabled,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 20.dp)
-                .height(52.dp)
-                .testTag(CardDetailTags.ADD)
-        ) {
-            Text(stringResource(R.string.card_add_to_collection))
+private fun CardButtons(onAdd: (() -> Unit)?, enabled: Boolean, binder: BinderButton) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (onAdd != null) {
+            Button(
+                onClick = onAdd,
+                enabled = enabled,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .height(52.dp)
+                    .testTag(CardDetailTags.ADD)
+            ) {
+                Text(stringResource(R.string.card_add_to_collection))
+            }
+        }
+        // RM-BND-07: a card not owned has no binder button at all; the note sends it to the wishlist.
+        if (binder.unowned) {
+            UnownedNote(binder.onOpenGoals)
+            return@Column
         }
         Button(
             onClick = binder.onOpenPicker,
@@ -434,13 +444,12 @@ private fun CardButtons(onAdd: () -> Unit, enabled: Boolean, binder: BinderButto
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp, bottom = if (binder.unowned) 8.dp else 12.dp)
+                .padding(vertical = 12.dp)
                 .height(52.dp)
                 .testTag(CardDetailTags.BINDER)
         ) {
             Text(stringResource(R.string.card_add_to_binder))
         }
-        if (binder.unowned) UnownedNote(binder.onOpenGoals)
     }
 }
 
@@ -449,7 +458,7 @@ private fun CardButtons(onAdd: () -> Unit, enabled: Boolean, binder: BinderButto
 private fun UnownedNote(onOpenGoals: () -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
     ) {
         Text(
             text = stringResource(R.string.card_unowned_note),

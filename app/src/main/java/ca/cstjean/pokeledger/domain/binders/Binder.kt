@@ -3,13 +3,19 @@ package ca.cstjean.pokeledger.domain.binders
 import ca.cstjean.pokeledger.domain.inventory.Possession
 
 /**
- * How the cards of a binder are listed (RM-BND-05). [CUSTOM] is the personal order, saved on the server;
- * the other two are temporary sorts that never touch it.
+ * How the cards of a binder are listed (RM-BND-05). [CUSTOM] is the personal order, saved on the server; the
+ * others are temporary views that never touch it: collector number, evolution line, and (P2A26E1-147) name,
+ * extension then number, rarity (commonest first), finish, and national Pokédex number.
  */
 enum class BinderSort(val apiValue: String) {
     CUSTOM("custom"),
     NUMBER("number"),
-    LINEAGE("lineage");
+    LINEAGE("lineage"),
+    NAME("name"),
+    SET("set"),
+    RARITY("rarity"),
+    FINISH("finish"),
+    POKEDEX("pokedex");
 
     companion object {
         fun fromApi(value: String?): BinderSort? = entries.firstOrNull { it.apiValue == value }

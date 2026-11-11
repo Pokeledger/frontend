@@ -182,7 +182,7 @@ class InventoryScreenTest {
         var finish: Finish? = null
         var field: SearchField? = null
         show(
-            InventoryUiState(isLoading = false),
+            InventoryUiState(isLoading = false, filtersOpen = true),
             InventoryActions(
                 inventory = CollectionListActions(
                     onTextChange = { texts += it },

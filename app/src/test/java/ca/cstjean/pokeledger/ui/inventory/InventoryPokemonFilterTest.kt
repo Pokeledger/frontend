@@ -39,6 +39,23 @@ class InventoryPokemonFilterTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun theFilters_areHiddenAtFirst_andCountedOnTheirToggle() = runTest(dispatcher) {
+        val viewModel =
+            InventoryViewModel(repository, SharedSets(catalog), InventoryChanges(), pokemon)
+        assertEquals(false, viewModel.state.value.filtersOpen)
+
+        viewModel.toggleFilters()
+        viewModel.onFinishChange(Finish.HOLO)
+        viewModel.onPokemonChange(133)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.state.value.filtersOpen)
+        assertEquals(2, viewModel.state.value.activeFilters)
+        viewModel.toggleFilters()
+        assertEquals(false, viewModel.state.value.filtersOpen)
+    }
+
+    @Test
     fun thePokemonAreOffered_andTheChoiceIsSentWithTheOtherFilters() = runTest(dispatcher) {
         repository.listResult = InventoryResult.Success(
             PagedResult(listOf(Possession("p1", card(), Finish.HOLO, 2)), 1, 1)
