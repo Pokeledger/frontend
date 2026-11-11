@@ -60,8 +60,10 @@ class InventoryShelvesScreenTest {
         shelves: List<SetShelf> = emptyList(),
         filter: InventoryFilter = InventoryFilter(sort = InventorySort.SET),
         hasMore: Boolean = false,
-        failure: RequestFailure? = null
+        failure: RequestFailure? = null,
+        filtersOpen: Boolean = true
     ) = InventoryUiState(
+        filtersOpen = filtersOpen,
         filter = filter,
         items = items,
         shelves = shelves,
@@ -184,11 +186,10 @@ class InventoryShelvesScreenTest {
         composeRule.onNodeWithTag(InventoryTags.VIEW_CARD).assertIsSelected()
         composeRule.onNodeWithTag(InventoryTags.header("sv3pt5")).assertDoesNotExist()
         composeRule.onNodeWithTag(InventoryTags.card("eevee")).assertIsDisplayed()
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsSelected()
-        // The order is not « Trier par … » any more, and there is no sort by rarity: Rareté is the filter.
+        // One « Ordre » menu (by name or by quantity), no « Trier par », no sort by rarity (Rareté is a filter).
         composeRule.onNodeWithText("Trier par").assertDoesNotExist()
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.RARITY)).assertDoesNotExist()
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsDisplayed()
+        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertDoesNotExist()
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).assertIsDisplayed()
     }
 
@@ -196,6 +197,7 @@ class InventoryShelvesScreenTest {
     fun theViewAndTheSortChips_reachTheirActions() {
         val views = mutableListOf<Boolean>()
         val sorts = mutableListOf<InventorySort>()
+        var toggles = 0
         show(
             ui(
                 isLoading = false,
@@ -205,17 +207,22 @@ class InventoryShelvesScreenTest {
             InventoryActions(
                 inventory = CollectionListActions(
                     onViewChange = { views += it },
-                    onSortChange = { sorts += it }
+                    onSortChange = { sorts += it },
+                    onToggleFilters = { toggles++ }
                 )
             )
         )
 
         composeRule.onNodeWithTag(InventoryTags.VIEW_SET).performClick()
         composeRule.onNodeWithTag(InventoryTags.VIEW_CARD).performClick()
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).performClick()
+        composeRule.onNodeWithTag(InventoryTags.FILTERS).performClick()
+        // « Nom (A → Z) » of the « Ordre » menu gives back the order by name.
+        composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
+        composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_all").performClick()
 
         assertEquals(listOf(false, true), views)
         assertEquals(listOf(InventorySort.NAME), sorts)
+        assertEquals(1, toggles)
     }
 
     // A row of an extension: [owned] cards, shown out of [count].
@@ -348,32 +355,42 @@ class InventoryShelvesScreenTest {
 
         val set = boundsOf(InventoryTags.VIEW_SET)
         val card = boundsOf(InventoryTags.VIEW_CARD)
+        val filters = boundsOf(InventoryTags.FILTERS)
         val rarity = boundsOf(FilterTags.RARITY)
         val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
 
-        // « Par extension | Par carte » come above « Rareté » and « Finition ».
-        assertTrue(set.bottom <= rarity.top && card.bottom <= rarity.top)
+        // « Par extension | Par carte | Filtres » come above the filters, under the search.
+        assertTrue(set.bottom <= rarity.top && filters.bottom <= rarity.top)
         assertTrue(boundsOf(InventoryTags.SEARCH).bottom <= set.top)
         // The same width and height, side by side.
-        assertEquals(set.width, card.width, 0.5f)
-        assertEquals(set.height, card.height, 0.5f)
-        assertEquals(set.top, card.top, 0.5f)
-        // Centred: as much room on the left of the first as on the right of the second.
-        assertEquals(set.left - root.left, root.right - card.right, 1f)
+        assertEquals(set.width, card.width, 1f)
+        assertEquals(set.width, filters.width, 1f)
+        assertEquals(set.height, filters.height, 0.5f)
+        assertEquals(set.top, filters.top, 0.5f)
+        // Centred: as much room on the left of the first as on the right of the last.
+        assertEquals(set.left - root.left, root.right - filters.right, 1f)
     }
 
     @Test
     fun theQuantityOrder_isInTheCardView_andOffersAscendingAndDescending() {
         val orders = mutableListOf<InventorySort?>()
+        val sorts = mutableListOf<InventorySort>()
         show(
             ui(isLoading = false, filter = InventoryFilter(sort = InventorySort.NAME)),
             InventoryActions(
-                inventory = CollectionListActions(onQuantityOrderChange = { orders += it })
+                inventory = CollectionListActions(
+                    onQuantityOrderChange = { orders += it },
+                    onSortChange = { sorts += it }
+                )
             )
         )
 
-        // It sorts cards one by one: it sits with the other sorts, under the filters.
-        assertTrue(boundsOf(InventoryTags.QUANTITY_ORDER).top >= boundsOf(FilterTags.FINISH).bottom)
+        // « Ordre » sits on the line of the filters, the last box.
+        assertEquals(
+            boundsOf(FilterTags.FINISH).top,
+            boundsOf(InventoryTags.QUANTITY_ORDER).top,
+            0.5f
+        )
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
         composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_QUANTITY_ASC").performClick()
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
@@ -381,7 +398,8 @@ class InventoryShelvesScreenTest {
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).performClick()
         composeRule.onNodeWithTag("${InventoryTags.QUANTITY_ORDER}_all").performClick()
 
-        assertEquals(listOf(InventorySort.QUANTITY_ASC, InventorySort.QUANTITY, null), orders)
+        assertEquals(listOf(InventorySort.QUANTITY_ASC, InventorySort.QUANTITY), orders)
+        assertEquals(listOf(InventorySort.NAME), sorts)
     }
 
     @Test
@@ -440,8 +458,6 @@ class InventoryShelvesScreenTest {
 
         composeRule.onNodeWithText("Quantité ↑").assertIsDisplayed()
         composeRule.onNodeWithTag(InventoryTags.VIEW_CARD).assertIsSelected()
-        // The sort chips next to it (name, rarity) are not the ones in use.
-        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertIsDisplayed()
     }
 
     @Test
@@ -467,7 +483,7 @@ class InventoryShelvesScreenTest {
     }
 
     @Test
-    fun theCardView_hasTwoBoxesPerLine_RarityAndFinishThenNameAndQuantity_alignedOnTheViewChips() {
+    fun theCardView_hasRarityFinishPokemonAndOrder_onOneLine_alignedOnTheViewChips() {
         show(
             ui(
                 isLoading = false,
@@ -482,30 +498,26 @@ class InventoryShelvesScreenTest {
         val card = boundsOf(InventoryTags.VIEW_CARD)
         val rarity = boundsOf(FilterTags.RARITY)
         val finish = boundsOf(FilterTags.FINISH)
-        val byName = boundsOf(InventoryTags.sort(InventorySort.NAME))
-        val byQuantity = boundsOf(InventoryTags.QUANTITY_ORDER)
+        val pokemon = boundsOf(FilterTags.POKEMON)
+        val order = boundsOf(InventoryTags.QUANTITY_ORDER)
+        val filters = boundsOf(InventoryTags.FILTERS)
 
-        // The search field spans what the two view chips span.
+        // The search field spans what the three view chips span.
         assertEquals(set.left, search.left, 1f)
-        assertEquals(card.right, search.right, 1f)
-        // Line 1: Rareté | Finition, the same two boxes as « Par extension | Par carte ».
+        assertEquals(filters.right, search.right, 1f)
+        assertTrue(card.right <= filters.left)
+        // One line: Rareté | Finition | Pokémon | Ordre, four boxes of one size across the view chips.
         assertEquals(set.left, rarity.left, 1f)
-        assertEquals(card.right, finish.right, 1f)
-        assertEquals(set.width, rarity.width, 1f)
-        assertEquals(set.width, finish.width, 1f)
-        // Line 2: Nom | Quantité, one under the other.
-        assertEquals(rarity.left, byName.left, 1f)
-        assertEquals(finish.left, byQuantity.left, 1f)
-        assertEquals(rarity.width, byName.width, 1f)
-        assertEquals(rarity.width, byQuantity.width, 1f)
-        assertEquals(set.height, byName.height, 1f)
-        // Level with « Nom »: same top, same bottom.
-        assertEquals(byName.top, byQuantity.top, 0.5f)
-        assertEquals(byName.bottom, byQuantity.bottom, 0.5f)
-        assertTrue(rarity.bottom <= byName.top)
-        // No quantity filter and no « Trier par » in this view; all of it in the middle of the screen.
+        assertEquals(filters.right, order.right, 1f)
+        assertEquals(rarity.width, finish.width, 1f)
+        assertEquals(rarity.width, pokemon.width, 1f)
+        assertEquals(rarity.width, order.width, 1f)
+        assertEquals(rarity.top, order.top, 0.5f)
+        assertEquals(rarity.bottom, order.bottom, 0.5f)
+        // No quantity filter, no « Nom » chip; all of it in the middle of the screen.
         composeRule.onNodeWithTag(tags.quantity).assertDoesNotExist()
-        assertEquals(set.left - root.left, root.right - card.right, 1f)
+        composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertDoesNotExist()
+        assertEquals(set.left - root.left, root.right - filters.right, 1f)
     }
 
     @Test

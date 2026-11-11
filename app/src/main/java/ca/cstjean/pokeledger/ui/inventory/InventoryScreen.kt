@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -80,6 +79,7 @@ object InventoryTags {
     const val VIEW_SET = "inventory_view_set"
     const val VIEW_CARD = "inventory_view_card"
     const val QUANTITY_ORDER = "inventory_quantity_order"
+    const val FILTERS = "inventory_filters"
 
     fun sort(sort: InventorySort) = "inventory_sort_${sort.apiValue}"
 
@@ -108,6 +108,8 @@ data class CollectionListActions(
     val onSetChange: (String?) -> Unit = {},
     val onRarityChange: (String?) -> Unit = {},
     val onFinishChange: (Finish?) -> Unit = {},
+    val onPokemonChange: (Int?) -> Unit = {},
+    val onToggleFilters: () -> Unit = {},
     val onQuantityChange: (QuantityFilter?) -> Unit = {},
     val onSortChange: (InventorySort) -> Unit = {},
     val onViewChange: (byCard: Boolean) -> Unit = {},
@@ -139,6 +141,8 @@ private fun CollectionListViewModel.actions(
     onSetChange = ::onSetChange,
     onRarityChange = ::onRarityChange,
     onFinishChange = ::onFinishChange,
+    onPokemonChange = ::onPokemonChange,
+    onToggleFilters = ::toggleFilters,
     onQuantityChange = ::onQuantityChange,
     onSortChange = ::onSortChange,
     onViewChange = ::onViewChange,
@@ -273,41 +277,45 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
         modifier = Modifier.fillMaxSize().padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Every control has the same width and sits in the middle, so their edges line up.
+        // The controls span the screen, 16 dp from each edge like the lists, so their edges line up.
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
-                .widthIn(max = CONTROLS_WIDTH.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
         ) {
-            // The search by name or Pokédex number (the field is chosen in the bar), then
-            // « Par extension | Par carte », then the filters (Rareté, Finition, Quantité).
+            // Two lines, then the filters only on demand (P2A26E1-147: the list gets the room): the search by
+            // name or Pokédex number, then « Par extension | Par carte | Filtres (n) ». The filters are Rareté,
+            // Finition, Pokémon and the order (by name, or by quantity, in either view).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
-            ViewChoice(state.filter.sort, actions)
-            // « Par extension »: Rareté, Finition and Quantité (extensions by number of cards owned).
-            // « Par carte »: Rareté and Finition, then Nom and Quantité: two boxes per line.
-            val byCard = state.filter.sort != InventorySort.SET
-            CardFilterRow(
-                values = CardFilterValues(
-                    sets = emptyList(),
-                    setId = null,
-                    rarity = state.filter.rarity,
-                    finish = state.filter.finish
-                ),
-                actions = CardFilterActions(
-                    onSet = null,
-                    onRarity = actions.onRarityChange,
-                    onFinish = actions.onFinishChange
-                ),
-                extra = if (byCard) {
-                    null
-                } else {
-                    { ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f)) }
-                },
-                fill = true
-            )
-            if (byCard) CardSorts(state.filter.sort, actions)
+            ViewChoice(state, actions)
+            if (state.filtersOpen) {
+                val byCard = state.filter.sort != InventorySort.SET
+                CardFilterRow(
+                    values = CardFilterValues(
+                        sets = emptyList(),
+                        setId = null,
+                        rarity = state.filter.rarity,
+                        finish = state.filter.finish,
+                        pokemon = state.pokemon,
+                        pokemonNumber = state.filter.pokemon
+                    ),
+                    actions = CardFilterActions(
+                        onSet = null,
+                        onRarity = actions.onRarityChange,
+                        onFinish = actions.onFinishChange,
+                        onPokemon = actions.onPokemonChange
+                    ),
+                    extra = {
+                        if (byCard) {
+                            CardOrder(state.filter.sort, actions, Modifier.weight(1f))
+                        } else {
+                            ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f))
+                        }
+                    },
+                    fill = true
+                )
+            }
         }
         PullToRefreshList(
             state = state,
@@ -318,10 +326,12 @@ private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions
     }
 }
 
-// « Par extension | Par carte »: two choices of the same size, centred.
+// « Par extension | Par carte | Filtres (n) »: three choices of the same size; the last one shows or hides
+// the filters, and counts those in use.
 @Composable
-private fun ViewChoice(sort: InventorySort, actions: CollectionListActions) {
-    val byCard = sort != InventorySort.SET
+private fun ViewChoice(state: InventoryUiState, actions: CollectionListActions) {
+    val byCard = state.filter.sort != InventorySort.SET
+    val active = state.activeFilters
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         ViewChip(
             label = stringResource(R.string.inventory_view_by_set),
@@ -335,6 +345,17 @@ private fun ViewChoice(sort: InventorySort, actions: CollectionListActions) {
             selected = byCard,
             tag = InventoryTags.VIEW_CARD,
             onClick = { actions.onViewChange(true) },
+            modifier = Modifier.weight(1f)
+        )
+        ViewChip(
+            label = if (active > 0) {
+                stringResource(R.string.inventory_filters_count, active)
+            } else {
+                stringResource(R.string.inventory_filters)
+            },
+            selected = state.filtersOpen,
+            tag = InventoryTags.FILTERS,
+            onClick = actions.onToggleFilters,
             modifier = Modifier.weight(1f)
         )
     }
@@ -376,32 +397,23 @@ private fun ViewChip(
 
 // « Par carte »: the order of the cards, by name or by copies owned (fewest or most first). Two boxes of the
 // same size, like the two filters above them.
+// « Par carte »: the cards by name (the default), or by the copies owned, fewest or most first.
 @Composable
-private fun CardSorts(sort: InventorySort, actions: CollectionListActions) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        ViewChip(
-            label = stringResource(R.string.inventory_sort_name),
-            selected = sort == InventorySort.NAME,
-            tag = InventoryTags.sort(InventorySort.NAME),
-            onClick = { actions.onSortChange(InventorySort.NAME) },
-            modifier = Modifier.weight(1f)
-        )
-        QuantityOrder(sort, actions, Modifier.weight(1f))
-    }
-}
-
-// The cards in order of copies owned, fewest first or most first.
-@Composable
-private fun QuantityOrder(sort: InventorySort, actions: CollectionListActions, modifier: Modifier) {
+private fun CardOrder(sort: InventorySort, actions: CollectionListActions, modifier: Modifier) {
     QuantityMenu(
         selected = sort.takeIf { it == InventorySort.QUANTITY || it == InventorySort.QUANTITY_ASC },
         ascending = InventorySort.QUANTITY_ASC,
         descending = InventorySort.QUANTITY,
-        onSelect = actions.onQuantityOrderChange,
+        onSelect = { order ->
+            if (order ==
+                null
+            ) {
+                actions.onSortChange(InventorySort.NAME)
+            } else {
+                actions.onQuantityOrderChange(order)
+            }
+        },
+        defaultLabel = stringResource(R.string.inventory_order_name),
         modifier = modifier
     )
 }
@@ -418,23 +430,29 @@ private fun ShelfQuantityOrder(
         ascending = ShelfSort.CARDS_ASC,
         descending = ShelfSort.CARDS,
         onSelect = actions.onShelfSortChange,
+        defaultLabel = stringResource(R.string.inventory_order_name),
         modifier = modifier
     )
 }
 
 @Composable
+@Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
 private fun <T : Any> QuantityMenu(
     selected: T?,
     ascending: T,
     descending: T,
     onSelect: (T?) -> Unit,
+    defaultLabel: String? = null,
     modifier: Modifier
 ) {
     FilterChipMenu(
-        label = stringResource(R.string.inventory_quantity),
+        label = stringResource(R.string.inventory_order),
         selected = selected,
         options = listOf(
-            FilterOption<T>(null, stringResource(R.string.inventory_quantity_default)),
+            FilterOption<T>(
+                null,
+                defaultLabel ?: stringResource(R.string.inventory_quantity_default)
+            ),
             FilterOption(
                 ascending,
                 stringResource(R.string.inventory_quantity_asc),
@@ -464,12 +482,15 @@ private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListAction
                 sets = state.sets,
                 setId = state.filter.setId,
                 rarity = state.filter.rarity,
-                finish = state.filter.finish
+                finish = state.filter.finish,
+                pokemon = state.pokemon,
+                pokemonNumber = state.filter.pokemon
             ),
             actions = CardFilterActions(
                 onSet = actions.onSetChange,
                 onRarity = actions.onRarityChange,
-                onFinish = actions.onFinishChange
+                onFinish = actions.onFinishChange,
+                onPokemon = actions.onPokemonChange
             ),
             modifier = Modifier.padding(vertical = 8.dp),
             extra = { SortChip(state.filter.sort, actions.onSortChange, tags) }
@@ -479,8 +500,6 @@ private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListAction
     }
 }
 
-/** The width of the controls above the list, as wide as two chips of 160 dp and the gap between them. */
-private const val CONTROLS_WIDTH = 328
 private const val CHIP_HEIGHT = 36
 
 private val previewCard = CatalogCard(

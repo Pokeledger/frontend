@@ -62,6 +62,9 @@ interface CatalogRepository {
     /** Every extension of the catalog, for the filters and the set goals. */
     suspend fun sets(): SetsResult
 
+    /** Every Pokémon the catalog has cards of, by national Pokédex number (the Pokémon filter). */
+    suspend fun pokemon(): PokemonResult
+
     suspend fun verify(draft: LocalCardDraft): VerifyResult
 
     /**

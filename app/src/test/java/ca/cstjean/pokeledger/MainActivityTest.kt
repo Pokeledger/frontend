@@ -119,13 +119,18 @@ class MainActivityTest {
     fun theCatalogue_opensACardDetail_andBackReturnsThroughTheTabs() {
         signInAsAsh()
         open(MainTab.CATALOGUE)
+        // The catalogue opens on its extensions (P2A26E1-147).
+        waitForTag(CatalogueTags.set("sv3pt5"))
+        activityRule.onNodeWithTag(CatalogueTags.set("sv3pt5")).performClick()
         waitForTag(CatalogueTags.card(EEVEE))
         activityRule.onNodeWithTag(CatalogueTags.card(EEVEE)).performClick()
         waitForText("2 (Normale ×1, Holo ×1)")
         activityRule.onNodeWithTag(AppTags.BOTTOM_BAR).assertIsDisplayed()
 
         back()
-        waitForTag(CatalogueTags.SEARCH)
+        waitForTag(CatalogueTags.card(EEVEE))
+        back()
+        waitForTag(CatalogueTags.SETS)
         back()
         waitForTag(InventoryTags.SEARCH)
         back()
@@ -136,14 +141,20 @@ class MainActivityTest {
     fun addingFromTheCardDetail_updatesWhatIsOwned() {
         signInAsAsh()
         waitForTag(InventoryTags.card(EEVEE))
+        // From the collection, the detail is about the copies owned: no « Ajouter à ma collection ».
         activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
         waitForText("2 (Normale ×1, Holo ×1)")
+        assertEquals(0, count(CardDetailTags.ADD))
+        back()
+        openEeveeFromTheCatalogue()
+        waitForText("2 (Normale ×1, Holo ×1)")
 
+        // The detail shows the holo copy first: « Ajouter à ma collection » adds a holo (P2A26E1-147).
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
         waitForTag(AddCardTags.CONFIRM)
         activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
 
-        waitForText("3 (Normale ×2, Holo ×1)")
+        waitForText("3 (Normale ×1, Holo ×2)")
     }
 
     @Test
@@ -187,10 +198,21 @@ class MainActivityTest {
         activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
     }
 
+    private fun openEeveeFromTheCatalogue() {
+        open(MainTab.CATALOGUE)
+        waitForTag(CatalogueTags.set("sv3pt5"))
+        activityRule.onNodeWithTag(CatalogueTags.set("sv3pt5")).performClick()
+        waitForTag(CatalogueTags.card(EEVEE))
+        activityRule.onNodeWithTag(CatalogueTags.card(EEVEE)).performClick()
+    }
+
     private fun currentCardDetail(): CardDetailViewModel {
         val activity = activityRule.activity
         val key = activity.viewModelStore.keys().filterIsInstance<String>()
-            .filter { it.startsWith("card-") }
+            .filter {
+                it.startsWith("card-") && !it.startsWith("card-binders-") &&
+                    !it.startsWith("card-photo-")
+            }
             .maxBy { it.substringAfterLast('-').toInt() }
         return ViewModelProvider(activity)[key, CardDetailViewModel::class.java]
     }
@@ -199,7 +221,7 @@ class MainActivityTest {
     fun leavingAnAdditionStartedFromTheDetail_returnsToTheDetail() {
         signInAsAsh()
         waitForTag(InventoryTags.card(EEVEE))
-        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
+        openEeveeFromTheCatalogue()
         waitForTag(CardDetailTags.ADD)
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
         waitForTag(AddCardTags.BACK)
@@ -287,7 +309,8 @@ class MainActivityTest {
         activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
         open(MainTab.CATALOGUE)
 
-        waitForTag(CatalogueTags.card(EEVEE))
+        waitForTag(CatalogueTags.SETS)
+        activityRule.onNodeWithText("zzz").assertDoesNotExist()
     }
 
     @Test

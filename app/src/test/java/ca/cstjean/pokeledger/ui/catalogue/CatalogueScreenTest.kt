@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
@@ -39,6 +40,7 @@ class CatalogueScreenTest {
         var opened: CatalogCard? = null
         show(
             CatalogueUiState(
+                query = CardQuery(setId = "sv3pt5"),
                 cards = listOf(card(), card("mine", "Mine", isLocal = true)),
                 isLoading = false
             ),
@@ -60,6 +62,7 @@ class CatalogueScreenTest {
         var set: String? = null
         show(
             CatalogueUiState(
+                query = CardQuery(setId = "sv3pt5"),
                 isLoading = false,
                 sets = listOf(CardSet("sv3pt5", "151"), CardSet("x", "X", false))
             ),
@@ -105,6 +108,7 @@ class CatalogueScreenTest {
         var setRetries = 0
         show(
             CatalogueUiState(
+                query = CardQuery(setId = "sv3pt5"),
                 isLoading = false,
                 failure = RequestFailure.NETWORK,
                 setsFailure = RequestFailure.NETWORK
@@ -138,6 +142,7 @@ class CatalogueScreenTest {
         var more = 0
         show(
             CatalogueUiState(
+                query = CardQuery(setId = "sv3pt5"),
                 cards = listOf(card()),
                 isLoading = false,
                 hasMore = true,
@@ -146,13 +151,13 @@ class CatalogueScreenTest {
             CatalogueActions(onLoadMore = { more++ })
         )
 
-        composeRule.onNodeWithTag(CatalogueTags.MORE).performClick()
+        composeRule.onNodeWithTag(CatalogueTags.MORE).performScrollTo().performClick()
         assertEquals(1, more)
     }
 
     @Test
     fun theFirstPage_isAnnouncedWhileLoading() {
-        show(CatalogueUiState())
+        show(CatalogueUiState(query = CardQuery(setId = "sv3pt5")))
 
         composeRule.onNodeWithTag(CatalogueTags.LOADING).assertIsDisplayed()
     }

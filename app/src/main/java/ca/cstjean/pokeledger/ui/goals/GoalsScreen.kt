@@ -45,7 +45,7 @@ import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.MissingCard
-import ca.cstjean.pokeledger.ui.common.CardArt
+import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.GoalProgressBar
@@ -439,7 +439,7 @@ private fun MissingRow(card: MissingCard) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            CardArt(Modifier.width(36.dp), dashed = true)
+            CardImage(card.card.imageUrl, card.card.name, Modifier.width(36.dp), dashed = true)
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = card.card.name, style = MaterialTheme.typography.titleMedium)
                 Text(

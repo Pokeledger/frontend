@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -23,6 +24,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.ui.card.PhotoRead
+import ca.cstjean.pokeledger.ui.card.PhotoReader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The scan flow bound to [ScanViewModel] and to the phone's camera. The camera permission is asked
@@ -42,6 +48,7 @@ fun ScanRoute(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scanner = remember { CameraScanner() }
+    val scope = rememberCoroutineScope()
     // The OCR lives as long as the scan screen: it is not closed when the camera view leaves the screen
     // (that happens while a picture is being read, and the next picture needs it).
     DisposableEffect(scanner) { onDispose { scanner.close() } }
@@ -71,7 +78,20 @@ fun ScanRoute(
             onOpenSettings = { context.openAppSettings() },
             onCapture = {
                 if (viewModel.beginCapture()) {
-                    scanner.capture(context, viewModel::onRecognized, viewModel::onCaptureFailed)
+                    scanner.capture(
+                        context,
+                        viewModel::onRecognized,
+                        viewModel::onCaptureFailed,
+                        onPicture = { bitmap, rotation ->
+                            // Reduced and encoded off the main thread, while the OCR reads the picture.
+                            scope.launch {
+                                val read = withContext(Dispatchers.Default) {
+                                    PhotoReader.fromBitmap(bitmap, rotation)
+                                }
+                                viewModel.onPhoto((read as? PhotoRead.Ready)?.upload)
+                            }
+                        }
+                    )
                 }
             },
             onSelect = onPick,

@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.data.catalog.mock
 
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.catalog.remote.PokemonDto
 
 /**
  * The one simulated catalog, shared by every mock (catalogue, inventory, goals). Identifiers follow the
@@ -9,7 +10,10 @@ import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
  * prove nothing about the provider. The names and numbers of the Évoli mock-up are kept.
  * Searching for a scenario word, or adding one of the scenario cards, produces that failure.
  * The same scenario words work for the scan match (`POST /catalog/match`) on the recognized name.
- * Pikachu has more than ten variants, so the scan shows the "Plus…" button; no card has a picture.
+ * Pikachu has more than ten variants, so the scan shows the "Plus…" button.
+ *
+ * No card has a picture (`imageSmall` is never set), on purpose: the client does not want fake card
+ * pictures in the simulated data (P2A26E1-147). The screens show their neutral « Pas d'image » state.
  */
 object MockCatalogData {
     const val OFFLINE = "offline"
@@ -168,6 +172,18 @@ object MockCatalogData {
         scenario(CARD_TOO_MANY_REQUESTS, "TooMany Test Card"),
         scenario(CARD_UNAUTHORIZED, "Unauthorized Test Card")
     ) + pikachuVariants
+
+    /**
+     * The Pokémon of the listed cards, for `GET /pokemon`: one per Pokédex number, named after its shortest
+     * card name without the « ex » mark (« Eevee » for Eevee and Eevee ex).
+     */
+    val pokemon: List<PokemonDto> = cards
+        .filter { it.setId != SET_SCENARIOS && it.nationalPokedexNumbers.size == 1 }
+        .groupBy { it.nationalPokedexNumbers.single() }
+        .map { (number, same) ->
+            PokemonDto(number, same.map { it.name.removeSuffix(" ex") }.minBy { it.length })
+        }
+        .sortedBy { it.nationalPokedexNumber }
 
     fun find(id: String): CatalogCardDto? = cards.firstOrNull { it.id == id }
 

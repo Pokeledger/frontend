@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) launcher icon: the system colours it from the alpha only, so the logo picture cannot be
+     used as is (it would be a plain disc). The card is an outline and the logo of Évoli is traced as a filled
+     silhouette (ears, head, ruff), in the 512 x 512 space of docs/logo/claire/evoli.png, scaled into the card. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.5"
+        android:pathData="M40,33.25h28a2.75,2.75 0,0 1,2.75 2.75v36a2.75,2.75 0,0 1,-2.75 2.75h-28a2.75,2.75 0,0 1,-2.75 -2.75v-36a2.75,2.75 0,0 1,2.75 -2.75z" />
+    <group
+        android:scaleX="0.08"
+        android:scaleY="0.08"
+        android:translateX="32.1"
+        android:translateY="33.2">
+        <!-- Left ear -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M128,165 L75,92 Q100,55 135,42 Q160,90 165,130 Z" />
+        <!-- Right ear -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M330,135 Q380,85 425,72 Q470,100 472,135 Q420,160 360,185 Z" />
+        <!-- Head -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M130,140 L170,100 L180,110 L200,85 L215,100 L240,65 L255,105 L280,90 L290,110 L305,100 L330,140 Q355,170 355,230 Q350,290 330,315 Q240,340 150,320 Q128,280 128,220 Z" />
+        <!-- Ruff (the fluffy collar) -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M130,262 Q90,285 75,295 Q100,305 85,330 Q100,335 90,380 Q120,375 125,400 Q150,410 165,440 Q195,445 215,470 Q235,455 255,465 Q275,445 300,440 Q320,410 345,400 Q360,370 395,360 Q385,340 410,305 Q380,300 375,275 Q355,265 340,262 Q330,320 240,330 Q150,320 130,262 Z" />
+    </group>
+</vector>

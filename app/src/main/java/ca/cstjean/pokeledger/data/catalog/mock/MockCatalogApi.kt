@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
+import ca.cstjean.pokeledger.data.catalog.remote.PokemonListDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
@@ -123,6 +124,11 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
     override suspend fun sets(): Response<CardSetListDto> {
         delay(latencyMillis)
         return Response.success(CardSetListDto(MockCatalogData.sets))
+    }
+
+    override suspend fun pokemon(): Response<PokemonListDto> {
+        delay(latencyMillis)
+        return Response.success(PokemonListDto(MockCatalogData.pokemon))
     }
 
     /**

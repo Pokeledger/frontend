@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.CardSet
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
@@ -32,12 +33,19 @@ data class InventoryUiState(
     val page: Int = 0,
     val hasMore: Boolean = false,
     val sets: List<CardSet> = emptyList(),
+    /** The Pokémon of the Pokémon filter. */
+    val pokemon: List<PokemonSpecies> = emptyList(),
     val summary: CollectionSummary? = null,
     val summaryFailed: Boolean = false,
     /** Incremented by each new list (criteria changed, « Réessayer »); a pull keeps it. */
     val listId: Int = 0,
-    val scroll: GridScroll = GridScroll()
+    val scroll: GridScroll = GridScroll(),
+    /** The filters of the Inventaire tab are shown (hidden at first: the list gets the room). */
+    val filtersOpen: Boolean = false
 ) {
+    /** How many filters narrow the list (Rareté, Finition, Pokémon); the order is not one. */
+    val activeFilters: Int get() = listOfNotNull(filter.rarity, filter.finish, filter.pokemon).size
+
     val cards: List<OwnedCard> get() = OwnedCard.group(items)
 
     /** « Par extension »: rows of extensions instead of a grid of cards. */

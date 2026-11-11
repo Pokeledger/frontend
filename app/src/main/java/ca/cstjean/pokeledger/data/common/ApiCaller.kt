@@ -18,7 +18,7 @@ import retrofit2.Response
 sealed interface ApiOutcome<out T> {
     data class Success<T>(val body: T, val statusCode: Int) : ApiOutcome<T>
 
-    /** The server refused the request with the common error format (400, 404 or 409). */
+    /** The server refused the request with the common error format (400, 404, 409, 413 or 415). */
     data class Rejected(val error: ApiErrorDto) : ApiOutcome<Nothing>
 
     data class Failed(val failure: RequestFailure) : ApiOutcome<Nothing>
@@ -62,6 +62,16 @@ class ApiCaller @Inject constructor(private val json: Json) {
     private companion object {
         const val TAG = "ApiCaller"
         const val HTTP_TOO_MANY_REQUESTS = 429
-        val REFUSALS = setOf(HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_CONFLICT)
+        const val HTTP_PAYLOAD_TOO_LARGE = 413
+        const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
+
+        // 413 and 415 answer a photo the server refuses (too large, wrong type): the user can fix it.
+        val REFUSALS = setOf(
+            HTTP_BAD_REQUEST,
+            HTTP_NOT_FOUND,
+            HTTP_CONFLICT,
+            HTTP_PAYLOAD_TOO_LARGE,
+            HTTP_UNSUPPORTED_MEDIA_TYPE
+        )
     }
 }

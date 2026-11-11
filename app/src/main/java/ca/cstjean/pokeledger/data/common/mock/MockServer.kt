@@ -61,7 +61,11 @@ data class StoredPossession(
     val id: String,
     val cardId: String,
     val finish: String,
-    val quantity: Int
+    val quantity: Int,
+    /** File name of the photo of this copy in the simulated photo store, if one was sent. */
+    val photo: String? = null,
+    /** The copy shown in the inventory for its card. */
+    val cover: Boolean = false
 )
 
 @Serializable

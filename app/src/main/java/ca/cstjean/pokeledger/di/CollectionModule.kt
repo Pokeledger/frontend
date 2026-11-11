@@ -4,10 +4,12 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.inventory.CardPhotoRepositoryImpl
 import ca.cstjean.pokeledger.data.inventory.InventoryRepositoryImpl
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
+import ca.cstjean.pokeledger.domain.inventory.CardPhotoRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import dagger.Binds
 import dagger.Module
@@ -53,4 +55,7 @@ interface CollectionBindings {
 
     @Binds
     fun inventoryRepository(impl: InventoryRepositoryImpl): InventoryRepository
+
+    @Binds
+    fun cardPhotoRepository(impl: CardPhotoRepositoryImpl): CardPhotoRepository
 }

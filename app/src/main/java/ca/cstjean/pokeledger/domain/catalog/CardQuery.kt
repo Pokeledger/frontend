@@ -15,7 +15,9 @@ data class CardQuery(
     val setId: String? = null,
     val rarity: String? = null,
     val finish: Finish? = null,
-    val category: CardCategory? = null
+    val category: CardCategory? = null,
+    /** National Pokédex number of the Pokémon filter; combined with every other criterion. */
+    val pokemon: Int? = null
 ) {
     val trimmed: String get() = text.trim()
 
@@ -25,7 +27,15 @@ data class CardQuery(
             ?.toInt()?.takeIf { it in 1..MAX_POKEDEX_NUMBER }
 
     val hasFilter: Boolean
-        get() = setId != null || rarity != null || finish != null || category != null
+        get() = setId != null || rarity != null || finish != null || category != null ||
+            pokemon != null
+
+    /** The one Pokédex number to send: the Pokémon filter, or the number typed in the search. */
+    val pokedexFilter: Int? get() = pokemon ?: pokedexNumber
+
+    /** The Pokémon filter and a typed Pokédex number disagree: no card can match both. */
+    val isContradictory: Boolean
+        get() = pokemon != null && pokedexNumber != null && pokemon != pokedexNumber
 
     /** The error of the text for its [field], or null when it can be sent. */
     fun validate(): SearchInputError? {

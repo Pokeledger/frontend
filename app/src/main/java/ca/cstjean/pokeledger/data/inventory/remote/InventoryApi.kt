@@ -1,12 +1,16 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -72,4 +76,23 @@ interface InventoryApi {
 
     @DELETE("collection/items/{id}")
     suspend fun removeItem(@Path("id") id: String): Response<RemovedItemDto>
+
+    /**
+     * Sends the photo of a copy (multipart, one `image` part; JPEG, PNG or WebP, 5 MiB at most), replacing
+     * the previous one. Proposed: the backend route is P2A26E1-148.
+     */
+    @Multipart
+    @PUT("collection/items/{id}/photo")
+    suspend fun uploadPhoto(
+        @Path("id") id: String,
+        @Part image: MultipartBody.Part
+    ): Response<PossessionDto>
+
+    /** Removes the photo of a copy: the catalog picture is shown again (proposed, P2A26E1-148). */
+    @DELETE("collection/items/{id}/photo")
+    suspend fun removePhoto(@Path("id") id: String): Response<PossessionDto>
+
+    /** Shows this copy in the inventory for its card; the other copies of the card stop (proposed). */
+    @PUT("collection/items/{id}/cover")
+    suspend fun setCover(@Path("id") id: String): Response<PossessionDto>
 }

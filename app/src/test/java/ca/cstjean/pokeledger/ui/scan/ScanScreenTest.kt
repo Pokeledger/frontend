@@ -111,23 +111,23 @@ class ScanScreenTest {
     fun theCamera_showsTheGuidanceAndTheCaptureButton() {
         show(granted)
 
-        tag(ScanTags.CAMERA).performScrollTo().assertIsDisplayed()
+        tag(ScanTags.CAMERA).assertIsDisplayed()
         composeRule.onNodeWithText(
             "une seule carte en anglais",
             substring = true
-        ).performScrollTo().assertIsDisplayed()
+        ).assertIsDisplayed()
         tag(ScanTags.PROBLEM).assertDoesNotExist()
-        tag(ScanTags.CAPTURE).performScrollTo().performClick()
-        tag(ScanTags.MANUAL).performScrollTo().performClick()
+        tag(ScanTags.CAPTURE).performClick()
+        tag(ScanTags.MANUAL).performClick()
         assertEquals(listOf("capture", "manual"), calls)
     }
 
     private fun problemShows(problem: ScanProblem, text: String) {
         show(granted.copy(problem = problem))
 
-        composeRule.onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
-        tag(ScanTags.PROBLEM).performScrollTo().assertIsDisplayed()
-        tag(ScanTags.MANUAL).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text, substring = true).assertIsDisplayed()
+        tag(ScanTags.PROBLEM).assertIsDisplayed()
+        tag(ScanTags.MANUAL).assertIsDisplayed()
         if (problem == ScanProblem.CAMERA_UNAVAILABLE) {
             tag(ScanTags.CAPTURE).assertIsNotEnabled()
         } else {
@@ -153,11 +153,11 @@ class ScanScreenTest {
     @Test
     fun whileReading_theCameraStays_butNothingCanBePressedAgain() {
         show(granted.copy(stage = ScanStage.READING))
-        tag(ScanTags.BUSY).performScrollTo().assertIsDisplayed()
+        tag(ScanTags.BUSY).assertIsDisplayed()
         composeRule.onNodeWithText(
             "Lecture de la carte",
             substring = true
-        ).performScrollTo().assertIsDisplayed()
+        ).assertIsDisplayed()
         // The camera has to stay: taking it out would cancel the picture being read.
         tag(ScanTags.CAMERA).assertExists()
         tag(ScanTags.CAPTURE).assertDoesNotExist()
@@ -332,7 +332,7 @@ class ScanScreenTest {
     fun back_callsTheAction() {
         show(granted)
 
-        tag(ScanTags.BACK).performScrollTo().performClick()
+        tag(ScanTags.BACK).performClick()
         assertEquals(listOf("back"), calls)
     }
 }

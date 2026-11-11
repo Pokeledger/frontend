@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reverse finish: foil stripes across the card, around the picture. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M7,3h10a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-10a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2zM7,5v14h10v-14z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M7,9.5l4.5,-4.5h2l-6.5,6.5zM7,15.5l10.5,-10.5v2l-10.5,10.5zM10.5,19l6.5,-6.5v2l-4.5,4.5z" />
+</vector>

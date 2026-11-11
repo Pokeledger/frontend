@@ -5,6 +5,7 @@ package ca.cstjean.pokeledger.ui.binders
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,7 +59,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.ui.common.CardArt
+import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -205,11 +207,15 @@ private fun BinderContent(state: BinderDetailUiState, actions: BinderDetailActio
     }
 }
 
-// « Mon ordre », « Numéro », « Lignée »: the last two are views, they never change the saved order.
+// « Mon ordre », then the views (Numéro, Lignée, Nom, Extension, Rareté, Finition, N° Pokédex): they never
+// change the saved order. The row slides sideways: all of them on one line.
 @Composable
 private fun SortRow(state: BinderDetailUiState, actions: BinderDetailActions) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         BinderSort.entries.forEach { sort ->
@@ -383,7 +389,13 @@ private fun EntryRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CardArt(Modifier.width(44.dp))
+            CardImage(
+                imageUrl = card.imageUrl,
+                cardName = card.name,
+                modifier = Modifier.width(44.dp),
+                finish = entry.possession.finish,
+                photoUrl = entry.possession.photoUrl
+            )
             EntryTexts(entry, Modifier.weight(1f))
             if (row.editing) {
                 DragHandle(entry.id, reorder)
