@@ -6,7 +6,6 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -17,32 +16,44 @@ import kotlinx.coroutines.sync.withLock
  * chosen to show it, otherwise holo, reverse, then normal). A card without a photo has no entry: its catalog
  * picture stays; nothing is invented.
  *
- * A complete reading is kept until the inventory changes in this app ([InventoryChanges], photos included), so
- * showing the goals again reads nothing; [refresh] (a pull) reads it again, for the changes made on another
- * phone. Shared by the goals list and the page of a goal.
+ * A complete reading is kept for [MAX_AGE_MILLIS] at most, and only while the inventory does not change in this
+ * app ([InventoryChanges], photos included), so showing the goals again reads nothing; [refresh] (a pull) reads
+ * it again, for the changes made on another phone. The photo URLs may be signed for a limited time
+ * (docs/api/inventory.md): an old reading is never served past that age.
+ *
+ * Not a singleton: each owner (the goals ViewModels, made per session) gets its own copy, so the photos of an
+ * account never reach the next account signed in on the phone — a photo is private (docs/api/inventory.md).
  */
-@Singleton
-class OwnedPhotos @Inject constructor(
+class OwnedPhotos internal constructor(
     private val inventory: InventoryRepository,
-    private val changes: InventoryChanges
+    private val changes: InventoryChanges,
+    /** A clock in milliseconds that only goes forward (not the wall clock, which the user may change). */
+    private val now: () -> Long
 ) {
+    @Inject
+    constructor(inventory: InventoryRepository, changes: InventoryChanges) :
+        this(inventory, changes, { System.nanoTime() / NANOS_PER_MILLI })
+
     /** What was read, and whether every page was: a partial reading keeps what is known, never all of it. */
     data class Result(val photos: Map<String, String>, val complete: Boolean)
 
     private val lock = Mutex()
     private var cached: Map<String, String>? = null
     private var cachedVersion: Long? = null
+    private var cachedAt = 0L
 
     /** The photo of each card of [cardIds] that has one, by card id; nothing is read when [cardIds] is empty. */
     suspend fun of(cardIds: Set<String>, refresh: Boolean = false): Result {
         if (cardIds.isEmpty()) return Result(emptyMap(), complete = true)
         val all = lock.withLock {
             val version = changes.version
-            val known = cached.takeIf { !refresh && cachedVersion == version }
+            val fresh = now() - cachedAt < MAX_AGE_MILLIS
+            val known = cached.takeIf { !refresh && cachedVersion == version && fresh }
             known?.let { Result(it, complete = true) } ?: readAll().also {
                 if (it.complete) {
                     cached = it.photos
                     cachedVersion = version
+                    cachedAt = now()
                 }
             }
         }
@@ -73,5 +84,13 @@ class OwnedPhotos @Inject constructor(
     private companion object {
         /** The largest page the inventory gives. */
         const val PAGE_SIZE = 50
+
+        /**
+         * How long a reading is kept: well under the life of a signed photo URL, whose length the backend has
+         * not set yet (P2A26E1-148). To review once it is.
+         */
+        const val MAX_AGE_MILLIS = 5 * 60 * 1000L
+
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

@@ -18,7 +18,8 @@ import org.junit.Test
 class OwnedPhotosTest {
     private val inventory = FakeInventoryRepository()
     private val changes = InventoryChanges()
-    private val photos = OwnedPhotos(inventory, changes)
+    private var clock = 0L
+    private val photos = OwnedPhotos(inventory, changes) { clock }
     private val eevee = card("eevee", "Eevee")
     private val eeveePhoto = Possession("p1", eevee, Finish.NORMAL, 1, photoUrl = "https://p/1")
 
@@ -104,5 +105,32 @@ class OwnedPhotosTest {
         inventory.listResult = page(eeveePhoto)
         assertEquals(mapOf("eevee" to "https://p/1"), photos.of(setOf("eevee")).photos)
         assertEquals("the failure was not kept: read again", listOf(1, 1), inventory.listCalls)
+    }
+
+    @Test
+    fun aReading_isNotServedPastItsMaxAge_theSignedUrlsMayHaveExpired() = runTest {
+        inventory.listResult = page(eeveePhoto)
+
+        photos.of(setOf("eevee"))
+        clock = 4 * 60 * 1000L
+        photos.of(setOf("eevee"))
+        assertEquals("four minutes: still kept", listOf(1), inventory.listCalls)
+
+        clock = 5 * 60 * 1000L
+        photos.of(setOf("eevee"))
+        assertEquals("five minutes: read again", listOf(1, 1), inventory.listCalls)
+    }
+
+    @Test
+    fun theNextAccount_neverGetsThePhotosOfThePreviousOne() = runTest {
+        inventory.listResult = page(eeveePhoto)
+        photos.of(setOf("eevee"))
+
+        // Signed in again on the phone: new ViewModels, so a new reader with nothing kept.
+        val other = FakeInventoryRepository().apply { listResult = page() }
+        val nextAccount = OwnedPhotos(other, changes) { clock }
+
+        assertEquals(emptyMap<String, String>(), nextAccount.of(setOf("eevee")).photos)
+        assertEquals(listOf(1), other.listCalls)
     }
 }
