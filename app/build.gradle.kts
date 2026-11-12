@@ -120,6 +120,7 @@ android {
             buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
             buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
             buildConfigField("boolean", "MOCK_BINDERS", mockSwitch("binders"))
+            buildConfigField("boolean", "MOCK_HISTORY", mockSwitch("history"))
         }
         release {
             // A release build always talks to the real services, over HTTPS.
@@ -138,6 +139,7 @@ android {
             buildConfigField("boolean", "MOCK_INVENTORY", "false")
             buildConfigField("boolean", "MOCK_GOALS", "false")
             buildConfigField("boolean", "MOCK_BINDERS", "false")
+            buildConfigField("boolean", "MOCK_HISTORY", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

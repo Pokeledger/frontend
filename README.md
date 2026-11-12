@@ -13,7 +13,7 @@ Rareté, Finition, Quantité; l'onglet Doubles liste les possessions en double a
 rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (caméra et lecture du texte, voir « Scénarios du scan »), **Objectifs** (pourcentage, exemplaires acquis, cibles et manquants par objectif, cartes secrètes à part et cartes manquantes) et **Plus**
-(profil, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
+(profil, **Historique** de la collection, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
 édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
 l'application ne redemande pas la connexion.
 
@@ -23,8 +23,8 @@ monter la progression de l'objectif.
 
 Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est dans
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
-[`docs/api/inventory.md`](docs/api/inventory.md), [`goals-contract.md`](goals-contract.md) et
-[`binders-contract.md`](binders-contract.md). **L'API réelle n'est pas encore intégrée** : seul Auth est
+[`docs/api/inventory.md`](docs/api/inventory.md), [`docs/api/history.md`](docs/api/history.md),
+[`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). **L'API réelle n'est pas encore intégrée** : seul Auth est
 implémenté côté backend; les mocks ne constituent pas un mode hors ligne de l'application finale.
 Le scan par caméra est réalisé (P2A26E1-19), mais ses mesures sur téléphone ne le sont pas.
 
@@ -68,6 +68,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.catalog` | `true` | `true` : le catalogue (Core : cartes, fiche, extensions, vérification) est simulé. Même règle que `mock.auth` |
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
+| `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
@@ -244,6 +245,36 @@ règles « à écrire » (RM-GOL-07, 08) sont des propositions, RM-GOL-11 a une 
 Les états de **chargement**, **vide** et **erreur** de la liste sont couverts par les tests du ViewModel, de
 l'écran et du dépôt (MockWebServer) : le mock ne peut pas échouer à la lecture, faute d'objectif nommé.
 
+### Scénarios du mock Historique (P2A26E1-107)
+
+Avec `pokeledger.mock.history=true`, les réponses suivent [`docs/api/history.md`](docs/api/history.md) (proposé par
+le frontend : Core n'a pas encore de route d'historique). **Plus › Historique** liste les événements du compte,
+du plus récent au plus ancien, par pages de 20 lues avec un curseur opaque : une page ne répète jamais une ligne,
+même si un événement arrive entre deux lectures. « Tirer pour rafraîchir » relit depuis le plus récent. L'écran ne
+propose aucune restauration (RM-HIS-06).
+
+| Compte (mot de passe `Pikachu25`) | Réponse simulée |
+| --- | --- |
+| `ash@pokeledger.test` | 26 événements sur deux pages : **un seul** « Import » (214 exemplaires, 160 nouvelles cartes, 40 augmentées, 3 lignes non reconnues) puis 25 mouvements; deux partagent le même instant (ordre fixé par l'identifiant) |
+| `admin@pokeledger.test` | Historique vide : message « Aucun événement » |
+| `history-offline@pokeledger.test` | Erreur réseau, avec « Réessayer » |
+| `history-servererror@pokeledger.test` | 500, erreur serveur |
+| `history-toomany@pokeledger.test` | 429, trop de requêtes |
+| Tout autre compte créé | Historique vide, qui se remplit à chaque ajout, retrait ou correction fait dans l'application |
+
+Ce que l'inventaire simulé écrit : un ajout (nouvelle possession ou cumul) donne une **acquisition** de la quantité
+ajoutée; un retrait, un **retrait** de `-quantité`; une quantité modifiée, une **correction** signée (rien si la
+quantité ne change pas); un changement de finition, une **correction** qui nomme la finition quittée (et une seconde
+pour la différence si la quantité change aussi). Une opération refusée (`400`, `404`) n'écrit aucun événement.
+Aucun mock d'import : l'événement « Import » existe dans les données de démo seulement, l'import n'étant pas
+un récit de cette tâche.
+
+Tests ciblés (terminal) :
+
+```bash
+./gradlew testDebugUnitTest --tests "*History*"
+```
+
 ### Scénarios du mock Classeurs
 
 Avec `pokeledger.mock.binders=true`, les réponses suivent [`binders-contract.md`](binders-contract.md) (proposé
@@ -279,7 +310,7 @@ retrait et de réordonnancement, sont couverts par les tests des ViewModels, des
 
 ### Brancher la vraie API
 
-1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals` / `mock.binders`; l'écrire dans
+1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals` / `mock.binders` / `mock.history`; l'écrire dans
    `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
    (intercepteur `BearerInterceptor`, P2A26E1-68).
 2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :

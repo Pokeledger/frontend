@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.history.mock.MockHistoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import javax.inject.Provider
@@ -115,5 +116,16 @@ class ModulesTest {
         )
 
         assertEquals(BuildConfig.MOCK_BINDERS, binders is MockBindersApi)
+    }
+
+    @Test
+    fun historyApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val history = HistoryModule.historyApi(
+            Provider { core },
+            Provider { MockHistoryApi(json, server) }
+        )
+
+        assertEquals(BuildConfig.MOCK_HISTORY, history is MockHistoryApi)
     }
 }

@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
+import ca.cstjean.pokeledger.domain.history.MovementKind
 import ca.cstjean.pokeledger.domain.inventory.PhotoRules
 import java.io.IOException
 import java.util.UUID
@@ -261,9 +262,12 @@ class MockInventoryApi(
             val created =
                 StoredPossession(UUID.randomUUID().toString(), card.id, finish.apiValue, quantity)
             possessions += created
+            record(ACQUISITION, card.id, finish.apiValue, quantity)
             Response.success(HTTP_CREATED, dtoOf(created, card))
         } else {
-            addTo(index, quantity, card)
+            addTo(index, quantity, card).also {
+                if (it.isSuccessful) record(ACQUISITION, card.id, finish.apiValue, quantity)
+            }
         }
     }
 
@@ -351,6 +355,10 @@ class MockInventoryApi(
             target == current.finish -> {
                 val updated = current.copy(quantity = quantity)
                 possessions[index] = updated
+                // An unchanged quantity is not a correction: nothing happened, so no event (RM-HIS-01).
+                if (quantity != current.quantity) {
+                    record(CORRECTION, card.id, current.finish, quantity - current.quantity)
+                }
                 Response.success(dtoOf(updated, card))
             }
 
@@ -372,6 +380,7 @@ class MockInventoryApi(
         return if (other < 0) {
             val moved = current.copy(finish = finish.apiValue, quantity = quantity)
             possessions[index] = moved
+            recordFinishChange(current, finish.apiValue, quantity)
             Response.success(dtoOf(moved, card))
         } else {
             // Merge into the possession already held; the moved one disappears if it worked, and
@@ -379,6 +388,7 @@ class MockInventoryApi(
             val keptId = possessions[other].id
             addTo(other, quantity, card).also {
                 if (it.isSuccessful) {
+                    recordFinishChange(current, finish.apiValue, quantity)
                     possessions.removeAt(index)
                     current.photo?.let(photos::delete)
                     // The copy shown in the inventory stays shown: the one kept takes its place.
@@ -392,13 +402,28 @@ class MockInventoryApi(
         }
     }
 
+    // A change of finish is one correction: the copies that moved to [finish], then the difference when the
+    // quantity was edited at the same time, so the stock of each finish can be rebuilt from the events.
+    private fun MockUserData.recordFinishChange(
+        from: StoredPossession,
+        finish: String,
+        quantity: Int
+    ) {
+        record(CORRECTION, from.cardId, finish, from.quantity, previousFinish = from.finish)
+        if (quantity != from.quantity) {
+            record(CORRECTION, from.cardId, finish, quantity - from.quantity)
+        }
+    }
+
     override suspend fun removeItem(id: String): Response<RemovedItemDto> {
         delay(latencyMillis)
         return server.asUser { data ->
             data.mutationFailure<RemovedItemDto>(id)?.let { return@asUser it }
             // Its places in binders go with it (RM-INV-09), and its photo.
-            val photo = data.possessions.firstOrNull { it.id == id }?.photo
+            val removed = data.possessions.firstOrNull { it.id == id }
+            val photo = removed?.photo
             if (data.removePossession(id)) {
+                removed?.let { data.record(REMOVAL, it.cardId, it.finish, -it.quantity) }
                 photo?.let(photos::delete)
                 Response.success(RemovedItemDto(id))
             } else {
@@ -530,6 +555,11 @@ class MockInventoryApi(
 
         private fun numberOf(card: CatalogCardDto): Int =
             card.number?.takeWhile { it.isDigit() }?.toIntOrNull() ?: Int.MAX_VALUE
+
+        // The kinds of event this service writes in the history (docs/api/history.md).
+        private val ACQUISITION = MovementKind.ACQUISITION.apiValue
+        private val CORRECTION = MovementKind.CORRECTION.apiValue
+        private val REMOVAL = MovementKind.REMOVAL.apiValue
 
         private const val HTTP_CREATED = 201
         private const val HTTP_PAYLOAD_TOO_LARGE = 413

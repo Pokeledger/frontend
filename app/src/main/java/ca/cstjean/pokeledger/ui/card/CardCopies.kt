@@ -2,13 +2,15 @@
 
 package ca.cstjean.pokeledger.ui.card
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +45,9 @@ internal class CopyActions(
 )
 
 /**
- * « Mes exemplaires » (P2A26E1-147): one tile per finish owned, two per line, each with its own picture: the
- * user's photo of that copy, or the picture of the card with the shine of its finish. With two copies or
- * more, one of them is chosen to show the card in the inventory.
+ * « Mes exemplaires » (P2A26E1-147): one tile per finish owned, two per screen, sliding sideways, each with
+ * its own picture: the user's photo of that copy, or the picture of the card with the shine of its finish.
+ * With two copies or more, one of them is chosen to show the card in the inventory.
  */
 @Composable
 internal fun CopyGrid(owned: OwnedCard, actions: CopyActions) {
@@ -56,19 +58,24 @@ internal fun CopyGrid(owned: OwnedCard, actions: CopyActions) {
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 12.dp, bottom = 8.dp).semantics { heading() }
     )
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        owned.possessions.chunked(COLUMNS).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                line.forEach { possession ->
-                    CopyTile(
-                        owned = owned,
-                        possession = possession,
-                        shownInInventory = possession.id == shown?.id,
-                        actions = actions,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                repeat(COLUMNS - line.size) { Spacer(Modifier.weight(1f)) }
+    // Two tiles per screen; from three copies on, the next one peeks out and the row slides sideways.
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val peek = if (owned.possessions.size > COLUMNS) NEXT_TILE_PEEK.dp else 0.dp
+        val tileWidth = (maxWidth - TILE_SPACING.dp * (COLUMNS - 1) - peek) / COLUMNS
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(TILE_SPACING.dp),
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .testTag(CardDetailTags.COPIES)
+        ) {
+            owned.possessions.forEach { possession ->
+                CopyTile(
+                    owned = owned,
+                    possession = possession,
+                    shownInInventory = possession.id == shown?.id,
+                    actions = actions,
+                    modifier = Modifier.width(tileWidth)
+                )
             }
         }
     }
@@ -208,5 +215,7 @@ private fun TileButton(
 }
 
 private const val COLUMNS = 2
+private const val TILE_SPACING = 12
+private const val NEXT_TILE_PEEK = 32
 private const val TILE_IMAGE_WIDTH = 120
 private const val DISABLED_ALPHA = 0.38f

@@ -538,6 +538,53 @@
     <string name="inventory_filters_count">Filters (%1$d)</string>
     <string name="inventory_order">Order</string>
     <string name="inventory_order_name">Name (A → Z)</string>
+
+    <!-- Collection history (P2A26E1-107). -->
+    <string name="more_history">History</string>
+    <string name="history_title">History</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_order_newest">Newest first</string>
+    <string name="history_order_oldest">Oldest first</string>
+    <string name="history_empty_filtered_message">No event of this type yet.</string>
+    <string name="history_back">Back</string>
+    <string name="history_loading">Loading history…</string>
+    <string name="history_loading_more">Loading more…</string>
+    <string name="history_empty_title">No events</string>
+    <string name="history_empty_message">Your acquisitions, removals, corrections and imports will appear here as soon as your collection changes.</string>
+    <string name="history_type_acquisition">Acquisition</string>
+    <string name="history_type_removal">Removal</string>
+    <string name="history_type_correction">Correction</string>
+    <string name="history_type_import">Import</string>
+    <!-- %1$s = set, %2$s = card number. -->
+    <string name="history_card_line">%1$s · No. %2$s</string>
+    <string name="history_card_number">No. %1$s</string>
+    <string name="history_finish_arrow">→</string>
+    <plurals name="history_gain">
+        <item quantity="one">+%1$d copy</item>
+        <item quantity="other">+%1$d copies</item>
+    </plurals>
+    <plurals name="history_loss">
+        <item quantity="one">−%1$d copy</item>
+        <item quantity="other">−%1$d copies</item>
+    </plurals>
+    <!-- Balance of an import: one single event for the whole batch. -->
+    <string name="history_import_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="history_import_copies">
+        <item quantity="one">%1$d copy added</item>
+        <item quantity="other">%1$d copies added</item>
+    </plurals>
+    <plurals name="history_import_created">
+        <item quantity="one">%1$d new card</item>
+        <item quantity="other">%1$d new cards</item>
+    </plurals>
+    <plurals name="history_import_updated">
+        <item quantity="one">%1$d card increased</item>
+        <item quantity="other">%1$d cards increased</item>
+    </plurals>
+    <plurals name="history_import_unrecognized">
+        <item quantity="one">%1$d line not recognized, skipped</item>
+        <item quantity="other">%1$d lines not recognized, skipped</item>
+    </plurals>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Export inventory</string>
     <string name="inventory_export_short">Export</string>

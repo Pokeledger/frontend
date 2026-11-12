@@ -21,9 +21,14 @@ import ca.cstjean.pokeledger.domain.auth.UserRole
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** « Plus », provisional: the profile (username, role) and the sign-out. */
+/** « Plus », provisional: the profile (username, role), the history of the collection and the sign-out. */
 @Composable
-fun MoreScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+fun MoreScreen(
+    user: SessionUser,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {}
+) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
         Column(
@@ -44,6 +49,12 @@ fun MoreScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Mo
                     text = stringResource(R.string.home_admin),
                     modifier = Modifier.testTag(MoreTags.ADMIN)
                 )
+            }
+            OutlinedButton(
+                onClick = onOpenHistory,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.HISTORY)
+            ) {
+                Text(stringResource(R.string.more_history))
             }
             OutlinedButton(
                 onClick = onSignOut,

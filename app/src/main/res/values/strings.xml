@@ -548,6 +548,59 @@
     <string name="inventory_filters_count">Filtres (%1$d)</string>
     <string name="inventory_order">Ordre</string>
     <string name="inventory_order_name">Nom (A → Z)</string>
+
+    <!-- Historique de collection (P2A26E1-107). -->
+    <string name="more_history">Historique</string>
+    <string name="history_title">Historique</string>
+    <string name="history_filter_all">Tous</string>
+    <string name="history_order_newest">Plus récent d\'abord</string>
+    <string name="history_order_oldest">Plus ancien d\'abord</string>
+    <string name="history_empty_filtered_message">Aucun événement de ce type pour le moment.</string>
+    <string name="history_back">Retour</string>
+    <string name="history_loading">Chargement de l\'historique…</string>
+    <string name="history_loading_more">Chargement de la suite…</string>
+    <string name="history_empty_title">Aucun événement</string>
+    <string name="history_empty_message">Vos acquisitions, retraits, corrections et imports apparaîtront ici dès le premier changement de votre collection.</string>
+    <string name="history_type_acquisition">Acquisition</string>
+    <string name="history_type_removal">Retrait</string>
+    <string name="history_type_correction">Correction</string>
+    <string name="history_type_import">Import</string>
+    <!-- %1$s = extension, %2$s = numéro de la carte. -->
+    <string name="history_card_line">%1$s · n° %2$s</string>
+    <string name="history_card_number">n° %1$s</string>
+    <string name="history_finish_arrow">→</string>
+    <plurals name="history_gain">
+        <item quantity="one">+%1$d exemplaire</item>
+        <item quantity="many">+%1$d exemplaires</item>
+        <item quantity="other">+%1$d exemplaires</item>
+    </plurals>
+    <plurals name="history_loss">
+        <item quantity="one">−%1$d exemplaire</item>
+        <item quantity="many">−%1$d exemplaires</item>
+        <item quantity="other">−%1$d exemplaires</item>
+    </plurals>
+    <!-- Bilan d'un import : un seul événement pour tout le lot. -->
+    <string name="history_import_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="history_import_copies">
+        <item quantity="one">%1$d exemplaire ajouté</item>
+        <item quantity="many">%1$d exemplaires ajoutés</item>
+        <item quantity="other">%1$d exemplaires ajoutés</item>
+    </plurals>
+    <plurals name="history_import_created">
+        <item quantity="one">%1$d nouvelle carte</item>
+        <item quantity="many">%1$d nouvelles cartes</item>
+        <item quantity="other">%1$d nouvelles cartes</item>
+    </plurals>
+    <plurals name="history_import_updated">
+        <item quantity="one">%1$d carte augmentée</item>
+        <item quantity="many">%1$d cartes augmentées</item>
+        <item quantity="other">%1$d cartes augmentées</item>
+    </plurals>
+    <plurals name="history_import_unrecognized">
+        <item quantity="one">%1$d ligne non reconnue, ignorée</item>
+        <item quantity="many">%1$d lignes non reconnues, ignorées</item>
+        <item quantity="other">%1$d lignes non reconnues, ignorées</item>
+    </plurals>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Exporter l’inventaire</string>
     <string name="inventory_export_short">Exporter</string>

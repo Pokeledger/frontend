@@ -130,6 +130,7 @@ class CardDetailScreenTest {
             CardDetailActions(onEdit = { edited = it })
         )
 
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(
             CardDetailTags.changeFinish("p1")
         ).performScrollTo().performClick()
@@ -171,6 +172,7 @@ class CardDetailScreenTest {
 
         composeRule.onNodeWithText("1 (Holo ×1)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.ERROR).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(CardDetailTags.changeFinish("p1"))
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.RETRY).performScrollTo().performClick()
@@ -215,6 +217,7 @@ class CardDetailScreenTest {
                 )
             }
         }
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(
             CardDetailTags.changeFinish("p1")
         ).performScrollTo().performClick()
@@ -245,12 +248,14 @@ class CardDetailScreenTest {
                 )
             }
         }
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
         composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).performClick()
         composeRule.onNodeWithText("1 (Holo ×1)").performScrollTo().assertIsDisplayed()
         assertEquals(emptyList<String>(), inventory.removals)
         inventory.listResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
         composeRule.onNodeWithText("0").performScrollTo().assertIsDisplayed()
@@ -275,6 +280,7 @@ class CardDetailScreenTest {
                 )
             }
         }
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CONFIRM).performClick()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_ERROR).assertIsDisplayed()

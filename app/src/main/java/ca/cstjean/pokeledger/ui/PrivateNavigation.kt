@@ -61,6 +61,8 @@ import ca.cstjean.pokeledger.ui.goals.GoalDetailViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
+import ca.cstjean.pokeledger.ui.history.HistoryRoute
+import ca.cstjean.pokeledger.ui.history.HistoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.CollectionTab
 import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryExportButton
@@ -113,6 +115,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
     var openSetKey by rememberSaveable { mutableStateOf<String?>(null) }
     var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
+    // The history, open over the « Plus » tab (read only: there is no restoration).
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
@@ -124,6 +128,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
+    val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
 
     // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
     fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
@@ -151,6 +156,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         detailCardId = null
         binderId = null
         openSetKey = null
+        historyOpen = false
         openGoalId = null
         goalSaved = false
         tab = next
@@ -177,6 +183,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     BackHandler(enabled = editorOpen) {
         goalSaved = false
         editorOpen = false
+    }
+    // Back from the history returns to « Plus », not to Collection.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && historyOpen) {
+        historyOpen = false
     }
 
     when {
@@ -308,7 +318,15 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
-                    MainTab.MORE -> MoreScreen(user = user, onSignOut = onSignOut)
+                    MainTab.MORE -> if (historyOpen) {
+                        HistoryRoute(viewModel = history, onBack = { historyOpen = false })
+                    } else {
+                        MoreScreen(
+                            user = user,
+                            onSignOut = onSignOut,
+                            onOpenHistory = { historyOpen = true }
+                        )
+                    }
                 }
             }
         }
