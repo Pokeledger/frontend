@@ -456,6 +456,7 @@
     <string name="goal_saving">Saving…</string>
     <string name="goal_add_cards">+ Add cards</string>
     <string name="goal_picker_title">Add cards</string>
+    <string name="goal_picker_done">Done</string>
     <string name="goal_in_goal">In the goal</string>
     <string name="goal_duplicate">“%1$s” is already in the goal: change its quantity instead.</string>
     <string name="goal_sheet_add">Add to the goal</string>

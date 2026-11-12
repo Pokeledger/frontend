@@ -39,6 +39,7 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.CardSummary
+import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import kotlinx.coroutines.delay
@@ -46,17 +47,15 @@ import kotlinx.coroutines.delay
 /**
  * « Ajouter des cartes » of the goal editor (P2A26E1-152): the catalogue — its extensions, search and filters —
  * in which a card opens a sheet whose only action is « Ajouter à l'objectif » (no binder, no collection). The
- * user stays in it to add several cards; a card already in the goal is marked. Android's back closes the sheet,
+ * user stays in it to add several cards; a card already in the goal is marked. « Terminer » (in the title) returns
+ * to the cards of the goal. Android's back closes the sheet,
  * goes from the cards to the extensions, then returns to the cards of the goal.
  */
 @Composable
 internal fun GoalCardPicker(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
-    catalogue: @Composable (
-        onOpenCard: (CatalogCard) -> Unit,
-        inGoal: (CatalogCard) -> String?
-    ) -> Unit,
+    catalogue: @Composable (GoalCatalogue) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -75,7 +74,19 @@ internal fun GoalCardPicker(
             Box(
                 modifier = if (opened != null) Modifier.clearAndSetSemantics {} else Modifier
             ) {
-                catalogue({ opened = it }) { card -> inGoalLabel.takeIf { inGoal(card) } }
+                catalogue(
+                    GoalCatalogue(
+                        onOpenCard = { opened = it },
+                        cardBadge = { card -> inGoalLabel.takeIf { inGoal(card) } },
+                        done = {
+                            PillButton(
+                                text = stringResource(R.string.goal_picker_done),
+                                onClick = onClose,
+                                tag = GoalEditorTags.PICKER_DONE
+                            )
+                        }
+                    )
+                )
             }
             added?.let { AddedNotice(it, onShown = { added = null }) }
             opened?.let { card ->
@@ -172,3 +183,13 @@ private fun GoalCardSheet(card: CatalogCard, inGoal: Boolean, onAdd: () -> Unit)
 }
 
 private val SHEET_IMAGE_WIDTH = 200.dp
+
+/**
+ * What the catalogue of « Ajouter des cartes » is drawn with: [onOpenCard] opens the sheet of a card, [cardBadge]
+ * marks a card already in the goal, and [done] (« Terminer ») goes back to the cards of the goal.
+ */
+class GoalCatalogue(
+    val onOpenCard: (CatalogCard) -> Unit,
+    val cardBadge: (CatalogCard) -> String?,
+    val done: @Composable () -> Unit
+)

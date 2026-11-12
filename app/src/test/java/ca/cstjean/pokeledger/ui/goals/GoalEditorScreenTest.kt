@@ -532,14 +532,17 @@ class GoalEditorScreenTest {
 
     // --- Adding cards: the catalogue of the goal ---------------------------------------------
 
-    // A stand-in for the catalogue: one line per card, its badge beside it.
+    // A stand-in for the catalogue: « Terminer », then one line per card, its badge beside it.
     private fun fakeCatalogue(vararg cards: CatalogCard) =
-        @Composable { onOpen: (CatalogCard) -> Unit, inGoal: (CatalogCard) -> String? ->
+        @Composable { goal: GoalCatalogue ->
             Column {
+                goal.done()
                 cards.forEach { card ->
                     Text(
-                        text = card.name + (inGoal(card)?.let { " · $it" } ?: ""),
-                        modifier = Modifier.clickable { onOpen(card) }.testTag("fake_${card.id}")
+                        text = card.name + (goal.cardBadge(card)?.let { " · $it" } ?: ""),
+                        modifier = Modifier.clickable {
+                            goal.onOpenCard(card)
+                        }.testTag("fake_${card.id}")
                     )
                 }
             }
@@ -700,5 +703,28 @@ class GoalEditorScreenTest {
 
         composeRule.runOnIdle { back.press() }
         composeRule.onNodeWithTag("fake_pikachu").assertIsDisplayed()
+    }
+
+    @Test
+    fun terminer_returnsToTheCardsOfTheGoal() {
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = form(listOf(EditorTarget(eevee))),
+                        actions = GoalEditorActions(),
+                        startAt = GoalEditorStep.CARDS,
+                        catalogue = fakeCatalogue(pikachu)
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.onNodeWithText("Terminer").assertIsDisplayed()
+
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER_DONE).performClick()
+
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.target("eevee")).assertIsDisplayed()
     }
 }

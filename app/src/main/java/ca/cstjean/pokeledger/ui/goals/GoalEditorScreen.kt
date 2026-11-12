@@ -79,6 +79,7 @@ object GoalEditorTags {
     const val ADD_CARDS = "goal_add_cards"
     const val PICKER = "goal_picker"
     const val PICKER_ADDED = "goal_picker_added"
+    const val PICKER_DONE = "goal_picker_done"
     const val SHEET = "goal_sheet"
     const val SHEET_ADD = "goal_sheet_add"
     const val SHEET_IN_GOAL = "goal_sheet_in_goal"
@@ -144,7 +145,7 @@ fun GoalEditorRoute(
     BackHandler(enabled = !state.isSaving, onBack = onClose)
     GoalEditorScreen(
         state = state,
-        catalogue = { onOpenCard, inGoal ->
+        catalogue = { goal ->
             // Its own catalogue: its search and filters never touch those of the Catalogue tab. One for the
             // whole app (the catalogue is the same for every account), not one per visit of the editor: it is
             // set back to the extensions each time it opens, and keeps its search across a rotation.
@@ -156,9 +157,10 @@ fun GoalEditorRoute(
             }
             CatalogueRoute(
                 viewModel = goalCatalogue,
-                onOpenCard = onOpenCard,
+                onOpenCard = goal.onOpenCard,
                 title = stringResource(R.string.goal_picker_title),
-                cardBadge = { card -> inGoal(card) }
+                titleAction = goal.done,
+                cardBadge = goal.cardBadge
             )
         },
         actions = GoalEditorActions(
@@ -186,15 +188,8 @@ fun GoalEditorScreen(
     modifier: Modifier = Modifier,
     /** The step shown first; null for the first step of the goal (Type, or Nom for a goal being edited). */
     startAt: GoalEditorStep? = null,
-    /**
-     * The catalogue in which cards are added (« Ajouter des cartes »): it opens a card with the first callback;
-     * the second gives the badge of a card already in the goal.
-     */
-    catalogue: @Composable (
-        onOpenCard: (CatalogCard) -> Unit,
-        inGoal: (CatalogCard) -> String?
-    ) -> Unit =
-        { _, _ -> }
+    /** The catalogue in which cards are added (« Ajouter des cartes »), drawn with what [GoalCatalogue] gives. */
+    catalogue: @Composable (GoalCatalogue) -> Unit = {}
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     // Kept here, not in the wizard: it outlives the catalogue opened by « Ajouter des cartes ».

@@ -115,6 +115,7 @@ fun CatalogueRoute(
     viewModel: CatalogueViewModel,
     onOpenCard: (CatalogCard) -> Unit,
     title: String = stringResource(R.string.catalogue_title),
+    titleAction: (@Composable () -> Unit)? = null,
     cardBadge: (CatalogCard) -> String? = { null }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -137,6 +138,7 @@ fun CatalogueRoute(
             onOpenCard = onOpenCard
         ),
         title = title,
+        titleAction = titleAction,
         cardBadge = cardBadge
     )
 }
@@ -148,19 +150,22 @@ fun CatalogueRoute(
  * catalogue. The system back returns from the cards to the extensions.
  */
 @Composable
+@Suppress("LongParameterList") // The state, its actions, and how « Ajouter des cartes » dresses it.
 fun CatalogueScreen(
     state: CatalogueUiState,
     actions: CatalogueActions,
     modifier: Modifier = Modifier,
     /** The title: « Catalogue », or « Ajouter des cartes » when it adds cards to a goal. */
     title: String = stringResource(R.string.catalogue_title),
+    /** An action at the right of the title (« Terminer » of « Ajouter des cartes »), or none. */
+    titleAction: (@Composable () -> Unit)? = null,
     /** A badge beside a card (« Dans l'objectif »), or null. */
     cardBadge: (CatalogCard) -> String? = { null }
 ) {
     // Back from the cards returns to the extensions, before leaving the tab.
     BackHandler(enabled = !state.showsSets, onBack = actions.onReset)
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(title)
+        ScreenTitle(title, action = titleAction)
         val listState = rememberLazyListState()
         val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
         // Back to the top when the extensions give way to the cards, or the cards to the extensions.
