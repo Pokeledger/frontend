@@ -47,13 +47,15 @@ class OwnedPhotos internal constructor(
         if (cardIds.isEmpty()) return Result(emptyMap(), complete = true)
         val all = lock.withLock {
             val version = changes.version
-            val fresh = now() - cachedAt < MAX_AGE_MILLIS
+            val start = now()
+            val fresh = start - cachedAt < MAX_AGE_MILLIS
             val known = cached.takeIf { !refresh && cachedVersion == version && fresh }
             known?.let { Result(it, complete = true) } ?: readAll().also {
                 if (it.complete) {
                     cached = it.photos
                     cachedVersion = version
-                    cachedAt = now()
+                    // The time before the reading: its first URLs were signed then, not when the last page came.
+                    cachedAt = start
                 }
             }
         }
@@ -86,8 +88,8 @@ class OwnedPhotos internal constructor(
         const val PAGE_SIZE = 50
 
         /**
-         * How long a reading is kept: well under the life of a signed photo URL, whose length the backend has
-         * not set yet (P2A26E1-148). To review once it is.
+         * How long a reading is kept. The life of a signed photo URL is not set by the backend yet
+         * (P2A26E1-148): this value must stay below it, to review once it is known.
          */
         const val MAX_AGE_MILLIS = 5 * 60 * 1000L
 

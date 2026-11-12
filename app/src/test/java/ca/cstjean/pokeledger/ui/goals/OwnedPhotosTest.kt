@@ -122,6 +122,19 @@ class OwnedPhotosTest {
     }
 
     @Test
+    fun theAgeOfAReading_countsFromItsStart_notFromItsLastPage() = runTest {
+        // Each page takes two minutes: three pages, six minutes.
+        val slow = OwnedPhotos(inventory, changes) { inventory.listCalls.size * 2 * 60 * 1000L }
+        inventory.listResult = page(eeveePhoto, total = 120)
+
+        slow.of(setOf("eevee"))
+        slow.of(setOf("eevee"))
+
+        // The first URLs are six minutes old: past the five minutes, the inventory is read again.
+        assertEquals(listOf(1, 2, 3, 1, 2, 3), inventory.listCalls)
+    }
+
+    @Test
     fun theNextAccount_neverGetsThePhotosOfThePreviousOne() = runTest {
         inventory.listResult = page(eeveePhoto)
         photos.of(setOf("eevee"))
