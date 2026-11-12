@@ -5,19 +5,26 @@ package ca.cstjean.pokeledger.ui.goals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,33 +33,33 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
-import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
-import ca.cstjean.pokeledger.domain.goals.MissingCard
-import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
-import ca.cstjean.pokeledger.ui.common.GoalProgressBar
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
-import ca.cstjean.pokeledger.ui.common.PriorityPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -66,10 +73,7 @@ object GoalsTags {
     const val ERROR = "goals_error"
     const val RETRY = "goals_retry"
     const val NOTICE = "goals_notice"
-    const val MISSING = "goals_missing"
     const val REFRESH = "goals_refresh"
-    const val MISSING_NONE = "goals_missing_none"
-    const val MISSING_ERROR = "goals_missing_error"
     const val DELETE_DIALOG = "goals_delete_dialog"
     const val DELETE_CONFIRM = "goals_delete_confirm"
     const val DELETE_CANCEL = "goals_delete_cancel"
@@ -79,19 +83,32 @@ object GoalsTags {
 
     fun percent(id: String) = "goals_percent_$id"
 
+    fun menu(id: String) = "goals_menu_$id"
+
     fun edit(id: String) = "goals_edit_$id"
 
     fun delete(id: String) = "goals_delete_$id"
 
-    fun missing(cardId: String) = "goals_missing_$cardId"
     fun complete(id: String) = "goals_complete_$id"
+
     fun copies(id: String) = "goals_copies_$id"
+
     fun secret(id: String) = "goals_secret_$id"
+
+    /** The chips « Manquantes n » and « Acquises n » of the strip of a goal. */
+    fun showMissing(id: String) = "goals_show_missing_$id"
+
+    fun showOwned(id: String) = "goals_show_owned_$id"
+
+    /** A card of the strip of goal [id]. */
+    fun stripCard(id: String, cardId: String) = "goals_strip_${id}_$cardId"
 }
 
 /** Callbacks of [GoalsScreen], grouped so the screen stays independent from the ViewModel. */
 data class GoalsActions(
     val onCreate: () -> Unit = {},
+    /** Opens the page of a goal: its cards, filtered, then « Modifier ». */
+    val onOpen: (GoalSummary) -> Unit = {},
     val onEdit: (GoalSummary) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onPullToRefresh: () -> Unit = {},
@@ -106,12 +123,18 @@ data class GoalsActions(
  * and the progress after a card was added, are visible once the server has them.
  */
 @Composable
-fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSummary) -> Unit) {
+fun GoalsRoute(
+    viewModel: GoalsViewModel,
+    onCreate: () -> Unit,
+    onOpen: (GoalSummary) -> Unit,
+    onEdit: (GoalSummary) -> Unit
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GoalsScreen(
         state = state,
         actions = GoalsActions(
             onCreate = onCreate,
+            onOpen = onOpen,
             onEdit = onEdit,
             onRetry = viewModel::refresh,
             onPullToRefresh = viewModel::pullToRefresh,
@@ -123,7 +146,10 @@ fun GoalsRoute(viewModel: GoalsViewModel, onCreate: () -> Unit, onEdit: (GoalSum
     )
 }
 
-/** « Objectifs » of the Évoli mock-up: the goals and their progress, then the missing cards. */
+/**
+ * « Objectifs » (P2A26E1-152, mock-up B): a card per goal with its ring of progress, then a strip of its cards,
+ * the missing ones or the acquired ones. Pressing a goal opens its page.
+ */
 @Composable
 fun GoalsScreen(state: GoalsUiState, actions: GoalsActions, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -234,9 +260,12 @@ private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(state.goals, key = { it.id }) { goal -> GoalCard(goal, actions) }
+            items(state.goals, key = { it.id }) { goal ->
+                GoalCard(goal, state.details[goal.id], state.photos, actions)
+            }
             state.failure?.let { failure ->
                 item {
                     ErrorBanner(
@@ -245,16 +274,19 @@ private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
                     )
                 }
             }
-            item { MissingHeader() }
-            missingSection(state.missing, state.missingFailure)
         }
     }
 }
 
 @Composable
-private fun GoalCard(goal: GoalSummary, actions: GoalsActions) {
+private fun GoalCard(
+    goal: GoalSummary,
+    detail: Goal?,
+    photos: Map<String, String>,
+    actions: GoalsActions
+) {
     Surface(
-        onClick = { actions.onEdit(goal) },
+        onClick = { actions.onOpen(goal) },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
@@ -263,55 +295,152 @@ private fun GoalCard(goal: GoalSummary, actions: GoalsActions) {
             .testTag(GoalsTags.item(goal.id))
     ) {
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = goal.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = percentText(goal.progress),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.testTag(GoalsTags.percent(goal.id))
-                )
+                ProgressRing(goal)
+                Column(
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = goal.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle(goal),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                GoalMenu(goal, actions)
             }
-            Text(
-                text = subtitle(goal),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            GoalProgressBar(fraction = goal.progress.fraction())
-            ProgressDetails(goal)
-            GoalButtons(goal, actions)
+            Column(modifier = Modifier.padding(end = 16.dp)) { ProgressDetails(goal) }
+            detail?.let { GoalStrip(goal.id, it, photos) }
         }
     }
 }
 
+// The ring of the progress (the cards that reached their target), its percentage in the middle.
 @Composable
-private fun GoalButtons(goal: GoalSummary, actions: GoalsActions) {
-    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-        TextButton(
-            onClick = { actions.onEdit(goal) },
-            modifier = Modifier.testTag(GoalsTags.edit(goal.id))
-        ) {
-            Text(
-                text = stringResource(R.string.goals_edit),
-                color = MaterialTheme.colorScheme.secondary
+private fun ProgressRing(goal: GoalSummary) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(RING_SIZE)) {
+        CircularProgressIndicator(
+            progress = { goal.progress.fraction() },
+            color = MaterialTheme.colorScheme.secondary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeWidth = 5.dp,
+            modifier = Modifier.size(RING_SIZE)
+        )
+        Text(
+            text = percentText(goal.progress),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag(GoalsTags.percent(goal.id))
+        )
+    }
+}
+
+// « ⋮ »: Modifier and Supprimer, out of the way of the opening of the goal.
+@Composable
+private fun GoalMenu(goal: GoalSummary, actions: GoalsActions) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = {
+            open = true
+        }, modifier = Modifier.testTag(GoalsTags.menu(goal.id))) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.goals_menu, goal.name)
             )
         }
-        TextButton(
-            onClick = { actions.onAskDelete(goal) },
-            modifier = Modifier.testTag(GoalsTags.delete(goal.id))
-        ) {
-            Text(
-                text = stringResource(R.string.goals_delete),
-                color = MaterialTheme.colorScheme.error
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.goals_edit)) },
+                onClick = {
+                    open = false
+                    actions.onEdit(goal)
+                },
+                modifier = Modifier.testTag(GoalsTags.edit(goal.id))
             )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.goals_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    open = false
+                    actions.onAskDelete(goal)
+                },
+                modifier = Modifier.testTag(GoalsTags.delete(goal.id))
+            )
+        }
+    }
+}
+
+/**
+ * « Manquantes n | Acquises n », then the cards of that side in a row that slides. The missing ones come first
+ * when there are some, highest priority first; an acquired card carries a ✓.
+ */
+@Composable
+private fun GoalStrip(goalId: String, goal: Goal, photos: Map<String, String>) {
+    val missing = goal.targets.filterNot { it.isComplete }.sortedBy { it.priority.ordinal }
+    val owned = goal.targets.filter { it.isComplete }
+    if (goal.targets.isEmpty()) return
+    var showOwned by rememberSaveable(goalId) { mutableStateOf(missing.isEmpty()) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip(
+                label = stringResource(R.string.goals_strip_missing, missing.size),
+                selected = !showOwned,
+                enabled = true,
+                tag = GoalsTags.showMissing(goalId),
+                onClick = { showOwned = false }
+            )
+            ChoiceChip(
+                label = stringResource(R.string.goals_strip_owned, owned.size),
+                selected = showOwned,
+                enabled = true,
+                tag = GoalsTags.showOwned(goalId),
+                onClick = { showOwned = true }
+            )
+        }
+        val shown = if (showOwned) owned else missing
+        if (shown.isEmpty()) {
+            Text(
+                text = stringResource(
+                    if (showOwned) {
+                        R.string.goals_strip_none_owned
+                    } else {
+                        R.string.goals_strip_none_missing
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(end = 16.dp)
+            ) {
+                items(shown, key = { it.card.id }) { target ->
+                    GoalCardThumb(
+                        target = target,
+                        photoUrl = photos[target.card.id],
+                        modifier = Modifier
+                            .width(STRIP_CARD_WIDTH)
+                            // Its own node: a screen reader reads each card, the picture and « acquise ».
+                            .semantics(mergeDescendants = true) {}
+                            .testTag(GoalsTags.stripCard(goalId, target.card.id))
+                    )
+                }
+            }
         }
     }
 }
@@ -364,7 +493,7 @@ private fun ProgressDetails(goal: GoalSummary) {
 
 // « Sélection personnelle · 6 cartes sur 9 » (an extension goal is named with its extension).
 @Composable
-private fun subtitle(goal: GoalSummary): String {
+internal fun subtitle(goal: GoalSummary): String {
     val kind = stringResource(kindLabel(goal.kind))
     val label = if (goal.kind == GoalKind.SET && goal.setName != null) {
         stringResource(R.string.goals_kind_with_set, kind, goal.setName)
@@ -385,78 +514,11 @@ private fun subtitle(goal: GoalSummary): String {
 }
 
 @Composable
-private fun percentText(progress: GoalProgress): String =
+internal fun percentText(progress: GoalProgress): String =
     progress.percent?.let { stringResource(R.string.goals_percent, it) }
         ?: stringResource(R.string.goals_percent_none)
 
-private fun GoalProgress.fraction(): Float = if (total <= 0) 0f else completed.toFloat() / total
-
-@Composable
-private fun MissingHeader() {
-    Text(
-        text = stringResource(R.string.goals_missing_title),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-            .testTag(GoalsTags.MISSING)
-            .semantics { heading() }
-    )
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.missingSection(
-    missing: List<MissingCard>?,
-    failure: RequestFailure?
-) {
-    when {
-        failure != null -> item {
-            ErrorBanner(
-                text = stringResource(requestFailureMessage(failure)),
-                modifier = Modifier.padding(horizontal = 16.dp).testTag(GoalsTags.MISSING_ERROR)
-            )
-        }
-
-        missing == null -> item {
-            LoadingLine(stringResource(R.string.goals_loading), "${GoalsTags.MISSING}_loading")
-        }
-
-        missing.isEmpty() -> item {
-            Text(
-                text = stringResource(R.string.goals_missing_none),
-                modifier = Modifier.padding(horizontal = 16.dp).testTag(GoalsTags.MISSING_NONE)
-            )
-        }
-
-        else -> items(missing, key = { "missing-${it.card.id}" }) { MissingRow(it) }
-    }
-}
-
-@Composable
-private fun MissingRow(card: MissingCard) {
-    Column(modifier = Modifier.testTag(GoalsTags.missing(card.card.id))) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            CardImage(card.card.imageUrl, card.card.name, Modifier.width(36.dp), dashed = true)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = card.card.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = stringResource(
-                        R.string.goals_missing_line,
-                        card.card.setName ?: stringResource(R.string.card_no_set),
-                        card.missing
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            PriorityPill(card.priority)
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-    }
-}
+internal fun GoalProgress.fraction(): Float = if (total <= 0) 0f else completed.toFloat() / total
 
 // The deletion is only asked here; the goal stays on screen until the server confirmed it.
 @Composable
@@ -501,6 +563,9 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
     )
 }
 
+private val RING_SIZE = 56.dp
+private val STRIP_CARD_WIDTH = 52.dp
+
 @Preview(showBackground = true)
 @Composable
 @Suppress("MagicNumber") // The figures of the mock-up.
@@ -526,8 +591,7 @@ private fun GoalsScreenPreview() {
                         progress = GoalProgress(112, 165)
                     )
                 ),
-                isLoading = false,
-                missing = emptyList()
+                isLoading = false
             ),
             actions = GoalsActions()
         )

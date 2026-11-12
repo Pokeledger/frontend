@@ -117,7 +117,7 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modi
             onClick = actions.onBack,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(HistoryTags.BACK)
         ) {
-            Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
+            Text(stringResource(R.string.history_back), color = MaterialTheme.colorScheme.secondary)
         }
         ScreenTitle(stringResource(R.string.history_title))
         val failure = state.failure

@@ -103,13 +103,13 @@ class InventoryFlowTest {
     }
 
     @Test
-    fun theBackButtonOfAnExtension_returnsToTheRows() {
+    fun theSystemBackOfAnExtension_returnsToTheRows() {
         signInAsAsh()
         waitForTag(InventoryTags.header(SET_PRISMATIC))
         activityRule.onNodeWithTag(InventoryTags.header(SET_PRISMATIC)).performClick()
         waitForTag(SetInventoryTags.GRID)
 
-        activityRule.onNodeWithTag(SetInventoryTags.BACK).performClick()
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
 
         waitForTag(InventoryTags.SHELVES)
     }

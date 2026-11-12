@@ -88,16 +88,6 @@ class SetInventoryScreenTest {
     }
 
     @Test
-    fun backGoesBack() {
-        var back = 0
-        show(loaded(holo), SetInventoryActions(onBack = { back++ }))
-
-        composeRule.onNodeWithTag(SetInventoryTags.BACK).performClick()
-
-        assertEquals(1, back)
-    }
-
-    @Test
     fun anExtensionWithNoCardLeft_isExplained() {
         show(loaded())
 

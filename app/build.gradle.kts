@@ -190,6 +190,11 @@ val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle")
 tasks.matching { it.name in releasePackagingTasks }.configureEach { dependsOn(checkReleaseUrls) }
 
 kover {
+    currentProject {
+        createVariant("recovery") {
+            add("debug")
+        }
+    }
     reports {
         filters {
             excludes {
@@ -230,7 +235,35 @@ kover {
                 minBound(90)
             }
         }
+        variant("recovery") {
+            filtersAppend {
+                includes {
+                    classes(
+                        "*.ForgotPassword*",
+                        "*.Recovery*",
+                        "*.PasswordReset*",
+                        "*.PasswordRecovery*",
+                        "*.MockPasswordRecovery*",
+                        "*.StoredRecovery*",
+                        "*.AuthModule"
+                    )
+                }
+            }
+            verify {
+                rule("Password recovery line coverage") {
+                    groupBy = kotlinx.kover.gradle.plugin.dsl.GroupingEntityType.CLASS
+                    minBound(100)
+                }
+            }
+            log {
+                groupBy = kotlinx.kover.gradle.plugin.dsl.GroupingEntityType.CLASS
+            }
+        }
     }
+}
+
+tasks.matching { it.name == "koverVerifyDebug" }.configureEach {
+    dependsOn("koverVerifyRecovery")
 }
 
 ktlint {

@@ -114,7 +114,6 @@
     <string name="request_error_session_expired">Votre session a expiré. Reconnectez-vous pour continuer.</string>
     <string name="action_retry">Réessayer</string>
     <string name="action_cancel">Annuler</string>
-    <string name="action_back">Retour</string>
 
     <!-- Inventaire. -->
     <string name="collection_title">Collection</string>
@@ -188,6 +187,7 @@
     </plurals>
     <string name="binders_rename">Renommer</string>
     <string name="binders_delete">Supprimer</string>
+    <string name="binders_actions">Actions du classeur %1$s</string>
     <string name="binders_new_title">Nouveau classeur</string>
     <string name="binders_rename_title">Renommer le classeur</string>
     <string name="binders_name_label">Nom du classeur</string>
@@ -226,6 +226,7 @@
     <string name="binder_move_down">Descendre la carte</string>
     <string name="binder_drag_handle">Poignée pour déplacer la carte</string>
     <string name="binder_remove">Retirer</string>
+    <string name="binder_remove_card">Retirer %1$s du classeur</string>
     <string name="binder_remove_title">Retirer du classeur?</string>
     <string name="binder_remove_message">« %1$s » sera retirée du classeur « %2$s ». Elle reste dans votre inventaire.</string>
     <string name="binder_remove_confirm">Retirer</string>
@@ -343,10 +344,23 @@
     <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
     <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
 
-    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <!-- Récupération du mot de passe (P2A26E1-132). -->
     <string name="forgot_title">Mot de passe oublié</string>
-    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_message">Entrez le courriel de votre compte pour demander un code de récupération.</string>
     <string name="forgot_back">Retour à la connexion</string>
+    <string name="forgot_request">Demander un code</string>
+    <string name="forgot_neutral">Si un compte correspond à ce courriel, un code lui a été envoyé. Vérifiez aussi les courriels indésirables, puis entrez le code et votre nouveau mot de passe.</string>
+    <string name="forgot_code">Code à six chiffres</string>
+    <string name="forgot_code_format">Entrez les six chiffres du code reçu.</string>
+    <string name="forgot_new_password">Nouveau mot de passe</string>
+    <string name="forgot_reset">Changer le mot de passe</string>
+    <string name="forgot_submitting">Envoi en cours…</string>
+    <string name="forgot_resend">Demander un nouveau code</string>
+    <string name="forgot_change_email">Changer de courriel</string>
+    <string name="forgot_invalid_code">Code incorrect ou inutilisable. Vérifiez le courriel et le code, ou demandez un nouveau code.</string>
+    <string name="forgot_expired_code">Ce code a expiré. Demandez un nouveau code.</string>
+    <string name="forgot_refused">La récupération a été refusée. Vérifiez votre saisie ou réessayez plus tard.</string>
+    <string name="forgot_success">Votre mot de passe a été changé. Connectez-vous avec votre nouveau mot de passe.</string>
 
     <!-- Onglet Plus : profil. -->
     <string name="home_greeting">Bonjour, %1$s!</string>
@@ -401,10 +415,7 @@
     <string name="goals_percent_none">—</string>
     <!-- %1$s = type, %2$s = extension. -->
     <string name="goals_kind_with_set">%1$s %2$s</string>
-    <string name="goals_missing_title">Cartes manquantes</string>
-    <string name="goals_missing_none">Aucune carte manquante : vos objectifs sont atteints.</string>
     <!-- %1$s = extension, %2$d = exemplaires manquants. -->
-    <string name="goals_missing_line">%1$s · manque %2$d</string>
     <string name="goals_loading">Chargement des objectifs…</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
@@ -431,7 +442,6 @@
     <string name="goal_name_label">Nom</string>
     <string name="goal_name_error_required">Donnez un nom à l\'objectif.</string>
     <string name="goal_name_error_too_long">Le nom doit avoir 100 caractères au plus.</string>
-    <string name="goal_kind_label">Type</string>
     <string name="goal_set_label">Extension</string>
     <string name="goal_set_loading">Chargement des extensions…</string>
     <string name="goal_set_error_required">Choisissez une extension.</string>
@@ -452,18 +462,47 @@
     <string name="goal_target_error_invalid_priority">Choisissez Haute, Moyenne ou Basse.</string>
     <string name="goal_target_error_duplicate">Cette carte est déjà dans l\'objectif.</string>
     <string name="goal_target_error_card_not_found">Cette carte n\'existe plus. Retirez-la.</string>
-    <string name="goal_search_title">Ajouter des cartes</string>
-    <string name="goal_search_label">Nom de la carte</string>
-    <string name="goal_search_action">Rechercher</string>
-    <string name="goal_search_loading">Recherche…</string>
-    <string name="goal_search_empty">Aucune carte trouvée.</string>
-    <string name="goal_search_more">Voir plus de cartes</string>
-    <string name="goal_search_add">Ajouter %1$s</string>
-    <string name="goal_add_short">Ajouter</string>
-    <string name="goal_search_duplicate">« %1$s » est déjà dans l\'objectif. Augmentez plutôt sa quantité cible.</string>
-    <string name="goal_search_in_goal">Déjà ajoutée</string>
     <string name="goal_save">Enregistrer</string>
     <string name="goal_saving">Enregistrement…</string>
+    <string name="goal_add_cards">+ Ajouter des cartes</string>
+    <string name="goal_picker_title">Ajouter des cartes</string>
+    <string name="goal_picker_done">Terminer</string>
+    <string name="goal_in_goal">Dans l\'objectif</string>
+    <string name="goal_duplicate">« %1$s » est déjà dans l\'objectif : changez plutôt sa quantité.</string>
+    <string name="goal_sheet_add">Ajouter à l\'objectif</string>
+    <string name="goal_picker_added">« %1$s » ajoutée à l\'objectif.</string>
+    <string name="goal_target_summary">Quantité %1$s · priorité %2$s</string>
+    <string name="goal_target_unfold">Modifier %1$s</string>
+    <string name="goal_target_fold">Replier %1$s</string>
+    <string name="goal_step_kind">Type</string>
+    <string name="goal_step_details">Nom</string>
+    <string name="goal_step_cards">Cartes</string>
+    <string name="goal_step_label">Étape %1$d : %2$s</string>
+    <string name="goal_next">Suivant</string>
+    <string name="goal_kind_wishlist_description">Les cartes que vous voulez, une à une.</string>
+    <string name="goal_kind_set_description">Toutes les cartes d\'une extension.</string>
+    <string name="goal_kind_custom_description">Une sélection libre, à votre façon.</string>
+    <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
+    <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
+    <string name="goals_menu">Actions de l\'objectif %1$s</string>
+    <plurals name="goals_missing_count">
+        <item quantity="one">%1$d manquante</item>
+        <item quantity="other">%1$d manquantes</item>
+    </plurals>
+    <string name="goals_strip_missing">Manquantes %1$d</string>
+    <string name="goals_strip_owned">Acquises %1$d</string>
+    <string name="goals_strip_none_missing">Toutes les cartes sont acquises.</string>
+    <string name="goals_strip_none_owned">Aucune carte acquise pour l\'instant.</string>
+    <string name="goal_detail_loading">Chargement de l\'objectif…</string>
+    <string name="goal_detail_not_found">Cet objectif n\'existe plus.</string>
+    <string name="goal_detail_filter_all">Toutes %1$d</string>
+    <string name="goal_detail_filter_owned">Acquises %1$d</string>
+    <string name="goal_detail_filter_missing">Manquantes %1$d</string>
+    <string name="goal_detail_filter_secret">Secrètes %1$d</string>
+    <string name="goal_detail_empty">Aucune carte dans ce filtre.</string>
+    <string name="goal_detail_no_card">Cet objectif n\'a pas encore de carte. Modifiez-le pour en ajouter.</string>
+    <string name="goal_detail_owned_of">%1$d / %2$d</string>
+    <string name="goal_detail_card_owned">%1$s, acquise</string>
     <!-- P2A26E1-147: finishes, photo of a copy, catalogue by extension, Pokémon filter. -->
     <string name="action_close">Fermer</string>
     <string name="card_finish_choice">Finition</string>
@@ -489,7 +528,6 @@
     <string name="catalogue_sets_loading">Chargement des extensions…</string>
     <string name="catalogue_sets_empty">Aucune extension dans le catalogue.</string>
     <string name="catalogue_sets_unsupported">Extension non prise en charge</string>
-    <string name="catalogue_all_sets">Toutes les extensions</string>
     <string name="catalogue_search_everywhere">Résultats dans tout le catalogue</string>
     <string name="filter_pokemon">Pokémon</string>
     <string name="filter_pokemon_option">n° %1$d · %2$s</string>
@@ -514,6 +552,7 @@
     <!-- Historique de collection (P2A26E1-107). -->
     <string name="more_history">Historique</string>
     <string name="history_title">Historique</string>
+    <string name="history_back">Retour</string>
     <string name="history_loading">Chargement de l\'historique…</string>
     <string name="history_loading_more">Chargement de la suite…</string>
     <string name="history_empty_title">Aucun événement</string>
@@ -558,4 +597,16 @@
         <item quantity="many">%1$d lignes non reconnues, ignorées</item>
         <item quantity="other">%1$d lignes non reconnues, ignorées</item>
     </plurals>
+    <!-- P2A26E1-116: inventory export. -->
+    <string name="inventory_export">Exporter l’inventaire</string>
+    <string name="inventory_export_short">Exporter</string>
+    <string name="scroll_to_top">Remonter en haut</string>
+    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Pour mTCG, vérifiez les correspondances avant l’import. Les cartes personnalisées et certaines finitions peuvent être ignorées. mTCG accepte jusqu’à 5 000 lignes, 5 Mo et 99 exemplaires par ligne.</string>
+    <string name="inventory_export_choose">Choisir la destination</string>
+    <string name="inventory_export_downloading">Téléchargement de l’inventaire…</string>
+    <string name="inventory_export_writing">Écriture du fichier…</string>
+    <string name="inventory_export_saved">Inventaire exporté.</string>
+    <string name="inventory_export_download_error">Téléchargement impossible. Réessayez.</string>
+    <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
+    <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
 </resources>

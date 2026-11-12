@@ -32,6 +32,7 @@ import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
+import ca.cstjean.pokeledger.ui.login.ForgotPasswordRoute
 import ca.cstjean.pokeledger.ui.login.ForgotPasswordTags
 import ca.cstjean.pokeledger.ui.login.LoginRoute
 import ca.cstjean.pokeledger.ui.login.LoginTags
@@ -174,7 +175,7 @@ class MainActivityTest {
             detail.saveEdits()
         }
         waitForText("9 (Normale ×9)")
-        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        back()
         waitForText("9 (Normale ×9)")
         activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
         waitForTag(CardDetailTags.remove("seed-possession-4"))
@@ -190,11 +191,11 @@ class MainActivityTest {
             reopened.confirmRemoval()
         }
         waitForText("0")
-        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        back()
         waitForTag(InventoryTags.SEARCH)
         activityRule.waitUntil(WAIT_MILLIS) { count(InventoryTags.card(EEVEE)) == 0 }
         open(MainTab.GOALS)
-        waitForTag(GoalsTags.missing(EEVEE))
+        waitForTag(GoalsTags.stripCard("seed-goal-eevee", EEVEE))
         activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
     }
 
@@ -224,9 +225,9 @@ class MainActivityTest {
         openEeveeFromTheCatalogue()
         waitForTag(CardDetailTags.ADD)
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
-        waitForTag(AddCardTags.BACK)
+        waitForTag(AddCardTags.CONFIRM)
 
-        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        back()
 
         waitForTag(CardDetailTags.NAME)
     }
@@ -251,9 +252,9 @@ class MainActivityTest {
         signInAsAsh()
         waitForTag(InventoryTags.ADD)
         activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
-        waitForTag(AddCardTags.BACK)
+        waitForTag(AddCardTags.QUERY)
 
-        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        back()
 
         waitForTag(InventoryTags.ADD)
     }
@@ -412,6 +413,8 @@ class MainActivityTest {
                             onCreateAccount = {}
                         )
 
+                        3 -> ForgotPasswordRoute(onBack = {}, onRecovered = {})
+
                         else -> GoalEditorRoute(
                             editorKey = 1,
                             goalId = null,
@@ -427,9 +430,17 @@ class MainActivityTest {
         activityRule.runOnUiThread { route = 1 }
         waitForTag(LoginTags.IDENTIFIER)
         activityRule.runOnUiThread { route = 2 }
+        // The editor opens on the type of goal; « Suivant » goes to its name.
+        waitForTag(GoalEditorTags.NEXT)
+        activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
         waitForTag(GoalEditorTags.NAME)
         activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
         activityRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
+        activityRule.runOnUiThread { route = 3 }
+        waitForTag(ForgotPasswordTags.EMAIL)
+        activityRule.onNodeWithTag(ForgotPasswordTags.EMAIL).performTextInput("ash@pokeledger.test")
+        activityRule.onNodeWithTag(ForgotPasswordTags.SUBMIT).performScrollTo().performClick()
+        waitForTag(ForgotPasswordTags.CODE)
     }
 
     @Test
@@ -441,6 +452,31 @@ class MainActivityTest {
         activityRule.onNodeWithTag(ForgotPasswordTags.BACK).performClick()
 
         waitForTag(LoginTags.IDENTIFIER)
+    }
+
+    @Test
+    fun forgotPassword_changesTheMockPassword_andReturnsToAFreshLogin() {
+        waitForTag(LoginTags.IDENTIFIER)
+        activityRule.onNodeWithTag(LoginTags.IDENTIFIER).performTextInput("old-identifier")
+        activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput("old-password")
+        activityRule.onNodeWithTag(LoginTags.FORGOT_PASSWORD).performScrollTo().performClick()
+        waitForTag(ForgotPasswordTags.EMAIL)
+        activityRule.onNodeWithTag(ForgotPasswordTags.EMAIL)
+            .performTextInput(MockAuthScenarios.USER_EMAIL)
+        activityRule.onNodeWithTag(ForgotPasswordTags.SUBMIT).performScrollTo().performClick()
+        waitForTag(ForgotPasswordTags.CODE)
+        activityRule.onNodeWithTag(ForgotPasswordTags.CODE).performTextInput("123456")
+        activityRule.onNodeWithTag(ForgotPasswordTags.PASSWORD).performTextInput("NewPassword25")
+        activityRule.onNodeWithTag(ForgotPasswordTags.CONFIRMATION)
+            .performTextInput("NewPassword25")
+        activityRule.onNodeWithTag(ForgotPasswordTags.SUBMIT).performScrollTo().performClick()
+        waitForTag(ForgotPasswordTags.CONTINUE)
+        activityRule.onNodeWithTag(ForgotPasswordTags.CONTINUE).performScrollTo().performClick()
+        waitForTag(LoginTags.PASSWORD)
+        activityRule.onNodeWithTag(LoginTags.PASSWORD).performTextInput("NewPassword25")
+        activityRule.onNodeWithTag(LoginTags.SUBMIT).performScrollTo().performClick()
+        waitForTag(AppTags.BOTTOM_BAR)
+        waitForTag(InventoryTags.card(EEVEE))
     }
 
     private companion object {

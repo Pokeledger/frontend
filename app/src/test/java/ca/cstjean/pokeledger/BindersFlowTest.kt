@@ -87,13 +87,16 @@ class BindersFlowTest {
         activityRule.onNodeWithTag(BindersTags.FORM_SAVE).performClick()
     }
 
+    // Where a card is in reading order: line by line, then left to right (the pages hold three per line).
     private fun y(tag: String) =
-        activityRule.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+        activityRule.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.let {
+            it.y * LINE + it.x
+        }
 
     // The row, or null while the list is being replaced by the server's answer.
     private fun yOrNull(tag: String): Float? =
         activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes()
-            .firstOrNull()?.positionInRoot?.y
+            .firstOrNull()?.positionInRoot?.let { it.y * LINE + it.x }
 
     private fun waitUntilAbove(first: String, second: String) =
         activityRule.waitUntil(WAIT_MILLIS) {
@@ -171,6 +174,7 @@ class BindersFlowTest {
         openAsAsh()
         waitForTag(BindersTags.item(FAMILY))
 
+        activityRule.onNodeWithTag(BindersTags.menu(FAMILY)).performClick()
         activityRule.onNodeWithTag(BindersTags.rename(FAMILY)).performClick()
         waitForTag(BindersTags.FORM_NAME)
         activityRule.onNodeWithTag(BindersTags.FORM_NAME).performTextClearance()
@@ -179,12 +183,14 @@ class BindersFlowTest {
         waitForText("Classeur renommé.")
         waitForText("Eeveelutions")
 
+        activityRule.onNodeWithTag(BindersTags.menu(FAMILY)).performClick()
         activityRule.onNodeWithTag(BindersTags.delete(FAMILY)).performClick()
         waitForTag(BindersTags.DELETE_DIALOG)
         activityRule.onNodeWithTag(BindersTags.DELETE_CANCEL).performClick()
         waitForNoTag(BindersTags.DELETE_DIALOG)
         activityRule.onNodeWithText("Eeveelutions").assertIsDisplayed()
 
+        activityRule.onNodeWithTag(BindersTags.menu(FAMILY)).performClick()
         activityRule.onNodeWithTag(BindersTags.delete(FAMILY)).performClick()
         waitForTag(BindersTags.DELETE_CONFIRM)
         activityRule.onNodeWithText(
@@ -456,6 +462,9 @@ class BindersFlowTest {
 
     private companion object {
         const val WAIT_MILLIS = 15_000L
+
+        // Wider than any screen: a lower line always comes after, whatever the column.
+        const val LINE = 100_000f
         const val FAMILY = "seed-binder-eevee"
         const val TRADE = "seed-binder-trade"
         const val EEVEE = "sv3pt5-133"

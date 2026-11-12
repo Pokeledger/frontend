@@ -125,7 +125,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - **Connexion et session** (P2A26E1-68) : connexion par courriel ou nom d'utilisateur, session conservée
   chiffrée et restaurée au lancement (pas de reconnexion à chaque ouverture), renouvellement au plus une fois
   par jour, déconnexion (onglet Plus), retour à la connexion quand le serveur refuse la session.
-- Le lien « Mot de passe oublié? » mène à un écran provisoire : la récupération est dans P2A26E1-130.
+- **Mot de passe oublié** (P2A26E1-132) : demande par courriel, confirmation neutre, code à six chiffres,
+  nouveau mot de passe et confirmation, puis connexion explicite avec le courriel prérempli. Contrat
+  **proposé** dans `password-recovery-contract.md` (Q27 à confirmer, backend non implémenté).
+  `PasswordRecoveryApi` et son mock partagent le dépôt et l'interrupteur `pokeledger.mock.auth`.
+  Le mock modifie les comptes existants de `MockServer`, sans toucher à la collection, et révoque leurs
+  sessions; code de démonstration `123456`, expiration 15 minutes, cinq essais, renvoi après 60 secondes.
+  Les secrets restent en mémoire et sont effacés à la sortie; seuls le courriel et l'étape survivent
+  à la mort du processus. Textes FR/EN présents, APK toujours français seulement.
 - **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
   classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
   dans les préférences privées de l'application debug. Avant, tout vivait en mémoire : un compte créé disparaissait
@@ -245,6 +252,10 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   `BuildConfig`, `ComposableSingletons*`, les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
   (`CameraScanner*`, `ScanRouteKt`), ou l'application caméra et le sélecteur de photos du système
   (`PhotoPickersKt`).
+- P2A26E1-132 : les classes de récupération, leurs DTO, leur mock et leur injection exigent
+  **100 % des lignes par classe** (`koverVerifyRecovery`, dépendance de `koverVerifyDebug` en CI).
+  `koverLogRecovery` donne le détail. Aucune exclusion supplémentaire; le seuil global reste de 90 %,
+  notamment pour la navigation partagée (`AppRoot`), exercée par les tests de parcours.
 - **Android Lint** (`abortOnError`, `checkDependencies`), **ktlint** 1.8 (`ktlint_code_style = android_studio`,
   soit le guide de style Kotlin de Google) et **detekt** 1.23.8 (`config/detekt/detekt.yml`, construit sur la
   configuration par défaut).

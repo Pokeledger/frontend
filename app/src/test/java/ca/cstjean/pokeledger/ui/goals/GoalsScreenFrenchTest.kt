@@ -30,8 +30,7 @@ class GoalsScreenFrenchTest {
                 GoalsScreen(
                     state = GoalsUiState(
                         goals = goals.toList(),
-                        isLoading = false,
-                        missing = emptyList()
+                        isLoading = false
                     ),
                     actions = GoalsActions()
                 )

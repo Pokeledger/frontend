@@ -1,6 +1,9 @@
+@file:Suppress("TooManyFunctions") // A list of the Collection: states, grid, shelves.
+
 package ca.cstjean.pokeledger.ui.inventory
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,12 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,15 +23,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
@@ -40,10 +45,11 @@ import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-// Content of a list of the Collection (Inventaire or Doubles): states, grid, doubles.
+// Content of a list of the Collection (Inventaire or Doubles): its controls, states, grid or shelves, doubles.
 
 /** Texts that differ between the Inventaire and Doubles lists. */
 private data class ListTexts(
@@ -74,7 +80,7 @@ private fun textsOf(prefix: String) = if (prefix == InventoryTags.DUPLICATES) {
 internal fun DuplicatesSummary(state: InventoryUiState) {
     val summary = state.summary
     val modifier = Modifier
-        .padding(horizontal = 16.dp, vertical = 4.dp)
+        .padding(vertical = 4.dp)
         .semantics { liveRegion = LiveRegionMode.Polite }
     when {
         summary != null -> Text(
@@ -107,34 +113,92 @@ internal fun duplicatesSummaryText(summary: CollectionSummary): String {
     return stringResource(R.string.duplicates_summary, duplicates, cards)
 }
 
+/**
+ * A list of the Collection, pulled down to refresh. Its [header] (search and filters) is the first item of the
+ * grid: it scrolls away with the cards, and « Remonter en haut » brings it back (P2A26E1-152). Every state
+ * (loading, error, empty, cards, extensions) lives in the same grid, so the search field keeps its focus and
+ * the keyboard while the list is read again.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PullToRefreshList(
     state: InventoryUiState,
     actions: CollectionListActions,
     prefix: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {}
 ) {
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = actions.onPullToRefresh,
         modifier = modifier.fillMaxSize().testTag(InventoryTags.of(prefix, "refresh"))
     ) {
-        ListContent(state, actions, prefix)
+        val gridState = rememberSavedGridState(state, actions)
+        val pastHeader by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
+        // The cards sit 12 dp from the edges; the rows of extensions slide from edge to edge.
+        val edge = if (state.isByExtension) 0.dp else GRID_EDGE
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(GRID_COLUMNS),
+            state = gridState,
+            contentPadding = PaddingValues(start = edge, end = edge, bottom = LIST_BOTTOM),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(
+                    if (state.isByExtension && state.shelves.isNotEmpty()) {
+                        InventoryTags.SHELVES
+                    } else {
+                        InventoryTags.of(prefix, "grid")
+                    }
+                )
+        ) {
+            fullWidth(HEADER_KEY, edge) { header() }
+            listBody(state, actions, prefix, edge)
+        }
+        ScrollToTopButton(
+            visible = pastHeader,
+            onScrollToTop = { gridState.animateScrollToItem(0) },
+            tag = InventoryTags.of(prefix, "top")
+        )
     }
 }
 
-@Composable
-private fun ListContent(state: InventoryUiState, actions: CollectionListActions, prefix: String) {
+/**
+ * An item across the whole grid, from one edge of the screen to the other (over the 12 dp of the cards): the
+ * controls and the messages keep their own margins, lined up with the title.
+ */
+private fun LazyGridScope.fullWidth(key: Any, edge: Dp, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }) {
+        Box(Modifier.fullBleed(edge)) { content() }
+    }
+
+private fun Modifier.fullBleed(edge: Dp) = layout { measurable, constraints ->
+    val extra = edge.roundToPx()
+    val width = constraints.maxWidth + 2 * extra
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+private fun LazyGridScope.listBody(
+    state: InventoryUiState,
+    actions: CollectionListActions,
+    prefix: String,
+    edge: Dp
+) {
     val failure = state.failure
-    val texts = textsOf(prefix)
+    val inset = Modifier.padding(horizontal = 16.dp)
     when {
         state.inputError != null -> Unit
 
-        state.isLoading ->
-            LoadingLine(stringResource(texts.loading), InventoryTags.of(prefix, "loading"))
+        state.isLoading -> fullWidth("loading", edge) {
+            LoadingLine(
+                stringResource(textsOf(prefix).loading),
+                InventoryTags.of(prefix, "loading")
+            )
+        }
 
-        state.isEmptyList && failure != null -> Scrollable {
+        state.isEmptyList && failure != null -> fullWidth("failure", edge) {
             FailureWithRetry(
                 failure,
                 actions.onRetry,
@@ -143,90 +207,101 @@ private fun ListContent(state: InventoryUiState, actions: CollectionListActions,
             )
         }
 
-        state.isEmptyList && !state.filter.isEmpty -> Scrollable {
-            InfoPanel(
-                title = stringResource(R.string.inventory_no_match_title),
-                message = stringResource(texts.noMatchMessage),
-                tag = InventoryTags.of(prefix, "no_match")
-            )
-            OutlinedButton(
-                onClick = actions.onClearFilters,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .testTag(InventoryTags.of(prefix, "clear_filters"))
-            ) {
-                Text(stringResource(R.string.inventory_clear_filters))
+        state.isEmptyList && !state.filter.isEmpty -> fullWidth("no-match", edge) {
+            Column {
+                InfoPanel(
+                    title = stringResource(R.string.inventory_no_match_title),
+                    message = stringResource(textsOf(prefix).noMatchMessage),
+                    tag = InventoryTags.of(prefix, "no_match")
+                )
+                OutlinedButton(
+                    onClick = actions.onClearFilters,
+                    modifier = inset.testTag(InventoryTags.of(prefix, "clear_filters"))
+                ) {
+                    Text(stringResource(R.string.inventory_clear_filters))
+                }
             }
         }
 
-        state.isEmptyList -> Scrollable {
+        state.isEmptyList -> fullWidth("empty", edge) {
             InfoPanel(
-                title = stringResource(texts.emptyTitle),
-                message = stringResource(texts.emptyMessage),
+                title = stringResource(textsOf(prefix).emptyTitle),
+                message = stringResource(textsOf(prefix).emptyMessage),
                 tag = InventoryTags.of(prefix, "empty")
             )
         }
 
-        state.isByExtension -> ShelfList(state, actions)
+        state.isByExtension -> shelves(state, actions)
 
-        else -> CardGrid(state, actions, prefix)
+        else -> cards(state, actions, prefix, inset)
     }
 }
 
-// A pull is only seen by a scrollable content: the panels scroll, even when they fit.
-@Composable
-private fun Scrollable(content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content() }
+private fun LazyGridScope.shelves(state: InventoryUiState, actions: CollectionListActions) {
+    items(state.shelves, key = { it.key }, span = { GridItemSpan(maxLineSpan) }) { shelf ->
+        ShelfRow(shelf, actions)
+    }
+    fullWidth("shelves-footer", 0.dp) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
+            if (state.hasMore) {
+                BusyButton(
+                    text = stringResource(R.string.inventory_load_more),
+                    busyText = stringResource(R.string.inventory_loading),
+                    busy = state.isLoadingMore,
+                    onClick = actions.onLoadMore,
+                    modifier = Modifier.testTag(InventoryTags.MORE)
+                )
+            }
+        }
+    }
 }
 
-@Composable
-private fun CardGrid(state: InventoryUiState, actions: CollectionListActions, prefix: String) {
+private fun LazyGridScope.cards(
+    state: InventoryUiState,
+    actions: CollectionListActions,
+    prefix: String,
+    inset: Modifier
+) {
     val isDuplicates = prefix == InventoryTags.DUPLICATES
-    Column(modifier = Modifier.fillMaxSize()) {
-        // A failed refresh or page keeps the cards: the error is above them, where it is seen.
-        state.failure?.let {
+    // A failed refresh or page keeps the cards: the error is above them, where it is seen.
+    state.failure?.let {
+        fullWidth("error", GRID_EDGE) {
             ErrorBanner(
                 stringResource(requestFailureMessage(it)),
-                Modifier.padding(horizontal = 16.dp).testTag(InventoryTags.of(prefix, "error"))
+                inset.testTag(InventoryTags.of(prefix, "error"))
             )
         }
-        val gridState = rememberSavedGridState(state, actions)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(GRID_COLUMNS),
-            state = gridState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(state.cards, key = { it.card.id }) { owned ->
-                if (isDuplicates) {
-                    CardTile(
-                        card = owned.card,
-                        subtitle = duplicatesDetail(owned),
-                        onClick = { actions.onOpenCard(owned) },
-                        tag = InventoryTags.duplicateCard(owned.card.id),
-                        finishes = owned.duplicated.map { it.finish },
-                        shine = owned.showcaseFinish,
-                        photoUrl = owned.photoUrl
-                    )
-                } else {
-                    OwnedTile(owned, actions.onOpenCard)
-                }
-            }
-            if (state.hasMore) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    BusyButton(
-                        text = stringResource(R.string.inventory_load_more),
-                        busyText = stringResource(textsOf(prefix).loading),
-                        busy = state.isLoadingMore,
-                        onClick = actions.onLoadMore,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag(InventoryTags.of(prefix, "more"))
-                    )
-                }
-            }
+    }
+    items(state.cards, key = { it.card.id }) { owned ->
+        if (isDuplicates) {
+            CardTile(
+                card = owned.card,
+                subtitle = duplicatesDetail(owned),
+                onClick = { actions.onOpenCard(owned) },
+                tag = InventoryTags.duplicateCard(owned.card.id),
+                finishes = owned.duplicated.map { it.finish },
+                shine = owned.showcaseFinish,
+                photoUrl = owned.photoUrl
+            )
+        } else {
+            OwnedTile(owned, actions.onOpenCard)
+        }
+    }
+    if (state.hasMore) {
+        fullWidth("more", 0.dp) {
+            BusyButton(
+                text = stringResource(R.string.inventory_load_more),
+                busyText = stringResource(textsOf(prefix).loading),
+                busy = state.isLoadingMore,
+                onClick = actions.onLoadMore,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(InventoryTags.of(prefix, "more"))
+            )
         }
     }
 }
@@ -265,3 +340,8 @@ private fun duplicatesDetail(owned: OwnedCard): String = owned.duplicated.map {
 }.joinToString(" · ")
 
 private const val GRID_COLUMNS = 3
+private const val HEADER_KEY = "header"
+private val GRID_EDGE = 12.dp
+
+// Room under the last card, so « Remonter en haut » never hides it.
+private val LIST_BOTTOM = 80.dp

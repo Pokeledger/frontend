@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import ca.cstjean.pokeledger.domain.inventory.PhotoError
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.ui.card.photoErrorMessage
 import ca.cstjean.pokeledger.ui.common.BusyButton
+import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
@@ -54,26 +54,40 @@ internal fun DetailsStep(state: AddCardUiState, actions: AddCardActions) {
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        // The catalogue picture beside the card: the user sees which card is added (P2A26E1-152).
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            CardSummary(card)
-            if (card.isLocal) {
-                Text(
-                    text = stringResource(R.string.manual_notice),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            TextButton(
-                onClick = actions.onBack,
-                enabled = !busy,
-                modifier = Modifier.testTag(AddCardTags.CHANGE_CARD)
+            CardImage(
+                imageUrl = card.imageUrl,
+                cardName = card.name,
+                finish = state.finish,
+                modifier = Modifier.width(DETAILS_IMAGE_WIDTH).testTag(AddCardTags.IMAGE)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.add_change_card),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                CardSummary(card)
+                if (card.isLocal) {
+                    Text(
+                        text = stringResource(R.string.manual_notice),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                // An outlined button lines up with the text above it (a text button has an inner margin).
+                OutlinedButton(
+                    onClick = actions.onBack,
+                    enabled = !busy,
+                    modifier = Modifier.testTag(AddCardTags.CHANGE_CARD)
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_change_card),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
         }
     }
@@ -229,6 +243,7 @@ private fun PhotoFailure(error: PhotoError, actions: AddCardActions) {
 
 /** The proportion of a Pokémon card. */
 private const val SCAN_PHOTO_RATIO = 5f / 7f
+private val DETAILS_IMAGE_WIDTH = 96.dp
 
 private fun addFailureMessage(failure: AddFailure): Int = when (failure) {
     AddFailure.CardNotFound -> R.string.add_error_card_not_found

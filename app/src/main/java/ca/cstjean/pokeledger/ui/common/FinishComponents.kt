@@ -5,6 +5,7 @@ package ca.cstjean.pokeledger.ui.common
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,7 +104,12 @@ fun FinishBadge(
                 modifier = Modifier.size(14.dp)
             )
             if (!compact) {
-                Text(text = text ?: label, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = text ?: label,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }
@@ -112,7 +118,12 @@ fun FinishBadge(
 /** One badge per finish, in the order of [Finish]. */
 @Composable
 fun FinishBadges(finishes: List<Finish>, modifier: Modifier = Modifier, compact: Boolean = false) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // The badges go to the next line when the room is short: a badge is never squeezed letter by letter.
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         finishes.distinct().sortedBy { it.ordinal }.forEach { FinishBadge(it, compact = compact) }
     }
 }

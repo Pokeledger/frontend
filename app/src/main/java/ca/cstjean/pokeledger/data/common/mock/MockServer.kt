@@ -185,11 +185,17 @@ data class MockUserData(
 }
 
 @Serializable
+data class StoredRecovery(val codeHash: String, val requestedAt: Long, val attempts: Int = 0) {
+    override fun toString() = "StoredRecovery(***)"
+}
+
+@Serializable
 data class MockState(
     val accounts: MutableList<MockAccount> = mutableListOf(),
     /** Open sessions: token to account id. */
     val sessions: MutableMap<String, String> = mutableMapOf(),
-    val users: MutableMap<String, MockUserData> = mutableMapOf()
+    val users: MutableMap<String, MockUserData> = mutableMapOf(),
+    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf()
 ) {
     fun dataOf(userId: String): MockUserData = users.getOrPut(userId) { MockUserData() }
 }

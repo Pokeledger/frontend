@@ -96,6 +96,12 @@ object InventoryTags {
     fun of(prefix: String, name: String) = "${prefix}_$name"
 }
 
+/** Test tags of the export of the inventory. */
+object InventoryExportTags {
+    const val BUTTON = "inventory_export"
+    const val STATUS = "inventory_export_status"
+}
+
 /** Callbacks of one list of the Collection (Inventaire or Doubles). */
 data class CollectionListActions(
     val onRetry: () -> Unit = {},
@@ -167,6 +173,8 @@ fun InventoryRoute(
     onAdd: () -> Unit,
     onOpenCard: (OwnedCard) -> Unit,
     onOpenSet: (SetShelf) -> Unit,
+    exportAction: @Composable () -> Unit = {},
+    exportStatus: @Composable () -> Unit = {},
     bindersContent: @Composable () -> Unit
 ) {
     LaunchedEffect(selected) {
@@ -188,19 +196,26 @@ fun InventoryRoute(
             inventory = inventory.actions(onOpenCard, onOpenSet),
             duplicates = duplicates.actions(onOpenCard)
         ),
+        exportAction = exportAction,
+        exportStatus = exportStatus,
         bindersContent = bindersContent
     )
 }
 
-/** « Collection » of the Évoli mock-up: the Inventaire, Doubles and Classeur tabs. */
+/**
+ * « Collection » of the Évoli mock-up: the Inventaire, Doubles and Classeur tabs. On the Inventaire tab,
+ * « Exporter » ([exportAction]) sits beside « + Ajouter », and [exportStatus] at the top of the list.
+ */
 @Composable
-@Suppress("LongParameterList") // The tab, a state per list, callbacks, Classeur content.
+@Suppress("LongParameterList") // The tab, a state per list, callbacks, export and Classeur slots.
 fun InventoryScreen(
     tab: CollectionTab,
     inventory: InventoryUiState,
     duplicates: InventoryUiState,
     actions: InventoryActions,
     modifier: Modifier = Modifier,
+    exportAction: @Composable () -> Unit = {},
+    exportStatus: @Composable () -> Unit = {},
     bindersContent: @Composable () -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -209,11 +224,14 @@ fun InventoryScreen(
             // « + Ajouter » adds a card to the inventory: it has no place on the Classeur tab.
             action = if (tab != CollectionTab.BINDERS) {
                 {
-                    PillButton(
-                        text = stringResource(R.string.inventory_add),
-                        onClick = actions.onAdd,
-                        tag = InventoryTags.ADD
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (tab == CollectionTab.INVENTORY) exportAction()
+                        PillButton(
+                            text = stringResource(R.string.inventory_add),
+                            onClick = actions.onAdd,
+                            tag = InventoryTags.ADD
+                        )
+                    }
                 }
             } else {
                 null
@@ -221,7 +239,7 @@ fun InventoryScreen(
         )
         CollectionTabs(selected = tab, onSelect = actions.onSelectTab)
         when (tab) {
-            CollectionTab.INVENTORY -> InventoryTab(inventory, actions.inventory)
+            CollectionTab.INVENTORY -> InventoryTab(inventory, actions.inventory, exportStatus)
             CollectionTab.DUPLICATES -> DuplicatesTab(duplicates, actions.duplicates)
             CollectionTab.BINDERS -> bindersContent()
         }
@@ -271,59 +289,64 @@ private fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) ->
 }
 
 @Composable
-private fun InventoryTab(state: InventoryUiState, actions: CollectionListActions) {
+private fun InventoryTab(
+    state: InventoryUiState,
+    actions: CollectionListActions,
+    exportStatus: @Composable () -> Unit
+) {
     val tags = CollectionControlTags(InventoryTags.INVENTORY)
-    Column(
-        modifier = Modifier.fillMaxSize().padding(top = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    // The controls are the first item of the list: they scroll away with the cards (P2A26E1-152).
+    PullToRefreshList(
+        state = state,
+        actions = actions,
+        prefix = InventoryTags.INVENTORY,
+        modifier = Modifier.fillMaxSize()
     ) {
-        // The controls span the screen, 16 dp from each edge like the lists, so their edges line up.
+        // The controls span the screen, 16 dp from each edge like the title, so their edges line up.
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
         ) {
+            exportStatus()
             // Two lines, then the filters only on demand (P2A26E1-147: the list gets the room): the search by
             // name or Pokédex number, then « Par extension | Par carte | Filtres (n) ». The filters are Rareté,
             // Finition, Pokémon and the order (by name, or by quantity, in either view).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)
             ViewChoice(state, actions)
-            if (state.filtersOpen) {
-                val byCard = state.filter.sort != InventorySort.SET
-                CardFilterRow(
-                    values = CardFilterValues(
-                        sets = emptyList(),
-                        setId = null,
-                        rarity = state.filter.rarity,
-                        finish = state.filter.finish,
-                        pokemon = state.pokemon,
-                        pokemonNumber = state.filter.pokemon
-                    ),
-                    actions = CardFilterActions(
-                        onSet = null,
-                        onRarity = actions.onRarityChange,
-                        onFinish = actions.onFinishChange,
-                        onPokemon = actions.onPokemonChange
-                    ),
-                    extra = {
-                        if (byCard) {
-                            CardOrder(state.filter.sort, actions, Modifier.weight(1f))
-                        } else {
-                            ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f))
-                        }
-                    },
-                    fill = true
-                )
-            }
+            if (state.filtersOpen) InventoryFilters(state, actions)
         }
-        PullToRefreshList(
-            state = state,
-            actions = actions,
-            prefix = InventoryTags.INVENTORY,
-            modifier = Modifier.weight(1f)
-        )
     }
+}
+
+@Composable
+private fun InventoryFilters(state: InventoryUiState, actions: CollectionListActions) {
+    val byCard = state.filter.sort != InventorySort.SET
+    CardFilterRow(
+        values = CardFilterValues(
+            sets = emptyList(),
+            setId = null,
+            rarity = state.filter.rarity,
+            finish = state.filter.finish,
+            pokemon = state.pokemon,
+            pokemonNumber = state.filter.pokemon
+        ),
+        actions = CardFilterActions(
+            onSet = null,
+            onRarity = actions.onRarityChange,
+            onFinish = actions.onFinishChange,
+            onPokemon = actions.onPokemonChange
+        ),
+        extra = {
+            if (byCard) {
+                CardOrder(state.filter.sort, actions, Modifier.weight(1f))
+            } else {
+                ShelfQuantityOrder(state.filter.shelfSort, actions, Modifier.weight(1f))
+            }
+        },
+        fill = true
+    )
 }
 
 // « Par extension | Par carte | Filtres (n) »: three choices of the same size; the last one shows or hides
@@ -475,28 +498,30 @@ private fun <T : Any> QuantityMenu(
 @Composable
 private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListActions) {
     val tags = CollectionControlTags(InventoryTags.DUPLICATES)
-    Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-        CollectionSearchBar(state.filter, inputErrorText(state), actions, tags)
-        CardFilterRow(
-            values = CardFilterValues(
-                sets = state.sets,
-                setId = state.filter.setId,
-                rarity = state.filter.rarity,
-                finish = state.filter.finish,
-                pokemon = state.pokemon,
-                pokemonNumber = state.filter.pokemon
-            ),
-            actions = CardFilterActions(
-                onSet = actions.onSetChange,
-                onRarity = actions.onRarityChange,
-                onFinish = actions.onFinishChange,
-                onPokemon = actions.onPokemonChange
-            ),
-            modifier = Modifier.padding(vertical = 8.dp),
-            extra = { SortChip(state.filter.sort, actions.onSortChange, tags) }
-        )
-        DuplicatesSummary(state)
-        PullToRefreshList(state, actions, InventoryTags.DUPLICATES, Modifier.weight(1f))
+    // Like the Inventaire tab, the search, the filters and the summary scroll with the cards.
+    PullToRefreshList(state, actions, InventoryTags.DUPLICATES, Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            CollectionSearchBar(state.filter, inputErrorText(state), actions, tags)
+            CardFilterRow(
+                values = CardFilterValues(
+                    sets = state.sets,
+                    setId = state.filter.setId,
+                    rarity = state.filter.rarity,
+                    finish = state.filter.finish,
+                    pokemon = state.pokemon,
+                    pokemonNumber = state.filter.pokemon
+                ),
+                actions = CardFilterActions(
+                    onSet = actions.onSetChange,
+                    onRarity = actions.onRarityChange,
+                    onFinish = actions.onFinishChange,
+                    onPokemon = actions.onPokemonChange
+                ),
+                modifier = Modifier.padding(vertical = 8.dp),
+                extra = { SortChip(state.filter.sort, actions.onSortChange, tags) }
+            )
+            Box(Modifier.padding(horizontal = 16.dp)) { DuplicatesSummary(state) }
+        }
     }
 }
 

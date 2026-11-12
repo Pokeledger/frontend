@@ -507,7 +507,7 @@ class InventoryScreenTest {
                             isLoading = false,
                             items = many,
                             listId = 4,
-                            scroll = GridScroll(4, 45, 0)
+                            scroll = GridScroll(4, 46, 0)
                         ),
                         duplicates = InventoryUiState(isLoading = false),
                         actions = InventoryActions(
@@ -528,7 +528,7 @@ class InventoryScreenTest {
         composeRule.runOnUiThread { shown = false }
         composeRule.waitForIdle()
 
-        assertEquals(listOf(Triple(4, 45, 0)), saved)
+        assertEquals(listOf(Triple(4, 46, 0)), saved)
     }
 
     @Test

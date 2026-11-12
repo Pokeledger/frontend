@@ -25,7 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,8 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
@@ -67,25 +72,26 @@ object GoalEditorTags {
     const val SECRET_SECTION = "goal_secret_section"
     const val BASE_PROGRESS = "goal_base_progress"
     const val SECRET_PROGRESS = "goal_secret_progress"
-    const val QUERY = "goal_query"
-    const val SEARCH = "goal_search"
-    const val SEARCH_EMPTY = "goal_search_empty"
-    const val SEARCH_ERROR = "goal_search_error"
-    const val SEARCH_RETRY = "goal_search_retry"
-    const val MORE = "goal_more"
     const val DUPLICATE = "goal_duplicate"
     const val SAVE = "goal_save"
     const val SAVE_ERROR = "goal_save_error"
+    const val NEXT = "goal_next"
+    const val ADD_CARDS = "goal_add_cards"
+    const val PICKER = "goal_picker"
+    const val PICKER_ADDED = "goal_picker_added"
+    const val PICKER_DONE = "goal_picker_done"
+    const val SHEET = "goal_sheet"
+    const val SHEET_ADD = "goal_sheet_add"
+    const val SHEET_IN_GOAL = "goal_sheet_in_goal"
+
+    /** The circle of a step of the editor (0 = Type, 1 = Nom, 2 = Cartes). */
+    fun step(step: GoalEditorStep) = "goal_step_${step.name.lowercase()}"
 
     fun kind(kind: GoalKind) = "goal_kind_${kind.apiValue}"
 
     fun set(id: String) = "goal_set_$id"
 
     fun defaultPriority(priority: Priority) = "goal_default_priority_${priority.apiValue}"
-
-    fun result(cardId: String) = "goal_result_$cardId"
-
-    fun add(cardId: String) = "goal_add_$cardId"
 
     fun target(cardId: String) = "goal_target_$cardId"
 
@@ -97,6 +103,9 @@ object GoalEditorTags {
         "goal_priority_${cardId}_${priority.apiValue}"
 
     fun remove(cardId: String) = "goal_remove_$cardId"
+
+    /** The head of the row of a wanted card: it unfolds and folds its settings. */
+    fun fold(cardId: String) = "goal_fold_$cardId"
 }
 
 /** Callbacks of [GoalEditorScreen], grouped so the screen stays independent from the ViewModel. */
@@ -108,14 +117,13 @@ data class GoalEditorActions(
     val onSelectSet: (String) -> Unit = {},
     val onRetrySets: () -> Unit = {},
     val onSelectDefaultPriority: (Priority) -> Unit = {},
-    val onQueryChange: (String) -> Unit = {},
-    val onSearch: () -> Unit = {},
-    val onLoadMore: () -> Unit = {},
     val onAddCard: (CatalogCard) -> Unit = {},
     val onQuantityChange: (String, String) -> Unit = { _, _ -> },
     val onPriorityChange: (String, Priority) -> Unit = { _, _ -> },
     val onRemove: (String) -> Unit = {},
-    val onSave: () -> Unit = {}
+    val onSave: () -> Unit = {},
+    /** « Suivant » of the « Nom » step: checks the name and the extension, true when they are valid. */
+    val onCheckDetails: () -> Boolean = { true }
 )
 
 /**
@@ -137,6 +145,24 @@ fun GoalEditorRoute(
     BackHandler(enabled = !state.isSaving, onBack = onClose)
     GoalEditorScreen(
         state = state,
+        catalogue = { goal ->
+            // Its own catalogue: its search and filters never touch those of the Catalogue tab. One for the
+            // whole app (the catalogue is the same for every account), not one per visit of the editor: it is
+            // set back to the extensions each time it opens, and keeps its search across a rotation.
+            val goalCatalogue = hiltViewModel<CatalogueViewModel>(key = GOAL_CATALOGUE_KEY)
+            var opened by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (!opened) goalCatalogue.reset()
+                opened = true
+            }
+            CatalogueRoute(
+                viewModel = goalCatalogue,
+                onOpenCard = goal.onOpenCard,
+                title = stringResource(R.string.goal_picker_title),
+                titleAction = goal.done,
+                cardBadge = goal.cardBadge
+            )
+        },
         actions = GoalEditorActions(
             onBack = onClose,
             onRetryLoad = viewModel::retryLoad,
@@ -145,14 +171,12 @@ fun GoalEditorRoute(
             onSelectSet = viewModel::selectSet,
             onRetrySets = viewModel::retrySets,
             onSelectDefaultPriority = viewModel::selectDefaultPriority,
-            onQueryChange = viewModel::onQueryChange,
-            onSearch = viewModel::search,
-            onLoadMore = viewModel::loadMore,
             onAddCard = viewModel::addCard,
             onQuantityChange = viewModel::onQuantityChange,
             onPriorityChange = viewModel::onPriorityChange,
             onRemove = viewModel::removeTarget,
-            onSave = viewModel::save
+            onSave = viewModel::save,
+            onCheckDetails = viewModel::checkDetails
         )
     )
 }
@@ -161,8 +185,21 @@ fun GoalEditorRoute(
 fun GoalEditorScreen(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The step shown first; null for the first step of the goal (Type, or Nom for a goal being edited). */
+    startAt: GoalEditorStep? = null,
+    /** The catalogue in which cards are added (« Ajouter des cartes »), drawn with what [GoalCatalogue] gives. */
+    catalogue: @Composable (GoalCatalogue) -> Unit = {}
 ) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    // Kept here, not in the wizard: it outlives the catalogue opened by « Ajouter des cartes ».
+    val memory = rememberWizardMemory(startAt, state.refusedSaves)
+    if (picking) {
+        GoalCardPicker(state, actions, catalogue, onClose = {
+            picking = false
+        }, modifier = modifier)
+        return
+    }
     val title = if (state.isEditing) {
         R.string.goal_editor_edit_title
     } else {
@@ -194,7 +231,12 @@ fun GoalEditorScreen(
 
                 loadFailure != null -> LoadFailure(loadFailure, actions)
 
-                else -> GoalForm(state, actions)
+                else -> GoalWizard(
+                    state = state,
+                    actions = actions,
+                    memory = memory,
+                    onAddCards = { picking = true }
+                )
             }
         }
     }
@@ -245,86 +287,7 @@ private fun LoadFailure(failure: RequestFailure, actions: GoalEditorActions) {
 }
 
 @Composable
-private fun GoalForm(state: GoalEditorUiState, actions: GoalEditorActions) {
-    val listState = rememberLazyListState()
-    val nameFocus = remember { FocusRequester() }
-    val quantityFocus = remember { mutableMapOf<String, FocusRequester>() }
-    // A save refused because of a field: the form goes to the first one to fix, and puts the cursor in it.
-    LaunchedEffect(state.refusedSaves) {
-        if (state.refusedSaves == 0) return@LaunchedEffect
-        val badTarget = state.targets.firstOrNull { it.error != null }
-        when {
-            state.nameError != null -> {
-                listState.scrollToItem(0)
-                runCatching { nameFocus.requestFocus() }
-            }
-
-            state.setError != null -> listState.scrollToItem(0)
-
-            badTarget != null -> {
-                listState.scrollToItem(targetItemIndex(state, badTarget.card.id))
-                withFrameNanos { }
-                runCatching { quantityFocus[badTarget.card.id]?.requestFocus() }
-            }
-        }
-    }
-    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderFields(state, actions, nameFocus) }
-        targetsSection(state, actions) { cardId ->
-            quantityFocus.getOrPut(cardId) { FocusRequester() }
-        }
-        searchSection(state, actions)
-        item { SaveSection(state, actions) }
-    }
-}
-
-@Composable
-private fun HeaderFields(
-    state: GoalEditorUiState,
-    actions: GoalEditorActions,
-    nameFocus: FocusRequester
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CardTextField(
-            value = state.name,
-            onValueChange = actions.onNameChange,
-            label = stringResource(R.string.goal_name_label),
-            tag = GoalEditorTags.NAME,
-            modifier = Modifier.focusRequester(nameFocus),
-            error = state.nameError?.let { stringResource(nameErrorMessage(it)) },
-            enabled = !state.isSaving
-        )
-        if (state.isEditing) {
-            Text(text = stringResource(kindLabel(state.kind)), fontWeight = FontWeight.Bold)
-            state.setName?.let { Text(stringResource(R.string.goals_set_line, it)) }
-        } else {
-            KindChoice(state, actions)
-        }
-        if (state.kind == GoalKind.SET && !state.isEditing) SetChoice(state, actions)
-    }
-}
-
-@Composable
-private fun KindChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
-    Text(
-        text = stringResource(R.string.goal_kind_label),
-        style = MaterialTheme.typography.titleSmall
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoalKind.entries.forEach { kind ->
-            ChoiceChip(
-                label = stringResource(kindLabel(kind)),
-                selected = kind == state.kind,
-                enabled = !state.isSaving,
-                tag = GoalEditorTags.kind(kind),
-                onClick = { actions.onSelectKind(kind) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
+internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
     Text(
         text = stringResource(R.string.goal_set_label),
         style = MaterialTheme.typography.titleSmall
@@ -422,7 +385,7 @@ internal fun ChoiceChip(
 
 // The error banner stays until the next attempt; every field keeps what the user typed.
 @Composable
-private fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
+internal fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.saveFailure?.let {
             Column(modifier = Modifier.testTag(GoalEditorTags.SAVE_ERROR)) {
@@ -438,3 +401,6 @@ private fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
         )
     }
 }
+
+/** The catalogue of « Ajouter des cartes »: one ViewModel, apart from the one of the Catalogue tab. */
+private const val GOAL_CATALOGUE_KEY = "goal-catalogue"

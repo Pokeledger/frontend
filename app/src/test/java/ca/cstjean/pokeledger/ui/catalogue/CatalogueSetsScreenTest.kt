@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.ui.TestBack
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.CardImageTags
 import ca.cstjean.pokeledger.ui.common.FilterTags
@@ -37,11 +38,15 @@ class CatalogueSetsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val back = TestBack()
+
     private val sets =
         listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", supported = false))
 
     private fun show(state: CatalogueUiState, actions: CatalogueActions = CatalogueActions()) {
-        composeRule.setContent { PokeLedgerTheme { CatalogueScreen(state, actions) } }
+        composeRule.setContent {
+            PokeLedgerTheme { back.Provide { CatalogueScreen(state, actions) } }
+        }
     }
 
     @Test
@@ -139,7 +144,7 @@ class CatalogueSetsScreenTest {
         composeRule.onAllNodesWithTag(FinishTags.badge(Finish.REVERSE), useUnmergedTree = true)
             .assertCountEquals(0)
         composeRule.onNodeWithTag(CardImageTags.PLACEHOLDER, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag(CatalogueTags.ALL_SETS).performClick()
+        composeRule.runOnIdle { back.press() }
         assertEquals(1, reset)
     }
 
