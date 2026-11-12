@@ -4,39 +4,60 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.OwnedPhotos
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OwnedPhotosTest {
     private val inventory = FakeInventoryRepository()
-    private val photos = OwnedPhotos(inventory)
+    private val changes = InventoryChanges()
+    private val photos = OwnedPhotos(inventory, changes)
     private val eevee = card("eevee", "Eevee")
+    private val eeveePhoto = Possession("p1", eevee, Finish.NORMAL, 1, photoUrl = "https://p/1")
 
     private fun page(vararg possessions: Possession, total: Int = possessions.size) =
         InventoryResult.Success(PagedResult(possessions.toList(), 1, total))
 
     @Test
     fun noAcquiredCard_readsNothing() = runTest {
-        assertEquals(emptyMap<String, String>(), photos.of(emptySet()))
+        assertEquals(OwnedPhotos.Result(emptyMap(), complete = true), photos.of(emptySet()))
         assertEquals(emptyList<Int>(), inventory.listCalls)
     }
 
     @Test
     fun theInventoryIsRead_pageByPage_untilItsTotal() = runTest {
-        inventory.listResult =
-            page(Possession("p1", eevee, Finish.NORMAL, 1, photoUrl = "https://p/1"), total = 120)
+        inventory.listResult = page(eeveePhoto, total = 120)
 
         val result = photos.of(setOf("eevee"))
 
         // 120 possessions, 50 a page: three pages.
         assertEquals(listOf(1, 2, 3), inventory.listCalls)
         assertEquals(listOf(50, 50, 50), inventory.pageSizes)
-        assertEquals(mapOf("eevee" to "https://p/1"), result)
+        assertEquals(mapOf("eevee" to "https://p/1"), result.photos)
+        assertTrue(result.complete)
+    }
+
+    @Test
+    fun aCompleteReading_isKept_untilTheInventoryChangesOrAPullAsksAgain() = runTest {
+        inventory.listResult = page(eeveePhoto)
+
+        photos.of(setOf("eevee"))
+        photos.of(setOf("eevee"))
+        assertEquals("shown again: nothing read", listOf(1), inventory.listCalls)
+
+        changes.changed()
+        photos.of(setOf("eevee"))
+        assertEquals("the inventory changed in the app", listOf(1, 1), inventory.listCalls)
+
+        photos.of(setOf("eevee"), refresh = true)
+        assertEquals("a pull reads it again", listOf(1, 1, 1), inventory.listCalls)
     }
 
     @Test
@@ -45,7 +66,7 @@ class OwnedPhotosTest {
             Possession("p1", eevee, Finish.NORMAL, 1, photoUrl = "https://p/normal"),
             Possession("p2", eevee, Finish.HOLO, 1, photoUrl = "https://p/holo")
         )
-        assertEquals(mapOf("eevee" to "https://p/holo"), photos.of(setOf("eevee")))
+        assertEquals(mapOf("eevee" to "https://p/holo"), photos.of(setOf("eevee")).photos)
 
         inventory.listResult = page(
             Possession(
@@ -58,18 +79,30 @@ class OwnedPhotosTest {
             ),
             Possession("p2", eevee, Finish.HOLO, 1, photoUrl = "https://p/holo")
         )
-        assertEquals(mapOf("eevee" to "https://p/normal"), photos.of(setOf("eevee")))
+        assertEquals(
+            mapOf("eevee" to "https://p/normal"),
+            photos.of(setOf("eevee"), refresh = true).photos
+        )
     }
 
     @Test
-    fun aCardWithoutPhoto_orNotAsked_orAFailure_givesNoPhoto() = runTest {
+    fun aCardWithoutPhoto_orNotAsked_givesNoPhoto() = runTest {
         inventory.listResult = page(
             Possession("p1", eevee, Finish.NORMAL, 1),
             Possession("p2", card("umbreon", "Umbreon"), Finish.NORMAL, 1, photoUrl = "https://p/u")
         )
-        assertEquals(emptyMap<String, String>(), photos.of(setOf("eevee")))
+        assertEquals(emptyMap<String, String>(), photos.of(setOf("eevee")).photos)
+    }
 
+    @Test
+    fun aFailedReading_isPartial_andNotKept() = runTest {
         inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
-        assertEquals(emptyMap<String, String>(), photos.of(setOf("eevee")))
+        val failed = photos.of(setOf("eevee"))
+        assertFalse(failed.complete)
+        assertEquals(emptyMap<String, String>(), failed.photos)
+
+        inventory.listResult = page(eeveePhoto)
+        assertEquals(mapOf("eevee" to "https://p/1"), photos.of(setOf("eevee")).photos)
+        assertEquals("the failure was not kept: read again", listOf(1, 1), inventory.listCalls)
     }
 }

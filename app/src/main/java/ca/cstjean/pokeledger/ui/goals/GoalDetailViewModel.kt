@@ -25,6 +25,8 @@ enum class GoalCardFilter { ALL, OWNED, MISSING, SECRET }
  * exists for this account. Owned means a card reached its target (RM-GOL-06); missing, that it did not.
  */
 data class GoalDetailUiState(
+    /** The goal this state is about: a page opened on another goal waits for its own. */
+    val goalId: String? = null,
     val goal: Goal? = null,
     val isLoading: Boolean = true,
     val failure: RequestFailure? = null,
@@ -63,7 +65,7 @@ class GoalDetailViewModel @Inject constructor(
 
     /** Reads goal [id], each time the page is shown: a card added or a change shows up. */
     fun open(id: String) {
-        if (id != goalId) mutableState.value = GoalDetailUiState()
+        if (id != goalId) mutableState.value = GoalDetailUiState(goalId = id)
         goalId = id
         load()
     }
@@ -83,8 +85,18 @@ class GoalDetailViewModel @Inject constructor(
                 is GoalResult.Success -> {
                     mutableState.update { it.copy(goal = result.goal, isLoading = false) }
                     val acquired = result.goal.targets.filter { it.isComplete }.map { it.card.id }
+                    // Read once until the inventory changes; a failed page keeps the photos shown.
                     val photos = ownedPhotos.of(acquired.toSet())
-                    mutableState.update { it.copy(photos = photos) }
+                    mutableState.update {
+                        it.copy(
+                            photos = if (photos.complete) {
+                                photos.photos
+                            } else {
+                                it.photos +
+                                    photos.photos
+                            }
+                        )
+                    }
                 }
 
                 GoalResult.NotFound -> mutableState.update {

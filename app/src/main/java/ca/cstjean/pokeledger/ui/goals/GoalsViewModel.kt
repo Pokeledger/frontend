@@ -66,7 +66,7 @@ class GoalsViewModel @Inject constructor(
                         )
                     }
                     loadDetails(result.goals)
-                    loadPhotos()
+                    loadPhotos(refresh = pulled)
                 }
 
                 is GoalsResult.Failed -> mutableState.update {
@@ -90,13 +90,16 @@ class GoalsViewModel @Inject constructor(
     }
 
     // The acquired cards show the photo of the user's copy (from the inventory); the missing ones keep the
-    // catalog picture. Without an acquired card, the inventory is not read.
-    private suspend fun loadPhotos() {
+    // catalog picture. Without an acquired card, the inventory is not read; it is read once until it changes in
+    // this app, or a pull ([refresh]) asks again. A failed page keeps the photos already shown.
+    private suspend fun loadPhotos(refresh: Boolean) {
         val acquired = mutableState.value.details.values
             .flatMap { goal -> goal.targets.filter { it.isComplete }.map { it.card.id } }
             .toSet()
-        val photos = ownedPhotos.of(acquired)
-        mutableState.update { it.copy(photos = photos) }
+        val result = ownedPhotos.of(acquired, refresh)
+        mutableState.update {
+            it.copy(photos = if (result.complete) result.photos else it.photos + result.photos)
+        }
     }
 
     /**

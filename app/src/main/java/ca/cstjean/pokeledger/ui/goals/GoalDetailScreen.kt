@@ -74,12 +74,13 @@ data class GoalDetailActions(
 @Composable
 fun GoalDetailRoute(
     viewModel: GoalDetailViewModel,
+    goalId: String,
     onEdit: () -> Unit,
     onOpenCard: (CatalogCard) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GoalDetailScreen(
-        state = state,
+        state = if (state.goalId == goalId) state else GoalDetailUiState(goalId = goalId),
         actions = GoalDetailActions(
             onEdit = onEdit,
             onRetry = viewModel::retry,

@@ -9,6 +9,7 @@ import ca.cstjean.pokeledger.domain.goals.GoalsResult
 import ca.cstjean.pokeledger.domain.goals.MissingCard
 import ca.cstjean.pokeledger.domain.goals.OwnedPhotos
 import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
@@ -34,7 +35,7 @@ class GoalsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeGoalRepository()
     private val inventory = FakeInventoryRepository()
-    private val photos = OwnedPhotos(inventory)
+    private val photos = OwnedPhotos(inventory, InventoryChanges())
     private val wishlist = summary("g1", "Ma wishlist")
     private val set = summary("g2", "Compléter 151", setName = "151", count = 7)
 
@@ -106,6 +107,16 @@ class GoalsViewModelTest {
             val viewModel = loaded()
 
             // Umbreon is owned but not at its target: it is missing, its catalog picture stays.
+            assertEquals(mapOf("eevee" to "https://photo/eevee"), viewModel.state.value.photos)
+
+            // Shown again: the inventory is not read again. A pull that fails keeps the photos shown.
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(1, inventory.listCalls.size)
+            inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
+            viewModel.pullToRefresh()
+            advanceUntilIdle()
+            assertEquals(2, inventory.listCalls.size)
             assertEquals(mapOf("eevee" to "https://photo/eevee"), viewModel.state.value.photos)
         }
 

@@ -188,7 +188,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 editorOpen = false
             },
             onSaved = {
-                goalSaved = true
+                // « Objectif enregistré » is announced by the list; saved from the page of a goal, that page
+                // shows the goal as saved, and nothing is announced later on the list.
+                goalSaved = openGoalId == null
                 editorOpen = false
             }
         )
@@ -291,6 +293,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             LaunchedEffect(goalId) { goalDetail.open(goalId) }
                             GoalDetailRoute(
                                 viewModel = goalDetail,
+                                goalId = goalId,
                                 onEdit = { edit(goalId) },
                                 onOpenCard = ::openCard
                             )
