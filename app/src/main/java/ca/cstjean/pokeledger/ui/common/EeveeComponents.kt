@@ -332,7 +332,7 @@ fun CardLine(
     onClick: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
-    /** A badge on the right (« Dans l'objectif »), or null. */
+    /** A badge under the finishes (« Dans l'objectif »), or null. */
     badge: String? = null
 ) {
     Row(
@@ -356,9 +356,10 @@ fun CardLine(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             FinishBadges(card.availableFinishes, Modifier.padding(top = 2.dp))
+            // Under the texts, not beside them: the finishes keep the width of the line.
+            badge?.let { InfoBadge(it, Modifier.padding(top = 2.dp)) }
         }
         if (card.isLocal) LocalBadge()
-        badge?.let { InfoBadge(it) }
     }
 }
 

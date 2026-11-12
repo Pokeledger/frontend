@@ -145,9 +145,17 @@ fun GoalEditorRoute(
     GoalEditorScreen(
         state = state,
         catalogue = { onOpenCard, inGoal ->
-            // Its own catalogue: its search and filters never touch those of the Catalogue tab.
+            // Its own catalogue: its search and filters never touch those of the Catalogue tab. One for the
+            // whole app (the catalogue is the same for every account), not one per visit of the editor: it is
+            // set back to the extensions each time it opens, and keeps its search across a rotation.
+            val goalCatalogue = hiltViewModel<CatalogueViewModel>(key = GOAL_CATALOGUE_KEY)
+            var opened by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (!opened) goalCatalogue.reset()
+                opened = true
+            }
             CatalogueRoute(
-                viewModel = hiltViewModel<CatalogueViewModel>(key = "goal-catalogue-$editorKey"),
+                viewModel = goalCatalogue,
                 onOpenCard = onOpenCard,
                 title = stringResource(R.string.goal_picker_title),
                 cardBadge = { card -> inGoal(card) }
@@ -189,8 +197,8 @@ fun GoalEditorScreen(
         { _, _ -> }
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    // Kept here, not in the wizard: the step outlives the catalogue opened by « Ajouter des cartes ».
-    var step by rememberSaveable { mutableStateOf(startAt) }
+    // Kept here, not in the wizard: it outlives the catalogue opened by « Ajouter des cartes ».
+    val memory = rememberWizardMemory(startAt, state.refusedSaves)
     if (picking) {
         GoalCardPicker(state, actions, catalogue, onClose = {
             picking = false
@@ -231,8 +239,7 @@ fun GoalEditorScreen(
                 else -> GoalWizard(
                     state = state,
                     actions = actions,
-                    chosen = step,
-                    onStep = { step = it },
+                    memory = memory,
                     onAddCards = { picking = true }
                 )
             }
@@ -399,3 +406,6 @@ internal fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
         )
     }
 }
+
+/** The catalogue of « Ajouter des cartes »: one ViewModel, apart from the one of the Catalogue tab. */
+private const val GOAL_CATALOGUE_KEY = "goal-catalogue"

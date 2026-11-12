@@ -24,9 +24,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -45,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.ui.common.CardTextField
+import ca.cstjean.pokeledger.ui.common.ErrorBanner
 
 /**
  * The editor in three steps: the type of goal, its name (and extension), then its cards. A goal being edited
@@ -55,32 +60,35 @@ import ca.cstjean.pokeledger.ui.common.CardTextField
 internal fun ColumnScope.GoalWizard(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
-    /** The step chosen, kept by the screen: it outlives the catalogue opened by « Ajouter des cartes ». */
-    chosen: GoalEditorStep?,
-    onStep: (GoalEditorStep) -> Unit,
+    /** Kept by the screen: it outlives the catalogue opened by « Ajouter des cartes ». */
+    memory: WizardMemory,
     onAddCards: () -> Unit = {}
 ) {
+    val onStep = { next: GoalEditorStep -> memory.step = next }
+    // A save refused since the editor last dealt with one: shown once, not again on coming back to a step.
+    val freshRefusal = state.refusedSaves > memory.handledRefusals
     val steps = if (state.isEditing) {
         listOf(GoalEditorStep.DETAILS, GoalEditorStep.CARDS)
     } else {
         GoalEditorStep.entries
     }
-    val step = chosen?.takeIf { it in steps } ?: steps.first()
+    val step = memory.step?.takeIf { it in steps } ?: steps.first()
     val index = steps.indexOf(step)
     // Back undoes a step before it leaves the editor.
     BackHandler(enabled = index > 0 && !state.isSaving) { onStep(steps[index - 1]) }
     // A save refused because of the name or the extension returns to their step.
     LaunchedEffect(state.refusedSaves) {
-        if (state.refusedSaves > 0 && (state.nameError != null || state.setError != null)) {
+        if (freshRefusal && (state.nameError != null || state.setError != null)) {
             onStep(GoalEditorStep.DETAILS)
         }
+        memory.handledRefusals = state.refusedSaves
     }
     StepIndicator(steps, step, onSelect = { if (steps.indexOf(it) < index) onStep(it) })
     Box(modifier = Modifier.weight(1f)) {
         when (step) {
             GoalEditorStep.KIND -> KindStep(state, actions)
             GoalEditorStep.DETAILS -> DetailsStep(state, actions)
-            GoalEditorStep.CARDS -> CardsStep(state, actions, onAddCards)
+            GoalEditorStep.CARDS -> CardsStep(state, actions, memory, freshRefusal, onAddCards)
         }
     }
     if (step == GoalEditorStep.CARDS) {
@@ -268,14 +276,15 @@ private fun DetailsStep(state: GoalEditorUiState, actions: GoalEditorActions) {
 private fun CardsStep(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
+    memory: WizardMemory,
+    freshRefusal: Boolean,
     onAddCards: () -> Unit
 ) {
     val listState = rememberLazyListState()
     val quantityFocus = remember { mutableMapOf<String, FocusRequester>() }
-    var unfolded by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     LaunchedEffect(state.refusedSaves) {
+        if (!freshRefusal) return@LaunchedEffect
         val badTarget = state.targets.firstOrNull { it.error != null } ?: return@LaunchedEffect
-        if (state.refusedSaves == 0) return@LaunchedEffect
         listState.scrollToItem(targetItemIndex(state, badTarget.card.id))
         withFrameNanos { }
         runCatching { quantityFocus[badTarget.card.id]?.requestFocus() }
@@ -289,6 +298,13 @@ private fun CardsStep(
                     modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.ADD_CARDS)
                 ) {
                     Text(stringResource(R.string.goal_add_cards))
+                }
+                // A card already in the goal is refused and named (RM-GOL-08).
+                state.duplicate?.let { card ->
+                    ErrorBanner(
+                        text = stringResource(R.string.goal_duplicate, card.name),
+                        modifier = Modifier.testTag(GoalEditorTags.DUPLICATE)
+                    )
                 }
                 Text(
                     text = stringResource(
@@ -308,11 +324,8 @@ private fun CardsStep(
             actions = actions,
             folding = TargetFolding(
                 // A card refused at saving stays open: its error and its field are in view.
-                isOpen = { target -> target.card.id in unfolded || target.error != null },
-                onToggle = { cardId ->
-                    unfolded =
-                        ArrayList(if (cardId in unfolded) unfolded - cardId else unfolded + cardId)
-                }
+                isOpen = { target -> target.card.id in memory.unfolded || target.error != null },
+                onToggle = memory::toggle
             ),
             focusFor = { cardId -> quantityFocus.getOrPut(cardId) { FocusRequester() } }
         )
@@ -320,3 +333,40 @@ private fun CardsStep(
 }
 
 private val STEP_SIZE = 24.dp
+
+/**
+ * What the editor keeps while « Ajouter des cartes » covers it, and across a rotation (P2A26E1-152): the step,
+ * the cards unfolded, and the last refused save already dealt with (so coming back to a step does not replay it).
+ */
+@Stable
+internal class WizardMemory(step: GoalEditorStep?, unfolded: List<String>, handledRefusals: Int) {
+    var step by mutableStateOf(step)
+    var unfolded by mutableStateOf(unfolded)
+        private set
+    var handledRefusals by mutableIntStateOf(handledRefusals)
+
+    fun toggle(cardId: String) {
+        unfolded = if (cardId in unfolded) unfolded - cardId else unfolded + cardId
+    }
+
+    companion object {
+        val Saver: Saver<WizardMemory, Any> = listSaver(
+            save = { listOf(it.step?.name, ArrayList(it.unfolded), it.handledRefusals) },
+            restore = { saved ->
+                @Suppress("UNCHECKED_CAST")
+                WizardMemory(
+                    step = (saved[0] as String?)?.let(GoalEditorStep::valueOf),
+                    unfolded = saved[1] as List<String>,
+                    handledRefusals = saved[2] as Int
+                )
+            }
+        )
+    }
+}
+
+/** The memory of the editor, kept by its screen; [startAt] is the step it opens on (null for the first). */
+@Composable
+internal fun rememberWizardMemory(startAt: GoalEditorStep?, refusedSaves: Int): WizardMemory =
+    rememberSaveable(saver = WizardMemory.Saver) {
+        WizardMemory(startAt, emptyList(), refusedSaves)
+    }

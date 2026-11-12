@@ -614,4 +614,91 @@ class GoalEditorScreenTest {
 
         composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).assertIsDisplayed()
     }
+
+    @Test
+    fun aCardAddedTwice_isNamed_aboveTheCards() {
+        step = GoalEditorStep.CARDS
+        show(form(listOf(EditorTarget(eevee))) { copy(duplicate = eevee) })
+
+        composeRule.onNodeWithTag(GoalEditorTags.DUPLICATE).assertIsDisplayed()
+        composeRule.onNodeWithText("« Eevee » est déjà dans l'objectif", substring = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun theCardsUnfolded_stayUnfolded_afterTheCatalogue() {
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = form(listOf(EditorTarget(eevee))),
+                        actions = GoalEditorActions(),
+                        startAt = GoalEditorStep.CARDS,
+                        catalogue = fakeCatalogue(pikachu)
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag(GoalEditorTags.fold("eevee")).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.runOnIdle { back.press() }
+
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRefusedSave_isNotReplayed_whenComingBackFromTheCatalogue() {
+        // A save refused because of the name, already dealt with: the user went to the cards anyway.
+        var state by mutableStateOf(form(listOf(EditorTarget(eevee))))
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = state,
+                        actions = GoalEditorActions(),
+                        startAt = GoalEditorStep.CARDS,
+                        catalogue = fakeCatalogue(pikachu)
+                    )
+                }
+            }
+        }
+        composeRule.runOnIdle {
+            state = state.copy(nameError = NameError.REQUIRED, refusedSaves = 1)
+        }
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.step(GoalEditorStep.CARDS)).assertExists()
+        // To the cards by their circle is not possible (a step ahead): « Suivant » with a valid name.
+        composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.runOnIdle { back.press() }
+
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertDoesNotExist()
+    }
+
+    @Test
+    fun underTheSheet_theCatalogueIsOutOfReachOfTheScreenReader() {
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = form(),
+                        actions = GoalEditorActions(),
+                        startAt = GoalEditorStep.CARDS,
+                        catalogue = fakeCatalogue(pikachu)
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.onNodeWithTag("fake_pikachu").performClick()
+
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET).assertIsDisplayed()
+        composeRule.onNodeWithTag("fake_pikachu").assertDoesNotExist()
+
+        composeRule.runOnIdle { back.press() }
+        composeRule.onNodeWithTag("fake_pikachu").assertIsDisplayed()
+    }
 }

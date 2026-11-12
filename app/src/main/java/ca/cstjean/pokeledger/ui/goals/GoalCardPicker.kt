@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -70,7 +71,12 @@ internal fun GoalCardPicker(
         color = MaterialTheme.colorScheme.background
     ) {
         Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            catalogue({ opened = it }) { card -> inGoalLabel.takeIf { inGoal(card) } }
+            // Under the sheet, the catalogue stays composed (its scroll is kept) but is out of reach of TalkBack.
+            Box(
+                modifier = if (opened != null) Modifier.clearAndSetSemantics {} else Modifier
+            ) {
+                catalogue({ opened = it }) { card -> inGoalLabel.takeIf { inGoal(card) } }
+            }
             added?.let { AddedNotice(it, onShown = { added = null }) }
             opened?.let { card ->
                 BackHandler { opened = null }

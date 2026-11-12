@@ -467,6 +467,7 @@
     <string name="goal_add_cards">+ Ajouter des cartes</string>
     <string name="goal_picker_title">Ajouter des cartes</string>
     <string name="goal_in_goal">Dans l\'objectif</string>
+    <string name="goal_duplicate">« %1$s » est déjà dans l\'objectif : changez plutôt sa quantité.</string>
     <string name="goal_sheet_add">Ajouter à l\'objectif</string>
     <string name="goal_picker_added">« %1$s » ajoutée à l\'objectif.</string>
     <string name="goal_target_summary">Quantité %1$s · priorité %2$s</string>
