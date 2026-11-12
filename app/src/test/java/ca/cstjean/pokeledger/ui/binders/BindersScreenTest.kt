@@ -115,7 +115,9 @@ class BindersScreenTest {
         )
 
         composeRule.onNodeWithTag(BindersTags.item("b1")).performClick()
+        composeRule.onNodeWithTag(BindersTags.menu("b1")).performClick()
         composeRule.onNodeWithTag(BindersTags.rename("b1")).performClick()
+        composeRule.onNodeWithTag(BindersTags.menu("b1")).performClick()
         composeRule.onNodeWithTag(BindersTags.delete("b1")).performClick()
 
         assertEquals(listOf("open b1", "rename b1", "delete b1"), calls)

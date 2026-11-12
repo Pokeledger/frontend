@@ -68,16 +68,10 @@ class BinderDetailScreenTest {
     }
 
     @Test
-    fun aBinderThatNoLongerExists_isExplained_andTheUserCanGoBack() {
-        var back = 0
-        show(
-            BinderDetailUiState(isLoading = false, notFound = true),
-            BinderDetailActions(onBack = { back++ })
-        )
+    fun aBinderThatNoLongerExists_isExplained() {
+        show(BinderDetailUiState(isLoading = false, notFound = true), BinderDetailActions())
 
         composeRule.onNodeWithTag(BinderDetailTags.NOT_FOUND).assertIsDisplayed()
-        composeRule.onNodeWithTag(BinderDetailTags.BACK).performClick()
-        assertEquals(1, back)
     }
 
     @Test

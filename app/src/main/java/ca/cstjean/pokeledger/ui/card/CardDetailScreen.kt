@@ -58,7 +58,6 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** Test tags of the card detail. */
 object CardDetailTags {
-    const val BACK = "card_back"
     const val NAME = "card_name"
     const val OWNED = "card_owned"
     const val ADD = "card_add"
@@ -103,7 +102,6 @@ object CardDetailTags {
 }
 
 data class CardDetailActions(
-    val onBack: () -> Unit = {},
     /**
      * « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). Null hides the button: a
      * detail opened from the collection is about the copies owned, the catalogue is where cards are added.
@@ -139,7 +137,6 @@ fun CardDetailRoute(
     viewModel: CardDetailViewModel,
     bindersViewModel: CardBindersViewModel,
     photoViewModel: CardPhotoViewModel,
-    onBack: () -> Unit,
     onAdd: ((CatalogCard, Finish?) -> Unit)?,
     onOpenGoals: () -> Unit
 ) {
@@ -170,7 +167,6 @@ fun CardDetailRoute(
     CardDetailScreen(
         state = state,
         actions = CardDetailActions(
-            onBack = onBack,
             onAdd = onAdd,
             onRetry = viewModel::refresh,
             onEdit = viewModel::startEditing,
@@ -210,18 +206,6 @@ fun CardDetailRoute(
     )
 }
 
-// « Retour » and the title; with the binder picker open, « Retour » closes the picker.
-@Composable
-private fun DetailHeader(onBack: () -> Unit) {
-    TextButton(
-        onClick = onBack,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(CardDetailTags.BACK)
-    ) {
-        Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
-    }
-    ScreenTitle(stringResource(R.string.card_detail_title))
-}
-
 /** « Fiche de la carte » of the Évoli mock-up. */
 @Composable
 // The detail, its binders and its photos: one state and its actions each.
@@ -252,7 +236,8 @@ fun CardDetailScreen(
         }
     }
     Column(modifier = modifier.fillMaxSize()) {
-        DetailHeader(onBack = if (picking) closePicker else actions.onBack)
+        // No « Retour »: Android's back closes the picker, then leaves the card.
+        ScreenTitle(stringResource(R.string.card_detail_title))
         val card = state.card
         val failure = state.failure
         when {

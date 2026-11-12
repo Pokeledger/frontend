@@ -175,7 +175,7 @@ class MainActivityTest {
             detail.saveEdits()
         }
         waitForText("9 (Normale ×9)")
-        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        back()
         waitForText("9 (Normale ×9)")
         activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performClick()
         waitForTag(CardDetailTags.remove("seed-possession-4"))
@@ -191,11 +191,11 @@ class MainActivityTest {
             reopened.confirmRemoval()
         }
         waitForText("0")
-        activityRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        back()
         waitForTag(InventoryTags.SEARCH)
         activityRule.waitUntil(WAIT_MILLIS) { count(InventoryTags.card(EEVEE)) == 0 }
         open(MainTab.GOALS)
-        waitForTag(GoalsTags.missing(EEVEE))
+        waitForTag(GoalsTags.stripCard("seed-goal-eevee", EEVEE))
         activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
     }
 
@@ -225,9 +225,9 @@ class MainActivityTest {
         openEeveeFromTheCatalogue()
         waitForTag(CardDetailTags.ADD)
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
-        waitForTag(AddCardTags.BACK)
+        waitForTag(AddCardTags.CONFIRM)
 
-        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        back()
 
         waitForTag(CardDetailTags.NAME)
     }
@@ -252,9 +252,9 @@ class MainActivityTest {
         signInAsAsh()
         waitForTag(InventoryTags.ADD)
         activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
-        waitForTag(AddCardTags.BACK)
+        waitForTag(AddCardTags.QUERY)
 
-        activityRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        back()
 
         waitForTag(InventoryTags.ADD)
     }
@@ -430,6 +430,9 @@ class MainActivityTest {
         activityRule.runOnUiThread { route = 1 }
         waitForTag(LoginTags.IDENTIFIER)
         activityRule.runOnUiThread { route = 2 }
+        // The editor opens on the type of goal; « Suivant » goes to its name.
+        waitForTag(GoalEditorTags.NEXT)
+        activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
         waitForTag(GoalEditorTags.NAME)
         activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
         activityRule.onNodeWithText("Ma wishlist").assertIsDisplayed()

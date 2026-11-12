@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.TestBack
 import ca.cstjean.pokeledger.ui.common.finishChipTag
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
@@ -30,6 +31,8 @@ class AddCardRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val back = TestBack()
+
     private val catalog = FakeCatalogRepository()
     private val inventory = FakeInventoryRepository()
     private val viewModel = AddCardViewModel(catalog, inventory, SavedStateHandle())
@@ -39,9 +42,11 @@ class AddCardRouteTest {
     private fun show() {
         composeRule.setContent {
             PokeLedgerTheme {
-                AddCardRoute(flowId = 1, onClose = {
-                    closed++
-                }, onAdded = { added++ }, viewModel = viewModel)
+                back.Provide {
+                    AddCardRoute(flowId = 1, onClose = {
+                        closed++
+                    }, onAdded = { added++ }, viewModel = viewModel)
+                }
             }
         }
         composeRule.waitForIdle()
@@ -87,15 +92,15 @@ class AddCardRouteTest {
     }
 
     @Test
-    fun theBackButton_goesBackThenLeavesTheFlow() {
+    fun theSystemBack_goesBackThenLeavesTheFlow() {
         show()
         viewModel.selectCard(card())
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        composeRule.runOnIdle { back.press() }
         composeRule.onNodeWithText("Rechercher par nom").assertIsDisplayed()
         assertEquals(0, closed)
-        composeRule.onNodeWithTag(AddCardTags.BACK).performClick()
+        composeRule.runOnIdle { back.press() }
 
         assertEquals(1, closed)
     }

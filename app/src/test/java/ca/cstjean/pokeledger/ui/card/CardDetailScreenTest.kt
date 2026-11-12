@@ -72,24 +72,21 @@ class CardDetailScreenTest {
     }
 
     @Test
-    fun addingAndGoingBack_reachTheirActions() {
+    fun adding_reachesItsAction() {
         var added: CatalogCard? = null
-        var back = 0
         show(
             CardDetailUiState(
                 card = eevee,
                 owned = OwnedCard(eevee, emptyList()),
                 isLoading = false
             ),
-            CardDetailActions(onAdd = { card, _ -> added = card }, onBack = { back++ })
+            CardDetailActions(onAdd = { card, _ -> added = card })
         )
 
         composeRule.onNodeWithText("0").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
-        composeRule.onNodeWithTag(CardDetailTags.BACK).performClick()
 
         assertEquals(eevee, added)
-        assertEquals(1, back)
     }
 
     @Test
@@ -213,7 +210,6 @@ class CardDetailScreenTest {
                     viewModel,
                     bindersViewModel,
                     photoViewModel,
-                    onBack = {},
                     onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )
@@ -244,7 +240,6 @@ class CardDetailScreenTest {
                     viewModel,
                     bindersViewModel,
                     photoViewModel,
-                    onBack = {},
                     onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )
@@ -275,7 +270,6 @@ class CardDetailScreenTest {
                     viewModel,
                     bindersViewModel,
                     photoViewModel,
-                    onBack = {},
                     onAdd = { _, _ -> },
                     onOpenGoals = {}
                 )

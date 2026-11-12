@@ -1,26 +1,48 @@
+@file:Suppress("TooManyFunctions") // The binders: the list, its covers, the form and the deletion.
+
 package ca.cstjean.pokeledger.ui.binders
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,6 +51,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +75,7 @@ object BindersTags {
     const val ERROR = "binders_error"
     const val RETRY = "binders_retry"
     const val NOTICE = "binders_notice"
+    const val LIST = "binders_list"
     const val LIST_ERROR = "binders_list_error"
     const val FORM = "binders_form"
     const val FORM_NAME = "binders_form_name"
@@ -68,6 +92,8 @@ object BindersTags {
     fun rename(id: String) = "binders_rename_$id"
 
     fun delete(id: String) = "binders_delete_$id"
+
+    fun menu(id: String) = "binders_menu_$id"
 }
 
 /** Callbacks of [BindersScreen], grouped so the screen stays independent from the ViewModel. */
@@ -155,18 +181,20 @@ private fun BindersContent(state: BindersUiState, actions: BindersActions) {
             tag = BindersTags.EMPTY
         )
 
-        else -> LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        // The binders side by side, like covers on a shelf (P2A26E1-152): two per line.
+        else -> LazyVerticalGrid(
+            columns = GridCells.Fixed(COVER_COLUMNS),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().testTag(BindersTags.LIST)
         ) {
-            items(state.binders, key = { it.id }) { binder -> BinderCard(binder, actions) }
+            items(state.binders, key = { it.id }) { binder -> BinderCover(binder, actions) }
             state.failure?.let { problem ->
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     ErrorBanner(
                         text = stringResource(requestFailureMessage(problem)),
-                        modifier = Modifier.padding(
-                            horizontal = 16.dp
-                        ).testTag(BindersTags.LIST_ERROR)
+                        modifier = Modifier.testTag(BindersTags.LIST_ERROR)
                     )
                 }
             }
@@ -174,57 +202,118 @@ private fun BindersContent(state: BindersUiState, actions: BindersActions) {
     }
 }
 
+/**
+ * A binder drawn as a cover: a coloured spine, a stack of card frames, its name and how many cards it holds.
+ * Pressing it opens the binder; « ⋮ » holds Renommer and Supprimer, out of the way of the opening.
+ */
 @Composable
-private fun BinderCard(binder: BinderSummary, actions: BindersActions) {
+private fun BinderCover(binder: BinderSummary, actions: BindersActions) {
+    val accent = coverAccent(binder.id)
     Surface(
         onClick = { actions.onOpen(binder) },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .testTag(BindersTags.item(binder.id))
+        modifier = Modifier.fillMaxWidth().testTag(BindersTags.item(binder.id))
     ) {
-        Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = binder.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            // The spine of the binder.
+            Box(
+                modifier = Modifier
+                    .width(10.dp)
+                    .fillMaxHeight()
+                    .background(accent)
             )
-            Text(
-                text = pluralStringResource(
-                    R.plurals.binders_card_count,
-                    binder.cardCount,
-                    binder.cardCount
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(
-                    onClick = { actions.onRename(binder) },
-                    modifier = Modifier.testTag(BindersTags.rename(binder.id))
-                ) {
-                    Text(
-                        text = stringResource(R.string.binders_rename),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    CoverPockets(accent, Modifier.weight(1f).padding(top = 8.dp))
+                    BinderMenu(binder, actions)
                 }
-                TextButton(
-                    onClick = { actions.onAskDelete(binder) },
-                    modifier = Modifier.testTag(BindersTags.delete(binder.id))
-                ) {
+                Text(
+                    text = binder.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.binders_card_count,
+                        binder.cardCount,
+                        binder.cardCount
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+// Three small card frames, the pockets of a binder page: a picture of what a binder is, without data.
+@Composable
+private fun CoverPockets(accent: Color, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(POCKETS) {
+            Box(
+                modifier = Modifier
+                    .width(18.dp)
+                    .aspectRatio(CARD_RATIO)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(accent.copy(alpha = POCKET_ALPHA))
+            )
+        }
+    }
+}
+
+@Composable
+private fun BinderMenu(binder: BinderSummary, actions: BindersActions) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.binders_actions, binder.name)
+    Box {
+        IconButton(
+            onClick = { open = true },
+            modifier = Modifier.testTag(BindersTags.menu(binder.id))
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_more_vert), contentDescription = label)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.binders_rename)) },
+                onClick = {
+                    open = false
+                    actions.onRename(binder)
+                },
+                modifier = Modifier.testTag(BindersTags.rename(binder.id))
+            )
+            DropdownMenuItem(
+                text = {
                     Text(
                         text = stringResource(R.string.binders_delete),
                         color = MaterialTheme.colorScheme.error
                     )
-                }
-            }
+                },
+                onClick = {
+                    open = false
+                    actions.onAskDelete(binder)
+                },
+                modifier = Modifier.testTag(BindersTags.delete(binder.id))
+            )
         }
     }
+}
+
+// Each binder keeps its colour (from its id), taken among the colours of the theme.
+@Composable
+private fun coverAccent(id: String): Color {
+    val colors = MaterialTheme.colorScheme
+    val palette = listOf(colors.primary, colors.secondary, colors.tertiary, colors.error)
+    return palette[(id.hashCode() and Int.MAX_VALUE) % palette.size]
 }
 
 /**
@@ -376,3 +465,8 @@ private fun BindersScreenEmptyDarkPreview() {
         BindersScreen(state = BindersUiState(isLoading = false), actions = BindersActions())
     }
 }
+
+private const val COVER_COLUMNS = 2
+private const val POCKETS = 3
+private const val CARD_RATIO = 5f / 7f
+private const val POCKET_ALPHA = 0.35f

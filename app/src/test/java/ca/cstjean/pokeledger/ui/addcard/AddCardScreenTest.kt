@@ -105,9 +105,8 @@ class AddCardScreenTest {
         composeRule.onNodeWithTag(AddCardTags.QUERY).performTextInput("eev")
         composeRule.onNodeWithTag(AddCardTags.QUERY).performImeAction()
         composeRule.onNodeWithTag(AddCardTags.SEARCH).performClick()
-        composeRule.onNodeWithTag(AddCardTags.BACK).performClick()
 
-        assertEquals(listOf("query eev", "search", "search", "back"), calls)
+        assertEquals(listOf("query eev", "search", "search"), calls)
     }
 
     @Test
