@@ -1,19 +1,27 @@
 package ca.cstjean.pokeledger.ui.goals
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.NameError
@@ -21,6 +29,7 @@ import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SetError
 import ca.cstjean.pokeledger.domain.goals.TargetError
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.ui.TestBack
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
@@ -38,6 +47,7 @@ class GoalEditorScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val back = TestBack()
     private val eevee = card("eevee", "Eevee")
     private val pikachu = card("pikachu", "Pikachu")
     private val secretCard = card("charizard", "Charizard ex")
@@ -160,7 +170,7 @@ class GoalEditorScreenTest {
         composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
 
         composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsDisplayed()
-        composeRule.onNodeWithTag(GoalEditorTags.QUERY).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).assertDoesNotExist()
     }
 
     @Test
@@ -256,7 +266,8 @@ class GoalEditorScreenTest {
             )
         )
 
-        composeRule.onNodeWithTag(GoalEditorTags.status("eevee")).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.status("eevee"), useUnmergedTree = true)
+            .assertIsDisplayed()
         composeRule.onNodeWithText("Non possédée").assertIsDisplayed()
         composeRule.onNodeWithText("Possédée : 2").assertIsDisplayed()
     }
@@ -347,6 +358,9 @@ class GoalEditorScreenTest {
             )
         )
 
+        // Folded at first: the settings of the card unfold from its head.
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.fold("eevee")).performClick()
         composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).performTextInput("5")
         composeRule.onNodeWithTag(GoalEditorTags.priority("eevee", Priority.HIGH)).performClick()
         composeRule.onNodeWithTag(GoalEditorTags.remove("eevee")).performClick()
@@ -355,89 +369,6 @@ class GoalEditorScreenTest {
         assertEquals("eevee" to Priority.HIGH, priority)
         assertEquals("eevee", removed)
     }
-
-    // --- Search ------------------------------------------------------------------------------
-
-    @Test
-    fun searching_reportsTheQuery_andTheResultsCanBeAdded() {
-        step = GoalEditorStep.CARDS
-        var query = ""
-        var searches = 0
-        var added: String? = null
-        show(
-            form { copy(query = "e", results = listOf(eevee, pikachu), searched = true) },
-            GoalEditorActions(
-                onQueryChange = { query = it },
-                onSearch = { searches++ },
-                onAddCard = { added = it.id }
-            )
-        )
-
-        composeRule.onNodeWithTag(GoalEditorTags.QUERY).performTextInput("v")
-        composeRule.onNodeWithTag(GoalEditorTags.SEARCH).performClick()
-        composeRule.onNodeWithTag(GoalEditorTags.add("pikachu")).performClick()
-
-        // The state is fixed here, so the cursor sits before the "e": only the typed letter matters.
-        assertTrue(query.contains("v"))
-        assertEquals(1, searches)
-        assertEquals("pikachu", added)
-    }
-
-    @Test
-    fun aCardAlreadyInTheGoal_isMarked_andAddingItAgainIsNamedAsADuplicate() {
-        step = GoalEditorStep.CARDS
-        show(
-            form(listOf(EditorTarget(eevee))) {
-                copy(results = listOf(eevee), searched = true, duplicate = eevee)
-            }
-        )
-
-        composeRule.onNodeWithText("Déjà ajoutée").assertIsDisplayed()
-        composeRule.onNodeWithTag(GoalEditorTags.DUPLICATE).assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "« Eevee » est déjà dans l'objectif. Augmentez plutôt sa quantité cible."
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun nothingFound_isSaidExplicitly() {
-        step = GoalEditorStep.CARDS
-        show(form { copy(searched = true) })
-        composeRule.onNodeWithTag(GoalEditorTags.SEARCH_EMPTY).assertIsDisplayed()
-        composeRule.onNodeWithText("Aucune carte trouvée.").assertIsDisplayed()
-    }
-
-    @Test
-    fun aSearchError_canBeRetried() {
-        step = GoalEditorStep.CARDS
-        var searches = 0
-        show(
-            form { copy(searched = true, searchFailure = RequestFailure.NETWORK) },
-            GoalEditorActions(onSearch = { searches++ })
-        )
-
-        composeRule.onNodeWithTag(GoalEditorTags.SEARCH_ERROR).assertIsDisplayed()
-        composeRule.onNodeWithTag(GoalEditorTags.SEARCH_EMPTY).assertDoesNotExist()
-        composeRule.onNodeWithTag(GoalEditorTags.SEARCH_RETRY).performClick()
-
-        assertEquals(1, searches)
-    }
-
-    @Test
-    fun moreResults_canBeLoaded() {
-        step = GoalEditorStep.CARDS
-        var more = 0
-        show(
-            form { copy(results = listOf(eevee), searched = true, hasMore = true) },
-            GoalEditorActions(onLoadMore = { more++ })
-        )
-
-        composeRule.onNodeWithTag(GoalEditorTags.MORE).performClick()
-
-        assertEquals(1, more)
-    }
-
-    // --- Saving ------------------------------------------------------------------------------
 
     @Test
     fun saving_isRequestedByTheButton() {
@@ -470,7 +401,7 @@ class GoalEditorScreenTest {
         )
 
         composeRule.onNodeWithTag(GoalEditorTags.SAVE_ERROR).assertIsDisplayed()
-        composeRule.onNodeWithText("7").assertIsDisplayed()
+        composeRule.onNodeWithText("Quantité 7", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag(GoalEditorTags.SAVE).assertIsDisplayed()
     }
 
@@ -560,5 +491,127 @@ class GoalEditorScreenTest {
         assertEquals(7, targetItemIndex(state, "charizard"))
         // Nothing read yet: no count line.
         assertEquals(2, targetItemIndex(form(listOf(EditorTarget(eevee))), "eevee"))
+    }
+
+    // --- Folding ------------------------------------------------------------------------------
+
+    @Test
+    fun aCard_isFoldedOnItsName_unfoldsOnPress_andFoldsBackWithItsArrow() {
+        step = GoalEditorStep.CARDS
+        show(form(listOf(EditorTarget(eevee, "2", owned = 0))))
+
+        composeRule.onNodeWithText("Eevee").assertIsDisplayed()
+        composeRule.onNodeWithText("Quantité 2", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(GoalEditorTags.fold("eevee")).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Replier Eevee").assertExists()
+
+        composeRule.onNodeWithTag(GoalEditorTags.fold("eevee")).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardWithAnError_staysUnfolded() {
+        step = GoalEditorStep.CARDS
+        show(
+            form(
+                listOf(
+                    EditorTarget(
+                        eevee,
+                        "0",
+                        error = TargetError.Quantity(QuantityError.NOT_POSITIVE)
+                    )
+                )
+            )
+        )
+
+        composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertIsDisplayed()
+    }
+
+    // --- Adding cards: the catalogue of the goal ---------------------------------------------
+
+    // A stand-in for the catalogue: one line per card, its badge beside it.
+    private fun fakeCatalogue(vararg cards: CatalogCard) =
+        @Composable { onOpen: (CatalogCard) -> Unit, inGoal: (CatalogCard) -> String? ->
+            Column {
+                cards.forEach { card ->
+                    Text(
+                        text = card.name + (inGoal(card)?.let { " · $it" } ?: ""),
+                        modifier = Modifier.clickable { onOpen(card) }.testTag("fake_${card.id}")
+                    )
+                }
+            }
+        }
+
+    @Test
+    fun addCards_opensTheCatalogue_whereACardIsAddedToTheGoalOnly() {
+        val added = mutableListOf<CatalogCard>()
+        var state by mutableStateOf(form(listOf(EditorTarget(eevee))))
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = state,
+                        actions = GoalEditorActions(onAddCard = {
+                            added += it
+                            state = state.copy(targets = state.targets + EditorTarget(it))
+                        }),
+                        startAt = GoalEditorStep.CARDS,
+                        catalogue = fakeCatalogue(eevee, pikachu)
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER).assertIsDisplayed()
+        composeRule.onNodeWithText("Eevee · Dans l'objectif").assertIsDisplayed()
+
+        // A card already in the goal: no second addition.
+        composeRule.onNodeWithTag("fake_eevee").performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET_IN_GOAL).assertIsNotEnabled()
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET_ADD).assertDoesNotExist()
+        composeRule.runOnIdle { back.press() }
+
+        // Another one: « Ajouter à l'objectif », the only action, back to the catalogue to add more.
+        composeRule.onNodeWithTag("fake_pikachu").performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET_ADD).performClick()
+
+        assertEquals(listOf(pikachu), added)
+        composeRule.onNodeWithTag(GoalEditorTags.SHEET).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER_ADDED).assertIsDisplayed()
+        composeRule.onNodeWithText("Pikachu · Dans l'objectif").assertIsDisplayed()
+
+        // Back: the cards of the goal again.
+        composeRule.runOnIdle { back.press() }
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.target("pikachu")).assertExists()
+    }
+
+    @Test
+    fun leavingTheCatalogue_returnsToTheCardsStep_notToTheFirstStep() {
+        composeRule.setContent {
+            PokeLedgerTheme {
+                back.Provide {
+                    GoalEditorScreen(
+                        state = form(),
+                        actions = GoalEditorActions(),
+                        catalogue = fakeCatalogue(pikachu)
+                    )
+                }
+            }
+        }
+        // A new goal: Type, Nom, then Cartes.
+        composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.PICKER).assertIsDisplayed()
+
+        composeRule.runOnIdle { back.press() }
+
+        composeRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).assertIsDisplayed()
     }
 }

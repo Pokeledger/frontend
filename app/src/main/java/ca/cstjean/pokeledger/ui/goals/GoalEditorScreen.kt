@@ -25,7 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,8 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
@@ -67,16 +72,16 @@ object GoalEditorTags {
     const val SECRET_SECTION = "goal_secret_section"
     const val BASE_PROGRESS = "goal_base_progress"
     const val SECRET_PROGRESS = "goal_secret_progress"
-    const val QUERY = "goal_query"
-    const val SEARCH = "goal_search"
-    const val SEARCH_EMPTY = "goal_search_empty"
-    const val SEARCH_ERROR = "goal_search_error"
-    const val SEARCH_RETRY = "goal_search_retry"
-    const val MORE = "goal_more"
     const val DUPLICATE = "goal_duplicate"
     const val SAVE = "goal_save"
     const val SAVE_ERROR = "goal_save_error"
     const val NEXT = "goal_next"
+    const val ADD_CARDS = "goal_add_cards"
+    const val PICKER = "goal_picker"
+    const val PICKER_ADDED = "goal_picker_added"
+    const val SHEET = "goal_sheet"
+    const val SHEET_ADD = "goal_sheet_add"
+    const val SHEET_IN_GOAL = "goal_sheet_in_goal"
 
     /** The circle of a step of the editor (0 = Type, 1 = Nom, 2 = Cartes). */
     fun step(step: GoalEditorStep) = "goal_step_${step.name.lowercase()}"
@@ -86,10 +91,6 @@ object GoalEditorTags {
     fun set(id: String) = "goal_set_$id"
 
     fun defaultPriority(priority: Priority) = "goal_default_priority_${priority.apiValue}"
-
-    fun result(cardId: String) = "goal_result_$cardId"
-
-    fun add(cardId: String) = "goal_add_$cardId"
 
     fun target(cardId: String) = "goal_target_$cardId"
 
@@ -101,6 +102,9 @@ object GoalEditorTags {
         "goal_priority_${cardId}_${priority.apiValue}"
 
     fun remove(cardId: String) = "goal_remove_$cardId"
+
+    /** The head of the row of a wanted card: it unfolds and folds its settings. */
+    fun fold(cardId: String) = "goal_fold_$cardId"
 }
 
 /** Callbacks of [GoalEditorScreen], grouped so the screen stays independent from the ViewModel. */
@@ -112,9 +116,6 @@ data class GoalEditorActions(
     val onSelectSet: (String) -> Unit = {},
     val onRetrySets: () -> Unit = {},
     val onSelectDefaultPriority: (Priority) -> Unit = {},
-    val onQueryChange: (String) -> Unit = {},
-    val onSearch: () -> Unit = {},
-    val onLoadMore: () -> Unit = {},
     val onAddCard: (CatalogCard) -> Unit = {},
     val onQuantityChange: (String, String) -> Unit = { _, _ -> },
     val onPriorityChange: (String, Priority) -> Unit = { _, _ -> },
@@ -143,6 +144,15 @@ fun GoalEditorRoute(
     BackHandler(enabled = !state.isSaving, onBack = onClose)
     GoalEditorScreen(
         state = state,
+        catalogue = { onOpenCard, inGoal ->
+            // Its own catalogue: its search and filters never touch those of the Catalogue tab.
+            CatalogueRoute(
+                viewModel = hiltViewModel<CatalogueViewModel>(key = "goal-catalogue-$editorKey"),
+                onOpenCard = onOpenCard,
+                title = stringResource(R.string.goal_picker_title),
+                cardBadge = { card -> inGoal(card) }
+            )
+        },
         actions = GoalEditorActions(
             onBack = onClose,
             onRetryLoad = viewModel::retryLoad,
@@ -151,9 +161,6 @@ fun GoalEditorRoute(
             onSelectSet = viewModel::selectSet,
             onRetrySets = viewModel::retrySets,
             onSelectDefaultPriority = viewModel::selectDefaultPriority,
-            onQueryChange = viewModel::onQueryChange,
-            onSearch = viewModel::search,
-            onLoadMore = viewModel::loadMore,
             onAddCard = viewModel::addCard,
             onQuantityChange = viewModel::onQuantityChange,
             onPriorityChange = viewModel::onPriorityChange,
@@ -170,8 +177,26 @@ fun GoalEditorScreen(
     actions: GoalEditorActions,
     modifier: Modifier = Modifier,
     /** The step shown first; null for the first step of the goal (Type, or Nom for a goal being edited). */
-    startAt: GoalEditorStep? = null
+    startAt: GoalEditorStep? = null,
+    /**
+     * The catalogue in which cards are added (« Ajouter des cartes »): it opens a card with the first callback;
+     * the second gives the badge of a card already in the goal.
+     */
+    catalogue: @Composable (
+        onOpenCard: (CatalogCard) -> Unit,
+        inGoal: (CatalogCard) -> String?
+    ) -> Unit =
+        { _, _ -> }
 ) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    // Kept here, not in the wizard: the step outlives the catalogue opened by « Ajouter des cartes ».
+    var step by rememberSaveable { mutableStateOf(startAt) }
+    if (picking) {
+        GoalCardPicker(state, actions, catalogue, onClose = {
+            picking = false
+        }, modifier = modifier)
+        return
+    }
     val title = if (state.isEditing) {
         R.string.goal_editor_edit_title
     } else {
@@ -203,7 +228,13 @@ fun GoalEditorScreen(
 
                 loadFailure != null -> LoadFailure(loadFailure, actions)
 
-                else -> GoalWizard(state, actions, startAt)
+                else -> GoalWizard(
+                    state = state,
+                    actions = actions,
+                    chosen = step,
+                    onStep = { step = it },
+                    onAddCards = { picking = true }
+                )
             }
         }
     }

@@ -55,31 +55,32 @@ import ca.cstjean.pokeledger.ui.common.CardTextField
 internal fun ColumnScope.GoalWizard(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
-    startAt: GoalEditorStep? = null
+    /** The step chosen, kept by the screen: it outlives the catalogue opened by « Ajouter des cartes ». */
+    chosen: GoalEditorStep?,
+    onStep: (GoalEditorStep) -> Unit,
+    onAddCards: () -> Unit = {}
 ) {
     val steps = if (state.isEditing) {
         listOf(GoalEditorStep.DETAILS, GoalEditorStep.CARDS)
     } else {
         GoalEditorStep.entries
     }
-    var step by rememberSaveable {
-        mutableStateOf(startAt?.takeIf { it in steps } ?: steps.first())
-    }
+    val step = chosen?.takeIf { it in steps } ?: steps.first()
     val index = steps.indexOf(step)
     // Back undoes a step before it leaves the editor.
-    BackHandler(enabled = index > 0 && !state.isSaving) { step = steps[index - 1] }
+    BackHandler(enabled = index > 0 && !state.isSaving) { onStep(steps[index - 1]) }
     // A save refused because of the name or the extension returns to their step.
     LaunchedEffect(state.refusedSaves) {
         if (state.refusedSaves > 0 && (state.nameError != null || state.setError != null)) {
-            step = GoalEditorStep.DETAILS
+            onStep(GoalEditorStep.DETAILS)
         }
     }
-    StepIndicator(steps, step, onSelect = { if (steps.indexOf(it) < index) step = it })
+    StepIndicator(steps, step, onSelect = { if (steps.indexOf(it) < index) onStep(it) })
     Box(modifier = Modifier.weight(1f)) {
         when (step) {
             GoalEditorStep.KIND -> KindStep(state, actions)
             GoalEditorStep.DETAILS -> DetailsStep(state, actions)
-            GoalEditorStep.CARDS -> CardsStep(state, actions)
+            GoalEditorStep.CARDS -> CardsStep(state, actions, onAddCards)
         }
     }
     if (step == GoalEditorStep.CARDS) {
@@ -90,7 +91,7 @@ internal fun ColumnScope.GoalWizard(
                 if (step != GoalEditorStep.DETAILS ||
                     actions.onCheckDetails()
                 ) {
-                    step = steps[index + 1]
+                    onStep(steps[index + 1])
                 }
             },
             enabled = !state.isSaving,
@@ -261,11 +262,17 @@ private fun DetailsStep(state: GoalEditorUiState, actions: GoalEditorActions) {
     }
 }
 
-// Step 3: the wanted cards, then the search to add some. A field refused at saving is scrolled to.
+// Step 3: « + Ajouter des cartes » (the catalogue), then the wanted cards, folded: a card unfolds to change its
+// quantity, its priority, or to take it out. A field refused at saving is unfolded and scrolled to.
 @Composable
-private fun CardsStep(state: GoalEditorUiState, actions: GoalEditorActions) {
+private fun CardsStep(
+    state: GoalEditorUiState,
+    actions: GoalEditorActions,
+    onAddCards: () -> Unit
+) {
     val listState = rememberLazyListState()
     val quantityFocus = remember { mutableMapOf<String, FocusRequester>() }
+    var unfolded by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     LaunchedEffect(state.refusedSaves) {
         val badTarget = state.targets.firstOrNull { it.error != null } ?: return@LaunchedEffect
         if (state.refusedSaves == 0) return@LaunchedEffect
@@ -275,24 +282,40 @@ private fun CardsStep(state: GoalEditorUiState, actions: GoalEditorActions) {
     }
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(
-                text = stringResource(
-                    if (state.kind ==
-                        GoalKind.SET
-                    ) {
-                        R.string.goal_cards_set_hint
-                    } else {
-                        R.string.goal_cards_hint
-                    }
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAddCards,
+                    enabled = !state.isSaving,
+                    modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.ADD_CARDS)
+                ) {
+                    Text(stringResource(R.string.goal_add_cards))
+                }
+                Text(
+                    text = stringResource(
+                        if (state.kind == GoalKind.SET) {
+                            R.string.goal_cards_set_hint
+                        } else {
+                            R.string.goal_cards_hint
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        targetsSection(state, actions) { cardId ->
-            quantityFocus.getOrPut(cardId) { FocusRequester() }
-        }
-        searchSection(state, actions)
+        targetsSection(
+            state = state,
+            actions = actions,
+            folding = TargetFolding(
+                // A card refused at saving stays open: its error and its field are in view.
+                isOpen = { target -> target.card.id in unfolded || target.error != null },
+                onToggle = { cardId ->
+                    unfolded =
+                        ArrayList(if (cardId in unfolded) unfolded - cardId else unfolded + cardId)
+                }
+            ),
+            focusFor = { cardId -> quantityFocus.getOrPut(cardId) { FocusRequester() } }
+        )
     }
 }
 

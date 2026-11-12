@@ -111,7 +111,12 @@ data class CatalogueActions(
 )
 
 @Composable
-fun CatalogueRoute(viewModel: CatalogueViewModel, onOpenCard: (CatalogCard) -> Unit) {
+fun CatalogueRoute(
+    viewModel: CatalogueViewModel,
+    onOpenCard: (CatalogCard) -> Unit,
+    title: String = stringResource(R.string.catalogue_title),
+    cardBadge: (CatalogCard) -> String? = { null }
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CatalogueScreen(
         state = state,
@@ -130,7 +135,9 @@ fun CatalogueRoute(viewModel: CatalogueViewModel, onOpenCard: (CatalogCard) -> U
             onRetryPokemon = viewModel::retryPokemon,
             onLoadMore = viewModel::loadMore,
             onOpenCard = onOpenCard
-        )
+        ),
+        title = title,
+        cardBadge = cardBadge
     )
 }
 
@@ -144,12 +151,16 @@ fun CatalogueRoute(viewModel: CatalogueViewModel, onOpenCard: (CatalogCard) -> U
 fun CatalogueScreen(
     state: CatalogueUiState,
     actions: CatalogueActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The title: « Catalogue », or « Ajouter des cartes » when it adds cards to a goal. */
+    title: String = stringResource(R.string.catalogue_title),
+    /** A badge beside a card (« Dans l'objectif »), or null. */
+    cardBadge: (CatalogCard) -> String? = { null }
 ) {
     // Back from the cards returns to the extensions, before leaving the tab.
     BackHandler(enabled = !state.showsSets, onBack = actions.onReset)
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(stringResource(R.string.catalogue_title))
+        ScreenTitle(title)
         val listState = rememberLazyListState()
         val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
         // Back to the top when the extensions give way to the cards, or the cards to the extensions.
@@ -168,7 +179,7 @@ fun CatalogueScreen(
                     setList(state, actions)
                 } else {
                     item(key = "cards-header") { CardsHeader(state) }
-                    catalogueContent(state, actions)
+                    catalogueContent(state, actions, cardBadge)
                 }
             }
             ScrollToTopButton(
@@ -363,7 +374,11 @@ private fun SearchBar(state: CatalogueUiState, actions: CatalogueActions) {
     )
 }
 
-private fun LazyListScope.catalogueContent(state: CatalogueUiState, actions: CatalogueActions) {
+private fun LazyListScope.catalogueContent(
+    state: CatalogueUiState,
+    actions: CatalogueActions,
+    cardBadge: (CatalogCard) -> String?
+) {
     val failure = state.failure
     when {
         state.inputError != null -> Unit
@@ -387,7 +402,7 @@ private fun LazyListScope.catalogueContent(state: CatalogueUiState, actions: Cat
             }
         }
 
-        else -> cardList(state, actions)
+        else -> cardList(state, actions, cardBadge)
     }
 }
 
@@ -401,12 +416,17 @@ private fun ResetButton(onReset: () -> Unit) {
     }
 }
 
-private fun LazyListScope.cardList(state: CatalogueUiState, actions: CatalogueActions) {
+private fun LazyListScope.cardList(
+    state: CatalogueUiState,
+    actions: CatalogueActions,
+    cardBadge: (CatalogCard) -> String?
+) {
     items(state.cards, key = { "card-${it.id}" }) { card ->
         CardLine(
             card = card,
             onClick = { actions.onOpenCard(card) },
-            tag = CatalogueTags.card(card.id)
+            tag = CatalogueTags.card(card.id),
+            badge = cardBadge(card)
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
     }

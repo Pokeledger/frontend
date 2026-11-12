@@ -327,7 +327,14 @@ fun CardTile(
  * the finishes the card exists in, each with its icon and name.
  */
 @Composable
-fun CardLine(card: CatalogCard, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
+fun CardLine(
+    card: CatalogCard,
+    onClick: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    /** A badge on the right (« Dans l'objectif »), or null. */
+    badge: String? = null
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -351,6 +358,7 @@ fun CardLine(card: CatalogCard, onClick: () -> Unit, tag: String, modifier: Modi
             FinishBadges(card.availableFinishes, Modifier.padding(top = 2.dp))
         }
         if (card.isLocal) LocalBadge()
+        badge?.let { InfoBadge(it) }
     }
 }
 

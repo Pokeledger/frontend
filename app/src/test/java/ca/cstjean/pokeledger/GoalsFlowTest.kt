@@ -116,11 +116,20 @@ class GoalsFlowTest {
         waitForTag(GoalEditorTags.NAME)
         activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput(name)
         activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
-        waitForTag(GoalEditorTags.QUERY)
-        activityRule.onNodeWithTag(GoalEditorTags.QUERY).performTextInput("eevee")
-        activityRule.onNodeWithTag(GoalEditorTags.SEARCH).performClick()
-        waitForTag(GoalEditorTags.add(EEVEE))
-        activityRule.onNodeWithTag(GoalEditorTags.add(EEVEE)).performClick()
+        // Step 3: « + Ajouter des cartes », the catalogue of the goal, the card, « Ajouter à l'objectif ».
+        waitForTag(GoalEditorTags.ADD_CARDS)
+        activityRule.onNodeWithTag(GoalEditorTags.ADD_CARDS).performClick()
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(CatalogueTags.SEARCH).performTextInput("eevee")
+        waitForTag(CatalogueTags.card(EEVEE))
+        activityRule.onNodeWithTag(CatalogueTags.card(EEVEE)).performClick()
+        waitForTag(GoalEditorTags.SHEET_ADD)
+        activityRule.onNodeWithTag(GoalEditorTags.SHEET_ADD).performClick()
+        waitForTag(GoalEditorTags.PICKER_ADDED)
+        // Back: from the cards found to the extensions, then to the cards of the goal.
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
+        waitForTag(CatalogueTags.SETS)
+        activityRule.activity.onBackPressedDispatcher.onBackPressed()
         waitForTag(GoalEditorTags.target(EEVEE))
     }
 
@@ -146,6 +155,7 @@ class GoalsFlowTest {
     fun anInvalidQuantity_isFlagged_andNothingIsSavedNorAnnounced() {
         openGoals()
         createWishlist("Ma wishlist")
+        activityRule.onNodeWithTag(GoalEditorTags.fold(EEVEE)).performClick()
         activityRule.onNodeWithTag(
             GoalEditorTags.quantity(EEVEE)
         ).performTextClearance()
@@ -187,6 +197,7 @@ class GoalsFlowTest {
         editFromTheMenu("Ma wishlist")
         waitForTag(GoalEditorTags.target(EEVEE))
         waitForText("Non possédée")
+        activityRule.onNodeWithTag(GoalEditorTags.fold(EEVEE)).performClick()
         activityRule.onNodeWithTag(
             GoalEditorTags.quantity(EEVEE)
         ).performTextClearance()
@@ -197,7 +208,7 @@ class GoalsFlowTest {
 
         editFromTheMenu("Ma wishlist")
         waitForText("Non possédée")
-        activityRule.onNodeWithText("4").assertIsDisplayed()
+        activityRule.onNodeWithText("Quantité 4", substring = true).assertIsDisplayed()
     }
 
     @Test

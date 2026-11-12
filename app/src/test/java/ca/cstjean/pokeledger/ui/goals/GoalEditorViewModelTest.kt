@@ -1,7 +1,5 @@
 package ca.cstjean.pokeledger.ui.goals
 
-import ca.cstjean.pokeledger.domain.catalog.SearchResult
-import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalRejection
@@ -14,7 +12,6 @@ import ca.cstjean.pokeledger.domain.goals.SetOptionsResult
 import ca.cstjean.pokeledger.domain.goals.TargetError
 import ca.cstjean.pokeledger.domain.goals.TargetInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
-import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +34,6 @@ import org.junit.Test
 class GoalEditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val goals = FakeGoalRepository()
-    private val catalog = FakeCatalogRepository()
     private val eevee = card("eevee", "Eevee")
     private val pikachu = card("pikachu", "Pikachu")
 
@@ -51,11 +47,10 @@ class GoalEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun TestScope.created(): GoalEditorViewModel =
-        GoalEditorViewModel(goals, catalog).also {
-            it.start(null)
-            advanceUntilIdle()
-        }
+    private fun TestScope.created(): GoalEditorViewModel = GoalEditorViewModel(goals).also {
+        it.start(null)
+        advanceUntilIdle()
+    }
 
     private fun TestScope.edited(): GoalEditorViewModel {
         goals.getResult = GoalResult.Success(
@@ -71,7 +66,7 @@ class GoalEditorViewModelTest {
                 )
             )
         )
-        return GoalEditorViewModel(goals, catalog).also {
+        return GoalEditorViewModel(goals).also {
             it.start("g9")
             advanceUntilIdle()
         }
@@ -137,7 +132,7 @@ class GoalEditorViewModelTest {
     @Test
     fun editingAGoalThatIsGone_isNotFound() = runTest(dispatcher) {
         goals.getResult = GoalResult.NotFound
-        val viewModel = GoalEditorViewModel(goals, catalog)
+        val viewModel = GoalEditorViewModel(goals)
 
         viewModel.start("g9")
         advanceUntilIdle()
@@ -149,7 +144,7 @@ class GoalEditorViewModelTest {
     @Test
     fun aLoadFailure_canBeRetried() = runTest(dispatcher) {
         goals.getResult = GoalResult.Failed(RequestFailure.SERVER)
-        val viewModel = GoalEditorViewModel(goals, catalog)
+        val viewModel = GoalEditorViewModel(goals)
         viewModel.start("g9")
         advanceUntilIdle()
         assertEquals(RequestFailure.SERVER, viewModel.state.value.loadFailure)
@@ -212,57 +207,6 @@ class GoalEditorViewModelTest {
     // --- Choosing cards ----------------------------------------------------------------------
 
     @Test
-    fun searching_listsCards_andAnErrorOrNothingFoundIsDistinct() = runTest(dispatcher) {
-        val viewModel = created()
-        catalog.searchResult = SearchResult.Success(PagedResult(listOf(eevee, pikachu), 1, 2))
-        viewModel.onQueryChange("e")
-
-        viewModel.search()
-        advanceUntilIdle()
-
-        assertEquals(listOf("e" to 1), catalog.searches)
-        assertEquals(2, viewModel.state.value.results.size)
-        assertTrue(viewModel.state.value.searched)
-
-        catalog.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
-        viewModel.search()
-        advanceUntilIdle()
-        assertEquals(RequestFailure.NETWORK, viewModel.state.value.searchFailure)
-        assertTrue(viewModel.state.value.results.isEmpty())
-    }
-
-    @Test
-    fun loadMore_addsTheNextPage_orKeepsTheListOnFailure() = runTest(dispatcher) {
-        val viewModel = created()
-        catalog.searchResult = SearchResult.Success(PagedResult(listOf(eevee), 1, 25))
-        viewModel.search()
-        advanceUntilIdle()
-        assertTrue(viewModel.state.value.hasMore)
-
-        catalog.searchResult = SearchResult.Failed(RequestFailure.SERVER)
-        viewModel.loadMore()
-        advanceUntilIdle()
-        assertEquals(1, viewModel.state.value.results.size)
-        assertEquals(RequestFailure.SERVER, viewModel.state.value.searchFailure)
-
-        catalog.searchResult = SearchResult.Success(PagedResult(listOf(pikachu), 2, 25))
-        viewModel.loadMore()
-        advanceUntilIdle()
-        assertEquals(listOf("Eevee", "Pikachu"), viewModel.state.value.results.map { it.name })
-        assertEquals(2, viewModel.state.value.page)
-    }
-
-    @Test
-    fun loadMore_withoutAnotherPage_doesNothing() = runTest(dispatcher) {
-        val viewModel = created()
-
-        viewModel.loadMore()
-        advanceUntilIdle()
-
-        assertTrue(catalog.searches.isEmpty())
-    }
-
-    @Test
     fun addingACard_addsAWantedCardWithoutAnyPossession() = runTest(dispatcher) {
         val viewModel = created()
 
@@ -288,8 +232,8 @@ class GoalEditorViewModelTest {
         assertEquals(eevee, state.duplicate)
         assertEquals(1, state.targets.size)
         assertEquals("3", state.targets.single().quantityText)
-        // Typing again clears the notice.
-        viewModel.onQueryChange("pika")
+        // Adding another card clears the notice.
+        viewModel.addCard(pikachu)
         assertNull(viewModel.state.value.duplicate)
     }
 
@@ -532,7 +476,7 @@ class GoalEditorViewModelTest {
 
     @Test
     fun savingWhileTheGoalLoads_isIgnored() = runTest(dispatcher) {
-        val viewModel = GoalEditorViewModel(goals, catalog)
+        val viewModel = GoalEditorViewModel(goals)
         viewModel.start("g9")
 
         viewModel.save()
