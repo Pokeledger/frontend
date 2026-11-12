@@ -91,6 +91,9 @@ object CardDetailTags {
 
     fun photo(possessionId: String) = "card_photo_$possessionId"
 
+    /** The row of tiles of « Mes exemplaires », which slides sideways. */
+    const val COPIES = "card_copies"
+
     /** The tile of a copy in « Mes exemplaires ». */
     fun copy(possessionId: String) = "card_copy_$possessionId"
 

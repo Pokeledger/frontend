@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -126,6 +129,7 @@ class CardDetailFinishTest {
             CardDetailTags.IMAGE,
             useUnmergedTree = true
         ).assert(shine(Finish.HOLO))
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(FinishTags.badge(Finish.HOLO), useUnmergedTree = true)
             .performScrollTo()
         composeRule.onNodeWithText("Holo ×2", useUnmergedTree = true).assertIsDisplayed()
@@ -149,6 +153,7 @@ class CardDetailFinishTest {
             CardImageTags.PHOTO,
             useUnmergedTree = true
         ).assertCountEquals(2)
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithText("Ma photo").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Changer la photo").performScrollTo().assertIsDisplayed()
     }
@@ -167,6 +172,7 @@ class CardDetailFinishTest {
             photoActions = CardPhotoActions(onShowInInventory = { shown = it })
         )
 
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithText("Mes exemplaires").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.copy("p1")).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.copy("p2")).assertExists()
@@ -175,6 +181,27 @@ class CardDetailFinishTest {
         composeRule.onNodeWithTag(CardDetailTags.cover("p1")).performScrollTo().assertIsSelected()
         composeRule.onNodeWithTag(CardDetailTags.cover("p2")).performScrollTo().performClick()
         assertEquals(normal, shown)
+    }
+
+    @Test
+    fun threeCopies_slideSideways_toShowTheThirdOne() {
+        val normal = Possession("p2", eevee, Finish.NORMAL, 1)
+        val reverse = Possession("p3", eevee, Finish.REVERSE, 1)
+        show(
+            CardDetailUiState(
+                card = eevee,
+                owned = OwnedCard(eevee, listOf(holo, normal, reverse)),
+                isLoading = false
+            )
+        )
+
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
+        composeRule.onNodeWithTag(CardDetailTags.copy("p1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.copy("p3")).assertExists()
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performTouchInput { swipeLeft() }
+        composeRule.onNodeWithTag(CardDetailTags.copy("p3")).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardDetailTags.COPIES).performTouchInput { swipeRight() }
+        composeRule.onNodeWithTag(CardDetailTags.copy("p1")).assertIsDisplayed()
     }
 
     @Test
