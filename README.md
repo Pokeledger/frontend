@@ -150,6 +150,9 @@ Avec `pokeledger.mock.catalog=true` et `pokeledger.mock.inventory=true`, les ré
 par le frontend. L'inventaire d'un nouveau compte commence vide; ajouter deux fois la même carte dans la même
 finition cumule les quantités.
 
+L’export est accessible depuis **Collection › Inventaire**. Le [contrat d’export](inventory-export-contract.md)
+décrit le CSV, ses limites et les fichiers d’exemple.
+
 | Saisie | Réponse simulée |
 | --- | --- |
 | Recherche (catalogue, ajout, objectifs) ou nom vérifié `offline` | Erreur réseau |

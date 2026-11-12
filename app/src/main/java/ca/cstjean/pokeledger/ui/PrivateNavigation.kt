@@ -61,6 +61,8 @@ import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
 import ca.cstjean.pokeledger.ui.inventory.CollectionTab
 import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportAction
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
@@ -108,6 +110,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
+    val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
     val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
@@ -245,6 +248,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     openSetName = it.setName
                                     openSetKey = it.key
                                 },
+                                exportContent = { InventoryExportAction(export) },
                                 bindersContent = {
                                     LaunchedEffect(Unit) { binders.open() }
                                     BindersRoute(binders, onOpenBinder = { binderId = it.id })

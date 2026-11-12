@@ -513,4 +513,14 @@
     <string name="inventory_filters_count">Filters (%1$d)</string>
     <string name="inventory_order">Order</string>
     <string name="inventory_order_name">Name (A → Z)</string>
+    <!-- P2A26E1-116: inventory export. -->
+    <string name="inventory_export">Export inventory</string>
+    <string name="inventory_export_details">The CSV contains the cards, quantities and finishes in your entire inventory. Custom cards retain their PokeLedger ID. Review the matches in mTCG before importing. Custom cards and some finishes may be skipped. mTCG accepts up to 5,000 rows, 5 MB and 99 copies per row.</string>
+    <string name="inventory_export_choose">Choose destination</string>
+    <string name="inventory_export_downloading">Downloading inventory…</string>
+    <string name="inventory_export_writing">Writing file…</string>
+    <string name="inventory_export_saved">Inventory exported.</string>
+    <string name="inventory_export_download_error">Could not download the inventory. Try again.</string>
+    <string name="inventory_export_write_error">Could not save the file. Try again.</string>
+    <string name="inventory_export_picker_error">The document picker is unavailable. Try again.</string>
 </resources>
