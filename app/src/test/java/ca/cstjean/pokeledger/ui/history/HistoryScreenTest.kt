@@ -1,6 +1,8 @@
 package ca.cstjean.pokeledger.ui.history
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,6 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.history.HistoryEvent
+import ca.cstjean.pokeledger.domain.history.HistoryOrder
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
+import ca.cstjean.pokeledger.domain.history.HistoryType
 import ca.cstjean.pokeledger.domain.history.ImportSummary
 import ca.cstjean.pokeledger.domain.history.MovementKind
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -59,6 +64,59 @@ class HistoryScreenTest {
             "Vos acquisitions, retraits, corrections et imports apparaîtront ici dès le " +
                 "premier changement de votre collection."
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun everythingIsShownByDefault_andTheChipsSayWhichOnesAreChosen() {
+        show(loaded(movement(1)))
+
+        composeRule.onNodeWithTag(HistoryTags.filter(null)).assertIsSelected()
+        HistoryType.entries.forEach {
+            composeRule.onNodeWithTag(HistoryTags.filter(it)).assertIsNotSelected()
+        }
+        composeRule.onNodeWithTag(HistoryTags.order(HistoryOrder.NEWEST_FIRST)).assertIsSelected()
+        composeRule.onNodeWithTag(HistoryTags.order(HistoryOrder.OLDEST_FIRST))
+            .assertIsNotSelected()
+        composeRule.onNodeWithText("Tous").assertIsDisplayed()
+        composeRule.onNodeWithText("Plus ancien d'abord").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChips_reportTheTypeAndTheOrderChosen() {
+        val types = mutableListOf<HistoryType?>()
+        val orders = mutableListOf<HistoryOrder>()
+        show(
+            loaded(movement(1)),
+            HistoryActions(onFilter = { types += it }, onOrder = { orders += it })
+        )
+
+        composeRule.onNodeWithTag(HistoryTags.filter(HistoryType.ACQUISITION)).performClick()
+        composeRule.onNodeWithTag(HistoryTags.filter(HistoryType.REMOVAL)).performClick()
+        composeRule.onNodeWithTag(HistoryTags.filter(null)).performClick()
+        composeRule.onNodeWithTag(HistoryTags.order(HistoryOrder.OLDEST_FIRST)).performClick()
+
+        assertEquals(listOf(HistoryType.ACQUISITION, HistoryType.REMOVAL, null), types)
+        assertEquals(listOf(HistoryOrder.OLDEST_FIRST), orders)
+    }
+
+    @Test
+    fun theChosenChips_followTheQuery_andTheFiltersStayOnEveryState() {
+        val query = HistoryQuery(HistoryType.REMOVAL, HistoryOrder.OLDEST_FIRST)
+        show(HistoryUiState(isLoading = false, query = query))
+
+        composeRule.onNodeWithTag(HistoryTags.filter(HistoryType.REMOVAL)).assertIsSelected()
+        composeRule.onNodeWithTag(HistoryTags.filter(null)).assertIsNotSelected()
+        composeRule.onNodeWithTag(HistoryTags.order(HistoryOrder.OLDEST_FIRST)).assertIsSelected()
+        composeRule.onNodeWithTag(HistoryTags.FILTERS).assertIsDisplayed()
+    }
+
+    @Test
+    fun aFilterWithNoEvent_saysSoWithoutBlamingTheCollection() {
+        show(HistoryUiState(isLoading = false, query = HistoryQuery(HistoryType.IMPORT)))
+
+        composeRule.onNodeWithTag(HistoryTags.EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithText("Aucun événement de ce type pour le moment.")
+            .assertIsDisplayed()
     }
 
     @Test

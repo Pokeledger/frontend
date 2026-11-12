@@ -12,6 +12,8 @@ interface HistoryApi {
     @GET("history/events")
     suspend fun events(
         @Query("cursor") cursor: String? = null,
-        @Query("limit") limit: Int? = null
+        @Query("limit") limit: Int? = null,
+        @Query("type") type: String? = null,
+        @Query("order") order: String? = null
     ): Response<HistoryPageDto>
 }

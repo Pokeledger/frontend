@@ -2,8 +2,11 @@ package ca.cstjean.pokeledger.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.history.HistoryOrder
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
 import ca.cstjean.pokeledger.domain.history.HistoryRepository
 import ca.cstjean.pokeledger.domain.history.HistoryResult
+import ca.cstjean.pokeledger.domain.history.HistoryType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -14,10 +17,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The history of the signed-in account, newest first, read page by page (RM-HIS-05). The server orders the
- * events and gives the cursor of the next page; the app only appends, so a page never repeats a line already
- * shown (a repeated identifier is dropped as a safeguard). Reading again starts from the newest events and
- * replaces the list. Nothing here changes the collection: there is no restoration (RM-HIS-06).
+ * The history of the signed-in account, newest first unless reversed or narrowed to one type, read page by
+ * page (RM-HIS-05). The server orders the events and gives the cursor of the next page; the app only
+ * appends, so a page never repeats a line already shown (a repeated identifier is dropped as a
+ * safeguard). Reading again starts from the first events of the query and replaces the list.
+ * Nothing here changes the collection: there is no restoration (RM-HIS-06).
  */
 @HiltViewModel
 class HistoryViewModel @Inject constructor(private val repository: HistoryRepository) :
@@ -38,6 +42,22 @@ class HistoryViewModel @Inject constructor(private val repository: HistoryReposi
         readFirstPage(pulled = true)
     }
 
+    /** Shows only the events of [type], or all of them when it is null; the list is read again from its start. */
+    fun filterBy(type: HistoryType?) = change { it.copy(type = type) }
+
+    /** Orders the events by date, newest or oldest first; the list is read again from its start. */
+    fun sortBy(order: HistoryOrder) = change { it.copy(order = order) }
+
+    // The events on screen belong to the previous query: they go, and the new first page is read.
+    private fun change(update: (HistoryQuery) -> HistoryQuery) {
+        val query = update(mutableState.value.query)
+        if (query == mutableState.value.query) return
+        mutableState.update {
+            it.copy(query = query, events = emptyList(), nextCursor = null, isLoading = true)
+        }
+        readFirstPage(pulled = false)
+    }
+
     private fun readFirstPage(pulled: Boolean) {
         job?.cancel()
         job = viewModelScope.launch {
@@ -50,7 +70,7 @@ class HistoryViewModel @Inject constructor(private val repository: HistoryReposi
                     moreFailure = null
                 )
             }
-            when (val result = repository.events(cursor = null)) {
+            when (val result = repository.events(cursor = null, query = mutableState.value.query)) {
                 is HistoryResult.Success -> mutableState.update {
                     it.copy(
                         events = result.page.events.distinctBy { event -> event.id },
@@ -74,7 +94,7 @@ class HistoryViewModel @Inject constructor(private val repository: HistoryReposi
         if (current.isLoading || current.isRefreshing || current.isLoadingMore) return
         job = viewModelScope.launch {
             mutableState.update { it.copy(isLoadingMore = true, moreFailure = null) }
-            when (val result = repository.events(cursor)) {
+            when (val result = repository.events(cursor, current.query)) {
                 is HistoryResult.Success -> mutableState.update {
                     val shown = it.events.mapTo(HashSet()) { event -> event.id }
                     it.copy(

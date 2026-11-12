@@ -9,6 +9,7 @@ import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.domain.history.HistoryType
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -37,7 +38,70 @@ class MockHistoryApiTest {
         return events
     }
 
+    private suspend fun everything() = history.events(null, 50, null, null).body()!!.items
+
     private suspend fun newestFirst() = history.events(null, null).body()!!.items
+
+    @Test
+    fun aType_keepsOnlyItsEvents_inTheSameOrder() = runTest {
+        test.signIn()
+        val everything = everything()
+
+        HistoryType.entries.forEach { type ->
+            val shown = history.events(null, 50, type.apiValue, null).body()!!.items
+
+            assertEquals(
+                type.apiValue,
+                everything.filter { it.type == type.apiValue }.map { it.id },
+                shown.map { it.id }
+            )
+        }
+        assertTrue(history.events(null, 50, "acquisition", null).body()!!.items.isNotEmpty())
+        assertEquals(1, history.events(null, 50, "import", null).body()!!.items.size)
+    }
+
+    @Test
+    fun oldestFirst_reversesTheOrder_andPagesWithoutRepeatingOrSkipping() = runTest {
+        test.signIn()
+        val expected = everything().map { it.id }.reversed()
+
+        listOf(1, 4, 7, 50).forEach { size ->
+            val ids = mutableListOf<Int>()
+            var cursor: String? = null
+            do {
+                val page = history.events(cursor, size, null, "asc").body()!!
+                ids += page.items.map { it.id }
+                cursor = page.nextCursor
+            } while (cursor != null)
+
+            assertEquals("limit $size", expected, ids)
+        }
+    }
+
+    @Test
+    fun aTypeAndAnOrder_workTogether_acrossPages() = runTest {
+        test.signIn()
+        val expected = everything().filter { it.type == "acquisition" }.map { it.id }.reversed()
+        assertTrue(expected.size > 3)
+
+        val ids = mutableListOf<Int>()
+        var cursor: String? = null
+        do {
+            val page = history.events(cursor, 3, "acquisition", "asc").body()!!
+            ids += page.items.map { it.id }
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        assertEquals(expected, ids)
+    }
+
+    @Test
+    fun anUnknownTypeOrOrder_isRefused_with400() = runTest {
+        test.signIn()
+
+        assertEquals(400, history.events(null, null, "restore", null).code())
+        assertEquals(400, history.events(null, null, null, "sideways").code())
+    }
 
     @Test
     fun withoutSession_itAnswers401() = runTest {

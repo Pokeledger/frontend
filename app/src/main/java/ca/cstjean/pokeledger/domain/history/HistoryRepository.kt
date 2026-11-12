@@ -10,6 +10,9 @@ sealed interface HistoryResult {
 
 /** The history of the signed-in account (docs/api/history.md). Read only: nothing is ever restored. */
 interface HistoryRepository {
-    /** The page after [cursor], or the newest events when [cursor] is null. */
-    suspend fun events(cursor: String? = null): HistoryResult
+    /**
+     * The page after [cursor], or the first events of [query] when [cursor] is null. A cursor only goes with
+     * the query it was given for.
+     */
+    suspend fun events(cursor: String? = null, query: HistoryQuery = HistoryQuery()): HistoryResult
 }

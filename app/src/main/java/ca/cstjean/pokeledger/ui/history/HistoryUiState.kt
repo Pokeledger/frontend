@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.ui.history
 
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.history.HistoryEvent
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
 
 /**
  * State of the history. Four distinct situations: loading ([isLoading]), error ([failure] with no
@@ -17,7 +18,9 @@ data class HistoryUiState(
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val failure: RequestFailure? = null,
-    val moreFailure: RequestFailure? = null
+    val moreFailure: RequestFailure? = null,
+    /** The type shown and the order of the dates; the default is everything, newest first. */
+    val query: HistoryQuery = HistoryQuery()
 ) {
     val isEmpty: Boolean get() = events.isEmpty() && !isLoading && failure == null
     val hasMore: Boolean get() = nextCursor != null

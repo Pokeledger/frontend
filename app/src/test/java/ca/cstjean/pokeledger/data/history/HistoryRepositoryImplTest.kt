@@ -7,8 +7,11 @@ import ca.cstjean.pokeledger.data.history.remote.HistoryApi
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.history.CardMovement
+import ca.cstjean.pokeledger.domain.history.HistoryOrder
 import ca.cstjean.pokeledger.domain.history.HistoryPage
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
 import ca.cstjean.pokeledger.domain.history.HistoryResult
+import ca.cstjean.pokeledger.domain.history.HistoryType
 import ca.cstjean.pokeledger.domain.history.ImportEvent
 import ca.cstjean.pokeledger.domain.history.ImportSummary
 import ca.cstjean.pokeledger.domain.history.MovementKind
@@ -67,7 +70,9 @@ class HistoryRepositoryImplTest {
         assertEquals("/history/events", request.url.encodedPath)
         assertNull(request.url.queryParameter("cursor"))
         assertEquals("abc", result.page.nextCursor)
-        val (import, acquisition, correction, removal) = result.page.events
+        val events = result.page.events
+        val (import, acquisition, correction) = events
+        val removal = events[3]
         assertEquals(
             ImportEvent(
                 412,
@@ -85,6 +90,33 @@ class HistoryRepositoryImplTest {
         assertEquals(Finish.REVERSE, fix.finish)
         assertNull(fix.card.number)
         assertEquals(-2, (removal as CardMovement).quantityDelta)
+    }
+
+    @Test
+    fun aQuery_sendsItsTypeAndItsOrder_butNotTheDefaultOrder() = runTest {
+        http.enqueue(200, """{"items":[],"nextCursor":null}""")
+        http.enqueue(200, """{"items":[],"nextCursor":null}""")
+
+        repository.events(null, HistoryQuery(HistoryType.REMOVAL, HistoryOrder.OLDEST_FIRST))
+        repository.events(null, HistoryQuery(HistoryType.IMPORT))
+
+        val oldest = http.server.takeRequest().url
+        val newest = http.server.takeRequest().url
+        assertEquals("removal", oldest.queryParameter("type"))
+        assertEquals("asc", oldest.queryParameter("order"))
+        assertEquals("import", newest.queryParameter("type"))
+        assertNull(newest.queryParameter("order"))
+    }
+
+    @Test
+    fun withoutAQuery_neitherTheTypeNorTheOrderIsSent() = runTest {
+        http.enqueue(200, """{"items":[],"nextCursor":null}""")
+
+        repository.events()
+
+        val url = http.server.takeRequest().url
+        assertNull(url.queryParameter("type"))
+        assertNull(url.queryParameter("order"))
     }
 
     @Test

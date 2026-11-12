@@ -2,6 +2,7 @@
 
 package ca.cstjean.pokeledger.ui.history
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,6 +42,9 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.history.CardMovement
 import ca.cstjean.pokeledger.domain.history.HistoryCard
 import ca.cstjean.pokeledger.domain.history.HistoryEvent
+import ca.cstjean.pokeledger.domain.history.HistoryOrder
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
+import ca.cstjean.pokeledger.domain.history.HistoryType
 import ca.cstjean.pokeledger.domain.history.ImportEvent
 import ca.cstjean.pokeledger.domain.history.ImportSummary
 import ca.cstjean.pokeledger.domain.history.MovementKind
@@ -70,6 +75,12 @@ object HistoryTags {
     const val MORE_ERROR = "history_more_error"
     const val MORE_RETRY = "history_more_retry"
     const val REFRESH_ERROR = "history_refresh_error"
+    const val FILTERS = "history_filters"
+
+    /** The chip of a type; [type] null is « Tous ». */
+    fun filter(type: HistoryType?) = "history_filter_${type?.apiValue ?: "all"}"
+
+    fun order(order: HistoryOrder) = "history_order_${order.apiValue}"
 
     fun event(id: Int) = "history_event_$id"
 
@@ -87,7 +98,9 @@ data class HistoryActions(
     val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onPullToRefresh: () -> Unit = {},
-    val onLoadMore: () -> Unit = {}
+    val onLoadMore: () -> Unit = {},
+    val onFilter: (HistoryType?) -> Unit = {},
+    val onOrder: (HistoryOrder) -> Unit = {}
 )
 
 /** The history bound to [HistoryViewModel]. The caller reads it again each time it is shown. */
@@ -101,14 +114,17 @@ fun HistoryRoute(viewModel: HistoryViewModel, onBack: () -> Unit) {
             onBack = onBack,
             onRetry = viewModel::refresh,
             onPullToRefresh = viewModel::pullToRefresh,
-            onLoadMore = viewModel::loadMore
+            onLoadMore = viewModel::loadMore,
+            onFilter = viewModel::filterBy,
+            onOrder = viewModel::sortBy
         )
     )
 }
 
 /**
- * « Historique »: each acquisition, removal, correction and import of the collection, newest first, with its
- * date. Read only: nothing here restores the collection to an earlier date (RM-HIS-06).
+ * « Historique »: each acquisition, removal, correction and import of the collection, newest first unless
+ * reversed or narrowed to one type, with its date. Read only: nothing here restores the collection to an
+ * earlier date (RM-HIS-06).
  */
 @Composable
 fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modifier = Modifier) {
@@ -120,6 +136,7 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modi
             Text(stringResource(R.string.history_back), color = MaterialTheme.colorScheme.secondary)
         }
         ScreenTitle(stringResource(R.string.history_title))
+        FilterBar(state.query, actions)
         val failure = state.failure
         when {
             state.isLoading -> LoadingLine(
@@ -134,13 +151,65 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modi
             state.isEmpty -> Pullable(state, actions) {
                 InfoPanel(
                     title = stringResource(R.string.history_empty_title),
-                    message = stringResource(R.string.history_empty_message),
+                    message = stringResource(
+                        if (state.query.type == null) {
+                            R.string.history_empty_message
+                        } else {
+                            R.string.history_empty_filtered_message
+                        }
+                    ),
                     tag = HistoryTags.EMPTY
                 )
             }
 
             else -> HistoryList(state, actions)
         }
+    }
+}
+
+// « Tous » by default; one type at a time, and the dates newest or oldest first. A chip says it is chosen.
+@Composable
+private fun FilterBar(query: HistoryQuery, actions: HistoryActions) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.padding(bottom = 8.dp).testTag(HistoryTags.FILTERS)
+    ) {
+        ChipRow {
+            FilterChip(
+                selected = query.type == null,
+                onClick = { actions.onFilter(null) },
+                label = { Text(stringResource(R.string.history_filter_all)) },
+                modifier = Modifier.testTag(HistoryTags.filter(null))
+            )
+            HistoryType.entries.forEach { type ->
+                FilterChip(
+                    selected = query.type == type,
+                    onClick = { actions.onFilter(type) },
+                    label = { Text(stringResource(typeLabel(type))) },
+                    modifier = Modifier.testTag(HistoryTags.filter(type))
+                )
+            }
+        }
+        ChipRow {
+            HistoryOrder.entries.forEach { order ->
+                FilterChip(
+                    selected = query.order == order,
+                    onClick = { actions.onOrder(order) },
+                    label = { Text(stringResource(orderLabel(order))) },
+                    modifier = Modifier.testTag(HistoryTags.order(order))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+    ) {
+        content()
     }
 }
 
@@ -388,6 +457,18 @@ fun formatEventDate(at: Instant, locale: Locale, zone: ZoneId = ZoneId.systemDef
         .withZone(zone)
         .format(at)
 
+private fun typeLabel(type: HistoryType): Int = when (type) {
+    HistoryType.ACQUISITION -> R.string.history_type_acquisition
+    HistoryType.REMOVAL -> R.string.history_type_removal
+    HistoryType.CORRECTION -> R.string.history_type_correction
+    HistoryType.IMPORT -> R.string.history_type_import
+}
+
+private fun orderLabel(order: HistoryOrder): Int = when (order) {
+    HistoryOrder.NEWEST_FIRST -> R.string.history_order_newest
+    HistoryOrder.OLDEST_FIRST -> R.string.history_order_oldest
+}
+
 private fun movementLabel(kind: MovementKind): Int = when (kind) {
     MovementKind.ACQUISITION -> R.string.history_type_acquisition
     MovementKind.REMOVAL -> R.string.history_type_removal
@@ -397,6 +478,7 @@ private fun movementLabel(kind: MovementKind): Int = when (kind) {
 private const val PREFETCH_DISTANCE = 3
 
 @Preview(showBackground = true)
+@Suppress("MagicNumber") // Sample data of the preview.
 @Composable
 private fun HistoryScreenPreview() {
     PokeLedgerTheme {

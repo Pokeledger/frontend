@@ -120,6 +120,7 @@ data class MockUserData(
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
      * operation leaves no event (RM-HIS-03).
      */
+    @Suppress("LongParameterList") // One argument per fact of the event; callers name them.
     fun record(
         type: String,
         cardId: String,

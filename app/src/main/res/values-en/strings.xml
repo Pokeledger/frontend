@@ -542,6 +542,10 @@
     <!-- Collection history (P2A26E1-107). -->
     <string name="more_history">History</string>
     <string name="history_title">History</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_order_newest">Newest first</string>
+    <string name="history_order_oldest">Oldest first</string>
+    <string name="history_empty_filtered_message">No event of this type yet.</string>
     <string name="history_back">Back</string>
     <string name="history_loading">Loading history…</string>
     <string name="history_loading_more">Loading more…</string>

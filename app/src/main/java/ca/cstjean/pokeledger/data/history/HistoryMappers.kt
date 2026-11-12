@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.history
 
+import ca.cstjean.pokeledger.data.history.remote.HistoryCardDto
 import ca.cstjean.pokeledger.data.history.remote.HistoryEventDto
 import ca.cstjean.pokeledger.data.history.remote.HistoryPageDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -23,28 +24,41 @@ fun HistoryEventDto.toDomain(): HistoryEvent? {
     val at = try {
         Instant.parse(occurredAt)
     } catch (_: DateTimeParseException) {
-        return null
+        null
     }
-    if (type == IMPORT_TYPE) {
-        return summary?.let {
-            ImportEvent(
-                id,
-                at,
-                ImportSummary(it.copiesAdded, it.cardsCreated, it.cardsUpdated, it.unrecognized)
-            )
-        }
+    return when {
+        at == null -> null
+        type == IMPORT_TYPE -> toImport(at)
+        else -> toMovement(at)
     }
-    val kind = MovementKind.fromApi(type) ?: return null
-    val movedCard = card ?: return null
-    val newFinish = finish?.let(Finish::fromApi) ?: return null
-    val delta = quantityDelta ?: return null
-    return CardMovement(
-        id = id,
-        occurredAt = at,
-        kind = kind,
-        card = HistoryCard(movedCard.id, movedCard.name, movedCard.setName, movedCard.number),
-        finish = newFinish,
-        previousFinish = previousFinish?.let(Finish::fromApi),
-        quantityDelta = delta
+}
+
+private fun HistoryEventDto.toImport(at: Instant): ImportEvent? = summary?.let {
+    ImportEvent(
+        id,
+        at,
+        ImportSummary(it.copiesAdded, it.cardsCreated, it.cardsUpdated, it.unrecognized)
     )
+}
+
+// Each missing or unknown field makes the whole event unshowable: the chain ends in null.
+private fun HistoryEventDto.toMovement(at: Instant): CardMovement? =
+    MovementKind.fromApi(type)?.let { kind -> card?.let { toMovement(at, kind, it) } }
+
+private fun HistoryEventDto.toMovement(
+    at: Instant,
+    kind: MovementKind,
+    movedCard: HistoryCardDto
+): CardMovement? = finish?.let(Finish::fromApi)?.let { newFinish ->
+    quantityDelta?.let { delta ->
+        CardMovement(
+            id = id,
+            occurredAt = at,
+            kind = kind,
+            card = HistoryCard(movedCard.id, movedCard.name, movedCard.setName, movedCard.number),
+            finish = newFinish,
+            previousFinish = previousFinish?.let(Finish::fromApi),
+            quantityDelta = delta
+        )
+    }
 }

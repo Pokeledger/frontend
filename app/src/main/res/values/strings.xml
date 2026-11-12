@@ -552,6 +552,10 @@
     <!-- Historique de collection (P2A26E1-107). -->
     <string name="more_history">Historique</string>
     <string name="history_title">Historique</string>
+    <string name="history_filter_all">Tous</string>
+    <string name="history_order_newest">Plus récent d\'abord</string>
+    <string name="history_order_oldest">Plus ancien d\'abord</string>
+    <string name="history_empty_filtered_message">Aucun événement de ce type pour le moment.</string>
     <string name="history_back">Retour</string>
     <string name="history_loading">Chargement de l\'historique…</string>
     <string name="history_loading_more">Chargement de la suite…</string>

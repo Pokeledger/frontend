@@ -1,7 +1,11 @@
 package ca.cstjean.pokeledger.ui.history
 
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.history.HistoryOrder
+import ca.cstjean.pokeledger.domain.history.HistoryQuery
 import ca.cstjean.pokeledger.domain.history.HistoryResult
+import ca.cstjean.pokeledger.domain.history.HistoryType
+import ca.cstjean.pokeledger.domain.history.MovementKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +56,85 @@ class HistoryViewModelTest {
         assertEquals(listOf(3, 2), ids(viewModel))
         assertTrue(state.hasMore)
         assertFalse(state.isEmpty)
+    }
+
+    @Test
+    fun aFilter_readsAgainFromTheStart_withoutTheEventsOfTheOtherQuery() = runTest(dispatcher) {
+        val repository = FakeHistoryRepository(
+            success(movement(3), movement(2), next = "c2"),
+            success(movement(5, MovementKind.REMOVAL, delta = -1), next = "r5")
+        )
+        val viewModel = HistoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.filterBy(HistoryType.REMOVAL)
+        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.events.isEmpty())
+        advanceUntilIdle()
+
+        assertEquals(listOf(5), ids(viewModel))
+        assertEquals(HistoryType.REMOVAL, viewModel.state.value.query.type)
+        assertEquals(listOf<String?>(null, null), repository.cursors)
+        assertEquals(HistoryType.REMOVAL, repository.queries.last().type)
+        assertEquals("r5", viewModel.state.value.nextCursor)
+    }
+
+    @Test
+    fun theOrder_isChosen_andTheNextPagesKeepTheQuery() = runTest(dispatcher) {
+        val repository = FakeHistoryRepository(
+            success(movement(1), next = "c1"),
+            success(movement(2), next = "c2"),
+            success(movement(3))
+        )
+        val viewModel = HistoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.sortBy(HistoryOrder.OLDEST_FIRST)
+        advanceUntilIdle()
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        val asked = HistoryQuery(order = HistoryOrder.OLDEST_FIRST)
+        assertEquals(listOf(HistoryQuery(), asked, asked), repository.queries)
+        assertEquals(listOf<String?>(null, null, "c2"), repository.cursors)
+        assertEquals(listOf(2, 3), ids(viewModel))
+    }
+
+    @Test
+    fun choosingTheQueryAlreadyShown_readsNothing() = runTest(dispatcher) {
+        val repository = FakeHistoryRepository(success(movement(1)))
+        val viewModel = HistoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.filterBy(null)
+        viewModel.sortBy(HistoryOrder.NEWEST_FIRST)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.queries.size)
+        assertEquals(listOf(1), ids(viewModel))
+    }
+
+    @Test
+    fun aFilterChosenWhileAPageIsRead_dropsThatPage() = runTest(dispatcher) {
+        val repository = FakeHistoryRepository(
+            success(movement(3), next = "c3"),
+            success(movement(9, MovementKind.REMOVAL, delta = -1))
+        )
+        val viewModel = HistoryViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+        repository.gate = CompletableDeferred()
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        viewModel.filterBy(HistoryType.REMOVAL)
+        repository.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(9), ids(viewModel))
     }
 
     @Test

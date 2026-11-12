@@ -33,14 +33,20 @@ Les événements du compte connecté, **du plus récent au plus ancien**, par **
 | Paramètre | Description |
 | --- | --- |
 | `limit` | Nombre d'événements demandés (défaut 20, 50 au plus). Absent : le défaut |
-| `cursor` | Valeur `nextCursor` de la page précédente. Absent : le début (les plus récents) |
+| `cursor` | Valeur `nextCursor` de la page précédente. Absent : le début (selon `order`) |
+| `type` | Filtre : `acquisition`, `removal`, `correction` ou `import`. Absent : tous les types |
+| `order` | `desc` (défaut : du plus récent au plus ancien) ou `asc` (du plus ancien au plus récent) |
 
 Pourquoi un curseur et pas `page` : de nouveaux événements arrivent **en tête** pendant la consultation. Avec
 des numéros de page, tout ce qui arrive entre deux lectures décalerait les pages et répéterait des lignes
 (critère « aucune répétition entre pages »). Le curseur repart de la **position** du dernier événement lu.
 
-- **Ordre** : `occurredAt` décroissant, puis `id` décroissant (départage les événements simultanés). Cet ordre
-  est total : deux lectures de la même page rendent les mêmes lignes dans le même ordre.
+- **Ordre** : `occurredAt` décroissant, puis `id` décroissant (départage les événements simultanés); avec
+  `order=asc`, les deux sens s'inversent. Cet ordre est total : deux lectures de la même page rendent les mêmes
+  lignes dans le même ordre.
+- **Filtre et ordre avec le curseur** : un curseur n'est valable que pour le `type` et l'`order` de la requête
+  qui l'a donné; l'application les renvoie tels quels avec chaque page. Changer l'un des deux, c'est repartir
+  **sans curseur**. Une valeur inconnue de `type` ou d'`order` répond `400 INVALID_QUERY`.
 - Le curseur est **opaque** pour l'application (jamais construit ni interprété). Un curseur illisible répond
   `400 INVALID_CURSOR`.
 - Dernière page : `nextCursor` est `null`. Une page de `limit` événements exactement, sans suite, a aussi
