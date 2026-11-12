@@ -5,14 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -38,7 +35,6 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** Test tags of the screen of one extension. */
 object SetInventoryTags {
-    const val BACK = "set_inventory_back"
     const val LOADING = "set_inventory_loading"
     const val ERROR = "set_inventory_error"
     const val RETRY = "set_inventory_retry"
@@ -49,7 +45,6 @@ object SetInventoryTags {
 
 /** Callbacks of [SetInventoryScreen]. */
 data class SetInventoryActions(
-    val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onOpenCard: (OwnedCard) -> Unit = {}
@@ -57,16 +52,11 @@ data class SetInventoryActions(
 
 /** The screen of one extension bound to [SetInventoryViewModel]; the caller calls `open` when it shows it. */
 @Composable
-fun SetInventoryRoute(
-    viewModel: SetInventoryViewModel,
-    onBack: () -> Unit,
-    onOpenCard: (OwnedCard) -> Unit
-) {
+fun SetInventoryRoute(viewModel: SetInventoryViewModel, onOpenCard: (OwnedCard) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SetInventoryScreen(
         state = state,
         actions = SetInventoryActions(
-            onBack = onBack,
             onRetry = viewModel::retry,
             onLoadMore = viewModel::loadMore,
             onOpenCard = onOpenCard
@@ -82,12 +72,6 @@ fun SetInventoryScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        TextButton(
-            onClick = actions.onBack,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(SetInventoryTags.BACK)
-        ) {
-            Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
-        }
         ScreenTitle(state.setName ?: stringResource(R.string.inventory_set_personal))
         val failure = state.failure
         when {

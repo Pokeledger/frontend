@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +27,8 @@ import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
-import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTile
-import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.ownedSummary
-import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** How much of a row each card takes: three cards are in view, with the edge of the fourth as a hint. */
 private const val CARD_WIDTH_FRACTION = 0.3f
@@ -59,39 +54,11 @@ internal fun OwnedTile(
 
 /**
  * « Par extension »: one row per extension, with three cards in view; sliding the row shows the others. A page
- * of extensions is read at a time, so an extension far down the list does not mean loading the cards of the
- * ones before it. The name of an extension opens all its cards.
+ * of extensions is read at a time; the name of an extension opens all its cards. The rows sit in the grid of
+ * [PullToRefreshList], under the search and the filters.
  */
 @Composable
-internal fun ShelfList(state: InventoryUiState, actions: CollectionListActions) {
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        modifier = Modifier.fillMaxSize().testTag(InventoryTags.SHELVES)
-    ) {
-        items(state.shelves, key = { it.key }) { shelf -> ShelfRow(shelf, actions) }
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
-                if (state.hasMore) {
-                    BusyButton(
-                        text = stringResource(R.string.inventory_load_more),
-                        busyText = stringResource(R.string.inventory_loading),
-                        busy = state.isLoadingMore,
-                        onClick = actions.onLoadMore,
-                        modifier = Modifier.testTag(InventoryTags.MORE)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShelfRow(shelf: SetShelf, actions: CollectionListActions) {
+internal fun ShelfRow(shelf: SetShelf, actions: CollectionListActions) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ShelfHeader(shelf, onOpen = { actions.onOpenSet(shelf) })
         LazyRow(

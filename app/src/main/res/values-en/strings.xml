@@ -111,7 +111,6 @@
     <string name="request_error_session_expired">Your session has expired. Sign in again to continue.</string>
     <string name="action_retry">Try again</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_back">Back</string>
 
     <!-- Inventory. -->
     <string name="collection_title">Collection</string>
@@ -183,6 +182,7 @@
     </plurals>
     <string name="binders_rename">Rename</string>
     <string name="binders_delete">Delete</string>
+    <string name="binders_actions">Actions for binder %1$s</string>
     <string name="binders_new_title">New binder</string>
     <string name="binders_rename_title">Rename the binder</string>
     <string name="binders_name_label">Binder name</string>
@@ -221,6 +221,7 @@
     <string name="binder_move_down">Move the card down</string>
     <string name="binder_drag_handle">Handle to move the card</string>
     <string name="binder_remove">Remove</string>
+    <string name="binder_remove_card">Remove %1$s from the binder</string>
     <string name="binder_remove_title">Remove from the binder?</string>
     <string name="binder_remove_message">“%1$s” will be removed from the binder “%2$s”. It stays in your inventory.</string>
     <string name="binder_remove_confirm">Remove</string>
@@ -405,9 +406,6 @@
     <string name="goals_percent">%1$d%%</string>
     <string name="goals_percent_none">—</string>
     <string name="goals_kind_with_set">%1$s %2$s</string>
-    <string name="goals_missing_title">Missing cards</string>
-    <string name="goals_missing_none">No missing cards: your goals are reached.</string>
-    <string name="goals_missing_line">%1$s · %2$d missing</string>
     <string name="goals_loading">Loading goals…</string>
     <string name="goals_empty_title">No goals</string>
     <string name="goals_empty_message">Create a wishlist or a goal to plan your acquisitions. Adding a wanted card does not change your inventory.</string>
@@ -434,7 +432,6 @@
     <string name="goal_name_label">Name</string>
     <string name="goal_name_error_required">Give the goal a name.</string>
     <string name="goal_name_error_too_long">The name must be 100 characters or fewer.</string>
-    <string name="goal_kind_label">Type</string>
     <string name="goal_set_label">Set</string>
     <string name="goal_set_loading">Loading sets…</string>
     <string name="goal_set_error_required">Choose a set.</string>
@@ -467,6 +464,35 @@
     <string name="goal_search_in_goal">Already added</string>
     <string name="goal_save">Save</string>
     <string name="goal_saving">Saving…</string>
+    <string name="goal_step_kind">Type</string>
+    <string name="goal_step_details">Name</string>
+    <string name="goal_step_cards">Cards</string>
+    <string name="goal_step_label">Step %1$d: %2$s</string>
+    <string name="goal_next">Next</string>
+    <string name="goal_kind_wishlist_description">The cards you want, one by one.</string>
+    <string name="goal_kind_set_description">Every card of an expansion.</string>
+    <string name="goal_kind_custom_description">A free selection, your way.</string>
+    <string name="goal_cards_hint">Search for a card, then choose how many copies you want and its priority.</string>
+    <string name="goal_cards_set_hint">The base set cards are added automatically. Add the secret cards or any other card you are looking for here.</string>
+    <string name="goals_menu">Actions for goal %1$s</string>
+    <plurals name="goals_missing_count">
+        <item quantity="one">%1$d missing</item>
+        <item quantity="other">%1$d missing</item>
+    </plurals>
+    <string name="goals_strip_missing">Missing %1$d</string>
+    <string name="goals_strip_owned">Acquired %1$d</string>
+    <string name="goals_strip_none_missing">Every card is acquired.</string>
+    <string name="goals_strip_none_owned">No card acquired yet.</string>
+    <string name="goal_detail_loading">Loading the goal…</string>
+    <string name="goal_detail_not_found">This goal no longer exists.</string>
+    <string name="goal_detail_filter_all">All %1$d</string>
+    <string name="goal_detail_filter_owned">Acquired %1$d</string>
+    <string name="goal_detail_filter_missing">Missing %1$d</string>
+    <string name="goal_detail_filter_secret">Secret %1$d</string>
+    <string name="goal_detail_empty">No card in this filter.</string>
+    <string name="goal_detail_no_card">This goal has no card yet. Edit it to add some.</string>
+    <string name="goal_detail_owned_of">%1$d / %2$d</string>
+    <string name="goal_detail_card_owned">%1$s, acquired</string>
     <!-- P2A26E1-147: finishes, photo of a copy, catalogue by extension, Pokémon filter. -->
     <string name="action_close">Close</string>
     <string name="card_finish_choice">Finish</string>
@@ -492,7 +518,6 @@
     <string name="catalogue_sets_loading">Loading the expansions…</string>
     <string name="catalogue_sets_empty">No expansion in the catalog.</string>
     <string name="catalogue_sets_unsupported">Expansion not supported</string>
-    <string name="catalogue_all_sets">All expansions</string>
     <string name="catalogue_search_everywhere">Results in the whole catalog</string>
     <string name="filter_pokemon">Pokémon</string>
     <string name="filter_pokemon_option">#%1$d · %2$s</string>
@@ -515,6 +540,8 @@
     <string name="inventory_order_name">Name (A → Z)</string>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Export inventory</string>
+    <string name="inventory_export_short">Export</string>
+    <string name="scroll_to_top">Back to top</string>
     <string name="inventory_export_details">The CSV contains the cards, quantities and finishes in your entire inventory. Custom cards retain their PokeLedger ID. Review the matches in mTCG before importing. Custom cards and some finishes may be skipped. mTCG accepts up to 5,000 rows, 5 MB and 99 copies per row.</string>
     <string name="inventory_export_choose">Choose destination</string>
     <string name="inventory_export_downloading">Downloading inventory…</string>

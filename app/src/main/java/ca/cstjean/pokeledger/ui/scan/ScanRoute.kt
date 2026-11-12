@@ -73,7 +73,6 @@ fun ScanRoute(
     ScanScreen(
         state = state,
         actions = ScanActions(
-            onBack = onClose,
             onAllowCamera = { launcher.launch(Manifest.permission.CAMERA) },
             onOpenSettings = { context.openAppSettings() },
             onCapture = {

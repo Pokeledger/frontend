@@ -73,7 +73,6 @@ import kotlinx.coroutines.delay
 
 /** Test tags of one binder. */
 object BinderDetailTags {
-    const val BACK = "binder_back"
     const val LOADING = "binder_loading"
     const val ERROR = "binder_error"
     const val RETRY = "binder_retry"
@@ -106,7 +105,6 @@ object BinderDetailTags {
 
 /** Callbacks of [BinderDetailScreen], grouped so the screen stays independent from the ViewModel. */
 data class BinderDetailActions(
-    val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onOpenCard: (CatalogCard) -> Unit = {},
     val onSort: (BinderSort) -> Unit = {},
@@ -123,16 +121,11 @@ data class BinderDetailActions(
 
 /** One binder bound to [BinderDetailViewModel]; the caller calls `open(id)` when it shows it. */
 @Composable
-fun BinderDetailRoute(
-    viewModel: BinderDetailViewModel,
-    onBack: () -> Unit,
-    onOpenCard: (CatalogCard) -> Unit
-) {
+fun BinderDetailRoute(viewModel: BinderDetailViewModel, onOpenCard: (CatalogCard) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BinderDetailScreen(
         state = state,
         actions = BinderDetailActions(
-            onBack = onBack,
             onRetry = viewModel::retry,
             onOpenCard = onOpenCard,
             onSort = viewModel::selectSort,
@@ -156,12 +149,6 @@ fun BinderDetailScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        TextButton(
-            onClick = actions.onBack,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(BinderDetailTags.BACK)
-        ) {
-            Text(stringResource(R.string.action_back), color = MaterialTheme.colorScheme.secondary)
-        }
         ScreenTitle(state.name.ifEmpty { stringResource(R.string.binder_title_fallback) })
         val failure = state.failure
         when {
@@ -202,7 +189,7 @@ private fun BinderContent(state: BinderDetailUiState, actions: BinderDetailActio
                 tag = BinderDetailTags.EMPTY
             )
         } else {
-            EntryList(state, actions)
+            if (state.isEditing) EntryList(state, actions) else EntryPages(state, actions)
         }
     }
 }

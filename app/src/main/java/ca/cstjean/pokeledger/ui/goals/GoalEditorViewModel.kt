@@ -266,6 +266,18 @@ class GoalEditorViewModel @Inject constructor(
         }
     }
 
+    /**
+     * « Suivant » of the « Nom » step of the editor (P2A26E1-152): the name, and the extension of an extension
+     * goal, are checked before the cards. True when they are valid; otherwise their errors are shown.
+     */
+    fun checkDetails(): Boolean {
+        val current = mutableState.value
+        val checked = check(current)
+        mutableState.value =
+            current.copy(nameError = checked.nameError, setError = checked.setError)
+        return checked.nameError == null && checked.setError == null
+    }
+
     // Local checks, the same as the server's: a refused form is never sent.
     private fun check(state: GoalEditorUiState) = state.copy(
         nameError = GoalRules.nameError(state.name),

@@ -4,13 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalRepository
+import ca.cstjean.pokeledger.domain.goals.GoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
-import ca.cstjean.pokeledger.domain.goals.MissingResult
+import ca.cstjean.pokeledger.domain.goals.OwnedPhotos
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +21,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class GoalsViewModel @Inject constructor(private val repository: GoalRepository) : ViewModel() {
+class GoalsViewModel @Inject constructor(
+    private val repository: GoalRepository,
+    private val ownedPhotos: OwnedPhotos
+) : ViewModel() {
 
     private val mutableState = MutableStateFlow(GoalsUiState())
     val state: StateFlow<GoalsUiState> = mutableState.asStateFlow()
@@ -26,7 +32,7 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
     private var loadJob: Job? = null
 
     /**
-     * Reads the list and the missing cards again, so the progress follows the cards added since. What is
+     * Reads the list and the cards of each goal again, so the progress follows the cards added since. What is
      * on screen stays until the new answers arrive.
      */
     fun refresh() = load(pulled = false)
@@ -44,28 +50,53 @@ class GoalsViewModel @Inject constructor(private val repository: GoalRepository)
                 it.copy(
                     isLoading = it.goals.isEmpty() && !pulled,
                     isRefreshing = pulled,
-                    failure = null,
-                    missingFailure = null
+                    failure = null
                 )
             }
-            val missing = async { repository.missing() }
             when (val result = repository.list()) {
-                is GoalsResult.Success -> mutableState.update {
-                    it.copy(goals = result.goals, isLoading = false, isRefreshing = false)
+                is GoalsResult.Success -> {
+                    val ids = result.goals.map { it.id }.toSet()
+                    mutableState.update {
+                        it.copy(
+                            goals = result.goals,
+                            isLoading = false,
+                            isRefreshing = false,
+                            // A goal deleted elsewhere loses its strip.
+                            details = it.details.filterKeys(ids::contains)
+                        )
+                    }
+                    loadDetails(result.goals)
+                    loadPhotos()
                 }
 
                 is GoalsResult.Failed -> mutableState.update {
                     it.copy(isLoading = false, isRefreshing = false, failure = result.failure)
                 }
             }
-            when (val result = missing.await()) {
-                is MissingResult.Success -> mutableState.update { it.copy(missing = result.cards) }
+        }
+    }
 
-                is MissingResult.Failed -> mutableState.update {
-                    it.copy(missingFailure = result.failure)
+    // The wanted cards of each goal, for its strip of missing and acquired cards (P2A26E1-152): the list only
+    // gives counts. Read side by side; a goal that could not be read keeps its last strip, or none.
+    private suspend fun loadDetails(goals: List<GoalSummary>) = coroutineScope {
+        goals.map { goal ->
+            async {
+                val result = repository.get(goal.id)
+                if (result is GoalResult.Success) {
+                    mutableState.update { it.copy(details = it.details + (goal.id to result.goal)) }
                 }
             }
-        }
+        }.awaitAll()
+    }
+
+    // The acquired cards show the photo of the user's copy (from the inventory); the missing ones keep the
+    // catalog picture. Without an acquired card, the inventory is not read.
+    private suspend fun loadPhotos() {
+        val acquired = mutableState.value.details.values
+            .flatMap { goal -> goal.targets.filter { it.isComplete }.map { it.card.id } }
+            .toSet()
+        val photos = ownedPhotos.of(acquired)
+        mutableState.update { it.copy(photos = photos) }
     }
 
     /**

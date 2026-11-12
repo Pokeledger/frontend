@@ -1,10 +1,11 @@
 package ca.cstjean.pokeledger.ui.goals
 
+import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
-import ca.cstjean.pokeledger.domain.goals.MissingCard
 import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SetError
@@ -31,9 +32,10 @@ data class GoalsUiState(
     val pendingDelete: GoalSummary? = null,
     val isDeleting: Boolean = false,
     val deleteFailure: RequestFailure? = null,
-    /** The cards still missing across every goal; null until the server answered. */
-    val missing: List<MissingCard>? = null,
-    val missingFailure: RequestFailure? = null
+    /** The wanted cards of each goal (by id), read after the list for its strip; a goal not read has none. */
+    val details: Map<String, Goal> = emptyMap(),
+    /** The photo of the user's copy of each acquired card, by card id; a card without one shows its picture. */
+    val photos: Map<String, String> = emptyMap()
 )
 
 /**
@@ -93,4 +95,11 @@ data class GoalEditorUiState(
     val baseTargets: List<EditorTarget> get() = targets.filterNot { it.isSecret }
 
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
+}
+
+/** The steps of the goal editor (P2A26E1-152, mock-up D): one decision per screen. */
+enum class GoalEditorStep(val label: Int) {
+    KIND(R.string.goal_step_kind),
+    DETAILS(R.string.goal_step_details),
+    CARDS(R.string.goal_step_cards)
 }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +33,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 
 /** Test tags of the "add a card" screens. */
 object AddCardTags {
-    const val BACK = "add_back"
+    const val IMAGE = "add_card_image"
     const val QUERY = "add_query"
     const val SEARCH = "add_search"
     const val SEARCH_FAILURE = "add_search_failure"
@@ -165,12 +164,7 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(onClick = actions.onBack, modifier = Modifier.testTag(AddCardTags.BACK)) {
-                Text(
-                    text = stringResource(R.string.action_back),
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
+            // No « Retour »: Android's back (gesture or button) goes back a step, then leaves.
             Text(
                 text = stringResource(title),
                 style = MaterialTheme.typography.headlineMedium,

@@ -18,6 +18,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.TestBack
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.binders.CardBindersUiState
 import ca.cstjean.pokeledger.ui.binders.PlaceError
@@ -36,6 +37,8 @@ import org.robolectric.annotation.Config
 class CardBinderDialogsTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val back = TestBack()
 
     private val eevee = card()
     private val holo = Possession("p-holo", eevee, Finish.HOLO, 2)
@@ -57,12 +60,14 @@ class CardBinderDialogsTest {
     ) {
         composeRule.setContent {
             PokeLedgerTheme {
-                CardDetailScreen(
-                    state,
-                    actions,
-                    bindersState = binders,
-                    binderActions = binderActions
-                )
+                back.Provide {
+                    CardDetailScreen(
+                        state,
+                        actions,
+                        bindersState = binders,
+                        binderActions = binderActions
+                    )
+                }
             }
         }
     }
@@ -457,24 +462,21 @@ class CardBinderDialogsTest {
     }
 
     @Test
-    fun theBackButton_closesThePickerBeforeLeavingTheCard() {
-        var back = 0
+    fun theSystemBack_closesThePickerBeforeLeavingTheCard() {
         var closed = 0
         show(
             owned(holo),
             CardBindersUiState(cardId = "eevee", binders = listOf(trade)),
-            actions = CardDetailActions(onBack = { back++ }),
             binderActions = CardBinderActions(onClose = { closed++ })
         )
         openPicker()
 
-        composeRule.onNodeWithTag(CardDetailTags.BACK).performClick()
+        composeRule.runOnIdle { back.press() }
 
-        assertEquals(0, back)
         assertEquals(1, closed)
         composeRule.onNodeWithTag(CardBinderTags.PICKER).assertDoesNotExist()
-        composeRule.onNodeWithTag(CardDetailTags.BACK).performClick()
-        assertEquals(1, back)
+        // The picker closed, the card stays: its back now belongs to the navigation.
+        composeRule.runOnIdle { assertEquals(false, back.isHandled()) }
     }
 
     @Test

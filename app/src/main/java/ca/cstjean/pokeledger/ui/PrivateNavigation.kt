@@ -56,12 +56,15 @@ import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.goals.GoalDetailRoute
+import ca.cstjean.pokeledger.ui.goals.GoalDetailViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
 import ca.cstjean.pokeledger.ui.inventory.CollectionTab
 import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
-import ca.cstjean.pokeledger.ui.inventory.InventoryExportAction
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportButton
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportStatus
 import ca.cstjean.pokeledger.ui.inventory.InventoryExportViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
@@ -103,6 +106,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var goalSaved by rememberSaveable { mutableStateOf(false) }
+    // The goal whose page is open in Objectifs, if any; it is read again each time it is shown.
+    var openGoalId by rememberSaveable { mutableStateOf<String?>(null) }
     // The binder open in Collection, if any; its content is read again each time it is shown.
     var binderId by rememberSaveable { mutableStateOf<String?>(null) }
     // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
@@ -114,6 +119,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
+    val goalDetail = hiltViewModel<GoalDetailViewModel>(key = "goal-detail-$session")
     val binders = hiltViewModel<BindersViewModel>(key = "binders-$session")
     val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
@@ -145,6 +151,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         detailCardId = null
         binderId = null
         openSetKey = null
+        openGoalId = null
         goalSaved = false
         tab = next
     }
@@ -162,6 +169,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openSetKey != null) {
         openSetKey = null
+    }
+    // Back from the page of a goal returns to the goals.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openGoalId != null) {
+        openGoalId = null
     }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
@@ -209,7 +220,6 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     viewModel = detail,
                     bindersViewModel = cardBinders,
                     photoViewModel = cardPhoto,
-                    onBack = { detailCardId = null },
                     onAdd = if (detailFromCatalogue) {
                         { card, finish -> openAdd(card, finish = finish) }
                     } else {
@@ -225,7 +235,6 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             LaunchedEffect(openBinder) { binderDetail.open(openBinder) }
                             BinderDetailRoute(
                                 viewModel = binderDetail,
-                                onBack = { binderId = null },
                                 onOpenCard = ::openCard
                             )
                         } else if (openSetKey != null) {
@@ -233,7 +242,6 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             LaunchedEffect(setKey) { setInventory.open(setKey, openSetName) }
                             SetInventoryRoute(
                                 viewModel = setInventory,
-                                onBack = { openSetKey = null },
                                 onOpenCard = { openCard(it.card) }
                             )
                         } else {
@@ -248,7 +256,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     openSetName = it.setName
                                     openSetKey = it.key
                                 },
-                                exportContent = { InventoryExportAction(export) },
+                                exportAction = { InventoryExportButton(export) },
+                                exportStatus = { InventoryExportStatus(export) },
                                 bindersContent = {
                                     LaunchedEffect(Unit) { binders.open() }
                                     BindersRoute(binders, onOpenBinder = { binderId = it.id })
@@ -270,22 +279,30 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     )
 
                     MainTab.GOALS -> {
-                        LaunchedEffect(Unit) { goals.open(goalSaved) }
-                        GoalsRoute(
-                            viewModel = goals,
-                            onCreate = {
-                                editorVisit++
-                                editedGoal = null
-                                goalSaved = false
-                                editorOpen = true
-                            },
-                            onEdit = {
-                                editorVisit++
-                                editedGoal = it.id
-                                goalSaved = false
-                                editorOpen = true
-                            }
-                        )
+                        fun edit(goalId: String?) {
+                            editorVisit++
+                            editedGoal = goalId
+                            goalSaved = false
+                            editorOpen = true
+                        }
+                        val goalId = openGoalId
+                        if (goalId != null) {
+                            // Also after the editor: the page shows the goal as saved.
+                            LaunchedEffect(goalId) { goalDetail.open(goalId) }
+                            GoalDetailRoute(
+                                viewModel = goalDetail,
+                                onEdit = { edit(goalId) },
+                                onOpenCard = ::openCard
+                            )
+                        } else {
+                            LaunchedEffect(Unit) { goals.open(goalSaved) }
+                            GoalsRoute(
+                                viewModel = goals,
+                                onCreate = { edit(null) },
+                                onOpen = { openGoalId = it.id },
+                                onEdit = { edit(it.id) }
+                            )
+                        }
                     }
 
                     MainTab.MORE -> MoreScreen(user = user, onSignOut = onSignOut)

@@ -76,6 +76,10 @@ object GoalEditorTags {
     const val DUPLICATE = "goal_duplicate"
     const val SAVE = "goal_save"
     const val SAVE_ERROR = "goal_save_error"
+    const val NEXT = "goal_next"
+
+    /** The circle of a step of the editor (0 = Type, 1 = Nom, 2 = Cartes). */
+    fun step(step: GoalEditorStep) = "goal_step_${step.name.lowercase()}"
 
     fun kind(kind: GoalKind) = "goal_kind_${kind.apiValue}"
 
@@ -115,7 +119,9 @@ data class GoalEditorActions(
     val onQuantityChange: (String, String) -> Unit = { _, _ -> },
     val onPriorityChange: (String, Priority) -> Unit = { _, _ -> },
     val onRemove: (String) -> Unit = {},
-    val onSave: () -> Unit = {}
+    val onSave: () -> Unit = {},
+    /** « Suivant » of the « Nom » step: checks the name and the extension, true when they are valid. */
+    val onCheckDetails: () -> Boolean = { true }
 )
 
 /**
@@ -152,7 +158,8 @@ fun GoalEditorRoute(
             onQuantityChange = viewModel::onQuantityChange,
             onPriorityChange = viewModel::onPriorityChange,
             onRemove = viewModel::removeTarget,
-            onSave = viewModel::save
+            onSave = viewModel::save,
+            onCheckDetails = viewModel::checkDetails
         )
     )
 }
@@ -161,7 +168,9 @@ fun GoalEditorRoute(
 fun GoalEditorScreen(
     state: GoalEditorUiState,
     actions: GoalEditorActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The step shown first; null for the first step of the goal (Type, or Nom for a goal being edited). */
+    startAt: GoalEditorStep? = null
 ) {
     val title = if (state.isEditing) {
         R.string.goal_editor_edit_title
@@ -194,7 +203,7 @@ fun GoalEditorScreen(
 
                 loadFailure != null -> LoadFailure(loadFailure, actions)
 
-                else -> GoalForm(state, actions)
+                else -> GoalWizard(state, actions, startAt)
             }
         }
     }
@@ -245,86 +254,7 @@ private fun LoadFailure(failure: RequestFailure, actions: GoalEditorActions) {
 }
 
 @Composable
-private fun GoalForm(state: GoalEditorUiState, actions: GoalEditorActions) {
-    val listState = rememberLazyListState()
-    val nameFocus = remember { FocusRequester() }
-    val quantityFocus = remember { mutableMapOf<String, FocusRequester>() }
-    // A save refused because of a field: the form goes to the first one to fix, and puts the cursor in it.
-    LaunchedEffect(state.refusedSaves) {
-        if (state.refusedSaves == 0) return@LaunchedEffect
-        val badTarget = state.targets.firstOrNull { it.error != null }
-        when {
-            state.nameError != null -> {
-                listState.scrollToItem(0)
-                runCatching { nameFocus.requestFocus() }
-            }
-
-            state.setError != null -> listState.scrollToItem(0)
-
-            badTarget != null -> {
-                listState.scrollToItem(targetItemIndex(state, badTarget.card.id))
-                withFrameNanos { }
-                runCatching { quantityFocus[badTarget.card.id]?.requestFocus() }
-            }
-        }
-    }
-    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderFields(state, actions, nameFocus) }
-        targetsSection(state, actions) { cardId ->
-            quantityFocus.getOrPut(cardId) { FocusRequester() }
-        }
-        searchSection(state, actions)
-        item { SaveSection(state, actions) }
-    }
-}
-
-@Composable
-private fun HeaderFields(
-    state: GoalEditorUiState,
-    actions: GoalEditorActions,
-    nameFocus: FocusRequester
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CardTextField(
-            value = state.name,
-            onValueChange = actions.onNameChange,
-            label = stringResource(R.string.goal_name_label),
-            tag = GoalEditorTags.NAME,
-            modifier = Modifier.focusRequester(nameFocus),
-            error = state.nameError?.let { stringResource(nameErrorMessage(it)) },
-            enabled = !state.isSaving
-        )
-        if (state.isEditing) {
-            Text(text = stringResource(kindLabel(state.kind)), fontWeight = FontWeight.Bold)
-            state.setName?.let { Text(stringResource(R.string.goals_set_line, it)) }
-        } else {
-            KindChoice(state, actions)
-        }
-        if (state.kind == GoalKind.SET && !state.isEditing) SetChoice(state, actions)
-    }
-}
-
-@Composable
-private fun KindChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
-    Text(
-        text = stringResource(R.string.goal_kind_label),
-        style = MaterialTheme.typography.titleSmall
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoalKind.entries.forEach { kind ->
-            ChoiceChip(
-                label = stringResource(kindLabel(kind)),
-                selected = kind == state.kind,
-                enabled = !state.isSaving,
-                tag = GoalEditorTags.kind(kind),
-                onClick = { actions.onSelectKind(kind) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
+internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
     Text(
         text = stringResource(R.string.goal_set_label),
         style = MaterialTheme.typography.titleSmall
@@ -422,7 +352,7 @@ internal fun ChoiceChip(
 
 // The error banner stays until the next attempt; every field keeps what the user typed.
 @Composable
-private fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
+internal fun SaveSection(state: GoalEditorUiState, actions: GoalEditorActions) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.saveFailure?.let {
             Column(modifier = Modifier.testTag(GoalEditorTags.SAVE_ERROR)) {

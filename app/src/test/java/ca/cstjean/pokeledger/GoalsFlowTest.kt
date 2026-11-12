@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,7 @@ import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.goals.GoalEditorStep
 import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
@@ -71,7 +73,7 @@ class GoalsFlowTest {
         activityRule.onNodeWithTag(MainTab.GOALS.tag).performClick()
         waitForText("Sélection personnelle · 6 cartes sur 9")
         activityRule.onNodeWithText("67 %").assertIsDisplayed()
-        waitForTag(GoalsTags.missing(UMBREON))
+        waitForTag(GoalsTags.stripCard(EEVEE_GOAL, UMBREON))
 
         activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).performClick()
         waitForTag(CatalogueTags.SEARCH)
@@ -87,16 +89,34 @@ class GoalsFlowTest {
         activityRule.onNodeWithTag(MainTab.GOALS.tag).performClick()
         waitForText("Sélection personnelle · 7 cartes sur 9")
         activityRule.onNodeWithText("78 %").assertIsDisplayed()
-        assertEquals(
-            0,
-            activityRule.onAllNodesWithTag(GoalsTags.missing(UMBREON)).fetchSemanticsNodes().size
-        )
+        // The cards of the goal are read again after the list: Umbreon leaves the missing ones.
+        activityRule.waitUntil(WAIT_MILLIS) {
+            activityRule.onAllNodesWithTag(GoalsTags.stripCard(EEVEE_GOAL, UMBREON))
+                .fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private fun openMenu(name: String) {
+        activityRule.onNodeWithContentDescription("Actions de l'objectif $name").performClick()
+    }
+
+    // « ⋮ », « Modifier », then « Suivant »: an existing goal opens on its name, its cards come next.
+    private fun editFromTheMenu(name: String) {
+        openMenu(name)
+        activityRule.onNodeWithText("Modifier").performClick()
+        waitForTag(GoalEditorTags.NEXT)
+        activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
     }
 
     private fun createWishlist(name: String) {
         activityRule.onNodeWithTag(GoalsTags.CREATE).performClick()
+        // Step 1, the type: a wishlist is chosen at first.
+        waitForTag(GoalEditorTags.NEXT)
+        activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
         waitForTag(GoalEditorTags.NAME)
         activityRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput(name)
+        activityRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+        waitForTag(GoalEditorTags.QUERY)
         activityRule.onNodeWithTag(GoalEditorTags.QUERY).performTextInput("eevee")
         activityRule.onNodeWithTag(GoalEditorTags.SEARCH).performClick()
         waitForTag(GoalEditorTags.add(EEVEE))
@@ -109,7 +129,7 @@ class GoalsFlowTest {
         openGoals()
         createWishlist("Ma wishlist")
 
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         waitForTag(GoalsTags.NOTICE)
         waitForListedGoal()
 
@@ -131,11 +151,11 @@ class GoalsFlowTest {
         ).performTextClearance()
         activityRule.onNodeWithTag(GoalEditorTags.quantity(EEVEE)).performTextInput("0")
 
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
 
         waitForText("La quantité doit être d'au moins 1.")
         assertEquals(0, activityRule.onAllNodesWithTag(GoalsTags.NOTICE).fetchSemanticsNodes().size)
-        activityRule.onNodeWithTag(GoalEditorTags.NAME).assertIsDisplayed()
+        activityRule.onNodeWithTag(GoalEditorTags.target(EEVEE)).assertIsDisplayed()
     }
 
     @Test
@@ -144,36 +164,38 @@ class GoalsFlowTest {
         // The simulated server fails for a goal named "servererror".
         createWishlist("servererror")
 
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         waitForTag(GoalEditorTags.SAVE_ERROR)
 
         activityRule.onNodeWithText("Une erreur est survenue sur le serveur. Réessayez plus tard.")
             .assertIsDisplayed()
-        activityRule.onNodeWithText("servererror").assertIsDisplayed()
         assertEquals(0, activityRule.onAllNodesWithTag(GoalsTags.NOTICE).fetchSemanticsNodes().size)
         activityRule.onNodeWithTag(GoalEditorTags.target(EEVEE)).assertIsDisplayed()
+        // The name stays in the form, on the « Nom » step.
+        activityRule.onNodeWithTag(GoalEditorTags.step(GoalEditorStep.DETAILS)).performClick()
+        activityRule.onNodeWithText("servererror").assertIsDisplayed()
     }
 
     @Test
     fun editingAGoal_showsItsCardsAsNotOwned_andTheChangeSurvivesAReload() {
         openGoals()
         createWishlist("Ma wishlist")
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         waitForTag(GoalsTags.NOTICE)
         waitForListedGoal()
 
-        activityRule.onNodeWithText("Modifier").performClick()
+        editFromTheMenu("Ma wishlist")
         waitForTag(GoalEditorTags.target(EEVEE))
         waitForText("Non possédée")
         activityRule.onNodeWithTag(
             GoalEditorTags.quantity(EEVEE)
         ).performTextClearance()
         activityRule.onNodeWithTag(GoalEditorTags.quantity(EEVEE)).performTextInput("4")
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         waitForTag(GoalsTags.NOTICE)
         waitForListedGoal()
 
-        activityRule.onNodeWithText("Modifier").performClick()
+        editFromTheMenu("Ma wishlist")
         waitForText("Non possédée")
         activityRule.onNodeWithText("4").assertIsDisplayed()
     }
@@ -182,14 +204,16 @@ class GoalsFlowTest {
     fun deleting_asksFirst_thenTheGoalDisappearsOnceTheServerConfirmed() {
         openGoals()
         createWishlist("Ma wishlist")
-        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performScrollTo().performClick()
+        activityRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         waitForListedGoal()
 
+        openMenu("Ma wishlist")
         activityRule.onNodeWithText("Supprimer").performClick()
         waitForTag(GoalsTags.DELETE_DIALOG)
         activityRule.onNodeWithTag(GoalsTags.DELETE_CANCEL).performClick()
         activityRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
 
+        openMenu("Ma wishlist")
         activityRule.onNodeWithText("Supprimer").performClick()
         waitForTag(GoalsTags.DELETE_CONFIRM)
         activityRule.onNodeWithTag(GoalsTags.DELETE_CONFIRM).performClick()
@@ -201,7 +225,7 @@ class GoalsFlowTest {
     fun back_leavesTheEditorWithoutSaving_thenTheGoalsForTheCollection() {
         openGoals()
         activityRule.onNodeWithTag(GoalsTags.CREATE).performClick()
-        waitForTag(GoalEditorTags.NAME)
+        waitForTag(GoalEditorTags.NEXT)
 
         activityRule.activity.onBackPressedDispatcher.onBackPressed()
         waitForTag(GoalsTags.EMPTY)
@@ -214,5 +238,6 @@ class GoalsFlowTest {
         const val WAIT_MILLIS = 15_000L
         const val EEVEE = "sv3pt5-133"
         const val UMBREON = "sv8pt5-60"
+        const val EEVEE_GOAL = "seed-goal-eevee"
     }
 }

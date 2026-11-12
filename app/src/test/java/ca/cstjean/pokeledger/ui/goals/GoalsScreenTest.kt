@@ -111,42 +111,44 @@ class GoalsScreenTest {
     }
 
     @Test
-    fun theMissingCards_showTheirShortfallAndPriority() {
+    fun theStripOfAGoal_showsItsMissingCards_thenItsAcquiredOnes() {
         val umbreon = card("sv8pt5-60", "Umbreon")
+        val detail = goal(
+            id = "g1",
+            targets = listOf(
+                target(umbreon, quantity = 1, owned = 0),
+                target(card(), quantity = 1, owned = 1)
+            )
+        )
         show(
             GoalsUiState(
                 goals = listOf(wishlist),
                 isLoading = false,
-                missing = listOf(
-                    MissingCard(umbreon, 2, Priority.HIGH),
-                    MissingCard(card(), 1, Priority.LOW)
-                )
+                details = mapOf("g1" to detail)
             )
         )
 
-        composeRule.onNodeWithText("Cartes manquantes").assertIsDisplayed()
-        composeRule.onNodeWithTag(GoalsTags.missing("sv8pt5-60")).assertIsDisplayed()
-        composeRule.onNodeWithText("151 · manque 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Haute").assertIsDisplayed()
-        composeRule.onNodeWithText("Basse").assertIsDisplayed()
+        composeRule.onNodeWithText("Manquantes 1").assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g1", "sv8pt5-60")).assertExists()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g1", "eevee")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(GoalsTags.showOwned("g1")).performClick()
+
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g1", "eevee")).assertExists()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g1", "sv8pt5-60")).assertDoesNotExist()
     }
 
     @Test
-    fun noMissingCard_orTheirFailure_areSaid() {
-        var state by mutableStateOf(GoalsUiState(goals = listOf(wishlist), isLoading = false))
-        composeRule.setContent { PokeLedgerTheme { GoalsScreen(state, GoalsActions()) } }
+    fun aGoalNotReadYet_hasNoStrip_andOpensItsPage() {
+        var opened: String? = null
+        show(
+            GoalsUiState(goals = listOf(wishlist), isLoading = false),
+            GoalsActions(onOpen = { opened = it.id })
+        )
 
-        composeRule.onNodeWithTag("${GoalsTags.MISSING}_loading").assertExists()
-        state = state.copy(missing = emptyList())
-        composeRule.onNodeWithTag(GoalsTags.MISSING_NONE).assertExists()
-        state = state.copy(missingFailure = RequestFailure.NETWORK)
-        composeRule.onNodeWithTag(GoalsTags.MISSING_ERROR).assertExists()
-        state =
-            state.copy(
-                missingFailure = null,
-                missing = listOf(MissingCard(card(), 1, Priority.MEDIUM))
-            )
-        composeRule.onNodeWithText("Moyenne").assertExists()
+        composeRule.onNodeWithTag(GoalsTags.showMissing("g1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalsTags.item("g1")).performClick()
+        assertEquals("g1", opened)
     }
 
     @Test
@@ -179,7 +181,9 @@ class GoalsScreenTest {
         )
 
         composeRule.onNodeWithTag(GoalsTags.CREATE).performClick()
+        composeRule.onNodeWithTag(GoalsTags.menu("g2")).performClick()
         composeRule.onNodeWithTag(GoalsTags.edit("g2")).performClick()
+        composeRule.onNodeWithTag(GoalsTags.menu("g1")).performClick()
         composeRule.onNodeWithTag(GoalsTags.delete("g1")).performClick()
 
         assertEquals(1, created)

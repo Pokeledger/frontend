@@ -38,7 +38,6 @@ class ScanScreenTest {
 
     private val calls = mutableListOf<String>()
     private val actions = ScanActions(
-        onBack = { calls += "back" },
         onAllowCamera = { calls += "allow" },
         onOpenSettings = { calls += "settings" },
         onCapture = { calls += "capture" },
@@ -326,13 +325,5 @@ class ScanScreenTest {
         show(results(reading = MatchQuery()))
 
         tag(ScanTags.READING).assertDoesNotExist()
-    }
-
-    @Test
-    fun back_callsTheAction() {
-        show(granted)
-
-        tag(ScanTags.BACK).performClick()
-        assertEquals(listOf("back"), calls)
     }
 }

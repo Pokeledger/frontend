@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -54,7 +53,6 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** Test tags of the scan screen. */
 object ScanTags {
-    const val BACK = "scan_back"
     const val PERMISSION = "scan_permission"
     const val PERMISSION_ALLOW = "scan_permission_allow"
     const val PERMISSION_DENIED = "scan_permission_denied"
@@ -78,7 +76,6 @@ object ScanTags {
 @Stable
 @Suppress("LongParameterList") // One callback per button of the screen.
 class ScanActions(
-    val onBack: () -> Unit = {},
     val onAllowCamera: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onCapture: () -> Unit = {},
@@ -108,21 +105,13 @@ fun ScanScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // « Retour » and the title on one line: the camera gets the room.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = actions.onBack, modifier = Modifier.testTag(ScanTags.BACK)) {
-                    Text(
-                        text = stringResource(R.string.action_back),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.scan_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 8.dp).semantics { heading() }
-                )
-            }
+            // The title only: Android's back gesture leaves the scan, the camera gets the room.
+            Text(
+                text = stringResource(R.string.scan_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
             val showsCamera = state.stage == ScanStage.PREVIEW || state.stage == ScanStage.READING
             if (state.permission == CameraPermission.GRANTED && showsCamera) {
                 // The camera takes the room left, so the capture button is always in view (P2A26E1-147).
@@ -217,7 +206,8 @@ private fun ColumnScope.CameraContent(
     val problem = state.problem
     if (reading) {
         BusyPanel(R.string.scan_reading)
-    } else {
+    } else if (problem == null) {
+        // With a problem, its message replaces the hint: one text above the camera, not two.
         Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.bodyLarge)
     }
     if (!reading && problem != null) {

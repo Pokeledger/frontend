@@ -42,13 +42,18 @@ class GoalEditorScreenTest {
     private val pikachu = card("pikachu", "Pikachu")
     private val secretCard = card("charizard", "Charizard ex")
 
+    // The step of the editor a test starts at (P2A26E1-152); null for the first one.
+    private var step: GoalEditorStep? = null
+
     private fun show(
         state: GoalEditorUiState,
         actions: GoalEditorActions = GoalEditorActions(),
         dark: Boolean = false
     ) {
         composeRule.setContent {
-            PokeLedgerTheme(darkTheme = dark) { GoalEditorScreen(state = state, actions = actions) }
+            PokeLedgerTheme(darkTheme = dark) {
+                GoalEditorScreen(state = state, actions = actions, startAt = step)
+            }
         }
     }
 
@@ -138,15 +143,39 @@ class GoalEditorScreenTest {
             GoalEditorActions(onNameChange = { name = it }, onSelectKind = { kind = it })
         )
 
-        composeRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
+        // Step 1, the type; « Suivant » goes to the name.
         composeRule.onNodeWithTag(GoalEditorTags.kind(GoalKind.SET)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).performTextInput("Ma wishlist")
 
         assertEquals("Ma wishlist", name)
         assertEquals(GoalKind.SET, kind)
     }
 
     @Test
+    fun anInvalidName_keepsTheEditorOnTheNameStep() {
+        step = GoalEditorStep.DETAILS
+        show(form(), GoalEditorActions(onCheckDetails = { false }))
+
+        composeRule.onNodeWithTag(GoalEditorTags.NEXT).performClick()
+
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.QUERY).assertDoesNotExist()
+    }
+
+    @Test
+    fun aStepDone_isReachedAgainByItsCircle() {
+        step = GoalEditorStep.CARDS
+        show(form())
+
+        composeRule.onNodeWithTag(GoalEditorTags.step(GoalEditorStep.KIND)).performClick()
+
+        composeRule.onNodeWithTag(GoalEditorTags.kind(GoalKind.WISHLIST)).assertIsDisplayed()
+    }
+
+    @Test
     fun theFieldErrors_areShownNextToTheirField() {
+        step = GoalEditorStep.DETAILS
         show(
             form {
                 copy(
@@ -163,6 +192,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun anExtensionGoal_offersTheExtensions_theHint_andTheDefaultPriority() {
+        step = GoalEditorStep.DETAILS
         var set: String? = null
         var priority: Priority? = null
         show(
@@ -183,12 +213,14 @@ class GoalEditorScreenTest {
 
     @Test
     fun theExtensionsLoading_isShown() {
+        step = GoalEditorStep.DETAILS
         show(form { copy(kind = GoalKind.SET, isLoadingSets = true) })
         composeRule.onNodeWithTag(GoalEditorTags.SET_LOADING).assertIsDisplayed()
     }
 
     @Test
     fun anExtensionsFailure_canBeRetried() {
+        step = GoalEditorStep.DETAILS
         var retries = 0
         show(
             form { copy(kind = GoalKind.SET, setsFailure = RequestFailure.SERVER) },
@@ -205,6 +237,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun noCard_saysSo() {
+        step = GoalEditorStep.CARDS
         show(form())
 
         composeRule.onNodeWithTag(GoalEditorTags.TARGETS_EMPTY).assertIsDisplayed()
@@ -213,6 +246,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aCardNotOwned_isClearlyIdentified_aCardOwnedShowsItsStock() {
+        step = GoalEditorStep.CARDS
         show(
             form(
                 listOf(
@@ -229,6 +263,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aCardJustPicked_doesNotPretendToBeNotOwned() {
+        step = GoalEditorStep.CARDS
         show(form(listOf(EditorTarget(eevee))))
 
         composeRule.onNodeWithText("Possession vérifiée après l'enregistrement").assertIsDisplayed()
@@ -238,6 +273,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun secretCards_haveTheirOwnSectionAndCount_apartFromTheBaseSet() {
+        step = GoalEditorStep.CARDS
         show(
             form(
                 listOf(
@@ -257,6 +293,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun withoutSecretCards_thereIsNoSecretSection() {
+        step = GoalEditorStep.CARDS
         show(form(listOf(EditorTarget(eevee, owned = 0))))
 
         composeRule.onNodeWithTag(GoalEditorTags.SECRET_SECTION).assertDoesNotExist()
@@ -264,6 +301,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aQuantityThatIsNotANumber_countsAsOneInTheProgress() {
+        step = GoalEditorStep.CARDS
         show(form(listOf(EditorTarget(eevee, "abc", owned = 1))))
 
         composeRule.onNodeWithText("Acquises : 1 sur 1").assertIsDisplayed()
@@ -271,6 +309,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun everyCardError_isExplained() {
+        step = GoalEditorStep.CARDS
         show(
             form(
                 listOf(
@@ -295,6 +334,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun theQuantity_thePriority_andTheRemoval_reportTheirCard() {
+        step = GoalEditorStep.CARDS
         var quantity: Pair<String, String>? = null
         var priority: Pair<String, Priority>? = null
         var removed: String? = null
@@ -320,6 +360,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun searching_reportsTheQuery_andTheResultsCanBeAdded() {
+        step = GoalEditorStep.CARDS
         var query = ""
         var searches = 0
         var added: String? = null
@@ -344,6 +385,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aCardAlreadyInTheGoal_isMarked_andAddingItAgainIsNamedAsADuplicate() {
+        step = GoalEditorStep.CARDS
         show(
             form(listOf(EditorTarget(eevee))) {
                 copy(results = listOf(eevee), searched = true, duplicate = eevee)
@@ -359,6 +401,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun nothingFound_isSaidExplicitly() {
+        step = GoalEditorStep.CARDS
         show(form { copy(searched = true) })
         composeRule.onNodeWithTag(GoalEditorTags.SEARCH_EMPTY).assertIsDisplayed()
         composeRule.onNodeWithText("Aucune carte trouvée.").assertIsDisplayed()
@@ -366,6 +409,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aSearchError_canBeRetried() {
+        step = GoalEditorStep.CARDS
         var searches = 0
         show(
             form { copy(searched = true, searchFailure = RequestFailure.NETWORK) },
@@ -381,6 +425,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun moreResults_canBeLoaded() {
+        step = GoalEditorStep.CARDS
         var more = 0
         show(
             form { copy(results = listOf(eevee), searched = true, hasMore = true) },
@@ -396,6 +441,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun saving_isRequestedByTheButton() {
+        step = GoalEditorStep.CARDS
         var saves = 0
         show(form(), GoalEditorActions(onSave = { saves++ }))
 
@@ -406,6 +452,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun whileSaving_theButtonIsBusy_andNoSuccessIsShown() {
+        step = GoalEditorStep.CARDS
         show(form { copy(isSaving = true) })
 
         composeRule.onNodeWithTag(GoalEditorTags.SAVE).assertIsNotEnabled()
@@ -415,6 +462,7 @@ class GoalEditorScreenTest {
 
     @Test
     fun aSaveError_isShown_withTheTypedValuesStillThere() {
+        step = GoalEditorStep.CARDS
         show(
             form(listOf(EditorTarget(eevee, "7"))) {
                 copy(name = "Ma wishlist", saveFailure = RequestFailure.NETWORK)
@@ -422,13 +470,13 @@ class GoalEditorScreenTest {
         )
 
         composeRule.onNodeWithTag(GoalEditorTags.SAVE_ERROR).assertIsDisplayed()
-        composeRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
         composeRule.onNodeWithText("7").assertIsDisplayed()
         composeRule.onNodeWithTag(GoalEditorTags.SAVE).assertIsDisplayed()
     }
 
     @Test
     fun theScreen_rendersInTheDarkTheme() {
+        step = GoalEditorStep.CARDS
         show(form(listOf(EditorTarget(eevee, owned = 1))), dark = true)
 
         composeRule.onNodeWithTag(GoalEditorTags.target("eevee")).assertIsDisplayed()
@@ -440,6 +488,7 @@ class GoalEditorScreenTest {
             var state by remember { mutableStateOf(form()) }
             PokeLedgerTheme {
                 GoalEditorScreen(
+                    startAt = GoalEditorStep.CARDS,
                     state = state,
                     actions = GoalEditorActions(
                         onSave = {
@@ -451,7 +500,7 @@ class GoalEditorScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertIsNotFocused()
+        composeRule.onNodeWithTag(GoalEditorTags.NAME).assertDoesNotExist()
         composeRule.onNodeWithTag(GoalEditorTags.SAVE).performClick()
         composeRule.waitForIdle()
 
@@ -470,6 +519,7 @@ class GoalEditorScreenTest {
             }
             PokeLedgerTheme {
                 GoalEditorScreen(
+                    startAt = GoalEditorStep.CARDS,
                     state = state,
                     actions = GoalEditorActions(
                         onSave = {

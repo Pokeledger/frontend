@@ -144,7 +144,7 @@ internal fun targetItemIndex(state: GoalEditorUiState, cardId: String): Int {
     return HEADER_ITEMS + position.coerceAtLeast(0)
 }
 
-private const val HEADER_ITEMS = 1 // the header: name, kind, extension
+private const val HEADER_ITEMS = 1 // the hint of the « Cartes » step
 
 // A quantity that is not a valid number counts as 1 for the display only; saving still refuses it.
 private fun quantityOf(target: EditorTarget): Int = target.quantityText.trim().toIntOrNull() ?: 1
