@@ -5,4 +5,5 @@ object MoreTags {
     const val USERNAME = "more_username"
     const val ADMIN = "more_admin"
     const val SIGN_OUT = "more_sign_out"
+    const val HISTORY = "more_history"
 }

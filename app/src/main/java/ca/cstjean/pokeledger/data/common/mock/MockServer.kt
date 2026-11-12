@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -88,14 +89,63 @@ data class StoredBinder(
     val entries: List<StoredBinderEntry> = emptyList()
 )
 
+/**
+ * One event of the history (docs/api/history.md). Kept with the card id only: the name is read from the
+ * catalog when the event is shown. [id] grows with each event of the account.
+ */
+@Serializable
+data class StoredHistoryEvent(
+    val id: Int,
+    val type: String,
+    val occurredAtMillis: Long,
+    val cardId: String? = null,
+    val finish: String? = null,
+    val previousFinish: String? = null,
+    val quantityDelta: Int? = null,
+    val summary: ImportSummaryDto? = null
+)
+
 /** What one account owns on the simulated server. */
 @Serializable
 data class MockUserData(
     val possessions: MutableList<StoredPossession> = mutableListOf(),
     val localCards: MutableList<CatalogCardDto> = mutableListOf(),
     val goals: MutableList<StoredGoal> = mutableListOf(),
-    val binders: MutableList<StoredBinder> = mutableListOf()
+    val binders: MutableList<StoredBinder> = mutableListOf(),
+    val history: MutableList<StoredHistoryEvent> = mutableListOf(),
+    /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
+    val historyScenario: String? = null
 ) {
+    /**
+     * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
+     * operation leaves no event (RM-HIS-03).
+     */
+    fun record(
+        type: String,
+        cardId: String,
+        finish: String,
+        quantityDelta: Int,
+        previousFinish: String? = null,
+        at: Long = System.currentTimeMillis()
+    ) {
+        history += StoredHistoryEvent(
+            id = nextEventId(),
+            type = type,
+            occurredAtMillis = at,
+            cardId = cardId,
+            finish = finish,
+            previousFinish = previousFinish,
+            quantityDelta = quantityDelta
+        )
+    }
+
+    /** Records the single event of a confirmed import (RM-HIS-02), however many cards it holds. */
+    fun recordImport(summary: ImportSummaryDto, at: Long = System.currentTimeMillis()) {
+        history += StoredHistoryEvent(nextEventId(), "import", at, summary = summary)
+    }
+
+    private fun nextEventId() = (history.maxOfOrNull { it.id } ?: 0) + 1
+
     /**
      * Removes a possession whole and its places in binders (RM-INV-09). The goals and wishlist are not
      * touched. False when the account has no such possession.
