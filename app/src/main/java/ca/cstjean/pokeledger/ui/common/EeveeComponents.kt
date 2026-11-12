@@ -106,8 +106,8 @@ fun PillButton(text: String, onClick: () -> Unit, tag: String, modifier: Modifie
 }
 
 /**
- * The rounded search field of the mock-up, placeholder centred. [compact] makes it lower (about 40 dp instead of
- * 56 dp).
+ * The rounded search field of the mock-up, its placeholder on one line from the left (P2A26E1-152).
+ * [compact] makes it lower (about 40 dp instead of 56 dp).
  */
 @Composable
 @Suppress("LongParameterList") // A Compose field: each parameter is one independent input.
@@ -138,13 +138,7 @@ fun SearchPill(
     TextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = {
-            Text(
-                text = placeholder,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
+        placeholder = { SearchPlaceholder(placeholder) },
         supportingText = error?.let { text -> { Text(text) } },
         isError = error != null,
         singleLine = true,
@@ -169,6 +163,19 @@ fun SearchPill(
                 contentDescription = placeholder
                 if (error != null) error(error)
             }
+    )
+}
+
+// The hint of a search field: from the left, on one line, cut with « … » when the field is narrow (the
+// chip of the field takes part of the width).
+@Composable
+private fun SearchPlaceholder(text: String) {
+    Text(
+        text = text,
+        textAlign = TextAlign.Start,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
@@ -541,13 +548,7 @@ private fun CompactSearchPill(
                 visualTransformation = VisualTransformation.None,
                 interactionSource = interactionSource,
                 isError = error != null,
-                placeholder = {
-                    Text(
-                        text = placeholder,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                },
+                placeholder = { SearchPlaceholder(placeholder) },
                 trailingIcon = trailing,
                 supportingText = error?.let { text -> { Text(text) } },
                 shape = RoundedCornerShape(14.dp),
