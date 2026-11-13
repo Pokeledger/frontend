@@ -18,6 +18,7 @@ Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` 
 | Photos et couverture | Simulées sur ce téléphone | Fichiers privés locaux liés au compte et aux possessions réelles; aucun envoi de photo à Core |
 | Export CSV | Simulé depuis inventaire réel | Relecture complète puis génération locale; aucune route d’export livrée |
 | Mot de passe oublié | Parcours simulé | Ne réinitialise aucun compte Auth réel |
+| Estimation de valeur | Prix fictifs sur possessions réelles | Plus › Valeur de la collection; source/date, inconnus exclus du total; aucune route de prix livrée ([contrat proposé](valuation-contract.md)) |
 
 Les réglages et les limites de release sont détaillés plus bas. Le mode `-Ppokeledger.testMocks=true` est réservé aux tests de parcours/CI; ce n’est pas le build utilisé pour les mesures Galaxy.
 
@@ -63,7 +64,7 @@ Ces adaptations peuvent charger le catalogue ou l’inventaire entier et multipl
 - Export : génération simulée existante, après relecture complète de l’inventaire réel; aucune route d’export n’est prétendue disponible.
 - Mot de passe oublié : mock indépendant d’Auth. **Il ne peut pas changer le mot de passe d’un compte Auth réel.** Les comptes de démonstration de MockServer restent séparés des comptes distants.
 
-Interrupteurs debug : `pokeledger.mock.auth/catalog/inventory/binders=false`; `pokeledger.mock.goals/history/recovery/photos/scan/export/profile=true`. Les interrupteurs supplémentaires évitent de désactiver la récupération simulée en branchant Auth, ou les photos simulées en branchant l’inventaire. En release, tous les mocks restent forcés à false : les fonctionnalités non livrées ne sont pas rendues réelles pour autant; une release complète reste dépendante de ces livraisons.
+Interrupteurs debug : `pokeledger.mock.auth/catalog/inventory/binders=false`; `pokeledger.mock.goals/history/recovery/photos/scan/export/profile/valuation=true`. Les interrupteurs supplémentaires évitent de désactiver la récupération simulée en branchant Auth, ou les photos simulées en branchant l’inventaire. En release, tous les mocks restent forcés à false : les fonctionnalités non livrées ne sont pas rendues réelles pour autant; une release complète reste dépendante de ces livraisons.
 
 Les routes administrateur de synchronisation sont livrées mais restent hors périmètre : aucun nouvel écran administrateur, à la demande explicite de la PO. Les parcours existants seulement sont branchés.
 
