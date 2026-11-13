@@ -104,7 +104,7 @@ sealed interface RemoveResult {
 
 interface InventoryRepository {
     /** Released Core creates a local card and its possession together, only at confirmation. */
-    val preparesLocalCards: Boolean get() = false
+    val preparesLocalCards: Boolean get() = true
 
     suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult =
         AddResult.Failed(RequestFailure.SERVER)
@@ -132,7 +132,8 @@ interface InventoryRepository {
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult
 
-    suspend fun createLocalCard(draft: LocalCardDraft, verificationId: String): CreateCardResult
+    /** The personal card shown until the confirmation; nothing is created before [addLocal] (A3.7). */
+    suspend fun createLocalCard(draft: LocalCardDraft): CreateCardResult
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
 

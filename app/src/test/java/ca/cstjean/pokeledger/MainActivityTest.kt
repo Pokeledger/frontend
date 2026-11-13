@@ -54,7 +54,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language. A tall screen,
 // so that the lists show their first cards without scrolling.
-@Config(qualifiers = "en-w411dp-h1600dp")
+@Config(qualifiers = "fr-w411dp-h1600dp")
 class MainActivityTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()

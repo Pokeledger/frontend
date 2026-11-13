@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h2000dp")
+@Config(qualifiers = "fr-w411dp-h2000dp")
 class GoalsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -92,7 +92,7 @@ class GoalsScreenTest {
 
         composeRule.onNodeWithTag(GoalsTags.item("g1")).assertIsDisplayed()
         composeRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
-        composeRule.onNodeWithText("Wishlist · 0 cartes sur 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Wishlist · 0 carte sur 3").assertIsDisplayed()
         composeRule.onNodeWithTag(
             GoalsTags.percent("g1"),
             useUnmergedTree = true
@@ -329,7 +329,7 @@ class GoalsScreenTest {
         composeRule.onNodeWithTag(GoalsTags.percent("g7"), useUnmergedTree = true)
             .assertTextEquals("50 %")
         composeRule.onNodeWithTag(GoalsTags.secret("g7"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaires manquants")
+            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaire manquant")
         composeRule.onNodeWithTag(GoalsTags.secret("g1")).assertDoesNotExist()
     }
 

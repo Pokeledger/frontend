@@ -10,7 +10,7 @@ import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -40,8 +40,7 @@ class MockInventoryApiTest {
         assertEquals(401, api.addItem(add("sv3pt5-133", "normal")).code())
         assertEquals(401, api.changeFinish("x", ChangeFinishRequestDto("holo")).code())
         assertEquals(401, api.removeItem("x").code())
-        val local = LocalCardRequestDto("X", supertype = "Pokémon", verificationId = id("X"))
-        assertEquals(401, api.createLocalCard(local).code())
+        assertEquals(401, api.addLocal(LocalItemRequestDto("X", "1", "sv3pt5", "normal", 1)).code())
     }
 
     @Test
@@ -147,42 +146,42 @@ class MockInventoryApiTest {
     }
 
     @Test
-    fun personalCards_needTheVerificationAndBelongToTheAccount() = runTest {
+    fun personalCards_areCreatedWithTheirPossession_andBelongToTheAccount() = runTest {
         test.signIn()
-        fun request(name: String, verification: String = id(name)) = LocalCardRequestDto(
-            name = name,
-            collectorNumber = " 12/99 ",
-            supertype = "Energy",
-            rarity = " ",
-            verificationId = verification
-        )
 
-        assertEquals(409, api.createLocalCard(request("Mine", "other")).code())
-        val card = api.createLocalCard(request("Mine")).body()!!
-        assertEquals(201, api.addItem(add(card.id, "reverse")).code())
+        val created = api.addLocal(LocalItemRequestDto(" Mine ", " 12/99 ", "sv3pt5", "reverse", 2))
+        assertEquals(201, created.code())
+        val possession = created.body()!!
 
-        assertEquals("12/99", card.number)
-        assertNull(card.rarity)
-        assertTrue(card.isLocal)
+        assertEquals("Mine", possession.card.name)
+        assertEquals("12", possession.card.number)
+        assertTrue(possession.card.isLocal)
+        assertNull(possession.card.setId)
+        assertEquals(2, possession.quantity)
         test.signIn(MockSeed.ADMIN_ID)
-        assertEquals(404, api.addItem(add(card.id, "reverse")).code())
+        assertEquals(404, api.addItem(add(possession.card.id, "reverse")).code())
     }
 
     @Test
-    fun personalCardsWithBadFields_areRefused() = runTest {
+    fun personalCards_knownByTheCatalogOrWithBadFields_areRefused_andNothingIsCreated() = runTest {
         test.signIn()
-        fun request(
+        fun local(
             name: String = "X",
-            supertype: String = "Pokémon",
-            number: String? = null,
-            rarity: String? = null
-        ) = LocalCardRequestDto(name, number, supertype, rarity, id(name))
+            number: String = "1",
+            setId: String = "sv3pt5",
+            quantity: Int = 1
+        ) = LocalItemRequestDto(name, number, setId, "normal", quantity)
 
-        assertEquals(400, api.createLocalCard(request(name = " ")).code())
-        assertEquals(400, api.createLocalCard(request(name = "a".repeat(101))).code())
-        assertEquals(400, api.createLocalCard(request(supertype = "Item")).code())
-        assertEquals(400, api.createLocalCard(request(number = "1".repeat(21))).code())
-        assertEquals(400, api.createLocalCard(request(rarity = "r".repeat(51))).code())
+        // Eevee n° 133 of 151 is in the catalog: it must be added by its card id (A3.7).
+        assertEquals(409, api.addLocal(local(name = "Eevee", number = "133")).code())
+        assertEquals(503, api.addLocal(local(name = "Unavailable")).code())
+        assertEquals(400, api.addLocal(local(name = " ")).code())
+        assertEquals(400, api.addLocal(local(name = "a".repeat(101))).code())
+        assertEquals(400, api.addLocal(local(number = " ")).code())
+        assertEquals(400, api.addLocal(local(number = "1".repeat(21))).code())
+        assertEquals(400, api.addLocal(local(setId = "nowhere")).code())
+        assertEquals(400, api.addLocal(local(quantity = 0)).code())
+        assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
     }
 
     @Test
@@ -249,12 +248,8 @@ class MockInventoryApiTest {
         assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
     }
 
-    private suspend fun scenario(name: String): PossessionDto {
-        val card = api.createLocalCard(
-            LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
-        ).body()!!
-        return api.addItem(add(card.id, "normal", 2)).body()!!
-    }
+    private suspend fun scenario(name: String): PossessionDto =
+        api.addLocal(LocalItemRequestDto(name, "1", "sv3pt5", "normal", 2)).body()!!
 
     @Test
     fun serverAndNetworkFailures_saveAndRemoveNothing() = runTest {
@@ -326,8 +321,6 @@ class MockInventoryApiTest {
         assertEquals(1, goals.listGoals().body()!!.items.size)
     }
 
-    private fun id(name: String) = MockCatalogData.verificationIdFor(name)
-
     private suspend fun names(sort: String?) =
         api.listItems(1, 50, sort = sort).body()!!.items.map { "${it.card.name}/${it.finish}" }
 
@@ -340,8 +333,7 @@ class MockInventoryApiTest {
         api.addItem(add("sv8pt5-11", "normal", 2)) // Leafeon, Rare, Prismatic Evolutions n° 011
         api.addItem(add("sv3pt5-199", "holo", 1)) // Charizard ex, Special Illustration Rare
         val name = "Pikachu des Alpes"
-        val mine = LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
-        api.addItem(add(api.createLocalCard(mine).body()!!.id, "normal", 1))
+        api.addLocal(LocalItemRequestDto(name, "1", "sv3pt5", "normal", 1))
     }
 
     @Test

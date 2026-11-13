@@ -8,6 +8,7 @@ object MoreTags {
     const val HISTORY = "more_history"
     const val PROFILE = "more_profile"
     const val FRIENDS = "more_friends"
+    const val LANGUAGE = "more_language"
 }
 
 /** What the entries of « Plus » open. */

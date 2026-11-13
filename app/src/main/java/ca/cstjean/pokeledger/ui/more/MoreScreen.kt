@@ -70,6 +70,7 @@ fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Mod
             ) {
                 Text(stringResource(R.string.more_history))
             }
+            LanguageChoice()
             OutlinedButton(
                 onClick = actions.onSignOut,
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.SIGN_OUT)
@@ -86,4 +87,34 @@ private fun MoreScreenPreview() {
     PokeLedgerTheme {
         MoreScreen(SessionUser("1", "Ash_Ketchum", UserRole.ADMIN), MoreActions(onSignOut = {}))
     }
+}
+
+/** A4: Système, Français or English, kept on this phone only. */
+@Composable
+private fun LanguageChoice() {
+    val activity = androidx.activity.compose.LocalActivity.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val current = androidx.compose.runtime.remember { AppLanguages.current(context) }
+    Text(
+        text = stringResource(R.string.more_language),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppLanguage.entries.forEach { language ->
+            androidx.compose.material3.FilterChip(
+                selected = language == current,
+                onClick = { activity?.let { AppLanguages.choose(it, language) } },
+                label = { Text(stringResource(language.label())) },
+                modifier = Modifier.testTag("${MoreTags.LANGUAGE}_${language.name.lowercase()}")
+            )
+        }
+    }
+}
+
+private fun AppLanguage.label() = when (this) {
+    AppLanguage.SYSTEM -> R.string.language_system
+    AppLanguage.FRENCH -> R.string.language_french
+    AppLanguage.ENGLISH -> R.string.language_english
 }

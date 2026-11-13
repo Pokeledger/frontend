@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h4000dp")
+@Config(qualifiers = "fr-w411dp-h4000dp")
 class BindersFlowTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()
@@ -132,7 +132,7 @@ class BindersFlowTest {
 
         createBinder("  Mes holos ")
         waitForTag(BindersTags.NOTICE)
-        waitForText("0 cartes")
+        waitForText("0 carte")
 
         activityRule.onNodeWithText("Classeur créé.").assertIsDisplayed()
         activityRule.onNodeWithText("Mes holos").assertIsDisplayed()
@@ -373,7 +373,7 @@ class BindersFlowTest {
         waitForTag(InventoryTags.TAB_BINDERS)
         activityRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
         waitForTag(BindersTags.item(TRADE))
-        activityRule.onNodeWithText("0 cartes").assertIsDisplayed()
+        activityRule.onNodeWithText("0 carte").assertIsDisplayed()
         activityRule.onNodeWithText("6 cartes").assertIsDisplayed()
     }
 

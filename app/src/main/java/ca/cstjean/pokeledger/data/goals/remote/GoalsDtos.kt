@@ -26,7 +26,8 @@ data class GoalTargetDto(
     val targetQuantity: Int,
     val priority: String,
     val owned: Int = 0,
-    val isSecret: Boolean = false
+    /** C1: null when the server cannot tell (never counted as secret). */
+    val isSecret: Boolean? = null
 )
 
 /**

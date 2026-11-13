@@ -94,7 +94,7 @@ class MockGoalsApi(
         } ?: unauthorized()
     }
 
-    override suspend fun getGoal(id: String): Response<GoalDto> {
+    override suspend fun getGoal(id: String, sort: String): Response<GoalDto> {
         val identity = server.currentIdentity()
         delay(latencyMillis)
         return server.asUser(identity, persist = false) { data ->
@@ -242,7 +242,7 @@ class MockGoalsApi(
                     isSecret = card.isSecret()
                 )
             }
-        }.sortedBy { it.card.name }
+        }.sortedWith(byNumber)
         val dto = GoalDto(
             id = stored.id,
             name = stored.name,
@@ -286,6 +286,19 @@ class MockGoalsApi(
     }
 
     private companion object {
+        /**
+         * A1.2: by extension, then the printed number (numeric part first, then as written), then id; the cards
+         * without extension or number come last.
+         */
+        val byNumber: Comparator<GoalTargetDto> = compareBy<GoalTargetDto>(
+            { it.card.setId == null },
+            { it.card.setId },
+            { it.card.number == null },
+            { it.card.number?.takeWhile(Char::isDigit)?.toIntOrNull() ?: Int.MAX_VALUE },
+            { it.card.number },
+            { it.card.id }
+        )
+
         const val DEFAULT_LATENCY_MILLIS = 450L
         const val HTTP_CREATED = 201
 
@@ -304,7 +317,7 @@ class MockGoalsApi(
                     targetQuantity = it.targetQuantity,
                     priority = Priority.fromApi(it.priority) ?: Priority.MEDIUM,
                     owned = it.owned,
-                    isSecret = it.isSecret
+                    isSecret = it.isSecret == true
                 )
             }
         )

@@ -793,4 +793,9 @@
         <item>Pink</item>
         <item>Brown</item>
     </string-array>
+    <!-- A4 language -->
+    <string name="more_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
 </resources>

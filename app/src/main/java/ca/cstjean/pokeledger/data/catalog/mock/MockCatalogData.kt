@@ -1,8 +1,10 @@
 package ca.cstjean.pokeledger.data.catalog.mock
 
+import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.PokemonDto
+import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
 
 /**
  * The one simulated catalog, shared by every mock (catalogue, inventory, goals). Identifiers follow the
@@ -203,6 +205,9 @@ object MockCatalogData {
 
     fun CatalogCardDto.isSecret() = rarity in SECRET_RARITIES
 
-    /** The verification id the simulated verification gives for [name]; the creation checks it. */
-    fun verificationIdFor(name: String) = "mock-absent-${name.trim().lowercase()}"
+    /** The catalog card of these criteria: same extension, same name and same printed number (O1.3 rules). */
+    fun find(criteria: CardCriteriaDto): CatalogCardDto? = cards.firstOrNull {
+        it.setId == criteria.setId && it.name.equals(criteria.name.trim(), ignoreCase = true) &&
+            sameCollectorNumber(criteria.number, it.number)
+    }
 }

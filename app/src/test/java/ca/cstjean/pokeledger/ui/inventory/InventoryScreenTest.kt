@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language. A tall screen, so
 // that the end of the grid is composed.
-@Config(qualifiers = "en-w411dp-h1600dp")
+@Config(qualifiers = "fr-w411dp-h1600dp")
 class InventoryScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

@@ -191,7 +191,10 @@ class GoalRepositoryImpl @Inject constructor(
             kind = it,
             setId = setId,
             setName = setName,
-            targets = targets.mapNotNull { target -> target.toDomain() }
+            targets = targets.mapNotNull { target -> target.toDomain() },
+            // A1: the server's calculation is shown; the app only computes it when the server gave none.
+            serverProgress = progress?.toDomain(),
+            serverSecretProgress = secretProgress?.toDomain()
         )
     }
 
@@ -201,7 +204,7 @@ class GoalRepositoryImpl @Inject constructor(
             targetQuantity = targetQuantity,
             priority = it,
             owned = owned,
-            isSecret = isSecret
+            isSecret = isSecret == true
         )
     }
 

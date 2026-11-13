@@ -107,13 +107,10 @@ android {
     }
 
     androidResources {
-        // French only for now (values/), whatever the phone language. The English translations stay in
-        // values-en/ and ship once the language choice task adds "en" back here.
-        // Libraries' other translations are dropped too. On a phone that is not in French, library
-        // texts (Compose and Material accessibility descriptions, for example) fall back to their
-        // English defaults: they mix with the French app until the language choice task sets the
-        // app locale.
-        localeFilters += listOf("fr")
+        // French (values/, the default) and English (values-en/), A4 of the plan: the language follows the
+        // phone, or the choice made in Plus › Langue (res/xml/locales_config.xml). The other
+        // translations of the libraries are dropped.
+        localeFilters += listOf("fr", "en")
     }
 
     // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).

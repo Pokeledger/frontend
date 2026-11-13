@@ -141,53 +141,42 @@ class InventoryRepositoryImplTest {
     }
 
     @Test
-    fun createLocalCard_sendsTheDraftAndReturnsThePersonalCard() = runTest {
-        http.enqueue(
-            201,
-            """{"id":"l1","name":"Pikachu des Alpes","supertype":"Trainer","availableFinishes":""" +
-                """["normal","holo","reverse"],"isLocal":true}"""
-        )
-        val draft = LocalCardDraft(
-            name = " Pikachu des Alpes ",
-            collectorNumber = "",
-            category = CardCategory.TRAINER,
-            rarity = " Rare "
-        )
+    fun createLocalCard_preparesTheCardWithoutAnyRequest() = runTest {
+        val draft = LocalCardDraft(name = " Pikachu des Alpes ", collectorNumber = " 25 ")
 
-        val card = (repository.createLocalCard(draft, "v1") as CreateCardResult.Created).card
+        val card = (repository.createLocalCard(draft) as CreateCardResult.Created).card
 
         assertTrue(card.isLocal)
-        assertEquals(CardCategory.TRAINER, card.category)
-        val request = http.server.takeRequest()
-        assertEquals("/collection/local-cards", request.url.encodedPath)
-        val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
-        assertEquals("Pikachu des Alpes", sent.getValue("name").jsonPrimitive.content)
-        assertEquals("Trainer", sent.getValue("supertype").jsonPrimitive.content)
-        assertEquals("Rare", sent.getValue("rarity").jsonPrimitive.content)
-        assertEquals("v1", sent.getValue("verificationId").jsonPrimitive.content)
-        assertFalse("collectorNumber" in sent)
+        assertEquals("Pikachu des Alpes", card.name)
+        assertEquals(0, http.server.requestCount)
     }
 
     @Test
-    fun createLocalCard_refusals_areMapped() = runTest {
-        val draft = LocalCardDraft(name = "X")
+    fun addLocal_sendsTheCardAndItsPossessionAtOnce_toTheTargetRoute() = runTest {
+        http.enqueue(
+            201,
+            """{"id":"p1","card":{"id":"l1","name":"Pikachu des Alpes","number":"25",""" +
+                """"availableFinishes":["normal","holo","reverse"],"isLocal":true},""" +
+                """"finish":"holo","quantity":2,"duplicates":1}"""
+        )
+        val draft = LocalCardDraft(
+            name = " Pikachu des Alpes ",
+            collectorNumber = " 25 ",
+            verificationSetId = "sv3pt5"
+        )
 
-        http.enqueueError(409, "VERIFICATION_REQUIRED")
-        assertEquals(CreateCardResult.VerificationRequired, repository.createLocalCard(draft, "v"))
-        http.enqueueError(400, "VALIDATION_FAILED", "name" to "TOO_LONG", "name" to "REQUIRED")
+        assertTrue(repository.addLocal(draft, Finish.HOLO, 2) is AddResult.Success)
+        val request = http.server.takeRequest()
+        assertEquals("/collection/items/local", request.url.encodedPath)
+        val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(setOf("name", "number", "setId", "finish", "quantity"), sent.keys)
+        assertEquals("Pikachu des Alpes", sent.getValue("name").jsonPrimitive.content)
+        assertEquals("25", sent.getValue("number").jsonPrimitive.content)
+        assertEquals("sv3pt5", sent.getValue("setId").jsonPrimitive.content)
+        http.enqueueError(409, "CARD_IN_CATALOG")
         assertEquals(
-            CreateCardResult.Rejected(mapOf(LocalCardField.NAME to LocalCardError.TOO_LONG)),
-            repository.createLocalCard(draft, "v")
-        )
-        http.enqueueError(400, "VALIDATION_FAILED", "supertype" to "INVALID")
-        assertEquals(
-            CreateCardResult.Failed(RequestFailure.SERVER),
-            repository.createLocalCard(draft, "v")
-        )
-        http.enqueueError(429, "TOO_MANY_REQUESTS")
-        assertEquals(
-            CreateCardResult.Failed(RequestFailure.TOO_MANY_REQUESTS),
-            repository.createLocalCard(draft, "v")
+            AddResult.Failed(RequestFailure.SERVER),
+            repository.addLocal(draft, Finish.HOLO, 2)
         )
     }
 

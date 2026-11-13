@@ -28,8 +28,8 @@ sealed interface VerifyResult {
     /** The provider knows the card: the user should pick it instead of creating one. */
     data class Found(val cards: List<CatalogCard>) : VerifyResult
 
-    /** The provider answered and does not know the card; [verificationId] allows creating it. */
-    data class Absent(val verificationId: String) : VerifyResult
+    /** The provider answered and does not know the card: it may be created at the confirmation (A3.7). */
+    data object Absent : VerifyResult
 
     /** The provider did not answer. Never the same as "not listed". */
     data object Unavailable : VerifyResult

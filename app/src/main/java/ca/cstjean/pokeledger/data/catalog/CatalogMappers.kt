@@ -50,7 +50,7 @@ internal fun ApiErrorDto.localCardErrors(): Map<LocalCardField, LocalCardError> 
     errors.forEach { fieldError ->
         val field = when (fieldError.field) {
             "name" -> LocalCardField.NAME
-            "collectorNumber" -> LocalCardField.COLLECTOR_NUMBER
+            "collectorNumber", "number" -> LocalCardField.COLLECTOR_NUMBER
             "rarity" -> LocalCardField.RARITY
             else -> return@forEach
         }

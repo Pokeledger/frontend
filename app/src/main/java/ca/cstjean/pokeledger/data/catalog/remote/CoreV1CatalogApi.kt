@@ -238,36 +238,21 @@ class CoreV1CatalogApi(
             complete
         }
 
-    override suspend fun verify(body: VerifyRequestDto): Response<VerifyResponseDto> =
+    // Core main compares the printed number as stored: "025" and "25" are both tried before "absent".
+    override suspend fun verify(body: CardVerificationDto): Response<VerificationVerdictDto> =
         coreV1Response {
-            val number = requireNotNull(body.collectorNumber).substringBefore('/').trim()
+            val number = body.criteria.number.substringBefore('/').trim()
             val numbers = listOf(number, number.trimStart('0').ifEmpty { "0" }).distinct()
-            var verdict = CoreV1Verdict("absent")
+            var verdict = VerificationVerdictDto("absent")
             for (candidate in numbers) {
                 verdict = local.verify(
-                    CoreV1Verification(
-                        "card",
-                        CoreV1Criteria(requireNotNull(body.setId), body.name, candidate)
-                    )
+                    body.copy(criteria = body.criteria.copy(number = candidate))
                 ).requiredBody()
                 if (verdict.status != "absent") break
             }
-            when (verdict.status) {
-                "found" -> {
-                    // Verification can import a card. Invalidate after it has completed.
-                    invalidateSnapshot()
-                    VerifyResponseDto(
-                        "found",
-                        matches = listOf(remote.card(requireNotNull(verdict.id)).requiredBody())
-                    )
-                }
-
-                // This is a flow marker, never a server-issued verification credential. The POST
-                // /collection/items/local verifies absence again at the final confirmation.
-                "absent" -> VerifyResponseDto("absent", verificationId = "core-v1-recheck-on-add")
-
-                else -> VerifyResponseDto("unavailable")
-            }
+            // Verification can import a card. Invalidate after it has completed.
+            if (verdict.status == "found") invalidateSnapshot()
+            verdict
         }
 
     private companion object {

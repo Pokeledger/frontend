@@ -197,43 +197,40 @@ class CatalogRepositoryImplTest {
     }
 
     @Test
-    fun verify_sendsTheDraftWithoutBlankOptionalFields() = runTest {
-        http.enqueue(200, """{"verdict":"absent","verificationId":"v1"}""")
-
-        val result = repository.verify(
-            LocalCardDraft(name = " Pikachu des Alpes ", collectorNumber = " ")
+    fun verify_sendsTheCriteria_andAFoundCardIsReadAgain() = runTest {
+        http.enqueue(201, """{"status":"absent"}""")
+        val draft = LocalCardDraft(
+            name = " Pikachu des Alpes ",
+            collectorNumber = " 25 ",
+            verificationSetId = "sv3pt5"
         )
 
-        assertEquals(VerifyResult.Absent("v1"), result)
+        assertEquals(VerifyResult.Absent, repository.verify(draft))
         val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
-        assertEquals("Pikachu des Alpes", sent.getValue("name").jsonPrimitive.content)
-        assertFalse("collectorNumber" in sent)
-    }
+        assertEquals("card", sent.getValue("type").jsonPrimitive.content)
+        val criteria = sent.getValue("criteria").jsonObject
+        assertEquals("Pikachu des Alpes", criteria.getValue("name").jsonPrimitive.content)
+        assertEquals("25", criteria.getValue("number").jsonPrimitive.content)
+        assertEquals("sv3pt5", criteria.getValue("setId").jsonPrimitive.content)
 
-    @Test
-    fun verify_found_listsTheCatalogCards() = runTest {
-        http.enqueue(200, """{"verdict":"found","matches":[${CoreHttpTestSupport.CARD}]}""")
-
-        val found = repository.verify(LocalCardDraft(name = "Eevee")) as VerifyResult.Found
-
-        assertEquals(listOf("c1"), found.cards.map { it.id })
+        http.enqueue(201, """{"status":"found","id":"c1"}""")
+        http.enqueue(200, CoreHttpTestSupport.CARD)
+        val found = repository.verify(draft) as VerifyResult.Found
+        assertEquals("c1", found.cards.single().id)
+        http.enqueue(201, """{"status":"found"}""")
+        assertEquals(VerifyResult.Failed(RequestFailure.SERVER), repository.verify(draft))
     }
 
     @Test
     fun verify_unavailable_isNeverAbsent() = runTest {
-        http.enqueue(200, """{"verdict":"unavailable"}""")
+        http.enqueue(201, """{"status":"unavailable"}""")
 
         assertEquals(VerifyResult.Unavailable, repository.verify(LocalCardDraft(name = "X")))
     }
 
     @Test
-    fun verify_anAbsentVerdictWithoutAnId_orAnUnknownVerdict_isAServerProblem() = runTest {
-        http.enqueue(200, """{"verdict":"absent"}""")
-        assertEquals(
-            VerifyResult.Failed(RequestFailure.SERVER),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-        http.enqueue(200, """{"verdict":"maybe"}""")
+    fun verify_anUnknownVerdict_isAServerProblem() = runTest {
+        http.enqueue(201, """{"status":"maybe"}""")
         assertEquals(
             VerifyResult.Failed(RequestFailure.SERVER),
             repository.verify(LocalCardDraft(name = "X"))
@@ -278,9 +275,11 @@ class CatalogRepositoryImplTest {
 
     @Test
     fun verify_sendsTheCollectorNumber_andReadsItsErrors() = runTest {
-        http.enqueueError(400, "VALIDATION_FAILED", "collectorNumber" to "TOO_LONG")
+        http.enqueueError(400, "VALIDATION_FAILED", "number" to "TOO_LONG")
 
-        val result = repository.verify(LocalCardDraft(name = "X", collectorNumber = " 12/99 "))
+        val result = repository.verify(
+            LocalCardDraft(name = "X", collectorNumber = " 12/99 ", verificationSetId = "sv3pt5")
+        )
 
         assertEquals(
             VerifyResult.Rejected(
@@ -289,6 +288,9 @@ class CatalogRepositoryImplTest {
             result
         )
         val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
-        assertEquals("12/99", sent.getValue("collectorNumber").jsonPrimitive.content)
+        assertEquals(
+            "12/99",
+            sent.getValue("criteria").jsonObject.getValue("number").jsonPrimitive.content
+        )
     }
 }

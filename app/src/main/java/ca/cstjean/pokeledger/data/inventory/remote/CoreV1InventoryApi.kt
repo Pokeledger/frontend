@@ -1,7 +1,6 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
@@ -179,7 +178,7 @@ class CoreV1InventoryApi(
         )
     }
 
-    suspend fun addLocal(body: CoreV1LocalItem): Response<PossessionDto> {
+    override suspend fun addLocal(body: LocalItemRequestDto): Response<PossessionDto> {
         val identity = server.currentIdentity()
         return try {
             coreV1Response {

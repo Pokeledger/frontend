@@ -2,11 +2,13 @@ package ca.cstjean.pokeledger.data.catalog
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto
 import ca.cstjean.pokeledger.di.NetworkModule
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -124,12 +126,19 @@ class MockCatalogApiTest {
 
     @Test
     fun theVerification_answersFoundAbsentOrUnavailable() = runTest {
-        assertEquals("found", api.verify(VerifyRequestDto("eevee")).body()!!.verdict)
-        assertEquals("unavailable", api.verify(VerifyRequestDto("Unavailable")).body()!!.verdict)
-        val absent = api.verify(VerifyRequestDto(" Pikachu des Alpes ")).body()!!
-        assertEquals("absent", absent.verdict)
-        assertEquals(MockCatalogData.verificationIdFor("Pikachu des Alpes"), absent.verificationId)
-        assertEquals(400, api.verify(VerifyRequestDto(" ")).code())
-        assertEquals(400, api.verify(VerifyRequestDto("a".repeat(101))).code())
+        fun check(name: String, number: String = "133", setId: String = MockCatalogData.SET_151) =
+            CardVerificationDto("card", CardCriteriaDto(setId, name, number))
+
+        val found = api.verify(check("eevee", "0133")).body()!!
+        assertEquals("found", found.status)
+        assertEquals("sv3pt5-133", found.id)
+        assertEquals("unavailable", api.verify(check("Unavailable")).body()!!.status)
+        val absent = api.verify(check(" Pikachu des Alpes ")).body()!!
+        assertEquals("absent", absent.status)
+        assertNull(absent.id)
+        assertEquals(400, api.verify(check(" ")).code())
+        assertEquals(400, api.verify(check("a".repeat(101))).code())
+        assertEquals(400, api.verify(check("X", number = " ")).code())
+        assertEquals(400, api.verify(check("X", setId = " ")).code())
     }
 }

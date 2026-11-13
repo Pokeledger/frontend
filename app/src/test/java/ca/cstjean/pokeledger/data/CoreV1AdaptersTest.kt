@@ -61,6 +61,11 @@ class CoreV1AdaptersTest {
         catalog,
         simulation.server
     )
+    private fun verification(name: String, number: String, setId: String) =
+        ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto(
+            "card",
+            ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto(setId, name, number)
+        )
     private val card = CoreHttpTestSupport.CARD
     private fun item(id: String = "12", quantity: Int = 2) =
         """{"id":"$id","card":$card,"finish":"holo","quantity":$quantity,"duplicates":${quantity - 1}}"""
@@ -127,17 +132,10 @@ class CoreV1AdaptersTest {
         http.enqueue(200, page(card, 1))
         api.allCards(rememberForMocks = true)
         http.enqueue(200, """{"status":"found","id":"c1"}""")
-        http.enqueue(200, card)
-        api.verify(
-            ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto(
-                name = "Eevee",
-                collectorNumber = "133",
-                setId = "sv3pt5"
-            )
-        )
+        api.verify(verification("Eevee", "133", "sv3pt5"))
         http.enqueue(200, page(card.replace("c1", "c2"), 1))
         assertEquals("c2", api.allCards().single().id)
-        assertEquals(5, http.server.requestCount)
+        assertEquals(4, http.server.requestCount)
     }
 
     @Test
@@ -203,7 +201,7 @@ class CoreV1AdaptersTest {
         api.allCards()
         http.enqueue(201, item())
         real.addLocal(
-            ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem(
+            ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto(
                 "Personal",
                 "7",
                 "sv3pt5",
@@ -249,7 +247,7 @@ class CoreV1AdaptersTest {
         val repository =
             InventoryRepositoryImpl(inventory, ApiCaller(http.json), InventoryChanges())
         val draft = LocalCardDraft("Personal", "7", verificationSetId = "sv3pt5")
-        repository.createLocalCard(draft, "core-v1-recheck-on-add")
+        repository.createLocalCard(draft)
         assertEquals(0, http.server.requestCount)
         http.enqueue(201, item(quantity = 3))
         assertTrue(repository.addLocal(draft, Finish.HOLO, 3) is AddResult.Success)
@@ -376,33 +374,25 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun verificationUsesTheReleasedCriteriaAndRereadsTheFoundCard() = runTest {
+    fun verificationUsesTheReleasedCriteria_andGivesTheFoundIdToReadAgain() = runTest {
         http.enqueue(200, """{"status":"found","id":"c1"}""")
-        http.enqueue(200, card)
-        val result = catalog.verify(
-            ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto("Eevee", "133", "sv3pt5")
-        ).body()!!
-        assertEquals("found", result.verdict)
-        assertEquals("c1", result.matches.single().id)
+        val result = catalog.verify(verification("Eevee", "133", "sv3pt5")).body()!!
+        assertEquals("found", result.status)
+        assertEquals("c1", result.id)
         val request = http.server.takeRequest()
         assertEquals("/catalog/verify", request.url.encodedPath)
         val body = request.body!!.utf8()
         assertTrue(body.contains("\"criteria\""))
         assertTrue(body.contains("\"type\":\"card\""))
-        assertEquals("/catalog/cards/c1", http.server.takeRequest().url.encodedPath)
     }
 
     @Test
     fun absentAndUnavailableVerificationDoNotCreateAnything() = runTest {
-        val request = ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto(
-            "Personal",
-            "7",
-            "sv3pt5"
-        )
+        val request = verification("Personal", "7", "sv3pt5")
         http.enqueue(200, """{"status":"absent"}""")
-        assertEquals("absent", catalog.verify(request).body()!!.verdict)
+        assertEquals("absent", catalog.verify(request).body()!!.status)
         http.enqueue(200, """{"status":"unavailable"}""")
-        assertEquals("unavailable", catalog.verify(request).body()!!.verdict)
+        assertEquals("unavailable", catalog.verify(request).body()!!.status)
         assertEquals(2, http.server.requestCount)
     }
 

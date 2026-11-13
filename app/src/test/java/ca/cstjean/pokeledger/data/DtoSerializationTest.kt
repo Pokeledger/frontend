@@ -20,12 +20,13 @@ import ca.cstjean.pokeledger.data.binders.remote.DeletedBinderDto
 import ca.cstjean.pokeledger.data.binders.remote.LineageCoverageDto
 import ca.cstjean.pokeledger.data.binders.remote.RemovedEntryDto
 import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
+import ca.cstjean.pokeledger.data.catalog.remote.VerificationVerdictDto
 import ca.cstjean.pokeledger.data.common.mock.MockAccount
 import ca.cstjean.pokeledger.data.common.mock.MockState
 import ca.cstjean.pokeledger.data.common.mock.MockUserData
@@ -46,7 +47,7 @@ import ca.cstjean.pokeledger.data.goals.remote.MissingCardListDto
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
@@ -177,8 +178,9 @@ class DtoSerializationTest {
         check(CatalogPageDto.serializer())
         check(CardSetDto.serializer())
         check(CardSetListDto.serializer())
-        check(VerifyRequestDto.serializer())
-        check(VerifyResponseDto.serializer())
+        check(CardCriteriaDto.serializer())
+        check(CardVerificationDto.serializer())
+        check(VerificationVerdictDto.serializer())
     }
 
     @Test
@@ -186,7 +188,7 @@ class DtoSerializationTest {
         check(AddItemRequestDto.serializer())
         check(ChangeFinishRequestDto.serializer())
         check(RemovedItemDto.serializer())
-        check(LocalCardRequestDto.serializer())
+        check(LocalItemRequestDto.serializer())
         check(PossessionDto.serializer())
         check(PossessionPageDto.serializer())
         check(SetShelfDto.serializer())

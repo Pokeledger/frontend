@@ -79,7 +79,7 @@ class FakeCatalogRepository : CatalogRepository {
     private val matchHold = Hold<SearchResult>()
     val cardCalls = mutableListOf<String>()
     var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
-    var verifyResult: VerifyResult = VerifyResult.Absent("v1")
+    var verifyResult: VerifyResult = VerifyResult.Absent
     var cardResult: CardResult = CardResult.Success(card())
     var setsResult: SetsResult = SetsResult.Success(
         listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", supported = false))
@@ -255,11 +255,8 @@ class FakeInventoryRepository : InventoryRepository {
         return addHold.awaitOr { checkNotNull(addResult) }
     }
 
-    override suspend fun createLocalCard(
-        draft: LocalCardDraft,
-        verificationId: String
-    ): CreateCardResult {
-        created += draft to verificationId
+    override suspend fun createLocalCard(draft: LocalCardDraft): CreateCardResult {
+        created += draft to "prepared"
         return createResult
     }
 

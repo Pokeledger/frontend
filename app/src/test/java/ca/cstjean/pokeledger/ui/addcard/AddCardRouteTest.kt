@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 /** The route wires every screen action to the ViewModel: the whole flow, with fake repositories. */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class AddCardRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -111,6 +111,9 @@ class AddCardRouteTest {
 
         composeRule.onNodeWithTag(AddCardTags.MANUAL_OPEN).performScrollTo().performClick()
         composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).performTextInput("Pikachu des Alpes")
+        composeRule.onNodeWithTag(AddCardTags.MANUAL_NUMBER).performTextInput("25")
+        // A3.8: the extension to verify against is required (chosen here directly).
+        composeRule.runOnIdle { viewModel.onManualSetChange("sv3pt5") }
         composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
         composeRule.waitForIdle()
 

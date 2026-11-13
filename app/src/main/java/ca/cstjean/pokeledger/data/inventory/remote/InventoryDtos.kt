@@ -14,14 +14,17 @@ data class ChangeFinishRequestDto(val finish: String, val quantity: Int? = null)
 @Serializable
 data class RemovedItemDto(val id: String)
 
+/**
+ * A3.7: a personal card and its possession, created together at the confirmation only; Core verifies again that
+ * the catalog does not know the card. `supertype`, `rarity` and optional number/set wait for a backend decision.
+ */
 @Serializable
-data class LocalCardRequestDto(
+data class LocalItemRequestDto(
     val name: String,
-    val collectorNumber: String? = null,
-    /** `Pokémon`, `Trainer` or `Energy`, as the `supertype` of a catalog card. */
-    val supertype: String,
-    val rarity: String? = null,
-    val verificationId: String
+    val number: String,
+    val setId: String,
+    val finish: String,
+    val quantity: Int
 )
 
 @Serializable

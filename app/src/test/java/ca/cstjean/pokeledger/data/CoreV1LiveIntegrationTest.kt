@@ -219,10 +219,11 @@ class CoreV1LiveIntegrationTest {
             collectorNumber = "999999",
             verificationSetId = "base1"
         )
-        val absent = catalog.verify(
-            personalDraft
-        ) as ca.cstjean.pokeledger.domain.catalog.VerifyResult.Absent
-        inventory.createLocalCard(personalDraft, absent.verificationId)
+        assertEquals(
+            ca.cstjean.pokeledger.domain.catalog.VerifyResult.Absent,
+            catalog.verify(personalDraft)
+        )
+        inventory.createLocalCard(personalDraft)
         assertEquals(0L, (inventory.summary() as SummaryResult.Success).summary.copies)
         val local = (
             inventory.addLocal(

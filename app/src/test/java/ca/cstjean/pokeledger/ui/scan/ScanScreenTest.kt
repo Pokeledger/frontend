@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 /** The scan screen with a stand-in for the camera: every state a user can reach. */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class ScanScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

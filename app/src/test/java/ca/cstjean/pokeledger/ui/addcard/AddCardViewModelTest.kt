@@ -362,9 +362,12 @@ class AddCardViewModelTest {
 
     // --- A card the catalog does not have ---
 
+    // A3.8: the extension and the number are required before the verification, mock or real.
     private fun TestScope.manual(name: String = "Pikachu des Alpes") = viewModel().also {
         it.openManual()
         it.onManualNameChange(name)
+        it.onManualSetChange("sv3pt5")
+        it.onManualNumberChange("25")
     }
 
     @Test
@@ -412,7 +415,7 @@ class AddCardViewModelTest {
         assertEquals("Pikachu des Alpes", draft.name)
         assertEquals("12/99", draft.collectorNumber)
         assertEquals(CardCategory.TRAINER, draft.category)
-        assertEquals("v1", verificationId)
+        assertEquals("prepared", verificationId)
         val state = viewModel.state.value
         assertEquals(AddStep.DETAILS, state.step)
         assertTrue(state.selected!!.isLocal)

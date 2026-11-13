@@ -1,14 +1,15 @@
 package ca.cstjean.pokeledger.data.catalog.mock
 
+import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.PokemonListDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
+import ca.cstjean.pokeledger.data.catalog.remote.VerificationVerdictDto
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
@@ -254,31 +255,33 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         return byName || byDex
     }
 
-    override suspend fun verify(body: VerifyRequestDto): Response<VerifyResponseDto> {
+    // A3.8, like Core main: extension, name and number are required; `201` with the verdict, no stock created.
+    override suspend fun verify(body: CardVerificationDto): Response<VerificationVerdictDto> {
         delay(latencyMillis)
-        val name = body.name.trim()
+        val name = body.criteria.name.trim()
         return when {
             name.isEmpty() -> responses.invalid("name", "REQUIRED")
 
             name.length > NAME_MAX -> responses.invalid("name", "TOO_LONG")
 
-            else -> failureFor<VerifyResponseDto>(name.lowercase())
-                ?: Response.success(verdictFor(name))
+            body.criteria.setId.isBlank() -> responses.invalid("setId", "REQUIRED")
+
+            body.criteria.number.isBlank() -> responses.invalid("number", "REQUIRED")
+
+            else -> failureFor<VerificationVerdictDto>(name.lowercase())
+                ?: Response.success(HTTP_CREATED, verdictOf(body.criteria))
         }
     }
 
-    private fun verdictFor(name: String): VerifyResponseDto {
-        val known = MockCatalogData.cards.filter { it.name.equals(name, ignoreCase = true) }
+    private fun verdictOf(criteria: CardCriteriaDto): VerificationVerdictDto {
+        val known = MockCatalogData.find(criteria)
         return when {
-            known.isNotEmpty() -> VerifyResponseDto("found", matches = known)
+            known != null -> VerificationVerdictDto("found", known.id)
 
-            name.equals(MockCatalogData.UNAVAILABLE_NAME, ignoreCase = true) ->
-                VerifyResponseDto("unavailable")
+            criteria.name.trim().equals(MockCatalogData.UNAVAILABLE_NAME, ignoreCase = true) ->
+                VerificationVerdictDto("unavailable")
 
-            else -> VerifyResponseDto(
-                "absent",
-                verificationId = MockCatalogData.verificationIdFor(name)
-            )
+            else -> VerificationVerdictDto("absent")
         }
     }
 
@@ -304,6 +307,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         val SET_SORTS = setOf("release_date_desc", "name_asc")
         const val NAME_MAX = 100
         const val HTTP_FORBIDDEN = 403
+        const val HTTP_CREATED = 201
 
         fun CatalogCardDto.isScenario() = setId == MockCatalogData.SET_SCENARIOS
 

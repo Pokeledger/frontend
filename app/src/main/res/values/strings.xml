@@ -809,4 +809,9 @@
         <item>Rose</item>
         <item>Brun</item>
     </string-array>
+    <!-- A4 langue -->
+    <string name="more_language">Langue</string>
+    <string name="language_system">Système</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
 </resources>

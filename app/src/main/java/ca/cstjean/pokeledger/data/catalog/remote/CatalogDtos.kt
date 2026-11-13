@@ -53,19 +53,19 @@ data class CardSetDto(
 @Serializable
 data class CardSetListDto(val items: List<CardSetDto>)
 
+/** A3.8: the card sought, by extension, name and printed number (all required by Core main). */
 @Serializable
-data class VerifyRequestDto(
-    val name: String,
-    val collectorNumber: String? = null,
-    val setId: String? = null
-)
+data class CardCriteriaDto(val setId: String, val name: String, val number: String)
 
 @Serializable
-data class VerifyResponseDto(
-    val verdict: String,
-    val verificationId: String? = null,
-    val matches: List<CatalogCardDto> = emptyList()
-)
+data class CardVerificationDto(val type: String, val criteria: CardCriteriaDto)
+
+/**
+ * `201 {status:"found",id}`, `{status:"absent"}` or `{status:"unavailable"}` (A3.8). Found gives the id to read
+ * again; nothing is created; unavailable is a verdict, never "absent".
+ */
+@Serializable
+data class VerificationVerdictDto(val status: String, val id: String? = null)
 
 /** What was read on a physical card; absent fields are not sent. */
 @Serializable

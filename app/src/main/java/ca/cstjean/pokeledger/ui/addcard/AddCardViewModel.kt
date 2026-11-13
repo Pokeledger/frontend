@@ -471,7 +471,7 @@ class AddCardViewModel @Inject constructor(
 
     private suspend fun verifyThenCreate(draft: LocalCardDraft) {
         when (val verdict = catalog.verify(draft)) {
-            is VerifyResult.Absent -> create(draft, verdict.verificationId)
+            VerifyResult.Absent -> create(draft)
 
             is VerifyResult.Found -> updateManual {
                 copy(isChecking = false, matches = verdict.cards)
@@ -490,8 +490,8 @@ class AddCardViewModel @Inject constructor(
         }
     }
 
-    private suspend fun create(draft: LocalCardDraft, verificationId: String) {
-        when (val result = inventory.createLocalCard(draft, verificationId)) {
+    private suspend fun create(draft: LocalCardDraft) {
+        when (val result = inventory.createLocalCard(draft)) {
             is CreateCardResult.Created -> {
                 updateManual { copy(isChecking = false) }
                 selectCard(result.card)

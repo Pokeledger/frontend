@@ -1,10 +1,11 @@
 package ca.cstjean.pokeledger.data.catalog
 
+import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
+import ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
+import ca.cstjean.pokeledger.data.catalog.remote.VerificationVerdictDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
@@ -125,10 +126,14 @@ class CatalogRepositoryImpl @Inject constructor(
         }
 
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
-        val request = VerifyRequestDto(
-            name = draft.name.trim(),
-            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
-            setId = draft.verificationSetId.ifBlank { null }
+        // A3.8: the extension and the printed number are required by Core; the screen asks for them first.
+        val request = CardVerificationDto(
+            type = "card",
+            criteria = CardCriteriaDto(
+                setId = draft.verificationSetId.trim(),
+                name = draft.name.trim(),
+                number = draft.collectorNumber.trim()
+            )
         )
         return when (val outcome = caller.execute { api.verify(request) }) {
             is ApiOutcome.Success -> outcome.body.toResult()
@@ -137,14 +142,18 @@ class CatalogRepositoryImpl @Inject constructor(
         }
     }
 
-    // An "absent" verdict without a verification id, or an unknown verdict, is a server problem:
-    // it must never turn into "not listed".
-    private fun VerifyResponseDto.toResult(): VerifyResult = when (verdict) {
-        "found" -> VerifyResult.Found(matches.map { it.toDomain() })
+    // "found" gives the id of the card to read again; an id that cannot be read, or an unknown verdict, is a
+    // server problem: it must never turn into "not listed".
+    private suspend fun VerificationVerdictDto.toResult(): VerifyResult = when (status) {
+        "found" -> id?.let { found ->
+            when (val card = card(found)) {
+                is CardResult.Success -> VerifyResult.Found(listOf(card.card))
+                is CardResult.Failed -> VerifyResult.Failed(card.failure)
+                CardResult.NotFound -> VerifyResult.Failed(RequestFailure.SERVER)
+            }
+        } ?: VerifyResult.Failed(RequestFailure.SERVER)
 
-        "absent" ->
-            verificationId?.let { VerifyResult.Absent(it) }
-                ?: VerifyResult.Failed(RequestFailure.SERVER)
+        "absent" -> VerifyResult.Absent
 
         "unavailable" -> VerifyResult.Unavailable
 
