@@ -79,6 +79,21 @@ data class StoredGoal(
     val targets: List<TargetRequestDto>
 )
 
+/**
+ * A simulated import preview (N2): the copies to add per `cardId|finish`, the quantities read at the preview (to
+ * detect a change before the confirmation), and the result once confirmed.
+ */
+@Serializable
+data class StoredImport(
+    val id: String,
+    val revision: Int,
+    val expiresAtMillis: Long,
+    val additions: Map<String, Int>,
+    val existing: Map<String, Int>,
+    val ignored: Int,
+    val result: ImportSummaryDto? = null
+)
+
 /** What Core main does not keep of a binder (see [MockUserData.binderMeta]). */
 @Serializable
 data class StoredBinderMeta(val color: String? = null, val revision: Int = 0)
@@ -129,7 +144,9 @@ data class MockUserData(
      * Colour and revision of the binders of Core main, which keeps neither yet (N1, O3): simulated on this phone
      * by CoreV1BindersApi, keyed by binder id.
      */
-    val binderMeta: MutableMap<String, StoredBinderMeta> = mutableMapOf()
+    val binderMeta: MutableMap<String, StoredBinderMeta> = mutableMapOf(),
+    /** Import previews of the account (N2), by id; a confirmed one keeps its result for a replay. */
+    val imports: MutableMap<String, StoredImport> = mutableMapOf()
 ) {
     /**
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused

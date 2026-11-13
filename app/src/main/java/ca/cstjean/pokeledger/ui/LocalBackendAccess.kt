@@ -95,7 +95,8 @@ private fun usesRealCore(): Boolean = listOf(
     BuildConfig.MOCK_GOALS,
     BuildConfig.MOCK_HISTORY,
     BuildConfig.MOCK_PROFILE,
-    BuildConfig.MOCK_TRADES
+    BuildConfig.MOCK_TRADES,
+    BuildConfig.MOCK_IMPORT
 ).any { mocked -> !mocked }
 
 @Composable

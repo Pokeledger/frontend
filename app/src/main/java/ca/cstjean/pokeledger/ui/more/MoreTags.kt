@@ -9,6 +9,7 @@ object MoreTags {
     const val PROFILE = "more_profile"
     const val FRIENDS = "more_friends"
     const val LANGUAGE = "more_language"
+    const val STATISTICS = "more_statistics"
 }
 
 /** What the entries of « Plus » open. */
@@ -16,5 +17,6 @@ data class MoreActions(
     val onSignOut: () -> Unit,
     val onOpenProfile: () -> Unit = {},
     val onOpenFriends: () -> Unit = {},
-    val onOpenHistory: () -> Unit = {}
+    val onOpenHistory: () -> Unit = {},
+    val onOpenStatistics: () -> Unit = {}
 )

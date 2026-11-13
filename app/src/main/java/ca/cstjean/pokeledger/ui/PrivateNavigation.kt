@@ -56,6 +56,12 @@ import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.collection.ImportRoute
+import ca.cstjean.pokeledger.ui.collection.ImportTags
+import ca.cstjean.pokeledger.ui.collection.ImportViewModel
+import ca.cstjean.pokeledger.ui.collection.StatisticsRoute
+import ca.cstjean.pokeledger.ui.collection.StatisticsViewModel
+import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.goals.GoalDetailRoute
 import ca.cstjean.pokeledger.ui.goals.GoalDetailViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
@@ -138,6 +144,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var friendsOpen by rememberSaveable { mutableStateOf(false) }
     var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
+    // N2: the import (whole screen, from Collection) and Plus › Statistiques.
+    var importOpen by rememberSaveable { mutableStateOf(false) }
+    var statisticsOpen by rememberSaveable { mutableStateOf(false) }
+    var toolsVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
@@ -210,6 +220,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openGoalId != null) {
         openGoalId = null
     }
+    BackHandler(enabled = importOpen) { importOpen = false }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && statisticsOpen) {
+        statisticsOpen = false
+    }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
         editorOpen = false
@@ -255,6 +269,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 goalSaved = openGoalId == null
                 editorOpen = false
             }
+        )
+
+        importOpen -> ImportRoute(
+            viewModel = hiltViewModel<ImportViewModel>(key = "import-$session-$toolsVisit"),
+            onClose = { importOpen = false }
         )
 
         addOpen -> AddCardRoute(
@@ -320,7 +339,18 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     openSetName = it.setName
                                     openSetKey = it.key
                                 },
-                                exportAction = { InventoryExportButton(export) },
+                                exportAction = {
+                                    PillButton(
+                                        text = stringResource(R.string.import_open),
+                                        onClick = {
+                                            toolsVisit++
+                                            importOpen = true
+                                        },
+                                        tag = ImportTags.OPEN,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+                                    InventoryExportButton(export)
+                                },
                                 exportStatus = { InventoryExportStatus(export) },
                                 bindersContent = {
                                     LaunchedEffect(Unit) { binders.open() }
@@ -412,6 +442,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             PublicProfileRoute(viewModel, onBack = { publicProfileId = null })
                         }
 
+                        statisticsOpen -> StatisticsRoute(
+                            viewModel = hiltViewModel<StatisticsViewModel>(
+                                key = "statistics-$session-$toolsVisit"
+                            ),
+                            onBack = { statisticsOpen = false }
+                        )
+
                         friendsOpen -> FriendsRoute(
                             viewModel = hiltViewModel<FriendsViewModel>(
                                 key = "friends-$session-$tradeVisit"
@@ -435,6 +472,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             actions = MoreActions(
                                 onSignOut = onSignOut,
                                 onOpenHistory = { historyOpen = true },
+                                onOpenStatistics = {
+                                    toolsVisit++
+                                    statisticsOpen = true
+                                },
                                 onOpenFriends = {
                                     tradeVisit++
                                     friendsOpen = true

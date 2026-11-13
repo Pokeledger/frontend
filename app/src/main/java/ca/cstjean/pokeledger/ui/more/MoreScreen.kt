@@ -24,6 +24,7 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** « Plus » account hub: profile, friends, collection history and sign-out. */
 @Composable
+@Suppress("LongMethod") // One block per entry of the hub.
 fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
@@ -69,6 +70,12 @@ fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Mod
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.HISTORY)
             ) {
                 Text(stringResource(R.string.more_history))
+            }
+            OutlinedButton(
+                onClick = actions.onOpenStatistics,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.STATISTICS)
+            ) {
+                Text(stringResource(R.string.more_statistics))
             }
             LanguageChoice()
             OutlinedButton(
