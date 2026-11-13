@@ -130,6 +130,8 @@ Preuves locales ignorées : `build/integration-evidence/overnight-galaxy-test3.l
 
 Après les changements CI : **1 251 tests complets réussis**, aucun échec ni test ignoré, couverture **95,98 %**, récupération **100 %**, analyses vertes, en **4 min 35 s** sur le poste avec 3 Go de tas Gradle et deux workers. Le test HTTP réel était activé. Voir [`ci-performance.md`](ci-performance.md) pour distinguer ce résultat local du runner distant et de la revue Claude inchangée.
 
+Après les corrections de revue : **1 252 tests complets réussis**, aucun échec ni test ignoré, couverture **95,97 %**, récupération **100 %**, analyses vertes, en **4 min 16 s** avec les mêmes réglages et le test HTTP réel activé. Les erreurs de sérialisation après un déplacement déclenchent aussi l’avertissement de placement potentiellement partiel et la relecture. Les deux traces statiques sont dans [`review-evidence/`](review-evidence/); elles ne prétendent pas avoir exécuté ces tests.
+
 Les tests de contrats `CoreV1AdaptersTest` emploient de vraies requêtes HTTP avec les formes v0.1.0 (pagination complète, erreur d’une page suivante, routes, ids de classeur/lien/possession, absence d’écriture avant confirmation, ordre partiellement sauvegardé).
 
 Les parcours existants avec comptes de démonstration se lancent avec :
