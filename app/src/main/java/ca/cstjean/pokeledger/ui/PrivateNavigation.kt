@@ -73,6 +73,8 @@ import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
+import ca.cstjean.pokeledger.ui.profile.ProfileRoute
+import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
 import java.util.UUID
 import kotlin.random.Random
@@ -117,6 +119,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
     // The history, open over the « Plus » tab (read only: there is no restoration).
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var profileVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
@@ -129,6 +133,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
+    val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
 
     // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
     fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
@@ -157,6 +162,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         binderId = null
         openSetKey = null
         historyOpen = false
+        profileOpen = false
         openGoalId = null
         goalSaved = false
         tab = next
@@ -187,6 +193,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     // Back from the history returns to « Plus », not to Collection.
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && historyOpen) {
         historyOpen = false
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && profileOpen) {
+        profileOpen = false
     }
 
     when {
@@ -318,13 +327,25 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
-                    MainTab.MORE -> if (historyOpen) {
-                        HistoryRoute(viewModel = history, onBack = { historyOpen = false })
-                    } else {
-                        MoreScreen(
+                    MainTab.MORE -> when {
+                        profileOpen -> ProfileRoute(
+                            viewModel = profile,
+                            onBack = { profileOpen = false }
+                        )
+
+                        historyOpen -> HistoryRoute(
+                            viewModel = history,
+                            onBack = { historyOpen = false }
+                        )
+
+                        else -> MoreScreen(
                             user = user,
                             onSignOut = onSignOut,
-                            onOpenHistory = { historyOpen = true }
+                            onOpenHistory = { historyOpen = true },
+                            onOpenProfile = {
+                                profileVisit++
+                                profileOpen = true
+                            }
                         )
                     }
                 }

@@ -65,6 +65,34 @@
     <string name="scan_title">Scanner</string>
     <string name="more_title">More</string>
     <string name="more_profile">Profile</string>
+    <string name="more_edit_profile">View or edit my profile</string>
+
+    <!-- Profile customization (P2A26E1-71). -->
+    <string name="profile_title">My profile</string>
+    <string name="profile_back">‹ More</string>
+    <string name="profile_loading">Loading profile…</string>
+    <string name="profile_private_heading">Account information</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_username">Username</string>
+    <string name="profile_public_heading">Editable information</string>
+    <string name="profile_empty">No profile details yet.</string>
+    <string name="profile_display_name">Display name</string>
+    <string name="profile_bio">Bio</string>
+    <string name="profile_not_set">Not set</string>
+    <string name="profile_name_limit">Up to %1$d characters.</string>
+    <string name="profile_bio_limit">Up to %1$d characters.</string>
+    <string name="profile_error_too_long">This value exceeds the allowed length.</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_saving">Saving…</string>
+    <string name="profile_cancel">Cancel</string>
+    <string name="profile_saved">Profile saved.</string>
+    <string name="profile_error_network">Couldn’t reach the server. Your changes are still here.</string>
+    <string name="profile_error_session">Your session expired. Sign in again.</string>
+    <string name="profile_error_rejected">The server rejected these changes. Check the fields and try again.</string>
+    <string name="profile_error_server">The profile could not be loaded or saved. Try again.</string>
+    <string name="profile_retry">Try again</string>
+    <string name="profile_retry_save">Retry save</string>
 
 <string name="app_tagline">Your Pokémon card collection, always up to date.</string>
 
@@ -614,4 +642,9 @@
     <string name="filter_set_all">Entire catalogue</string>
     <string name="filter_set_clear_search">Clear search</string>
     <string name="history_demo_notice">Demo data — simulated history.</string>
+    <string name="local_backend_title">Development server</string>
+    <string name="local_backend_rationale">This development build uses a local server. Allow local network access to connect to it.</string>
+    <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
+    <string name="local_backend_settings">Open settings</string>
+    <string name="local_backend_allow">Allow local network access</string>
 </resources>

@@ -68,6 +68,34 @@
     <string name="scan_title">Scanner</string>
     <string name="more_title">Plus</string>
     <string name="more_profile">Profil</string>
+    <string name="more_edit_profile">Consulter ou modifier mon profil</string>
+
+    <!-- Profil personnalisé (P2A26E1-71). -->
+    <string name="profile_title">Mon profil</string>
+    <string name="profile_back">‹ Plus</string>
+    <string name="profile_loading">Chargement du profil…</string>
+    <string name="profile_private_heading">Informations du compte</string>
+    <string name="profile_email">Courriel</string>
+    <string name="profile_username">Nom d’utilisateur</string>
+    <string name="profile_public_heading">Informations modifiables</string>
+    <string name="profile_empty">Aucun détail personnalisé pour le moment.</string>
+    <string name="profile_display_name">Nom affiché</string>
+    <string name="profile_bio">Description</string>
+    <string name="profile_not_set">Non renseigné</string>
+    <string name="profile_name_limit">Au plus %1$d caractères.</string>
+    <string name="profile_bio_limit">Au plus %1$d caractères.</string>
+    <string name="profile_error_too_long">Cette valeur dépasse la longueur autorisée.</string>
+    <string name="profile_edit">Modifier</string>
+    <string name="profile_save">Enregistrer</string>
+    <string name="profile_saving">Enregistrement…</string>
+    <string name="profile_cancel">Annuler</string>
+    <string name="profile_saved">Profil enregistré.</string>
+    <string name="profile_error_network">Impossible de joindre le serveur. Votre saisie est conservée.</string>
+    <string name="profile_error_session">La session a expiré. Connectez-vous de nouveau.</string>
+    <string name="profile_error_rejected">Le serveur a refusé cette modification. Vérifiez les champs et réessayez.</string>
+    <string name="profile_error_server">Le profil n’a pas pu être chargé ou enregistré. Réessayez.</string>
+    <string name="profile_retry">Réessayer</string>
+    <string name="profile_retry_save">Réessayer l’enregistrement</string>
 
 <string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
 
@@ -630,4 +658,9 @@
     <string name="filter_set_all">Tout le catalogue</string>
     <string name="filter_set_clear_search">Effacer la recherche</string>
     <string name="history_demo_notice">Données de démonstration — historique simulé.</string>
+    <string name="local_backend_title">Serveur de développement</string>
+    <string name="local_backend_rationale">Cette version de développement utilise un serveur local. Autorisez l’accès au réseau local pour vous y connecter.</string>
+    <string name="local_backend_denied">Accès au réseau local refusé. Autorisez cet accès pour vous connecter au serveur de développement. Si nécessaire, ouvrez les paramètres de l’application.</string>
+    <string name="local_backend_settings">Ouvrir les paramètres</string>
+    <string name="local_backend_allow">Autoriser le réseau local</string>
 </resources>
