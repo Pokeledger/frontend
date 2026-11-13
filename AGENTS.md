@@ -135,6 +135,15 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   sessions; code de démonstration `123456`, expiration 15 minutes, cinq essais, renvoi après 60 secondes.
   Les secrets restent en mémoire et sont effacés à la sortie; seuls le courriel et l'étape survivent
   à la mort du processus. Textes FR/EN présents, APK toujours français seulement.
+- **Profil personnalisé** (P2A26E1-71) : Plus › Profil affiche le courriel et le nom d'utilisateur en lecture
+  seule; nom affiché et description facultatifs modifiables, validation et annulation. Les routes Auth
+  (`GET/PUT /auth/profile`) sont proposées dans [`profile-contract.md`](profile-contract.md), faute de route
+  backend publiée. Le mock a son interrupteur (`pokeledger.mock.profile`, vrai par défaut), car Auth est
+  réel en debug et la route n'existe pas (l'écran affichait « Impossible de joindre le serveur »). Avec Auth
+  réel, le profil est gardé dans les données simulées du compte connecté; la session ne donne pas le
+  courriel, qui n'est alors pas affiché. Le mock persiste les changements et fournit les cas vide, réseau,
+  serveur et refus. Les valeurs d'identification restent obligatoires à l'inscription; le profil
+  ne règle pas le thème.
 - **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
   classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
   dans les préférences privées de l'application debug. Avant, tout vivait en mémoire : un compte créé disparaissait

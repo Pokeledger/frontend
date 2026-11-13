@@ -8,7 +8,11 @@ import javax.inject.Provider
 sealed interface MockIdentity {
     data class Simulated(val token: String) : MockIdentity
 
-    data class Remote(val userId: String, val sessionKey: String? = null) : MockIdentity
+    data class Remote(
+        val userId: String,
+        val sessionKey: String? = null,
+        val username: String? = null
+    ) : MockIdentity
 }
 
 fun interface MockIdentitySource {
@@ -33,7 +37,8 @@ class SessionMockIdentitySource(
                             .digest(token.toByteArray()).joinToString("") { byte ->
                                 "%02x".format(byte)
                             }
-                    }
+                    },
+                    it.user.username
                 )
             }
         }

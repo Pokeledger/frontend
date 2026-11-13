@@ -15,7 +15,7 @@ Rareté, Finition, Quantité; l'onglet Doubles liste les possessions en double a
 rafraîchir »),
 **Catalogue** (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres), **Scan**
 (caméra et lecture du texte, voir « Scénarios du scan »), **Objectifs** (pourcentage, exemplaires acquis, cibles et manquants par objectif, cartes secrètes à part et cartes manquantes) et **Plus**
-(profil, **Historique** de la collection, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
+(profil consultable et modifiable, **Historique** de la collection, déconnexion). Toucher une carte ouvre la « Fiche de la carte » (possédées par finition,
 édition de quantité et de finition, retrait confirmé, ajout à la collection). La session est gardée chiffrée sur l'appareil : rouvrir
 l'application ne redemande pas la connexion.
 
@@ -27,6 +27,7 @@ Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est 
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
 [`docs/api/inventory.md`](docs/api/inventory.md), [`docs/api/history.md`](docs/api/history.md),
 [`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). Les routes proposées ne prouvent pas leur livraison : [backend-integration.md](backend-integration.md) précise les routes de main/v0.1.0 réellement branchées et les adaptations. Les mocks ne constituent pas un mode hors ligne de l'application finale.
+Le profil utilise les champs modifiables et les routes proposées dans [`profile-contract.md`](profile-contract.md); courriel et nom d'utilisateur restent en lecture seule.
 Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
 ## Prérequis
@@ -70,6 +71,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
 | `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
+| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PUT /auth/profile`, route absente du backend) est simulé, même avec Auth réel; le nom d'utilisateur vient alors de la session et le courriel n'est pas affiché. Même règle que `mock.auth` |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
@@ -144,6 +146,15 @@ expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `se
 `toomany@` et `refused@` du domaine `pokeledger.test` simulent réseau, serveur, limitation et refus.
 Le contrat et ses choix **proposés** au backend sont dans
 [`password-recovery-contract.md`](password-recovery-contract.md).
+
+### Profil personnalisé (P2A26E1-71)
+
+Depuis **Plus**, « Consulter ou modifier mon profil » affiche le courriel et le nom d'utilisateur en
+lecture seule. Le nom affiché et la description sont facultatifs; le compte Ash contient des exemples,
+et les nouveaux comptes partent d'un profil vide. Les sauvegardes sont persistées dans le mock commun.
+Le profil a son propre interrupteur (`pokeledger.mock.profile`) : avec Auth réel, il reste simulé pour le
+compte connecté, sans ligne Courriel puisque la session ne le donne pas.
+Les scénarios de panne et le contrat des routes proposées sont dans [`profile-contract.md`](profile-contract.md).
 
 ### Scénarios des mocks Catalogue et Inventaire
 

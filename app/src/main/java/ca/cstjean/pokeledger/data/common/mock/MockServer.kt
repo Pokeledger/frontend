@@ -51,7 +51,9 @@ data class MockAccount(
     val email: String,
     val username: String,
     val passwordHash: String,
-    val role: String
+    val role: String,
+    val displayName: String? = null,
+    val bio: String? = null
 ) {
     fun matches(identifier: String) = email == identifier || username.lowercase() == identifier
 
@@ -117,7 +119,10 @@ data class MockUserData(
     val binders: MutableList<StoredBinder> = mutableListOf(),
     val history: MutableList<StoredHistoryEvent> = mutableListOf(),
     /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
-    val historyScenario: String? = null
+    val historyScenario: String? = null,
+    /** Profile of an account signed in with real Auth, which has no simulated [MockAccount]. */
+    val displayName: String? = null,
+    val bio: String? = null
 ) {
     /**
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
