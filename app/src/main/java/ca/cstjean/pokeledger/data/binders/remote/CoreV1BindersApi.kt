@@ -22,6 +22,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -233,6 +234,8 @@ class CoreV1BindersApi(
                 if (failure.code() == HTTP_UNAUTHORIZED) throw failure
                 refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
             } catch (_: IOException) {
+                refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
+            } catch (_: SerializationException) {
                 refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
             }
         }

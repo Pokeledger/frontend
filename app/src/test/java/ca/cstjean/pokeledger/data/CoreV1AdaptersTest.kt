@@ -316,6 +316,19 @@ class CoreV1AdaptersTest {
     }
 
     @Test
+    fun unreadableMoveResponseAlsoReportsPossiblePartialSave() = runTest {
+        http.enqueue(
+            200,
+            """[{"id":3,"itemId":12,"position":0},{"id":4,"itemId":13,"position":1}]"""
+        )
+        http.enqueue(200, """{"id":4,"itemId":13,"position":0}""")
+        http.enqueue(200, "{}")
+        val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
+        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3")))
+        assertEquals(3, http.server.requestCount)
+    }
+
+    @Test
     fun pokemonChoicesNeverInventSpeciesNamesFromCardNames() = runTest {
         http.enqueue(200, page(card, 1))
         val species = catalog.pokemon().body()!!.items.single()
