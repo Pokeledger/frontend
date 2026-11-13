@@ -49,15 +49,21 @@ class GoalProgressTest {
             listOf(target("a", 2, owned = 1), target("b", 1, owned = 4), target("c"))
         )
 
-        assertEquals(GoalProgress(1, 3), goal.progress)
+        assertEquals(GoalProgress(1, 3, acquired = 2, target = 4, missing = 2), goal.progress)
     }
 
     @Test
     fun inASetGoal_theSecretCardsAreLeftOut_elsewhereTheyCount() {
         val targets = listOf(target("a", owned = 1), target("s", owned = 1, secret = true))
 
-        assertEquals(GoalProgress(1, 1), GoalRules.progress(GoalKind.SET, targets))
-        assertEquals(GoalProgress(2, 2), GoalRules.progress(GoalKind.WISHLIST, targets))
+        assertEquals(
+            GoalProgress(1, 1, acquired = 1, target = 1, missing = 0),
+            GoalRules.progress(GoalKind.SET, targets)
+        )
+        assertEquals(
+            GoalProgress(2, 2, acquired = 2, target = 2, missing = 0),
+            GoalRules.progress(GoalKind.WISHLIST, targets)
+        )
     }
 
     @Test

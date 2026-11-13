@@ -1,6 +1,7 @@
 # Contrat API — Objectifs et wishlist (`/goals/*`)
 
-Récit P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-13, backend BE-12). Service : **Core**.
+Récits P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-13, backend BE-12) et P2A26E1-40
+« Calculer la progression des objectifs » (RU12). Service : **Core**.
 
 > **Statut : proposé par le frontend, à valider par le backend.** Core n'a encore aucune route d'objectifs
 > (relevé de toutes les branches le 2026-11-05).
@@ -66,15 +67,24 @@ L'application n'affiche un succès **qu'après** la réponse `2xx`; elle relit e
 {
   "items": [
     { "id": "5d0c…", "name": "Ma wishlist", "kind": "wishlist", "setId": null, "setName": null, "targetCount": 3,
-      "progress": { "completed": 1, "total": 3 } },
+      "progress": { "completed": 1, "total": 3, "acquired": 4, "target": 7, "missing": 3 } },
     { "id": "7a1e…", "name": "Compléter 151", "kind": "set", "setId": "sv3pt5", "setName": "151", "targetCount": 10,
-      "progress": { "completed": 6, "total": 10 } }
+      "progress": { "completed": 6, "total": 9, "acquired": 6, "target": 9, "missing": 3 },
+      "secretProgress": { "completed": 0, "total": 1, "acquired": 0, "target": 1, "missing": 1 } }
   ]
 }
 ```
 
 Trié par nom. `targetCount` compte toutes les cartes recherchées (base et secrètes); `progress` suit la règle
 des principes. Sans `progress`, l'application ne compte aucune carte atteinte (aucun succès inventé).
+
+Quantités de `progress` et de `secretProgress` (P2A26E1-40, **proposition à valider par le backend**) : en
+**cartes** `completed` sur `total`; en **exemplaires** `acquired` (somme de `min(owned, targetQuantity)`, RM-GOL-06),
+`target` (somme des `targetQuantity`) et `missing` (somme de `max(targetQuantity − owned, 0)`). Une valeur
+absente vaut 0 (`missing` est alors déduit de `target − acquired`); sans `target`, l'écran n'affiche pas la
+ligne des exemplaires. `secretProgress` ne paraît que pour un objectif d'extension qui contient des cartes
+secrètes (RM-GOL-09, Q8) : elles ne sont **jamais** dans `progress` ni dans son pourcentage. Une wishlist et un
+objectif ont les mêmes règles (RM-GOL-01, Q19); les secrètes qu'ils contiennent comptent dans `progress`.
 
 ### `GET /goals/missing`
 
@@ -102,7 +112,8 @@ Une carte d'une priorité inconnue est ignorée.
   "kind": "set",
   "setId": "sv3pt5",
   "setName": "151",
-  "progress": { "completed": 0, "total": 1 },
+  "progress": { "completed": 0, "total": 1, "acquired": 1, "target": 2, "missing": 1 },
+  "secretProgress": null,
   "targets": [
     {
       "card": { "id": "sv3pt5-133", "name": "Eevee", "setId": "sv3pt5", "setName": "151", "number": "133",
@@ -179,13 +190,21 @@ Supprime l'objectif et ses cartes recherchées; **l'inventaire et les autres obj
   Moyenne, Basse). Création, modification, suppression avec confirmation. Rien n'est écrit localement : la
   liste et les cartes manquantes sont relues à chaque ouverture de l'onglet, donc la progression suit les
   cartes ajoutées depuis.
+- Chaque objectif affiche : le pourcentage (cartes atteintes sur cartes comptées, entre 0 et 100 %, « — » pour un
+  objectif vide), « 4 sur 7 exemplaires · manque 3 », « Objectif terminé » quand toutes les cartes sont atteintes
+  (jamais pour un objectif vide) et, pour une extension, « Cartes secrètes : 1 sur 1 · 0 exemplaire manquant » à
+  part. Chargement, liste vide, erreur réseau (avec « Réessayer », la liste affichée restant en place en cas
+  d'échec d'une relecture) et objectif terminé sont des états distincts. Tirer la liste vers le bas la relit, même vide ou en erreur. Les mots « exemplaire » et « manquant » s’accordent (pluriels Android).
 - Le mock (`pokeledger.mock.goals=true`) garde les objectifs du compte connecté dans le serveur simulé
   (`MockServer`, persistant), lit `owned` dans l'inventaire simulé et calcule la progression avec la même règle
   que l'application (`GoalRules.progress`). Le compte de démo Ash démarre avec « Famille Évoli » (6 cartes sur
   9) et « Extension 151 » (`MockSeed`).
 - Points à confirmer avec le backend (P2A26E1-17) : unicité de la wishlist, règle de doublon, plafonds
   (100 objectifs, nombre de cartes par objectif), routes `GET /goals/missing` et `GET /sets`, règle de
-  progression (RM-GOL-11 avec le client).
+  progression (RM-GOL-11 avec le client), quantités et `secretProgress` de P2A26E1-40.
+  **RM-GOL-11 reste ouverte** (toutes les finitions ou une seule par carte) : la règle appliquée est « exemplaires de
+  toutes les finitions additionnés », isolée dans `GoalTarget` et `GoalRules`; si le client choisit l'autre règle, seul
+  le calcul de `owned` / « atteinte » change, pas le format.
 
 ## Couverture des règles RM-GOL
 

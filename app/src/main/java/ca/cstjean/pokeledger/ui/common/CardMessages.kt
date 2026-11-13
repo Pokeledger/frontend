@@ -77,6 +77,7 @@ fun categoryLabel(category: CardCategory): Int = when (category) {
     CardCategory.POKEMON -> R.string.category_pokemon
     CardCategory.TRAINER -> R.string.category_trainer
     CardCategory.ENERGY -> R.string.category_energy
+    CardCategory.UNKNOWN -> R.string.category_unknown
 }
 
 @StringRes

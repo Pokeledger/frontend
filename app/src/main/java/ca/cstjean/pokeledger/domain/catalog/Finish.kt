@@ -18,7 +18,8 @@ enum class Finish(val apiValue: String) {
 enum class CardCategory(val apiValue: String) {
     POKEMON("Pokémon"),
     TRAINER("Trainer"),
-    ENERGY("Energy");
+    ENERGY("Energy"),
+    UNKNOWN("Unknown");
 
     companion object {
         fun fromApi(value: String?): CardCategory? {

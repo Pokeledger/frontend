@@ -3,6 +3,9 @@ package ca.cstjean.pokeledger.data.common.mock
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import ca.cstjean.pokeledger.data.history.mock.MockHistoryScenarios
+import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
+import java.time.Instant
 
 /**
  * First state of the simulated server: the ready-made accounts of [MockAuthScenarios], and for Ash an
@@ -37,10 +40,37 @@ object MockSeed {
                 "Expire",
                 MockAuthScenarios.USER_PASSWORD,
                 "user"
+            ),
+            failingAccount(
+                MockHistoryScenarios.OFFLINE_ID,
+                MockHistoryScenarios.OFFLINE_EMAIL,
+                "Historique_Hors_Ligne"
+            ),
+            failingAccount(
+                MockHistoryScenarios.SERVER_ERROR_ID,
+                MockHistoryScenarios.SERVER_ERROR_EMAIL,
+                "Historique_Erreur"
+            ),
+            failingAccount(
+                MockHistoryScenarios.TOO_MANY_REQUESTS_ID,
+                MockHistoryScenarios.TOO_MANY_REQUESTS_EMAIL,
+                "Historique_Trop"
             )
         ),
-        users = mutableMapOf(ASH_ID to ashData())
+        users = mutableMapOf(
+            ASH_ID to ashData(),
+            MockHistoryScenarios.OFFLINE_ID to failingHistory(MockHistoryScenarios.OFFLINE),
+            MockHistoryScenarios.SERVER_ERROR_ID to
+                failingHistory(MockHistoryScenarios.SERVER_ERROR),
+            MockHistoryScenarios.TOO_MANY_REQUESTS_ID to
+                failingHistory(MockHistoryScenarios.TOO_MANY_REQUESTS)
+        )
     )
+
+    private fun failingHistory(scenario: String) = MockUserData(historyScenario = scenario)
+
+    private fun failingAccount(id: String, email: String, username: String) =
+        account(id, email, username, MockAuthScenarios.USER_PASSWORD, "user")
 
     fun account(id: String, email: String, username: String, password: String, role: String) =
         MockAccount(id, email, username, MockServer.hash(id, password), role)
@@ -66,6 +96,8 @@ object MockSeed {
                 quantity = quantity
             )
         }.toMutableList(),
+        binders = ashBinders(),
+        history = ashHistory(),
         goals = mutableListOf(
             StoredGoal(
                 id = "seed-goal-eevee",
@@ -95,6 +127,74 @@ object MockSeed {
                     .map { target(it.id, 1, "medium") }
             )
         )
+    )
+
+    /** Stable examples for the explicitly simulated history of a real account. */
+    fun demoHistory(): MutableList<StoredHistoryEvent> = ashHistory()
+
+    // One import and 25 movements: more than a page; shared instants exercise stable ordering.
+    private fun ashHistory(): MutableList<StoredHistoryEvent> {
+        val start = Instant.parse("2026-11-01T14:00:00Z").toEpochMilli()
+        val movements = listOf(
+            Triple("acquisition", "sv3pt5-25", "normal" to 3),
+            Triple("acquisition", "sv3pt5-133", "holo" to 1),
+            Triple("acquisition", "sv3pt5-133", "normal" to 1),
+            Triple("correction", "sv3pt5-135", "normal" to 1),
+            Triple("acquisition", "sv3pt5-136", "reverse" to 1),
+            Triple("removal", "sv8pt5-11", "holo" to -1),
+            Triple("acquisition", "sv8pt5-34", "holo" to 1),
+            Triple("acquisition", "sv1-189", "normal" to 2),
+            Triple("correction", "sve-3", "normal" to -1),
+            Triple("acquisition", "sve-3", "normal" to 4)
+        )
+        val events = mutableListOf(
+            StoredHistoryEvent(
+                id = 1,
+                type = "import",
+                occurredAtMillis = start,
+                summary = ImportSummaryDto(
+                    copiesAdded = 214,
+                    cardsCreated = 160,
+                    cardsUpdated = 40,
+                    unrecognized = 3
+                )
+            )
+        )
+        repeat(25) { index ->
+            val (type, cardId, finishAndDelta) = movements[index % movements.size]
+            events += StoredHistoryEvent(
+                id = index + 2,
+                type = type,
+                // Every ten hours or so; events 10 and 11 happen at the same instant.
+                occurredAtMillis = start + (
+                    if (index ==
+                        9
+                    ) {
+                        index
+                    } else {
+                        index + 1
+                    }
+                    ) * TEN_HOURS_MILLIS,
+                cardId = cardId,
+                finish = finishAndDelta.first,
+                quantityDelta = finishAndDelta.second
+            )
+        }
+        return events
+    }
+
+    private const val TEN_HOURS_MILLIS = 10L * 60 * 60 * 1000
+
+    // The Eevee family in a personal order that is not the order of the numbers, and an empty binder.
+    private fun ashBinders() = mutableListOf(
+        StoredBinder(
+            id = "seed-binder-eevee",
+            name = "Famille Évoli",
+            entries = listOf(7, 5, 6, 3, 9, 8).map {
+                StoredBinderEntry("seed-entry-$it", "seed-possession-$it")
+            }
+        ),
+        StoredBinder(id = "seed-binder-trade", name = "À échanger")
     )
 
     private fun target(cardId: String, quantity: Int, priority: String) =

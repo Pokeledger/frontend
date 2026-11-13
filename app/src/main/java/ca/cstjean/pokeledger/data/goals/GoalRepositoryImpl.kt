@@ -7,10 +7,12 @@ import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.data.goals.remote.GoalCreateRequestDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalDto
+import ca.cstjean.pokeledger.data.goals.remote.GoalProgressDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalSummaryDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalTargetDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalUpdateRequestDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalsApi
+import ca.cstjean.pokeledger.data.goals.remote.PreparedGoalReads
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
@@ -74,8 +76,14 @@ class GoalRepositoryImpl @Inject constructor(
         is ApiOutcome.Failed -> GoalsResult.Failed(outcome.failure)
     }
 
-    override suspend fun get(id: String): GoalResult =
-        when (val outcome = caller.execute { api.getGoal(id) }) {
+    override suspend fun get(id: String): GoalResult = readGoal { api.getGoal(id) }
+
+    override suspend fun getForList(id: String): GoalResult = readGoal {
+        (api as? PreparedGoalReads)?.getPreparedGoal(id) ?: api.getGoal(id)
+    }
+
+    private suspend fun readGoal(call: suspend () -> Response<GoalDto>): GoalResult =
+        when (val outcome = caller.execute(call)) {
             is ApiOutcome.Success -> outcome.body.toDomain()?.let { GoalResult.Success(it) }
                 ?: GoalResult.Failed(RequestFailure.SERVER)
 
@@ -163,10 +171,18 @@ class GoalRepositoryImpl @Inject constructor(
             kind = it,
             setName = setName,
             targetCount = targetCount,
-            progress = progress?.let { p -> GoalProgress(p.completed, p.total) }
-                ?: GoalProgress(0, targetCount)
+            progress = progress?.toDomain() ?: GoalProgress(0, targetCount),
+            secretProgress = secretProgress?.toDomain()
         )
     }
+
+    private fun GoalProgressDto.toDomain() = GoalProgress(
+        completed = completed,
+        total = total,
+        acquired = acquired,
+        target = target,
+        missing = missing ?: (target - acquired).coerceAtLeast(0)
+    )
 
     private fun GoalDto.toDomain(): Goal? = GoalKind.fromApi(kind)?.let {
         Goal(

@@ -40,30 +40,85 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
+- **Intégration main / v0.1.0 (12 novembre 2026)** : les versions main des quatre services sont figées et détaillées dans [`backend-integration.md`](backend-integration.md), avec les routes branchées, adaptations temporaires autorisées et besoins backend. Cette section remplace les anciennes mentions ci-dessous « Core n’a aucune route » pour les fonctionnalités livrées. Debug normal : Auth, catalogue, inventaire et classeurs réels. Récupération, correspondances du scan, objectifs/progression, historique, photos/couverture et export restent simulés avec des interrupteurs distincts. Les vues sans route (extensions, Pokémon, rayons et totaux) lisent temporairement **toutes** les pages nécessaires; jamais de total partiel. Les numéros Pokémon ne donnent pas lieu à des noms inventés. Les tris de classeurs sont temporairement des projections Android; les déplacements unitaires de Core ne sont pas atomiques : une erreur entraîne un avertissement et une relecture. Carte hors catalogue : extension de vérification et numéro requis, catégorie/rareté masquées en mode réel; création de la carte et de la possession dans un seul POST à la confirmation. Les photos sont locales au téléphone tant que leur backend manque; la récupération simulée ne réinitialise aucun compte Auth réel. Les scénarios de parcours et la couverture utilisent `-Ppokeledger.testMocks=true`; cette option ne sert pas aux essais du serveur. Les décisions serveur et les contournements remplacent temporairement les passages correspondants de la table technique ci-dessous, sans modifier les règles client.
+
 - **Écrans selon la maquette Évoli (P2A26E1-143)** : après la connexion, une barre du bas (`MainTab`) mène à
   Collection, Catalogue, Scan, Objectifs et Plus; l'accueil provisoire est supprimé. Collection : onglets
-  Inventaire (grille d'**une vignette par carte**, finitions regroupées « 2 (Normale ×1, Holo ×1) », recherche et
-  filtres Extension, Rareté, Finition envoyés au serveur, « + Ajouter ») et Classeur (« Bientôt disponible »).
-  Catalogue : toutes les cartes page par page, recherche par nom, n° Pokédex ou n° de collection (sélecteur
-  dans le champ), filtres Extension, Rareté, Finition, Catégorie; parcourir une extension = filtre Extension.
-  Fiche de la carte (depuis la collection ou le catalogue) : rareté, catégorie, possédées par finition avec
-  « Changer la finition », classeurs « bientôt », « Ajouter à ma collection » (ouvre l'ajout sur cette carte),
-  « Ajouter à un classeur » désactivé. Scan : écran provisoire avec « Recherche manuelle » (l'ajout existant).
+  Inventaire (par défaut « Par extension » : **une ligne par extension**, trois cartes en vue et les autres à faire
+  glisser, lue par pages d'extensions (`GET /collection/sets`); toucher le nom de l'extension ou « Voir tout » ouvre
+  toutes ses cartes; ou « Par carte »; « Par extension | Par carte | Filtres (n) » sont trois puces de même taille, centrées, sous la recherche. Les
+  filtres sont **cachés au départ** (P2A26E1-147 : la liste prend la place) et s'ouvrent avec « Filtres », qui
+  compte ceux en usage : une seule ligne Rareté | Finition | Pokémon | Ordre. « Ordre » (`QUANTITY_ORDER`) est
+  le nom (défaut) ou la quantité, croissante ou décroissante : en Par extension il
+  ordonne les extensions selon le nombre de cartes possédées (`GET /collection/sets?sort=cards|cards_asc`), en Par
+  carte les cartes selon leurs exemplaires (ce qui passe à la vue « Par carte » depuis les extensions, jamais le
+  contraire); le bouton « + Ajouter » n'est que sur cet onglet; une vignette par carte, finitions regroupées
+  « 2 (Normale ×1, Holo ×1) », recherche par nom ou n° Pokédex et filtres Rareté et Finition envoyés au serveur,
+  sans filtre Extension puisque la vue est déjà « Par extension ») et Classeur (voir « Classeurs » plus bas).
+  Catalogue (P2A26E1-147) : s'ouvre sur la **liste des extensions**; en choisir une liste ses cartes page par
+  page (« ‹ Toutes les extensions » ou « retour » revient à la liste); recherche par nom, n° Pokédex ou n° de
+  collection (sélecteur dans le champ) et filtres Rareté, Finition, Catégorie, **Pokémon** (et Extension dans
+  les cartes) : sans extension, ils cherchent dans tout le catalogue. Chaque ligne montre les finitions de la
+  carte (badge icône + nom). Fiche de la carte (depuis la collection ou le catalogue) : image (photo de
+  l'exemplaire si elle existe), sélecteur de **finition** (holo et reverse brillent chacun à leur façon sur
+  l'image; la finition choisie est préchoisie par « Ajouter à ma collection »), rareté, catégorie, possédées
+  par finition, puis « Mes exemplaires » : une tuile par finition possédée (deux en vue, les suivantes à faire glisser de côté; la troisième dépasse un peu) avec sa propre image (la photo de
+  l'exemplaire, sinon l'image de la carte avec le reflet de sa finition), son badge, « Dans l'inventaire »
+  (avec deux exemplaires ou plus), « Ajouter / Changer la photo », « Modifier » et « Retirer », classeurs, « Ajouter à ma collection »
+  (ouvre l'ajout sur cette carte), « Ajouter à un classeur ». Scan : caméra et lecture du texte (voir « Scan d'une carte » plus bas); « Rechercher à la main » ouvre l'ajout existant.
   Plus : nom d'utilisateur, mention administrateur, déconnexion. Retour : ferme ce qui est ouvert, puis revient
   à Collection, puis quitte l'application. Les ViewModels des onglets sont liés à la session : un autre compte
   ne voit jamais les critères ni les listes du précédent.
-- **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143) : liste avec pourcentage, ligne « Sélection
-  personnelle · 6 cartes sur 9 » et barre de progression, puis « Cartes manquantes » de tous les objectifs
+- **Inventaire et doubles** (P2A26E1-28) : la Collection a trois onglets, Inventaire | Doubles | Classeur
+  (la maquette ne dessine pas de vue Doubles : choix de la PO). Inventaire : recherche par nom ou n° Pokédex
+  (sélecteur dans le champ; pas de n° de collection), barre basse (`SearchPill(compact)`). Le filtre Quantité
+  « Exactement » / « Au moins » (`QuantityChip`, entier ≥ 1) et la pastille « n doubles » ne sont plus affichés dans
+  l'Inventaire (le code reste); l'onglet Doubles garde les filtres Extension, Rareté, Finition et le tri « Nom
+  (A → Z) » ou « Extension, puis numéro ». Doubles : mêmes contrôles sans la quantité, critères propres à
+  l'onglet, « +2 Holo · +1 Reverse » par vignette, résumé « 38 doubles · sur 25 cartes » qui suit les filtres.
+  À l'affichage d'un onglet, sa liste n'est relue que la première fois, après un échec sans cartes, ou si
+  l'inventaire a changé dans l'app depuis sa lecture (ajout, modification, changement de finition ou retrait
+  de P2A26E1-25, compté par `InventoryChanges`, même quand la réponse est perdue). Sinon, au retour d'une
+  fiche par exemple, les pages chargées et la position de défilement restent (10 000 cartes, Q29). Une
+  relecture après changement relit les pages déjà chargées (requêtes de 50, 5 au plus, soit 250 possessions; au-delà « Voir la suite »
+  reprend) en gardant les cartes et
+  la position à l'écran jusqu'à la réponse. Les changements faits sur un autre
+  téléphone se lisent par « tirer pour rafraîchir » (Q28), qui relit la page 1 en gardant les cartes, et un
+  échec les garde avec le message. Les extensions sont lues une fois pour les deux onglets (`SharedSets`), et relues en tirant pour rafraîchir.
+  Chargement, vide, aucun résultat, erreur et texte invalide sont des états distincts.
+- **Objectifs et wishlist** (P2A26E1-37, progression P2A26E1-143 et P2A26E1-40) : liste avec pourcentage, ligne « Sélection
+  personnelle · 6 cartes sur 9 », barre de progression, exemplaires « 4 sur 7 exemplaires · manque 3 » (fournis par
+  le service), « Objectif terminé » et, pour une extension, ses secrètes à part (`secretProgress`, jamais dans le %
+  du set); tirer la liste la relit. Puis « Cartes manquantes » de tous les objectifs
   (une fois chacune, plus grand manque, priorité la plus haute, triées Haute → Basse). Création, modification et
   suppression avec confirmation, sans écriture locale : tout est relu depuis le serveur à chaque ouverture de
   l'onglet, et aucun succès n'est affiché avant la réponse `2xx`. Wishlist et objectifs partagent une seule
   structure (`kind` : `wishlist`, `set` ou `custom`; RM-GOL-01). Un objectif d'extension se crée en choisissant
   l'extension (`GET /sets`); ses secrètes sont séparées et hors progression (RM-GOL-09). Contrat
   [`goals-contract.md`](goals-contract.md), proposé : Core n'a aucune route d'objectifs.
+- **Historique de collection** (P2A26E1-107, récit P2A26E1-43) : **Plus › Historique** (écran ouvert par-dessus l'onglet, la barre du bas reste; « retour » revient à Plus). Chaque ligne montre sa date, son type écrit (Acquisition, Retrait, Correction, Import, jamais la couleur seule), la carte avec sa finition et la variation signée (« +2 exemplaires »), ou, pour un import, **une seule ligne** avec son bilan (exemplaires ajoutés, cartes nouvelles, cartes augmentées, lignes non reconnues), jamais une ligne par carte. Du plus récent au plus ancien par défaut, avec deux rangées de puces : le **type** (Tous par défaut, ou Acquisition, Retrait, Correction, Import) et l'**ordre** des dates (plus récent ou plus ancien d'abord); changer l'une relit depuis le début, et les pages suivantes gardent le même filtre et le même ordre. Lu par **curseur** opaque (`GET /history/events?cursor=&limit=&type=&order=`) : l'application ajoute les pages, ne répète jamais un identifiant, et « tirer pour rafraîchir » relit depuis le plus récent. Chargement, vide, erreur (avec « Réessayer ») et erreur d'une page suivante (la liste reste) sont des états distincts. **Aucune restauration** à une date antérieure, aucun détail par ligne d'un import, aucun graphique (option non prioritaire du récit statistiques; les événements gardent date, carte, finition et variation signée pour le permettre). Contrat [`docs/api/history.md`](docs/api/history.md), proposé : Core n'a aucune route d'historique (module `history` seulement prévu).
+- **Classeurs virtuels** (P2A26E1-31, P2A26E1-34) : Collection › onglet Classeur (le choix d'onglet est gardé par
+  `InventoryViewModel`, donc conservé en ouvrant un classeur ou une fiche). Liste, création et renommage dans un
+  **panneau intégré** (pas une boîte de dialogue : voir les décisions), suppression confirmée qui rappelle que les
+  cartes restent dans l'inventaire. Un classeur : tris « Mon ordre » / « Numéro » / « Lignée » / « Nom » / « Extension » / « Rareté » /
+  « Finition » / « N° Pokédex » sur une ligne qui glisse (vues serveur, jamais enregistrées), bouton « Modifier le placement » (glisser par la poignée ≡, ou « Monter » / « Descendre » pour
+  l'accessibilité), « Enregistrer le placement ». Fiche de la carte : classeurs qui la contiennent, sélecteur
+  « Ajouter à un classeur » (une possession une seule fois par classeur), « Retirer » de l'inventaire avec
+  confirmation qui nomme les classeurs touchés. Une carte non possédée n'entre pas dans un classeur (RM-BND-07) :
+  une note renvoie aux objectifs. Contrat [`binders-contract.md`](binders-contract.md), proposé : Core n'a aucune
+  route de classeurs sur `develop`.
 - **Ajout de cartes** (P2A26E1-22) : choix d'une carte du catalogue (recherche par nom, pagination), ou carte hors
   catalogue (vérification `POST /catalog/verify`, puis création d'une carte personnelle), puis finition et
   quantité (entier ≥ 1, sans plafond de 10 000). Ouvert depuis « + Ajouter », Scan ou la fiche (qui le démarre
   sur sa carte : « retour » revient alors à la fiche).
+- **Édition et retrait de possessions** (P2A26E1-25) : dans la fiche, chaque finition possédée permet
+  d'éditer quantité et finition ensemble, avec les valeurs courantes et les seules finitions applicables.
+  La quantité saisie remplace celle de la source avant fusion avec une finition déjà possédée
+  (proposition à confirmer avec le backend). Le retrait complet exige confirmation; le retrait partiel
+  passe par l'édition. Après succès ou `404`, les possessions affichées sont corrigées puis relues;
+  un échec ne simule aucune sauvegarde. Les objectifs/wishlist conservent leurs cibles et relisent
+  les quantités possédées à l'ouverture; les classeurs restent non implémentés. Scénarios de cartes
+  personnelles : `inventory-offline`, `inventory-servererror`, `inventory-missing` (README).
 - **Inscription** (P2A26E1-65) : écran, validation, états chargement/erreur/succès, en français (traductions
   anglaises prêtes dans `values-en/`, pas encore livrées). Une inscription réussie **connecte aussitôt** :
   Auth crée le compte sans session (`docs/api/auth.md`), l'application appelle `POST /auth/login` avec le
@@ -72,15 +127,50 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - **Connexion et session** (P2A26E1-68) : connexion par courriel ou nom d'utilisateur, session conservée
   chiffrée et restaurée au lancement (pas de reconnexion à chaque ouverture), renouvellement au plus une fois
   par jour, déconnexion (onglet Plus), retour à la connexion quand le serveur refuse la session.
-- Le lien « Mot de passe oublié? » mène à un écran provisoire : la récupération est dans P2A26E1-130.
-- **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire et
-  objectifs; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
+- **Mot de passe oublié** (P2A26E1-132) : demande par courriel, confirmation neutre, code à six chiffres,
+  nouveau mot de passe et confirmation, puis connexion explicite avec le courriel prérempli. Contrat
+  **proposé** dans `password-recovery-contract.md` (Q27 à confirmer, backend non implémenté).
+  `PasswordRecoveryApi` et son mock partagent le dépôt et l'interrupteur `pokeledger.mock.auth`.
+  Le mock modifie les comptes existants de `MockServer`, sans toucher à la collection, et révoque leurs
+  sessions; code de démonstration `123456`, expiration 15 minutes, cinq essais, renvoi après 60 secondes.
+  Les secrets restent en mémoire et sont effacés à la sortie; seuls le courriel et l'étape survivent
+  à la mort du processus. Textes FR/EN présents, APK toujours français seulement.
+- **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
+  classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
   dans les préférences privées de l'application debug. Avant, tout vivait en mémoire : un compte créé disparaissait
   à la fermeture et la session sauvegardée était refusée au renouvellement suivant, ce qui forçait une reconnexion.
   `MockSeed` crée les comptes de démo; Ash démarre avec un inventaire et deux objectifs proches de la maquette.
   Un seul catalogue simulé (`MockCatalogData`, identifiants du fournisseur, cartes de la maquette) sert tous les
   écrans : l'ancien catalogue d'interface (`MockCatalogueRepository`, sélecteur de scénarios) est supprimé.
-- Pas de caméra ni d'OCR pour l'instant. Les dépendances arrivent avec les récits qui en ont besoin.
+  **Aucune donnée simulée n'a d'image de carte** (demande du client, P2A26E1-147) : les écrans montrent le cadre
+  neutre « Pas d'image ». Les photos d'exemplaires envoyées au mock sont gardées dans un dossier privé de
+  l'application debug (`mock-photos`) et servies au chargeur d'images par `MockPhotoInterceptor` (domaine
+  réservé `photos.pokeledger.invalid`, jamais résolu).
+- **Finitions, photos, filtre Pokémon** (P2A26E1-147, retours du client) : badge de finition (icône + nom,
+  jamais la couleur seule) dans le catalogue, l'inventaire (icônes sur les vignettes) et la fiche; reflet
+  arc-en-ciel pour holo, stries acier pour reverse, rien pour normale (`Modifier.finishShine`). Sur la fiche,
+  « Photo » d'un exemplaire : prendre une photo (application caméra, permission demandée à ce moment) ou
+  choisir dans la galerie (sélecteur de photos, sans permission), puis envoi (`PUT /collection/items/{id}/photo`,
+  **proposé**, backend P2A26E1-148, simulé par `pokeledger.mock.inventory`); la photo remplace l'image de la
+  carte **dans la collection de l'utilisateur seulement** (fiche, vignettes, classeurs; le catalogue ne change
+  jamais); « Retirer ma photo (image d'origine) » la retire. « Dans l'inventaire » choisit l'exemplaire qui
+  montre la carte dans l'inventaire (`PUT /collection/items/{id}/cover`, proposé). Au scan, en confirmant la
+  carte, « Utiliser la photo du scan pour cette carte » (non cochée par défaut) envoie la photo du scan pour
+  l'exemplaire ajouté; si elle échoue, la carte reste ajoutée et l'écran propose de réessayer ou de continuer. Filtre
+  Pokémon (`GET /pokemon`, proposé) dans le catalogue, l'Inventaire et les Doubles. Icône du lanceur : le logo
+  Évoli du projet (`docs/logo/claire/evoli.png`) dans la carte; l'icône monochrome en est un tracé vectoriel.
+- **Scan d'une carte** (P2A26E1-19) : onglet **Scan** de la barre du bas (chaque visite repart de la caméra).
+  Permission caméra demandée sur l'écran de
+  scan, après une explication (jamais au lancement); un refus garde la recherche à la main. Une photo à la fois
+  (CameraX), lue par ML Kit (modèle latin embarqué), analysée par `CardTextParser` (nom, numéro de collection,
+  numéro national du Pokédex), puis `POST /catalog/match` (contrat **proposé** dans `docs/api/inventory.md`,
+  simulé par `pokeledger.mock.catalog`). Au plus 10 candidats (nom, numéro, extension, image), puis « Plus… ».
+  Le choix mène à l'écran d'ajout existant (finition, quantité, confirmation); sans correspondance, la recherche
+  à la main est préremplie avec le nom lu. Rien n'est ajouté avant la confirmation; après l'ajout, retour à la
+  Collection. **Les mesures de l'OCR sur le
+  Galaxy S25 Ultra ne sont pas faites** : `docs/ocr-prototype.md` donne le protocole, et les hypothèses (numéro
+  Pokédex lisible sur la carte) restent à confirmer.
+- Les dépendances arrivent avec les récits qui en ont besoin (CameraX, ML Kit et Coil avec le scan).
 
 ## Décisions techniques
 
@@ -104,9 +194,26 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Carte hors catalogue | Le formulaire vérifie d'abord la carte auprès du catalogue (`found` : proposer la carte du catalogue; `absent` : créer la carte personnelle; `unavailable` : refuser, jamais « non répertoriée »). Aucun choix d'extension officielle, bandeau « non validée par Cardex » | RM-CAT-12 et RM-CAT-14. Aucune maquette ne dessine ce formulaire : il réutilise les composants d'Évoli (à valider avec l'UX) |
 | Ajout cumulatif | `quantity` envoyée est un incrément; la réponse porte le total. L'écran garde la saisie en cas d'erreur et désactive le bouton pendant l'envoi. Pas de reprise automatique du client Core (`retryOnConnectionFailure(false)`) | RM-INV-06 : un POST rejoué après une réponse perdue ajouterait deux fois |
 | Fusion de finitions | Changer la finition vers une finition déjà possédée additionne les quantités (proposition du mock) | RM-INV-08 est encore « à écrire » côté backend; à confirmer |
+| Doubles | Calculés par le serveur : champ `duplicates` = `max(quantité − 1, 0)` par possession, filtre `minQuantity=2`, totaux par `GET /collection/summary`. L'application ne recalcule rien | Q7 (par carte **et** finition, confirmé). Avec 10 000 cartes paginées (Q29), seul le serveur voit toute la collection : une vue Doubles calculée sur les pages chargées serait incomplète. Décision de la PO, P2A26E1-28 |
+| Relecture de la Collection | Pas de relecture automatique à chaque affichage : seulement après un changement fait dans l'app (`InventoryChanges`); le reste par « tirer pour rafraîchir » | Relire la page 1 au retour de chaque fiche faisait perdre les pages chargées et la position sur une grande collection (revue de la PR P2A26E1-28). Q28 : pas de synchronisation en temps réel, le rafraîchissement suffit |
+| Filtre de quantité | Porte sur la quantité **d'une possession** (une finition), exacte (`quantity`) ou minimale (`minQuantity`), jamais sur le total de la carte | Q15 (« filtres nom, numéro et quantité »); cohérent avec la règle des doubles : 1 normale + 1 holo ne sort pas avec « au moins 2 ». Décision de la PO |
+| Tri de l'inventaire | `sort=name` (défaut) ou `sort=set` : extension A → Z (cartes personnelles à la fin), puis numéro de collection | Q15 (« tris par extension et nom alphabétique »). Décision de la PO, P2A26E1-28 |
+| Dialogue de quantité en test | `QuantityForm` est testé seul; le dialogue (`QuantityDialog`) ne l'est pas sous Robolectric | Une fenêtre de dialogue avec un champ texte n'atteint jamais l'état de repos sous Robolectric (`AppNotIdleException`, vérifié) |
 | Doublon dans un objectif | Une même carte n'apparaît qu'une fois dans un objectif : un doublon est **refusé** et nommé (`DUPLICATE_CARD`), jamais fusionné ni additionné; on augmente la quantité cible | RM-GOL-08 est « à écrire » côté backend : règle **proposée**, à confirmer. Aucun double comptage possible |
 | Routes du catalogue | `GET /cards` avec les noms de paramètres de la route de Core (`name`, `setId`, `rarity`, `supertype`), `GET /cards/{cardId}` (proposé par Core), `GET /sets`; les champs de la carte reprennent la table `catalog.cards` (`number`, `supertype`, `imageSmall`…). Pagination, réponse complète et filtres en plus : proposés | Les mocks doivent rester compatibles avec les routes du backend (relevé de toutes les branches le 2026-11-05). Décision de la PO, P2A26E1-143 |
+| Latence Doubles, classeurs, historique et scan | Doubles ne charge les extensions qu’à l’ouverture de ce filtre. Les projections complètes de possessions et les compteurs de classeurs sont lus par groupes d’au plus quatre GET, sans totaux partiels. Un classeur vide ne lit ni inventaire ni catalogue. Les candidats du scan sont recherchés par mots du nom et numéro Pokédex, classés comme avant, puis gardés 30 secondes pour les pages suivantes, avec contrôle de session et de révision | Évite le catalogue complet au changement d’onglet ou après une photo et les longues chaînes de lectures. Le tri Lignée d’un classeur non vide garde ses métadonnées complètes. L’historique reste simulé : pas de délai artificiel, pas d’écriture sur une lecture; un compte Auth réel sans événements simulés reçoit les exemples déterministes du mock, affichés comme démonstration, sans modifier sa collection ni ses objectifs |
+| Objectifs simulés avec Core réel | Une ouverture relit les quantités une fois pour la liste et ses vignettes; les métadonnées manquantes sont lues par carte ou par extension visée. Aucune lecture du catalogue complet pour les objectifs. Les projections distantes restent en mémoire, indexées par identifiant, séparées par compte; seules les mutations des données simulées sont persistées. Les anciens instantanés sont compactés en conservant objectifs, photos et sessions | Évite les relectures et la sérialisation de 21 000 cartes par objectif. Un changement d’inventaire, de session ou du catalogue invalide la préparation; une liste vide ne déclenche aucune lecture Core. Les photos acquises gardent leur lecture et leur cache propres à `OwnedPhotos` |
 | Progression d'un objectif | Une carte est atteinte quand ses exemplaires, toutes finitions confondues, atteignent la cible; % = cartes atteintes / cartes comptées, arrondi, jamais 100 % avant la fin; secrètes hors % d'un objectif d'extension; objectif vide sans % | RM-GOL-11 (une ou toutes les finitions) est **encore ouverte avec le client** : règle provisoire choisie par la PO, qui suit la maquette (« 6 cartes sur 9 · 67 % »). Calculée par le serveur (`progress`), même règle dans le mock (`GoalRules.progress`) |
+| Historique | `GET /history/events` **par curseur** (`cursor` opaque, `limit` 20 par défaut, 50 au plus), ordre `occurredAt` décroissant puis `id` décroissant; `nextCursor` nul sur la dernière page. Lecture seule : aucune route d'écriture, de restauration ni de suppression | Des événements arrivent **en tête** pendant la lecture : avec `page`, la page suivante répéterait des lignes (critère « aucune répétition », RM-HIS-05). Le curseur part de la position du dernier événement lu. Même piste que celle notée pour l'inventaire. Proposé : à valider avec le backend |
+| Événements d'une modification | Acquisition = variation positive; retrait = `-quantité`; correction = variation signée (aucun événement si la quantité ne change pas); correction de finition = la quantité déplacée avec `previousFinish`, plus une correction pour l'écart si la quantité change en même temps. Un import = un seul événement `import` avec `summary` | RM-HIS-01 à 03 : chaque état de chaque finition se reconstruit des événements (graphique futur, RM-HIS-07); une opération refusée n'écrit rien. Proposé : le détail du bilan d'import (`copiesAdded`, `cardsCreated`, `cardsUpdated`, `unrecognized`) est à valider |
+| Classeurs et possessions | Un classeur place des **possessions** (carte + finition), jamais une quantité : ajouter, retirer, trier ou réordonner ne modifie aucune quantité (RM-BND-03, RM-BND-08). Une possession n'est placée qu'une fois dans un classeur (refus `ALREADY_IN_BINDER`, rien ne change) | Contrat de la PO/du client décidé (RM-BND). La branche `feature/ajout-carte-cartable` de Core met une quantité et un état par carte de classeur et l'utilisateur dans le chemin : elle contredit les règles et n'est pas suivie |
+| Tris d'un classeur | `?sort=number\|lineage\|name\|set\|rarity\|finish\|pokedex` est une vue (les cinq derniers ajoutés par P2A26E1-147, à égalité par numéro) : rien n'est enregistré, « Mon ordre » rend l'ordre enregistré. La lignée vient de `evolvesFrom` ; ce qu'aucune donnée ne décrit est **inconnu** (jamais déduit, surtout pour Énergies et Dresseurs) et trié par numéro, avec la couverture affichée | RM-BND-05 et RM-BND-06, prototype demandé par le client (Q9) |
+| Placement par glisser | Bouton « Modifier le placement » puis glisser par la poignée (`ui/binders/Reorder.kt`, sans bibliothèque), avec « Monter » / « Descendre » en actions d'accessibilité. Rien n'est enregistré avant « Enregistrer le placement »; annuler avec des déplacements demande confirmation | Décision de la PO. Un glisser seul exclut les lecteurs d'écran |
+| Formulaire de classeur | Panneau au-dessus de la liste, pas une boîte de dialogue | Un champ texte dans une fenêtre de dialogue fait clignoter son curseur sans fin dans les tests Robolectric (la fenêtre prend le focus) et le panneau garde la liste en vue; les confirmations sans champ restent des boîtes de dialogue |
+| Sélecteur de classeurs | Un panneau qui prend la place de la fiche (retour = le ferme), avec une recherche par nom qui recharge la liste depuis le serveur (`GET /binders?name=`), et qui se ferme tout seul quand l'exemplaire n'a plus de classeur où aller | Même raison que le formulaire de classeur (champ texte), et avec des dizaines de classeurs on ne peut pas tout défiler. Décision de la PO |
+| Inventaire | « Par extension » par défaut : une ligne par extension (`LazyRow`, 30 % de la largeur par carte donc trois en vue), lue par **pages d'extensions** (`GET /collection/sets`), avec au plus 10 cartes par ligne puis « Voir tout »; le nom de l'extension ouvre toutes ses cartes (`setId`). « Par carte » propose les tris Nom et Quantité (Rareté est un filtre). L'ordre n'est pas un filtre : « Effacer les filtres » le garde | Décision de la PO : atteindre une extension ne doit pas obliger à charger les cartes des précédentes. `sets` et `sort` sont proposés (`docs/api/inventory.md`); le tri et la pagination viennent du serveur, la liste étant paginée |
+| Retrait d'une possession | `DELETE /collection/items/{id}` après une confirmation qui nomme les classeurs concernés et précise que les objectifs et la wishlist ne changent pas | RM-INV-09; décision de la PO (validation par fenêtre) |
+| Noms de classeurs | Deux classeurs peuvent porter le même nom | RM-BND-01 dit seulement « nom validé » : proposition, à confirmer |
 | Contrat des objectifs | `goals-contract.md` à la racine (le dossier `docs/` ignore les nouveaux fichiers), comme `catalogue-contract.md` | Le contrat reste versionné et disponible en CI |
 | Contrats API | `docs/api/*.md`, proposés par le frontend tant que le backend ne les a pas publiés. Auth : `docs/api/auth.md`, publié par le backend (session opaque en base, pas de JWT) | Les DTO, les mocks et les tests en découlent |
 | Mot de passe | L'application suit les règles du serveur : 8 à 128 points de code, aucune obligation de composition, émojis et caractères invisibles refusés. Émojis reconnus avec `android.icu` (`RegistrationRulesTest` tourne donc sous Robolectric) | NIST SP 800-63B-4; refuser plus que le serveur bloquerait des comptes valides, refuser moins enverrait des mots de passe rejetés |
@@ -114,6 +221,20 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Expiration | Seul le serveur décide : un `401` avec token (renouvellement, ou plus tard Core) = session perdue, sans nouvel essai. Un `401` sur `/auth/login` = identifiants refusés. Réseau coupé = on garde le token. `expiresAt` et l'horloge du téléphone ne servent jamais à déconnecter (l'horloge espace seulement les renouvellements à 24 h). `refresh` et `logout` nomment leur session (`@Header`), pour qu'une réponse tardive ne touche pas une session plus récente | `docs/api/auth.md`, règles 2 à 7 |
 | Navigation | Pas de bibliothèque de navigation : `AppRoot` choisit l'écran d'après `SessionState` (restauration, déconnecté, connecté), puis `PrivateNavigation` tient l'onglet de la barre du bas et ce qui est ouvert par-dessus (fiche, ajout, formulaire d'objectif). Les écrans privés ne sont dans aucune pile de retour : après la déconnexion, « retour » quitte l'application. Les formulaires publics ont un ViewModel par visite (clé), donc vides après une déconnexion; les onglets ont un ViewModel par session | Cinq onglets et trois écrans superposés tiennent dans une table d'aiguillage simple; à remplacer par Navigation Compose si les écrans se multiplient |
 | Thèmes | `AppTheme` (enum) → `ThemePalette` clair/sombre → `ColorScheme`. Évoli seulement, couleurs des maquettes. `accent` remplit les boutons (`primary`); `accentText` (`secondary`) sert aux textes et marques de focus sur les fonds | Ajouter un thème Eeveelution = une entrée et deux palettes (P2A26E1-133). `ThemeTest` impose un contraste WCAG AA (4,5:1) à chaque couleur de texte sur chaque fond, pour tous les thèmes |
+| Scan : caméra et OCR | CameraX 1.6 (`ImageCapture`, photo en mémoire, jamais écrite sur le téléphone). Depuis P2A26E1-147, cette photo reste en mémoire (`ScanPhotoHolder`) jusqu'au scan suivant, et n'est envoyée que si l'utilisateur coche « Utiliser la photo du scan » en confirmant la carte et ML Kit Text Recognition (modèle latin **embarqué**, pas de téléchargement par Google Play services). `CameraScanner` est le seul code qui touche CameraX et ML Kit; il reste mince, et tout ce qu'il lit passe par `ScanViewModel`. `uses-feature camera.any` vaut `required=false` | « Une bibliothèque OCR existante » (récit); le modèle embarqué fonctionne sans réseau et sans Play services. Le code qui exige une caméra est exclu de Kover (`CameraScanner*`, `ScanRouteKt`) et vérifié sur téléphone |
+| Scan : lecture et envoi | `CardTextParser` (domaine, pur) transforme les lignes OCR en `MatchQuery` (nom, numéro de collection, numéro Pokédex), tous optionnels. Le scan ne connaît pas l'inventaire : le `ScanViewModel` n'a que `CatalogRepository`. Le choix d'une carte ouvre `AddCardRoute` avec `AddCardStart` (carte choisie, ou nom pour la recherche à la main) | RM-SCN-08 : scanner ou chercher ne crée jamais de possession; seule la confirmation de l'écran d'ajout le fait, avec les protections existantes contre le double appui |
+| Numéro Pokédex | Prioritaire pour trouver le Pokémon quand il est lu, mais **jamais garanti** : sinon le nom anglais. Ne pas le confondre avec le numéro de collection (`133/165`), qui ne départage que les impressions | Confirmé par le client; présence et lisibilité à mesurer (`docs/ocr-prototype.md`) |
+| Images des cartes | Coil 3 (`coil-compose` + `coil-network-okhttp`), URL `https://` seulement (une URL `http://` est ignorée), petit rond pendant le chargement, repli « Pas d'image » en cas d'absence ou d'échec (sans texte sous 64 dp, lu par les lecteurs d'écran). Partout où une carte est dessinée (`CardImage`) : plus de vignette grise ni de rond coloré à la place d'une image. Le chargeur d'images (`ImageModule`) a son propre client HTTP, **sans jeton de session** | Une image manquante ne doit jamais empêcher de choisir une carte. Le client ne veut pas de fausses images dans les données simulées (P2A26E1-147) |
+| Finitions à l'écran | Badge `FinishBadge` : icône (carte nue, étincelle, stries) + nom, ou icône seule avec description sur les vignettes; contour arc-en-ciel (holo) ou acier (reverse) en décoration seulement. Reflet sur l'image (`finishShine`) : dégradé arc-en-ciel pour holo, stries diagonales pour reverse, aucun pour normale; statique (pas d'animation). Une vignette d'inventaire brille selon la finition possédée la plus brillante (holo, puis reverse) | Critère du client : reconnaître la finition d'un coup d'œil sans dépendre de la couleur. Le texte garde les couleurs de la surface, donc le contraste AA de `ThemeTest` |
+| Fiche selon l'origine | Ouverte depuis le catalogue : « Ajouter à ma collection ». Ouverte depuis la collection (inventaire, extension, classeur) : pas de bouton d'ajout, la fiche parle des exemplaires possédés. Carte non possédée : **aucun** bouton « Ajouter à un classeur », seulement la note vers la wishlist (RM-BND-07); le serveur refuse aussi une possession inconnue (`POSSESSION_NOT_FOUND`) | Demande du client (P2A26E1-147) : on ajoute depuis le catalogue ou le scan; un bouton désactivé laissait croire qu'on pouvait classer une carte non possédée |
+| Écran de scan | Sans défilement : « Retour » et le titre sur une ligne, la caméra prend la place restante, le bouton de capture et « Rechercher à la main » restent en bas, toujours visibles. Le cadre a la proportion d'une carte | Demande du client : le bouton ne doit pas demander de faire défiler |
+| Finition sur la fiche | La fiche montre d'abord la finition possédée la plus brillante, sinon normale; le choix est transmis à l'ajout (`AddCardStart.finish`), qui le préchoisit si la carte existe dans cette finition | « Choisir la finition depuis le catalogue avant l'ajout »; rien n'est ajouté sans la confirmation de l'écran d'ajout (RM-SCN-08 inchangé) |
+| Photo d'un exemplaire | Une photo par possession (carte + finition). Le choix de l'exemplaire est gardé dans le `SavedStateHandle` : Android arrête souvent l'application pendant que l'appareil photo est ouvert, et la photo doit revenir au bon exemplaire. Une image lue sans exemplaire est signalée, jamais ignorée en silence. La lecture d'un fichier s'arrête à 40 Mio. Appareil photo du système (`TakePicture`, fichier unique dans le cache privé partagé par un `FileProvider`) ou sélecteur de photos (`PickVisualMedia`, sans permission de stockage). JPEG/PNG/WebP ≤ 5 Mio envoyés tels quels; sinon réduits à 2048 px, JPEG, redressés (EXIF). Multipart `image`. Aucun succès avant `200`; erreurs distinctes (hors ligne, serveur, trop gros, format, permission refusée, pas de caméra, illisible, exemplaire retiré) | Contrat **proposé** en attendant P2A26E1-148. Une photo de 50 Mpx dépasserait la limite : la réduction évite un refus systématique. `PhotoPickersKt` exige un vrai téléphone : exclu de Kover, le parcours est testé par `CardPhotoViewModel` |
+| Filtre Pokémon | Puce « Pokémon » : ouvre un champ de numéro national, validation de 1 à 1025, puis « Appliquer » ou « Effacer ». Envoie `nationalPokedexNumber`, combiné aux autres filtres; aucun téléchargement de la liste Pokémon à l'ouverture de Collection ou Catalogue | Demande de la PO du 13 novembre 2026 : éviter le défilement et les lectures complètes inutiles. Le nom d'espèce n'est jamais inventé |
+| Catalogue par extension | Premier écran = liste des extensions. Le bouton « Extension » ouvre un panneau intégré qui remplace la zone du Catalogue : recherche arrondie en haut, une seule liste de lignes alignées à gauche, sélection indiquée, « Fermer » ou retour sans modifier les critères. Choisir une extension = `setId`; la liste initiale n'est jamais dessinée en double derrière le sélecteur. En réel v0.1.0, les extensions sont déduites de toutes les cartes faute de `GET /sets`. Texte ou filtre sans extension = tout le catalogue | Refonte demandée par la PO le 13 novembre 2026 : supprimer la double liste et les petits boutons centrés peu lisibles |
+| Lectures complètes du catalogue réel | Première page, puis groupes d'au plus quatre GET simultanés, assemblés dans l'ordre des pages. Compte, total, taille des pages et identifiants uniques vérifiés; une erreur annule le groupe et ne produit aucun résultat partiel. Instantané mémoire complet toujours lié à la session et invalidé lors des créations/vérifications. Un critère inchangé ne relance plus une recherche | Réduire les attentes des contournements v0.1.0 sans changer le backend ni ses contrats, et sans lancer des centaines de requêtes simultanément |
+| Icône du lanceur | Couche avant = la carte vectorielle + le logo Évoli du projet (PNG `drawable-nodpi`); monochrome = contour de la carte + tracé vectoriel du même logo (le système ne garde que l'alpha) | Demande du client; le logo existe déjà dans `docs/logo` (choix de la PO) |
+| Constantes de premier niveau | Pas de `const val` de premier niveau : ktlint les veut en `SCREAMING_SNAKE_CASE` et la config detekt en PascalCase. On les met dans un `object` (privé ou non) | Sortir de ce conflit sans désactiver une règle |
 | Journalisation réseau | Aucun intercepteur de log | Les corps de requête contiennent des mots de passe |
 | HTTP en clair | Interdit, sauf en debug vers `10.0.2.2`/`localhost`/`127.0.0.1` (`src/debug/res/xml`) | Le backend local tourne en HTTP |
 | Fins de ligne | `.gitattributes` : `gradlew` en LF, `*.bat` en CRLF, le reste normalisé | Un clone Windows avec `core.autocrlf=true` ne doit pas casser `gradlew` lancé depuis WSL ni `gradlew.bat` |
@@ -133,7 +254,13 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - Couverture **Kover** : 90 % des lignes au minimum, bloquant (`koverVerifyDebug`); l'équipe vise le plus près
   possible de 100 % (100 % des lignes à P2A26E1-65). Les branches restantes sont celles que le compilateur
   Compose ajoute aux `@Composable` (masques `$changed`). Exclusions :
-  `BuildConfig`, `ComposableSingletons*` et les fonctions `@Preview`.
+  `BuildConfig`, `ComposableSingletons*`, les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
+  (`CameraScanner*`, `ScanRouteKt`), ou l'application caméra et le sélecteur de photos du système
+  (`PhotoPickersKt`).
+- P2A26E1-132 : les classes de récupération, leurs DTO, leur mock et leur injection exigent
+  **100 % des lignes par classe** (`koverVerifyRecovery`, dépendance de `koverVerifyDebug` en CI).
+  `koverLogRecovery` donne le détail. Aucune exclusion supplémentaire; le seuil global reste de 90 %,
+  notamment pour la navigation partagée (`AppRoot`), exercée par les tests de parcours.
 - **Android Lint** (`abortOnError`, `checkDependencies`), **ktlint** 1.8 (`ktlint_code_style = android_studio`,
   soit le guide de style Kotlin de Google) et **detekt** 1.23.8 (`config/detekt/detekt.yml`, construit sur la
   configuration par défaut).
@@ -151,21 +278,21 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   avec `toolchainVersion=25`, `./gradlew detekt` échoue. Ne pas versionner ce fichier : le démon doit
   rester sur le JDK 21 du projet.
 
-### Intégration continue (branche `ci/android-pipelines`)
+### Intégration continue
 
-Consignée ici pour ne pas créer de conflit entre les deux branches.
+Le diagnostic du 13 novembre 2026 et les preuves sont dans [`ci-performance.md`](ci-performance.md).
 
 - Outil : **Bitbucket Pipelines** (`bitbucket-pipelines.yml`), image `eclipse-temurin:21-jdk`.
-- Sur chaque PR, 4 étapes en parallèle : **Build** (`assembleDebug`), **Tests et couverture**
-  (`testDebugUnitTest`, rapports Kover, puis `koverVerifyDebug`), **Analyse statique**
-  (`lintDebug ktlintCheck detekt --continue`) et **Claude review**.
-- Les 3 étapes Android sont relancées après fusion dans `develop` et `main` (le dossier demande la CI « après
-  chaque fusion »).
+- Sur chaque PR, deux étapes en parallèle : **Build, tests et analyse statique** (un seul appel Gradle,
+  compilation partagée, rapports Kover et seuils inclus) et **Claude review**, conservée à l’identique.
+- Les contrôles Android sont relancés sur chaque push dans `main`. Les parcours JVM utilisent
+  `-Ppokeledger.testMocks=true`; les tests HTTP réels sont opt-in, avec URL explicites de la pile isolée.
 - SDK Android installé avec `sdkmanager` à la première exécution, puis mis en cache (`android-sdk`), en même
-  temps que le cache `gradle`. `sdkmanager` est déprécié au profit de la CLI `android`, mais fonctionne encore.
-  Garder les paquets installés alignés sur `compileSdk`.
-- `GRADLE_OPTS` limite le tas Gradle à 2 Go en CI : le conteneur de 4 Go ne peut pas contenir le tas de 4 Go
-  de `gradle.properties` plus les JVM de test.
+  temps que des caches distincts de dépendances, transformations, sorties Gradle, wrapper et Robolectric.
+  Garder les paquets installés alignés sur `compileSdk`; une plateforme ou des build-tools manquants sont réparés.
+- Conteneur Android de 8 Go, tas Gradle de 3 Go, deux workers, JVM de test de 1 Go. La stratégie Kotlin
+  utilise `-Pkotlin.compiler.execution.strategy=in-process` : c’est une propriété Gradle, pas un `-D` JVM.
+  Délai de 30 minutes, sans retrait de contrôle; profils de durée et XML des tests conservés en artefacts.
 - Intégrité vérifiée : distribution Gradle (`distributionSha256Sum`), `gradle-wrapper.jar` (comparé à la
   somme publiée par Gradle) et zip `commandlinetools` (SHA-256 fixe).
 - Rapports en artefacts avec `capture-on: always`, pour les avoir aussi quand une étape échoue.
@@ -213,3 +340,10 @@ change.
 | #4 | Une réponse `201` illisible (`SerializationException`) devient « erreur serveur, réessayez », alors que le compte existe : le nouvel essai donne « courriel déjà utilisé » | Risque accepté, comme la mort du processus pendant la requête : cas rare (serveur qui viole son propre contrat), et il n'y a pas encore d'écran de connexion vers lequel orienter. L'erreur reste compréhensible et le compte est bien créé. Depuis P2A26E1-68, « Continuer » mène à la connexion : l'utilisateur peut se connecter avec le compte créé |
 | #4 | `retryOnConnectionFailure(false)` sur le client Auth désactive aussi la reprise d'OkHttp quand une connexion du pool a été fermée par le serveur : l'utilisateur verrait « Impossible de joindre le serveur » sans que rien ait été envoyé | Risque accepté : OkHttp vérifie la connexion avant un POST, la fenêtre est étroite, et l'utilisateur n'a qu'à réessayer. Le risque inverse (une inscription rejouée qui répond « courriel déjà utilisé » à son propre auteur) est pire. Régler `connectionPool` sous le keep-alive du serveur nous lierait à un réglage du backend inconnu. À revoir si le cas se produit en pratique |
 | #4 | Si le processus meurt pendant la requête d'inscription, le serveur peut avoir créé le compte sans que l'app l'ait enregistré; un nouvel essai donne « courriel déjà utilisé » | Risque accepté : cas rare (mort du processus pendant la requête), et aucun correctif simple sans session. L'erreur reste compréhensible et le compte est bien créé : avec la connexion (P2A26E1-7), l'utilisateur pourra simplement se connecter |
+| P2A26E1-28 (revue avant PR) | La relecture après un changement est plafonnée à 250 possessions : modifier une carte au-delà ramène la position à la 250e (« Voir la suite » reprend) | Compromis gardé. Tout relire enchaînerait jusqu'à 200 requêtes de 50 sur 10 000 cartes (risque de `429`). Relire seulement la carte modifiée décale la pagination par numéro de page : à la page suivante, une possession serait sautée (retrait) ou en double (ajout). La correction est une pagination par curseur dans le contrat, à proposer au backend quand il écrira `/collection/items` |
+| P2A26E1-28 (revue CI, partie 2) | `onShown()` ne serait pas rappelé au retour d'une fiche modifiée, la liste resterait périmée | Faux en pratique : dans `PrivateNavigation`, la fiche remplace la Collection, donc `InventoryRoute` quitte la composition et son `LaunchedEffect` repart au retour. Vérifié par `comingBackFromACard_keepsTheTab_andReadsTheListOnlyAfterAChange`. En le vérifiant, l'onglet interne perdu au retour a été corrigé (gardé par `PrivateNavigation`) |
+| P2A26E1-147 (revues en boucle) | Les ViewModels d'ajout d'un flux déjà fermé (une clé par flux, gardés par l'activité) continuent d'observer la photo du scan | Gardé (P3) : ils ne font que mettre à jour un état que plus personne n'affiche, sans requête; c'est la conception existante d'un ViewModel par flux. À revoir si l'ajout passe à Navigation Compose |
+| P2A26E1-147 (revues en boucle) | « Filtres » ouvert/fermé n'est pas restauré après la mort du processus | Gardé (P3) : il revient fermé, sans perte de donnée; les filtres eux-mêmes restent appliqués et comptés sur la puce |
+| P2A26E1-147 (revues en boucle) | Sur une tuile d'exemplaire, « Modifier » et « Retirer » restent actifs pendant l'envoi d'une photo | Gardé (P3) : les deux requêtes sont indépendantes, chacune protégée contre le double appui, et la fiche relit les possessions après chacune |
+| P2A26E1-147 (revues en boucle) | Le filtre Pokémon avait jusqu’à 1025 choix sans recherche | Remplacé le 13 novembre 2026 à la demande de la PO : saisie directe du numéro national |
+| P2A26E1-147 (revues en boucle) | L'image du haut de la fiche paraissait écrasée sur une capture du téléphone | Non reproduit : le cadre est en 5:7 (`aspectRatio` sur la boîte qui porte l'image) et aucun test ne montre d'écart. À vérifier sur le Galaxy avec la version actuelle |

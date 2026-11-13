@@ -15,15 +15,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.auth.UserRole
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** « Plus », provisional: the profile (username, role) and the sign-out. */
+/** « Plus », provisional: the profile (username, role), the history of the collection and the sign-out. */
 @Composable
-fun MoreScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+fun MoreScreen(
+    user: SessionUser,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {}
+) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
         Column(
@@ -44,6 +50,18 @@ fun MoreScreen(user: SessionUser, onSignOut: () -> Unit, modifier: Modifier = Mo
                     text = stringResource(R.string.home_admin),
                     modifier = Modifier.testTag(MoreTags.ADMIN)
                 )
+            }
+            if (!BuildConfig.MOCK_AUTH && BuildConfig.MOCK_PHOTOS) {
+                Text(
+                    stringResource(R.string.more_local_photos_notice),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            OutlinedButton(
+                onClick = onOpenHistory,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.HISTORY)
+            ) {
+                Text(stringResource(R.string.more_history))
             }
             OutlinedButton(
                 onClick = onSignOut,

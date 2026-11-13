@@ -3,8 +3,6 @@ package ca.cstjean.pokeledger.ui.goals
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
-import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
-import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalDraft
 import ca.cstjean.pokeledger.domain.goals.GoalKind
@@ -22,7 +20,6 @@ import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,16 +33,12 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One form, many small user actions.
-class GoalEditorViewModel @Inject constructor(
-    private val goals: GoalRepository,
-    private val catalog: CatalogRepository
-) : ViewModel() {
+class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository) : ViewModel() {
 
     private val mutableState = MutableStateFlow(GoalEditorUiState())
     val state: StateFlow<GoalEditorUiState> = mutableState.asStateFlow()
 
     private var started = false
-    private var searchJob: Job? = null
 
     /** Opens the form for [goalId], or for a new goal when null. Only the first call has an effect. */
     fun start(goalId: String?) {
@@ -139,66 +132,6 @@ class GoalEditorViewModel @Inject constructor(
 
     // --- Choosing cards ----------------------------------------------------------------------
 
-    fun onQueryChange(value: String) =
-        mutableState.update { it.copy(query = value, duplicate = null) }
-
-    fun search() {
-        searchJob?.cancel()
-        val query = mutableState.value.query
-        mutableState.update {
-            it.copy(
-                isSearching = true,
-                isLoadingMore = false,
-                searchFailure = null,
-                duplicate = null
-            )
-        }
-        searchJob = viewModelScope.launch {
-            when (val result = catalog.search(query, FIRST_PAGE)) {
-                is SearchResult.Success -> mutableState.update {
-                    it.copy(
-                        results = result.cards.items,
-                        isSearching = false,
-                        searched = true,
-                        page = result.cards.page,
-                        hasMore = result.cards.hasMore
-                    )
-                }
-
-                is SearchResult.Failed -> mutableState.update {
-                    it.copy(
-                        results = emptyList(),
-                        isSearching = false,
-                        searched = true,
-                        searchFailure = result.failure
-                    )
-                }
-            }
-        }
-    }
-
-    fun loadMore() {
-        val current = mutableState.value
-        if (!current.hasMore || current.isLoadingMore || current.isSearching) return
-        mutableState.update { it.copy(isLoadingMore = true, searchFailure = null) }
-        searchJob = viewModelScope.launch {
-            when (val result = catalog.search(current.query, current.page + 1)) {
-                is SearchResult.Success -> mutableState.update {
-                    it.copy(
-                        results = it.results + result.cards.items,
-                        isLoadingMore = false,
-                        page = result.cards.page,
-                        hasMore = result.cards.hasMore
-                    )
-                }
-
-                is SearchResult.Failed -> mutableState.update {
-                    it.copy(isLoadingMore = false, searchFailure = result.failure)
-                }
-            }
-        }
-    }
-
     /** Adds [card] to the wanted cards. A card already in the goal is refused and named (RM-GOL-08). */
     fun addCard(card: CatalogCard) {
         mutableState.update { state ->
@@ -242,7 +175,8 @@ class GoalEditorViewModel @Inject constructor(
         if (current.isSaving || current.saved || current.isLoading) return
         val checked = check(current)
         if (checked.hasError()) {
-            mutableState.value = checked.copy(saveFailure = null)
+            mutableState.value =
+                checked.copy(saveFailure = null, refusedSaves = current.refusedSaves + 1)
             return
         }
         mutableState.value = checked.copy(isSaving = true, saveFailure = null)
@@ -263,6 +197,18 @@ class GoalEditorViewModel @Inject constructor(
             }
             mutableState.update { it.withSaveResult(result) }
         }
+    }
+
+    /**
+     * « Suivant » of the « Nom » step of the editor (P2A26E1-152): the name, and the extension of an extension
+     * goal, are checked before the cards. True when they are valid; otherwise their errors are shown.
+     */
+    fun checkDetails(): Boolean {
+        val current = mutableState.value
+        val checked = check(current)
+        mutableState.value =
+            current.copy(nameError = checked.nameError, setError = checked.setError)
+        return checked.nameError == null && checked.setError == null
     }
 
     // Local checks, the same as the server's: a refused form is never sent.
@@ -304,8 +250,4 @@ class GoalEditorViewModel @Inject constructor(
         setError = rejection.set,
         targets = targets.map { it.copy(error = rejection.targets[it.card.id]) }
     )
-
-    private companion object {
-        const val FIRST_PAGE = 1
-    }
 }

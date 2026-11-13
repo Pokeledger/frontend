@@ -25,8 +25,25 @@ object GoalRules {
      */
     fun progress(kind: GoalKind, targets: List<GoalTarget>): GoalProgress {
         val counted = if (kind == GoalKind.SET) targets.filterNot { it.isSecret } else targets
-        return GoalProgress(completed = counted.count { it.isComplete }, total = counted.size)
+        return progressOf(counted)
     }
+
+    /**
+     * The secret cards of a set goal, apart from its base set (RM-GOL-09, Q8): they never enter the
+     * percentage of the set. Null for another kind of goal (it counts them itself) or without secret cards.
+     */
+    fun secretProgress(kind: GoalKind, targets: List<GoalTarget>): GoalProgress? =
+        targets.filter { it.isSecret }.takeIf { kind == GoalKind.SET && it.isNotEmpty() }
+            ?.let(::progressOf)
+
+    // Cards reached, and the copies of RM-GOL-06: acquired = min(owned, target), missing = max(target - owned, 0).
+    private fun progressOf(counted: List<GoalTarget>) = GoalProgress(
+        completed = counted.count { it.isComplete },
+        total = counted.size,
+        acquired = counted.sumOf { it.acquired },
+        target = counted.sumOf { it.targetQuantity },
+        missing = counted.sumOf { it.missing }
+    )
 
     /**
      * The cards still missing across [goals], each once: its largest shortfall and its highest priority

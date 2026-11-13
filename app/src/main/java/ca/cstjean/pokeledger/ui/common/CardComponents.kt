@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -60,6 +62,12 @@ fun CardSummary(card: CatalogCard, modifier: Modifier = Modifier) {
 
 @Composable
 fun LocalBadge(modifier: Modifier = Modifier) {
+    InfoBadge(stringResource(R.string.card_local_badge), modifier)
+}
+
+/** A small label on a card, such as « 2 doubles » or « Carte personnelle ». */
+@Composable
+fun InfoBadge(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -67,7 +75,7 @@ fun LocalBadge(modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         Text(
-            text = stringResource(R.string.card_local_badge),
+            text = text,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
@@ -76,12 +84,15 @@ fun LocalBadge(modifier: Modifier = Modifier) {
 
 /** One chip per finish offered by the card; the chosen one is filled with the theme accent. */
 @Composable
+@Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
 fun FinishSelector(
     available: List<Finish>,
     selected: Finish?,
     onSelect: (Finish) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** The test tag of each chip (the card detail has its own, beside the editing dialog). */
+    chipTag: (Finish) -> String = ::finishChipTag
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         available.forEach { finish ->
@@ -90,13 +101,23 @@ fun FinishSelector(
                 onClick = { onSelect(finish) },
                 enabled = enabled,
                 label = { Text(stringResource(finishLabel(finish))) },
+                // The icon of the finish: the choice does not rest on the colour alone.
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(finishIcon(finish)),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     labelColor = MaterialTheme.colorScheme.onSurface,
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    iconColor = MaterialTheme.colorScheme.onSurface,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                modifier = Modifier.testTag(finishChipTag(finish))
+                modifier = Modifier.testTag(chipTag(finish))
             )
         }
     }
@@ -127,20 +148,24 @@ fun BusyButton(
     modifier: Modifier = Modifier
 ) {
     Button(onClick = onClick, enabled = !busy, modifier = modifier.fillMaxWidth()) {
+        BusyLabel(if (busy) busyText else text, busy)
+    }
+}
+
+/** A compact request indicator that also fits dialog and outlined buttons. */
+@Composable
+fun BusyLabel(text: String, busy: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         if (busy) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = LocalContentColor.current
-                )
-                Text(busyText)
-            }
-        } else {
-            Text(text)
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = LocalContentColor.current
+            )
         }
+        Text(text)
     }
 }

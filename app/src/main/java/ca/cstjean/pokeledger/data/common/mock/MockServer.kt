@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /** Where the simulated server keeps its data between launches. */
@@ -61,7 +63,11 @@ data class StoredPossession(
     val id: String,
     val cardId: String,
     val finish: String,
-    val quantity: Int
+    val quantity: Int,
+    /** File name of the photo of this copy in the simulated photo store, if one was sent. */
+    val photo: String? = null,
+    /** The copy shown in the inventory for its card. */
+    val cover: Boolean = false
 )
 
 @Serializable
@@ -73,20 +79,127 @@ data class StoredGoal(
     val targets: List<TargetRequestDto>
 )
 
+/** A possession placed in a binder; the order of the entries of a binder is the personal order. */
+@Serializable
+data class StoredBinderEntry(val id: String, val possessionId: String)
+
+@Serializable
+data class StoredBinder(
+    val id: String,
+    val name: String,
+    val entries: List<StoredBinderEntry> = emptyList()
+)
+
+/**
+ * One event of the history (docs/api/history.md). Kept with the card id only: the name is read from the
+ * catalog when the event is shown. [id] grows with each event of the account.
+ */
+@Serializable
+data class StoredHistoryEvent(
+    val id: Int,
+    val type: String,
+    val occurredAtMillis: Long,
+    val cardId: String? = null,
+    val finish: String? = null,
+    val previousFinish: String? = null,
+    val quantityDelta: Int? = null,
+    val summary: ImportSummaryDto? = null
+)
+
 /** What one account owns on the simulated server. */
 @Serializable
 data class MockUserData(
     val possessions: MutableList<StoredPossession> = mutableListOf(),
     val localCards: MutableList<CatalogCardDto> = mutableListOf(),
-    val goals: MutableList<StoredGoal> = mutableListOf()
-)
+    @Transient val remoteCards: MutableMap<String, CatalogCardDto> = mutableMapOf(),
+    @Transient var remoteCatalog: Boolean = false,
+    val goals: MutableList<StoredGoal> = mutableListOf(),
+    val binders: MutableList<StoredBinder> = mutableListOf(),
+    val history: MutableList<StoredHistoryEvent> = mutableListOf(),
+    /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
+    val historyScenario: String? = null
+) {
+    /**
+     * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
+     * operation leaves no event (RM-HIS-03).
+     */
+    @Suppress("LongParameterList") // One argument per fact of the event; callers name them.
+    fun record(
+        type: String,
+        cardId: String,
+        finish: String,
+        quantityDelta: Int,
+        previousFinish: String? = null,
+        at: Long = System.currentTimeMillis()
+    ) {
+        history += StoredHistoryEvent(
+            id = nextEventId(),
+            type = type,
+            occurredAtMillis = at,
+            cardId = cardId,
+            finish = finish,
+            previousFinish = previousFinish,
+            quantityDelta = quantityDelta
+        )
+    }
+
+    /** Records the single event of a confirmed import (RM-HIS-02), however many cards it holds. */
+    fun recordImport(summary: ImportSummaryDto, at: Long = System.currentTimeMillis()) {
+        history += StoredHistoryEvent(nextEventId(), "import", at, summary = summary)
+    }
+
+    private fun nextEventId() = (history.maxOfOrNull { it.id } ?: 0) + 1
+
+    /**
+     * Removes a possession whole and its places in binders (RM-INV-09). The goals and wishlist are not
+     * touched. False when the account has no such possession.
+     */
+    fun removePossession(id: String): Boolean {
+        if (!possessions.removeAll { it.id == id }) return false
+        binders.replaceAll { binder ->
+            binder.copy(entries = binder.entries.filterNot { it.possessionId == id })
+        }
+        return true
+    }
+
+    /**
+     * A possession merged into another (same card, finish changed): its places in binders move to the
+     * one kept, and a binder that already held both keeps a single place, so nothing is doubled (RM-BND-04).
+     */
+    fun foldPossession(from: String, into: String) {
+        binders.replaceAll { binder ->
+            val holdsTarget = binder.entries.any { it.possessionId == into }
+            var kept = holdsTarget
+            binder.copy(
+                entries = binder.entries.mapNotNull { entry ->
+                    when {
+                        entry.possessionId != from -> entry
+
+                        kept -> null
+
+                        else -> {
+                            kept = true
+                            entry.copy(possessionId = into)
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Serializable
+data class StoredRecovery(val codeHash: String, val requestedAt: Long, val attempts: Int = 0) {
+    override fun toString() = "StoredRecovery(***)"
+}
 
 @Serializable
 data class MockState(
     val accounts: MutableList<MockAccount> = mutableListOf(),
     /** Open sessions: token to account id. */
     val sessions: MutableMap<String, String> = mutableMapOf(),
-    val users: MutableMap<String, MockUserData> = mutableMapOf()
+    val users: MutableMap<String, MockUserData> = mutableMapOf(),
+    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf()
 ) {
     fun dataOf(userId: String): MockUserData = users.getOrPut(userId) { MockUserData() }
 }
@@ -112,35 +225,46 @@ class MockServer(
     private var loaded: MockState? = null
 
     /** Runs [block] on the whole state, then saves it. */
-    suspend fun <T> transaction(block: (MockState) -> T): T = mutex.withLock {
-        val state = loaded ?: load().also { loaded = it }
-        val result = block(state)
-        storage.write(json.encodeToString(MockState.serializer(), state))
-        result
-    }
+    suspend fun <T> transaction(block: (MockState) -> T): T = withState(persist = true, block)
+
+    private suspend fun <T> withState(persist: Boolean, block: (MockState) -> T): T =
+        mutex.withLock {
+            val state = loaded ?: load().also { loaded = it }
+            val result = block(state)
+            if (persist) storage.write(json.encodeToString(MockState.serializer(), state))
+            result
+        }
 
     /**
      * Runs [block] on the data of the signed-in account, or returns null when the request carries no
      * open session: the caller answers `401`, like Core. With real Auth, the session manager supplies
      * the account id; its mock data stays separate from simulated Auth accounts, even with the same id.
      */
-    suspend fun <T> asUser(block: (MockUserData) -> T): T? {
-        val identity = identities.current()
-        return transaction { state ->
-            val userId = when (identity) {
-                is MockIdentity.Simulated -> state.sessions[identity.token]
-                is MockIdentity.Remote -> "remote:${identity.userId}"
-                null -> null
-            }
-            userId?.let { block(state.dataOf(it)) }
+    fun currentIdentity(): MockIdentity? = identities.current()
+
+    suspend fun <T> asUser(
+        identity: MockIdentity? = identities.current(),
+        persist: Boolean = true,
+        block: (MockUserData) -> T
+    ): T? = withState(persist) { state ->
+        val userId = when (identity) {
+            is MockIdentity.Simulated -> state.sessions[identity.token]
+            is MockIdentity.Remote -> "remote:${identity.userId}"
+            null -> null
         }
+        userId?.let { block(state.dataOf(it)) }
     }
 
     // Data that cannot be read starts over from the seed instead of crashing the debug app.
     private fun load(): MockState {
         val text = storage.read() ?: return seed()
         return try {
-            json.decodeFromString(MockState.serializer(), text)
+            json.decodeFromString(MockState.serializer(), text).also { state ->
+                // Discard the old persisted server projections, retaining goals, photos and mock accounts.
+                if (text.contains("\"remoteCards\"")) {
+                    storage.write(json.encodeToString(MockState.serializer(), state))
+                }
+            }
         } catch (_: SerializationException) {
             Log.w(TAG, "Simulated server data discarded")
             seed()

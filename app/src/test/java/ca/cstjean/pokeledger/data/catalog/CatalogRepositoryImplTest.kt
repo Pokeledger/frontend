@@ -58,7 +58,7 @@ class CatalogRepositoryImplTest {
 
         val request = http.server.takeRequest()
         assertEquals("GET", request.method)
-        assertEquals("/cards", request.url.encodedPath)
+        assertEquals("/catalog/cards", request.url.encodedPath)
         assertEquals("eevee", request.url.queryParameter("name"))
         assertEquals("1", request.url.queryParameter("page"))
         assertEquals("10", request.url.queryParameter("pageSize"))
@@ -114,7 +114,7 @@ class CatalogRepositoryImplTest {
         http.enqueue(500, "{}")
 
         assertEquals("Eevee", (repository.card("sv3pt5-133") as CardResult.Success).card.name)
-        assertEquals("/cards/sv3pt5-133", http.server.takeRequest().url.encodedPath)
+        assertEquals("/catalog/cards/sv3pt5-133", http.server.takeRequest().url.encodedPath)
         assertEquals(CardResult.NotFound, repository.card("x"))
         assertEquals(CardResult.Failed(RequestFailure.SERVER), repository.card("x"))
         assertEquals(CardResult.Failed(RequestFailure.SERVER), repository.card("x"))
@@ -164,7 +164,7 @@ class CatalogRepositoryImplTest {
         val card = (repository.search("", 1) as SearchResult.Success).cards.items.single()
 
         assertEquals(Finish.entries, card.availableFinishes)
-        assertEquals(CardCategory.POKEMON, card.category)
+        assertEquals(CardCategory.UNKNOWN, card.category)
         assertNull(card.collectorNumber)
         assertFalse(card.isLocal)
     }

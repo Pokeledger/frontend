@@ -39,21 +39,41 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.ui.addcard.AddCardRoute
+import ca.cstjean.pokeledger.ui.addcard.AddCardStart
+import ca.cstjean.pokeledger.ui.binders.BinderDetailRoute
+import ca.cstjean.pokeledger.ui.binders.BinderDetailViewModel
+import ca.cstjean.pokeledger.ui.binders.BindersRoute
+import ca.cstjean.pokeledger.ui.binders.BindersViewModel
+import ca.cstjean.pokeledger.ui.binders.CardBindersViewModel
 import ca.cstjean.pokeledger.ui.card.CardDetailRoute
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.goals.GoalDetailRoute
+import ca.cstjean.pokeledger.ui.goals.GoalDetailViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsRoute
 import ca.cstjean.pokeledger.ui.goals.GoalsViewModel
+import ca.cstjean.pokeledger.ui.history.HistoryRoute
+import ca.cstjean.pokeledger.ui.history.HistoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.CollectionTab
+import ca.cstjean.pokeledger.ui.inventory.DuplicatesViewModel
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportButton
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportStatus
+import ca.cstjean.pokeledger.ui.inventory.InventoryExportViewModel
 import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreScreen
-import ca.cstjean.pokeledger.ui.scan.ScanScreen
+import ca.cstjean.pokeledger.ui.scan.ScanRoute
 import java.util.UUID
 import kotlin.random.Random
 
@@ -69,37 +89,75 @@ import kotlin.random.Random
 fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val session = rememberSaveable { UUID.randomUUID().toString() }
     var tab by rememberSaveable { mutableStateOf(MainTab.COLLECTION) }
+
+    // Kept here: the Collection leaves the composition while a card is open, its tab must not.
+    var collectionTab by rememberSaveable { mutableStateOf(CollectionTab.INVENTORY) }
     // The card detail open over the tab, if any.
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
     var detailVisit by rememberSaveable { mutableIntStateOf(0) }
+    var detailFromCatalogue by rememberSaveable { mutableStateOf(false) }
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
-    var addCard by remember { mutableStateOf<CatalogCard?>(null) }
+    var addStart by remember { mutableStateOf(AddCardStart()) }
+    // The addition was opened from the scan: once added, the next scan starts from the camera.
+    var addFromScan by rememberSaveable { mutableStateOf(false) }
+    var scanFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var editorVisit by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editedGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var goalSaved by rememberSaveable { mutableStateOf(false) }
+    // The goal whose page is open in Objectifs, if any; it is read again each time it is shown.
+    var openGoalId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The binder open in Collection, if any; its content is read again each time it is shown.
+    var binderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The extension open from « Par extension » (its key, and its name: null for the personal cards), if any.
+    var openSetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
+    // The history, open over the « Plus » tab (read only: there is no restoration).
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
+    val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
+    val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
+    val goalDetail = hiltViewModel<GoalDetailViewModel>(key = "goal-detail-$session")
+    val binders = hiltViewModel<BindersViewModel>(key = "binders-$session")
+    val binderDetail = hiltViewModel<BinderDetailViewModel>(key = "binder-detail-$session")
+    val binderState by binderDetail.state.collectAsStateWithLifecycle()
+    val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
+    val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
 
-    fun openCard(card: CatalogCard) {
+    // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
+    fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
+        detailFromCatalogue = fromCatalogue
         detailVisit++
         detailCard = card
         detailCardId = card.id
     }
 
-    fun openAdd(card: CatalogCard?) {
+    fun openAdd(
+        card: CatalogCard?,
+        query: String = "",
+        fromScan: Boolean = false,
+        finish: Finish? = null
+    ) {
         addFlow++
-        addCard = card
+        addStart = AddCardStart(card, query, finish, fromScan)
+        addFromScan = fromScan
         addOpen = true
     }
 
     fun select(next: MainTab) {
+        // Each visit to the Scan tab starts from the camera; coming back from the addition keeps the candidates.
+        if (next == MainTab.SCAN && tab != MainTab.SCAN) scanFlow++
         detailCardId = null
+        binderId = null
+        openSetKey = null
+        historyOpen = false
+        openGoalId = null
         goalSaved = false
         tab = next
     }
@@ -111,9 +169,24 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     ) {
         select(MainTab.COLLECTION)
     }
+    // Back from a binder closes it; while the placement is being edited it first asks about the moves.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && binderId != null) {
+        if (binderState.isEditing) binderDetail.cancelEditing() else binderId = null
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openSetKey != null) {
+        openSetKey = null
+    }
+    // Back from the page of a goal returns to the goals.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openGoalId != null) {
+        openGoalId = null
+    }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
         editorOpen = false
+    }
+    // Back from the history returns to « Plus », not to Collection.
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && historyOpen) {
+        historyOpen = false
     }
 
     when {
@@ -125,64 +198,135 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 editorOpen = false
             },
             onSaved = {
-                goalSaved = true
+                // « Objectif enregistré » is announced by the list; saved from the page of a goal, that page
+                // shows the goal as saved, and nothing is announced later on the list.
+                goalSaved = openGoalId == null
                 editorOpen = false
             }
         )
 
         addOpen -> AddCardRoute(
             flowId = addFlow,
-            initialCard = addCard,
+            start = addStart,
             onClose = { addOpen = false },
-            onAdded = { addOpen = false }
+            onAdded = {
+                addOpen = false
+                if (addFromScan) {
+                    scanFlow++
+                    select(MainTab.COLLECTION)
+                }
+            }
         )
 
         else -> MainScaffold(tab = tab, onSelect = ::select) {
             val cardId = detailCardId
             if (cardId != null) {
                 val detail = hiltViewModel<CardDetailViewModel>(key = "card-$session-$detailVisit")
+                val cardBinders =
+                    hiltViewModel<CardBindersViewModel>(key = "card-binders-$session-$detailVisit")
+                val cardPhoto =
+                    hiltViewModel<CardPhotoViewModel>(key = "card-photo-$session-$detailVisit")
                 // Also when coming back from an addition: the copies owned are read again.
                 LaunchedEffect(cardId) { detail.open(cardId, detailCard) }
                 CardDetailRoute(
                     viewModel = detail,
-                    onBack = { detailCardId = null },
-                    onAdd = { openAdd(it) }
+                    bindersViewModel = cardBinders,
+                    photoViewModel = cardPhoto,
+                    onAdd = if (detailFromCatalogue) {
+                        { card, finish -> openAdd(card, finish = finish) }
+                    } else {
+                        null
+                    },
+                    onOpenGoals = { select(MainTab.GOALS) }
                 )
             } else {
                 when (tab) {
                     MainTab.COLLECTION -> {
-                        LaunchedEffect(Unit) { inventory.refresh() }
-                        InventoryRoute(
-                            viewModel = inventory,
-                            onAdd = { openAdd(null) },
-                            onOpenCard = { openCard(it.card) }
-                        )
+                        val openBinder = binderId
+                        if (openBinder != null) {
+                            LaunchedEffect(openBinder) { binderDetail.open(openBinder) }
+                            BinderDetailRoute(
+                                viewModel = binderDetail,
+                                onOpenCard = ::openCard
+                            )
+                        } else if (openSetKey != null) {
+                            val setKey = checkNotNull(openSetKey)
+                            LaunchedEffect(setKey) { setInventory.open(setKey, openSetName) }
+                            SetInventoryRoute(
+                                viewModel = setInventory,
+                                onOpenCard = { openCard(it.card) }
+                            )
+                        } else {
+                            InventoryRoute(
+                                inventory = inventory,
+                                duplicates = duplicates,
+                                selected = collectionTab,
+                                onSelectTab = { collectionTab = it },
+                                onAdd = { openAdd(null) },
+                                onOpenCard = { openCard(it.card) },
+                                onOpenSet = {
+                                    openSetName = it.setName
+                                    openSetKey = it.key
+                                },
+                                exportAction = { InventoryExportButton(export) },
+                                exportStatus = { InventoryExportStatus(export) },
+                                bindersContent = {
+                                    LaunchedEffect(Unit) { binders.open() }
+                                    BindersRoute(binders, onOpenBinder = { binderId = it.id })
+                                }
+                            )
+                        }
                     }
 
-                    MainTab.CATALOGUE -> CatalogueRoute(catalogue, onOpenCard = ::openCard)
+                    MainTab.CATALOGUE -> CatalogueRoute(
+                        catalogue,
+                        onOpenCard = { openCard(it, fromCatalogue = true) }
+                    )
 
-                    MainTab.SCAN -> ScanScreen(onManualSearch = { openAdd(null) })
+                    MainTab.SCAN -> ScanRoute(
+                        flowId = scanFlow,
+                        onClose = { select(MainTab.COLLECTION) },
+                        onPick = { openAdd(it, fromScan = true) },
+                        onManualSearch = { openAdd(null, it, fromScan = true) }
+                    )
 
                     MainTab.GOALS -> {
-                        LaunchedEffect(Unit) { goals.open(goalSaved) }
-                        GoalsRoute(
-                            viewModel = goals,
-                            onCreate = {
-                                editorVisit++
-                                editedGoal = null
-                                goalSaved = false
-                                editorOpen = true
-                            },
-                            onEdit = {
-                                editorVisit++
-                                editedGoal = it.id
-                                goalSaved = false
-                                editorOpen = true
-                            }
-                        )
+                        fun edit(goalId: String?) {
+                            editorVisit++
+                            editedGoal = goalId
+                            goalSaved = false
+                            editorOpen = true
+                        }
+                        val goalId = openGoalId
+                        if (goalId != null) {
+                            // Also after the editor: the page shows the goal as saved.
+                            LaunchedEffect(goalId) { goalDetail.open(goalId) }
+                            GoalDetailRoute(
+                                viewModel = goalDetail,
+                                goalId = goalId,
+                                onEdit = { edit(goalId) },
+                                onOpenCard = ::openCard
+                            )
+                        } else {
+                            LaunchedEffect(Unit) { goals.open(goalSaved) }
+                            GoalsRoute(
+                                viewModel = goals,
+                                onCreate = { edit(null) },
+                                onOpen = { openGoalId = it.id },
+                                onEdit = { edit(it.id) }
+                            )
+                        }
                     }
 
-                    MainTab.MORE -> MoreScreen(user = user, onSignOut = onSignOut)
+                    MainTab.MORE -> if (historyOpen) {
+                        HistoryRoute(viewModel = history, onBack = { historyOpen = false })
+                    } else {
+                        MoreScreen(
+                            user = user,
+                            onSignOut = onSignOut,
+                            onOpenHistory = { historyOpen = true }
+                        )
+                    }
                 }
             }
         }

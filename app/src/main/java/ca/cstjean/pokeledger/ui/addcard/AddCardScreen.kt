@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +33,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 
 /** Test tags of the "add a card" screens. */
 object AddCardTags {
-    const val BACK = "add_back"
+    const val IMAGE = "add_card_image"
     const val QUERY = "add_query"
     const val SEARCH = "add_search"
     const val SEARCH_FAILURE = "add_search_failure"
@@ -48,6 +47,10 @@ object AddCardTags {
     const val PLUS = "add_plus"
     const val CONFIRM = "add_confirm"
     const val FAILURE = "add_failure"
+    const val SCAN_PHOTO = "add_scan_photo"
+    const val PHOTO_FAILURE = "add_photo_failure"
+    const val PHOTO_RETRY = "add_photo_retry"
+    const val PHOTO_SKIP = "add_photo_skip"
     const val MANUAL_NOTICE = "manual_notice"
     const val MANUAL_NAME = "manual_name"
     const val MANUAL_NUMBER = "manual_number"
@@ -64,6 +67,16 @@ object AddCardTags {
     fun category(category: CardCategory) = "manual_category_${category.apiValue}"
 }
 
+/** What the scan hands to the add flow: a candidate the user picked, or the name to search by hand. */
+data class AddCardStart(
+    val card: CatalogCard? = null,
+    val query: String = "",
+    /** The finish chosen on the card detail, preselected in the details step (P2A26E1-147). */
+    val finish: Finish? = null,
+    /** Opened from the scan: the photo of the scan may become the photo of the copy (P2A26E1-147). */
+    val fromScan: Boolean = false
+)
+
 /** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
 data class AddCardActions(
     val onBack: () -> Unit = {},
@@ -77,28 +90,36 @@ data class AddCardActions(
     val onIncrease: () -> Unit = {},
     val onDecrease: () -> Unit = {},
     val onConfirm: () -> Unit = {},
+    val onUseScanPhotoChange: (Boolean) -> Unit = {},
+    val onRetryPhoto: () -> Unit = {},
+    val onSkipPhoto: () -> Unit = {},
     val onManualNameChange: (String) -> Unit = {},
     val onManualNumberChange: (String) -> Unit = {},
     val onManualRarityChange: (String) -> Unit = {},
     val onManualCategoryChange: (CardCategory) -> Unit = {},
+    val onManualSetChange: (String) -> Unit = {},
+    val onReloadManualSets: () -> Unit = {},
     val onSubmitManual: () -> Unit = {}
 )
 
 /**
  * The "add a card" flow bound to [AddCardViewModel]. [flowId] gives each flow its own ViewModel:
  * leaving and coming back starts from an empty search. [onClose] leaves the flow without adding
- * anything; [onAdded] is called once the possession exists.
+ * anything; [onAdded] is called once the possession exists. [start] comes from the
+ * scan: a candidate the user picked, or the name to search by hand when nothing matched.
  */
 @Composable
 fun AddCardRoute(
     flowId: Int,
     onClose: () -> Unit,
     onAdded: () -> Unit,
-    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId"),
-    initialCard: CatalogCard? = null
+    start: AddCardStart = AddCardStart(),
+    viewModel: AddCardViewModel = hiltViewModel(key = "add-card-$flowId")
 ) {
-    LaunchedEffect(initialCard) { initialCard?.let(viewModel::startWith) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(flowId) {
+        viewModel.start(start.card, start.query, start.finish, start.fromScan)
+    }
     LaunchedEffect(state.added) { if (state.added != null) onAdded() }
     val back = { if (!viewModel.onBack()) onClose() }
     BackHandler(onBack = back)
@@ -116,10 +137,15 @@ fun AddCardRoute(
             onIncrease = viewModel::increaseQuantity,
             onDecrease = viewModel::decreaseQuantity,
             onConfirm = viewModel::confirm,
+            onUseScanPhotoChange = viewModel::onUseScanPhotoChange,
+            onRetryPhoto = viewModel::retryPhoto,
+            onSkipPhoto = viewModel::skipPhoto,
             onManualNameChange = viewModel::onManualNameChange,
             onManualNumberChange = viewModel::onManualNumberChange,
             onManualRarityChange = viewModel::onManualRarityChange,
             onManualCategoryChange = viewModel::onManualCategoryChange,
+            onManualSetChange = viewModel::onManualSetChange,
+            onReloadManualSets = viewModel::loadManualSets,
             onSubmitManual = viewModel::submitManual
         )
     )
@@ -142,12 +168,7 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(onClick = actions.onBack, modifier = Modifier.testTag(AddCardTags.BACK)) {
-                Text(
-                    text = stringResource(R.string.action_back),
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
+            // No « Retour »: Android's back (gesture or button) goes back a step, then leaves.
             Text(
                 text = stringResource(title),
                 style = MaterialTheme.typography.headlineMedium,

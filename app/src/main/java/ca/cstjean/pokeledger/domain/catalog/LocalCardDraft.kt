@@ -5,7 +5,8 @@ data class LocalCardDraft(
     val name: String = "",
     val collectorNumber: String = "",
     val category: CardCategory = CardCategory.POKEMON,
-    val rarity: String = ""
+    val rarity: String = "",
+    val verificationSetId: String = ""
 )
 
 enum class LocalCardField { NAME, COLLECTOR_NUMBER, RARITY }

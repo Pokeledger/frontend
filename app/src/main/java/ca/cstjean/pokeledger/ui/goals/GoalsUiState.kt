@@ -1,10 +1,11 @@
 package ca.cstjean.pokeledger.ui.goals
 
+import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
-import ca.cstjean.pokeledger.domain.goals.MissingCard
 import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SetError
@@ -21,15 +22,20 @@ enum class GoalsNotice { SAVED, DELETED }
 data class GoalsUiState(
     val goals: List<GoalSummary> = emptyList(),
     val isLoading: Boolean = true,
+    /** The list is read again by a pull, the goals staying on screen. */
+    val isRefreshing: Boolean = false,
     val failure: RequestFailure? = null,
     val notice: GoalsNotice? = null,
+    /** Counts the notices announced: two in a row of the same kind each get their own 2 seconds. */
+    val noticeCount: Int = 0,
     /** The goal the user is asked to confirm the deletion of. */
     val pendingDelete: GoalSummary? = null,
     val isDeleting: Boolean = false,
     val deleteFailure: RequestFailure? = null,
-    /** The cards still missing across every goal; null until the server answered. */
-    val missing: List<MissingCard>? = null,
-    val missingFailure: RequestFailure? = null
+    /** The wanted cards of each goal (by id), read after the list for its strip; a goal not read has none. */
+    val details: Map<String, Goal> = emptyMap(),
+    /** The photo of the user's copy of each acquired card, by card id; a card without one shows its picture. */
+    val photos: Map<String, String> = emptyMap()
 )
 
 /**
@@ -67,24 +73,25 @@ data class GoalEditorUiState(
     val setsFailure: RequestFailure? = null,
     val defaultPriority: Priority = Priority.MEDIUM,
     val targets: List<EditorTarget> = emptyList(),
-    val query: String = "",
-    val results: List<CatalogCard> = emptyList(),
-    val isSearching: Boolean = false,
-    val isLoadingMore: Boolean = false,
-    val searched: Boolean = false,
-    val searchFailure: RequestFailure? = null,
-    val page: Int = 0,
-    val hasMore: Boolean = false,
     /** The card the user tried to add twice (RM-GOL-08): it is refused and named. */
     val duplicate: CatalogCard? = null,
     val isSaving: Boolean = false,
     val saveFailure: RequestFailure? = null,
     /** Set once the server confirmed the save: the screen then hands over to the list. */
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    /** Counts the saves refused by the local checks: the screen then goes to the first field to fix. */
+    val refusedSaves: Int = 0
 ) {
     val isEditing: Boolean get() = goalId != null
 
     val baseTargets: List<EditorTarget> get() = targets.filterNot { it.isSecret }
 
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
+}
+
+/** The steps of the goal editor (P2A26E1-152, mock-up D): one decision per screen. */
+enum class GoalEditorStep(val label: Int) {
+    KIND(R.string.goal_step_kind),
+    DETAILS(R.string.goal_step_details),
+    CARDS(R.string.goal_step_cards)
 }

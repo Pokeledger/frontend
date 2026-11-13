@@ -1,6 +1,8 @@
 package ca.cstjean.pokeledger.data.catalog
 
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
+import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
@@ -9,6 +11,9 @@ import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
+import ca.cstjean.pokeledger.domain.catalog.MatchQuery
+import ca.cstjean.pokeledger.domain.catalog.PokemonResult
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
@@ -25,32 +30,55 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun browse(query: CardQuery, page: Int): SearchResult {
         val text = query.trimmed.ifEmpty { null }
-        val outcome = caller.execute {
-            api.cards(
-                name = text.takeIf { query.field == SearchField.NAME },
-                setId = query.setId,
-                rarity = query.rarity,
-                supertype = query.category?.apiValue,
-                number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
-                nationalPokedexNumber = query.pokedexNumber,
-                finish = query.finish?.apiValue,
-                page = page,
-                pageSize = PagedResult.PAGE_SIZE
-            )
-        }
-        return when (outcome) {
-            is ApiOutcome.Success -> SearchResult.Success(
-                PagedResult(
-                    items = outcome.body.items.map { it.toDomain() },
-                    page = outcome.body.page,
-                    total = outcome.body.total
+        // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
+        if (query.isContradictory) return SearchResult.Success(PagedResult(emptyList(), page, 0))
+        return toSearchResult(
+            caller.execute {
+                api.cards(
+                    name = text.takeIf { query.field == SearchField.NAME },
+                    setId = query.setId,
+                    rarity = query.rarity,
+                    supertype = query.category?.apiValue,
+                    number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
+                    nationalPokedexNumber = query.pokedexFilter,
+                    finish = query.finish?.apiValue,
+                    page = page,
+                    pageSize = PagedResult.PAGE_SIZE
                 )
-            )
+            }
+        )
+    }
 
-            is ApiOutcome.Rejected -> SearchResult.Failed(RequestFailure.SERVER)
-
-            is ApiOutcome.Failed -> SearchResult.Failed(outcome.failure)
+    override suspend fun match(query: MatchQuery, page: Int): SearchResult {
+        val request = MatchRequestDto(
+            name = query.name?.trim()?.ifEmpty { null },
+            collectorNumber = query.collectorNumber?.trim()?.ifEmpty { null },
+            pokedexNumber = query.pokedexNumber
+        )
+        // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
+        // match, which is no correspondence, not a server error.
+        if (request.name == null && request.pokedexNumber == null) {
+            return SearchResult.Success(PagedResult(emptyList(), page, 0))
         }
+        return toSearchResult(
+            caller.execute {
+                api.matchCards(request, page, PagedResult.PAGE_SIZE)
+            }
+        )
+    }
+
+    private fun toSearchResult(outcome: ApiOutcome<CatalogPageDto>): SearchResult = when (outcome) {
+        is ApiOutcome.Success -> SearchResult.Success(
+            PagedResult(
+                items = outcome.body.items.map { it.toDomain() },
+                page = outcome.body.page,
+                total = outcome.body.total
+            )
+        )
+
+        is ApiOutcome.Rejected -> SearchResult.Failed(RequestFailure.SERVER)
+
+        is ApiOutcome.Failed -> SearchResult.Failed(outcome.failure)
     }
 
     override suspend fun card(id: String): CardResult =
@@ -73,10 +101,27 @@ class CatalogRepositoryImpl @Inject constructor(
         is ApiOutcome.Failed -> SetsResult.Failed(outcome.failure)
     }
 
+    // Sorted by Pokédex number, each number once: the filter lists them in the order of the Pokédex.
+    override suspend fun pokemon(): PokemonResult =
+        when (val outcome = caller.execute { api.pokemon() }) {
+            is ApiOutcome.Success -> PokemonResult.Success(
+                outcome.body.items
+                    .filter { it.nationalPokedexNumber > 0 && it.name.isNotBlank() }
+                    .distinctBy { it.nationalPokedexNumber }
+                    .sortedBy { it.nationalPokedexNumber }
+                    .map { PokemonSpecies(it.nationalPokedexNumber, it.name.trim()) }
+            )
+
+            is ApiOutcome.Rejected -> PokemonResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Failed -> PokemonResult.Failed(outcome.failure)
+        }
+
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
         val request = VerifyRequestDto(
             name = draft.name.trim(),
-            collectorNumber = draft.collectorNumber.trim().ifEmpty { null }
+            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
+            setId = draft.verificationSetId.ifBlank { null }
         )
         return when (val outcome = caller.execute { api.verify(request) }) {
             is ApiOutcome.Success -> outcome.body.toResult()

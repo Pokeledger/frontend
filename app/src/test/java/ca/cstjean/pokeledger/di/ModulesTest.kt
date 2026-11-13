@@ -3,16 +3,23 @@ package ca.cstjean.pokeledger.di
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
+import ca.cstjean.pokeledger.data.auth.remote.SessionCallFactory
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
+import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.history.mock.MockHistoryApi
+import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import javax.inject.Provider
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import retrofit2.create
 
 class ModulesTest {
     private val json = NetworkModule.json()
@@ -56,7 +63,7 @@ class ModulesTest {
         val core = NetworkModule.coreRetrofit(client, json)
 
         assertEquals(BuildConfig.CORE_BASE_URL, core.baseUrl().toString())
-        assertFalse((core.callFactory() as OkHttpClient).retryOnConnectionFailure)
+        assertFalse((core.callFactory() as SessionCallFactory).client.retryOnConnectionFailure)
     }
 
     @Test
@@ -67,14 +74,17 @@ class ModulesTest {
             Provider {
                 core
             },
-            Provider { MockCatalogApi(json) }
+            Provider { MockCatalogApi(json) },
+            server
         )
         val inventory =
             CollectionModule.inventoryApi(
                 Provider {
                     core
                 },
-                Provider { MockInventoryApi(json, server) }
+                Provider { MockInventoryApi(json, server, InMemoryMockPhotoFiles()) },
+                server,
+                Provider { catalog }
             )
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
@@ -98,9 +108,37 @@ class ModulesTest {
             Provider {
                 core
             },
-            Provider { MockGoalsApi(json, server) }
+            Provider { MockGoalsApi(json, server) },
+            core.create<CatalogApi>(),
+            core.create<InventoryApi>(),
+            server
         )
 
         assertEquals(BuildConfig.MOCK_GOALS, goals is MockGoalsApi)
+    }
+
+    @Test
+    fun bindersApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val binders = BindersModule.bindersApi(
+            Provider { core },
+            Provider { MockBindersApi(json, server) },
+            core.create<InventoryApi>(),
+            core.create<CatalogApi>(),
+            server
+        )
+
+        assertEquals(BuildConfig.MOCK_BINDERS, binders is MockBindersApi)
+    }
+
+    @Test
+    fun historyApi_followsItsMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val history = HistoryModule.historyApi(
+            Provider { core },
+            Provider { MockHistoryApi(json, server) }
+        )
+
+        assertEquals(BuildConfig.MOCK_HISTORY, history is MockHistoryApi)
     }
 }

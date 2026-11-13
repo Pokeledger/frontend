@@ -11,6 +11,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,12 @@ fun CardTextField(
     onDone: () -> Unit = {}
 ) {
     val supporting = error ?: hint
+    // « Done » and the magnifier of the keyboard act on the field: the keyboard then goes away.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val act = {
+        keyboard?.hide()
+        onDone()
+    }
     TextField(
         value = value,
         onValueChange = onValueChange,
@@ -41,7 +48,7 @@ fun CardTextField(
         enabled = enabled,
         singleLine = true,
         keyboardOptions = keyboardOptions,
-        keyboardActions = KeyboardActions(onDone = { onDone() }, onSearch = { onDone() }),
+        keyboardActions = KeyboardActions(onDone = { act() }, onSearch = { act() }),
         shape = RoundedCornerShape(12.dp),
         // Focus marks use the readable accent (secondary), not the button accent.
         colors = TextFieldDefaults.colors(

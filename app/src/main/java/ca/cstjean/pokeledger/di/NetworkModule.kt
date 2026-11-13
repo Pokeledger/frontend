@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.di
 
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.remote.BearerInterceptor
+import ca.cstjean.pokeledger.data.auth.remote.SessionCallFactory
 import ca.cstjean.pokeledger.data.auth.remote.SessionLostInterceptor
 import ca.cstjean.pokeledger.domain.auth.SessionManager
 import dagger.Module
@@ -31,7 +32,9 @@ annotation class CoreService
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val TIMEOUT_SECONDS = 15L
+    private const val CONNECT_TIMEOUT_SECONDS = 15L
+    private const val READ_TIMEOUT_SECONDS = 45L
+    private const val CALL_TIMEOUT_SECONDS = 60L
 
     @Provides
     @Singleton
@@ -42,8 +45,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun okHttpClient(sessions: Provider<SessionManager>): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .addInterceptor(BearerInterceptor { sessions.get().token })
         .addInterceptor(SessionLostInterceptor { sessions.get().sessionLost(it) })
         .build()
@@ -64,9 +68,17 @@ object NetworkModule {
     @Provides
     @Singleton
     @CoreService
-    fun coreRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
+    fun coreRetrofit(
+        client: OkHttpClient,
+        json: Json,
+        sessions: Provider<SessionManager>? = null
+    ): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.CORE_BASE_URL)
-        .client(client.newBuilder().retryOnConnectionFailure(false).build())
+        .callFactory(
+            SessionCallFactory(client.newBuilder().retryOnConnectionFailure(false).build()) {
+                sessions?.get()?.token
+            }
+        )
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 }

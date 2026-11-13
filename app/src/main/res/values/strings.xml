@@ -61,15 +61,11 @@
     <string name="card_owned_none">0</string>
     <string name="card_owned_unavailable">Indisponible</string>
     <string name="card_binders">Classeurs</string>
-    <string name="card_binders_soon">Bientôt</string>
     <string name="card_unknown">Inconnue</string>
     <string name="card_add_to_collection">Ajouter à ma collection</string>
-    <string name="card_add_to_binder_soon">Ajouter à un classeur (bientôt)</string>
 
     <!-- Scan et Plus : écrans provisoires. -->
     <string name="scan_title">Scanner</string>
-    <string name="scan_soon">Placez une carte dans le cadre : le scan par caméra arrive bientôt. En attendant, utilisez la recherche manuelle.</string>
-    <string name="scan_manual_search">Recherche manuelle</string>
     <string name="more_title">Plus</string>
     <string name="more_profile">Profil</string>
 
@@ -118,16 +114,151 @@
     <string name="request_error_session_expired">Votre session a expiré. Reconnectez-vous pour continuer.</string>
     <string name="action_retry">Réessayer</string>
     <string name="action_cancel">Annuler</string>
-    <string name="action_back">Retour</string>
 
     <!-- Inventaire. -->
     <string name="collection_title">Collection</string>
     <string name="collection_tab_inventory">Inventaire</string>
+    <string name="collection_tab_duplicates">Doubles</string>
+    <string name="duplicates_loading">Chargement des doubles…</string>
+    <string name="duplicates_empty_title">Aucun double</string>
+    <string name="duplicates_empty_message">Aucune carte n\'est en plus d\'un exemplaire dans la même finition. Une normale et une holo de la même carte ne font pas un double.</string>
+    <string name="duplicates_no_match_message">Aucun double ne correspond à ces filtres.</string>
+    <string name="duplicates_summary">%1$s · %2$s</string>
+    <string name="duplicates_summary_unavailable">Total des doubles indisponible. Tirez vers le bas pour réessayer.</string>
+    <string name="duplicates_finish_extra">+%1$d %2$s</string>
+    <plurals name="duplicates_count">
+        <item quantity="one">%1$d double</item>
+        <item quantity="many">%1$d doubles</item>
+        <item quantity="other">%1$d doubles</item>
+    </plurals>
+    <plurals name="duplicates_over_cards">
+        <item quantity="one">sur %1$d carte</item>
+        <item quantity="many">sur %1$d cartes</item>
+        <item quantity="other">sur %1$d cartes</item>
+    </plurals>
+    <string name="sort_label">Tri</string>
+    <string name="sort_name">Nom (A → Z)</string>
+    <string name="sort_set">Extension, puis numéro</string>
+    <string name="filter_quantity">Quantité</string>
+    <string name="quantity_chip_exactly">Quantité = %1$d</string>
+    <string name="quantity_chip_at_least">Quantité ≥ %1$d</string>
+    <string name="quantity_dialog_title">Filtrer par quantité</string>
+    <string name="quantity_dialog_message">Exemplaires d\'une même carte dans une même finition.</string>
+    <string name="quantity_mode_exactly">Exactement</string>
+    <string name="quantity_mode_at_least">Au moins</string>
+    <string name="quantity_apply">Appliquer</string>
+    <string name="quantity_clear">Effacer</string>
     <string name="collection_tab_binders">Classeur</string>
-    <string name="binders_soon_title">Bientôt disponible</string>
-    <string name="binders_soon_message">Les classeurs virtuels arrivent bientôt. Votre inventaire est dans l\'onglet Inventaire.</string>
+    <string name="card_binders_unavailable">Indisponible</string>
+    <string name="card_binders_none">Aucun</string>
+    <string name="card_add_to_binder">Ajouter à un classeur</string>
+    <string name="card_unowned_note">Vous ne possédez pas cette carte : elle ne peut pas entrer dans un classeur. Une carte non possédée se suit dans la wishlist, avec vos objectifs.</string>
+    <string name="card_open_goals">Voir mes objectifs</string>
+    <string name="card_remove_binders_unknown">Elle sera aussi retirée de ses classeurs.</string>
+    <string name="card_remove_binders_none">Elle n\'est dans aucun classeur.</string>
+    <plurals name="card_remove_binders">
+        <item quantity="one">Elle sera aussi retirée de %1$d classeur : %2$s.</item>
+        <item quantity="other">Elle sera aussi retirée de %1$d classeurs : %2$s.</item>
+    </plurals>
+    <string name="card_remove_goals_kept">Vos objectifs et votre wishlist ne changent pas.</string>
+    <string name="card_binder_picker_title">Ajouter « %1$s » à un classeur</string>
+    <string name="card_binder_picker_finish">Finition de l\'exemplaire :</string>
+    <string name="card_binder_picker_close">Fermer</string>
+    <string name="card_binder_placed">Ajoutée au classeur « %1$s ». Votre quantité ne change pas.</string>
+    <string name="card_binder_loading">Chargement des classeurs…</string>
+    <string name="card_binder_none">Aucun classeur pour l\'instant. Créez-en un dans Collection, onglet Classeur.</string>
+    <string name="card_binder_already">Déjà dans ce classeur</string>
+    <string name="card_binder_add">Ajouter</string>
+    <string name="card_binder_adding">Ajout…</string>
+    <string name="card_binder_search">Rechercher un classeur</string>
+    <string name="card_binder_searching">Recherche…</string>
+    <string name="card_binder_no_match">Aucun classeur ne correspond à cette recherche.</string>
+    <string name="card_binder_error_already_in">Cet exemplaire est déjà dans ce classeur. Rien n\'a changé.</string>
+    <string name="card_binder_error_possession_gone">Cet exemplaire n\'est plus dans votre collection. Rien n\'a changé.</string>
+    <string name="card_binder_error_binder_gone">Ce classeur n\'existe plus. Rien n\'a changé.</string>
+    <string name="binders_title">Mes classeurs</string>
+    <string name="binders_new">+ Nouveau classeur</string>
+    <string name="binders_loading">Chargement des classeurs…</string>
+    <string name="binders_empty_title">Aucun classeur</string>
+    <string name="binders_empty_message">Créez un classeur pour organiser vos cartes. Un classeur ne change pas vos quantités : une carte peut être dans plusieurs classeurs.</string>
+    <plurals name="binders_card_count">
+        <item quantity="one">%d carte</item>
+        <item quantity="other">%d cartes</item>
+    </plurals>
+    <string name="binders_rename">Renommer</string>
+    <string name="binders_delete">Supprimer</string>
+    <string name="binders_actions">Actions du classeur %1$s</string>
+    <string name="binders_new_title">Nouveau classeur</string>
+    <string name="binders_rename_title">Renommer le classeur</string>
+    <string name="binders_name_label">Nom du classeur</string>
+    <string name="binders_name_hint">%1$d caractères au plus</string>
+    <string name="binders_name_required">Donnez un nom au classeur.</string>
+    <string name="binders_name_too_long">Ce nom est trop long.</string>
+    <string name="binders_save">Enregistrer</string>
+    <string name="binders_saving">Enregistrement…</string>
+    <string name="binders_delete_title">Supprimer ce classeur?</string>
+    <string name="binders_delete_message">« %1$s » sera supprimé. Vos cartes restent dans votre inventaire : seule l\'organisation du classeur disparaît.</string>
+    <string name="binders_delete_confirm">Supprimer</string>
+    <string name="binders_deleting">Suppression…</string>
+    <string name="binders_notice_created">Classeur créé.</string>
+    <string name="binders_notice_renamed">Classeur renommé.</string>
+    <string name="binders_notice_deleted">Classeur supprimé. Vos cartes sont toujours dans l\'inventaire.</string>
+    <string name="binder_title_fallback">Classeur</string>
+    <string name="binder_not_found_title">Classeur introuvable</string>
+    <string name="binder_not_found_message">Ce classeur n\'existe plus. Revenez à la liste des classeurs.</string>
+    <string name="binder_loading">Chargement du classeur…</string>
+    <string name="binder_empty_title">Classeur vide</string>
+    <string name="binder_empty_message">Ouvrez la fiche d\'une carte que vous possédez, puis choisissez « Ajouter à un classeur ».</string>
+    <string name="binder_sort_custom">Mon ordre</string>
+    <string name="binder_sort_number">Numéro</string>
+    <string name="binder_sort_lineage">Lignée</string>
+    <string name="binder_sort_name">Nom</string>
+    <string name="binder_sort_set">Extension</string>
+    <string name="binder_sort_rarity">Rareté</string>
+    <string name="binder_sort_finish">Finition</string>
+    <string name="binder_sort_pokedex">N° Pokédex</string>
+    <string name="binder_lineage_coverage">Lignée d\'évolution connue pour %1$d carte(s) sur %2$d. Les autres sont classées par numéro : aucune évolution n\'est supposée sans donnée.</string>
+    <string name="binder_edit_placement">Modifier le placement</string>
+    <string name="binder_edit_hint">Faites glisser une carte par sa poignée ≡ pour la placer où vous voulez, puis enregistrez.</string>
+    <string name="binder_save_order">Enregistrer le placement</string>
+    <string name="binder_saving">Enregistrement…</string>
+    <string name="binder_move_up">Monter la carte</string>
+    <string name="binder_move_down">Descendre la carte</string>
+    <string name="binder_drag_handle">Poignée pour déplacer la carte</string>
+    <string name="binder_remove">Retirer</string>
+    <string name="binder_remove_card">Retirer %1$s du classeur</string>
+    <string name="binder_remove_title">Retirer du classeur?</string>
+    <string name="binder_remove_message">« %1$s » sera retirée du classeur « %2$s ». Elle reste dans votre inventaire.</string>
+    <string name="binder_remove_confirm">Retirer</string>
+    <string name="binder_removing">Retrait…</string>
+    <string name="binder_discard_title">Abandonner le placement?</string>
+    <string name="binder_discard_message">Les cartes que vous avez déplacées ne sont pas enregistrées. L\'ordre enregistré reste inchangé.</string>
+    <string name="binder_discard_confirm">Abandonner</string>
+    <string name="binder_discard_keep">Continuer</string>
+    <string name="binder_notice_order_saved">Placement enregistré.</string>
+    <string name="binder_notice_removed">Carte retirée du classeur. Elle reste dans l\'inventaire.</string>
+    <string name="binder_order_out_of_date">Le classeur a changé entre-temps : il a été relu. Placez vos cartes de nouveau.</string>
     <string name="inventory_search">Recherche dans ma collection</string>
     <string name="inventory_add">+ Ajouter</string>
+    <string name="inventory_view_by_set">Par extension</string>
+    <string name="inventory_view_by_card">Par carte</string>
+    <string name="inventory_sort_label">Trier par</string>
+    <string name="inventory_sort_name">Nom</string>
+    <string name="inventory_sort_rarity">Rareté</string>
+    <string name="inventory_quantity">Quantité</string>
+    <string name="inventory_quantity_default">Ordre par défaut</string>
+    <string name="inventory_quantity_asc">Croissant : les moins détenues d\'abord</string>
+    <string name="inventory_quantity_desc">Décroissant : les plus détenues d\'abord</string>
+    <string name="inventory_quantity_asc_short">Quantité ↑</string>
+    <string name="inventory_quantity_desc_short">Quantité ↓</string>
+    <string name="inventory_set_personal">Cartes personnelles</string>
+    <plurals name="inventory_set_card_count">
+        <item quantity="one">%d carte</item>
+        <item quantity="other">%d cartes</item>
+    </plurals>
+    <string name="inventory_set_see_all">Voir tout</string>
+    <string name="inventory_set_empty_title">Aucune carte</string>
+    <string name="inventory_set_empty_message">Vous ne possédez plus de carte de cette extension.</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
     <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
@@ -138,7 +269,14 @@
     <string name="inventory_change_finish">Changer la finition</string>
     <string name="inventory_finish_dialog_title">Finition de %1$s</string>
     <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
-    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. L\'inventaire a été actualisé.</string>
+    <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. Aucune modification n\'a été enregistrée.</string>
+    <string name="inventory_edit">Modifier</string>
+    <string name="inventory_edit_title">Modifier %1$s</string>
+    <string name="inventory_save">Enregistrer</string>
+    <string name="inventory_merge_hint">Si la finition choisie est déjà possédée, la quantité saisie s\'ajoute à celle de cette finition.</string>
+    <string name="inventory_remove">Retirer</string>
+    <string name="inventory_remove_title">Retirer cette possession?</string>
+    <string name="inventory_remove_message">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</string>
     <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : choix de la carte. -->
@@ -206,30 +344,79 @@
     <string name="login_error_server">Une erreur est survenue sur le serveur. Réessayez plus tard.</string>
     <string name="login_error_too_many_requests">Trop de tentatives. Réessayez plus tard.</string>
 
-    <!-- Récupération du mot de passe : écran provisoire (réalisation : P2A26E1-130). -->
+    <!-- Récupération du mot de passe (P2A26E1-132). -->
     <string name="forgot_title">Mot de passe oublié</string>
-    <string name="forgot_message">La récupération du mot de passe sera bientôt offerte. Pour l\'instant, elle n\'est pas encore disponible.</string>
+    <string name="forgot_message">Entrez le courriel de votre compte pour demander un code de récupération.</string>
     <string name="forgot_back">Retour à la connexion</string>
+    <string name="forgot_request">Demander un code</string>
+    <string name="forgot_neutral">Si un compte correspond à ce courriel, un code lui a été envoyé. Vérifiez aussi les courriels indésirables, puis entrez le code et votre nouveau mot de passe.</string>
+    <string name="forgot_code">Code à six chiffres</string>
+    <string name="forgot_code_format">Entrez les six chiffres du code reçu.</string>
+    <string name="forgot_new_password">Nouveau mot de passe</string>
+    <string name="forgot_reset">Changer le mot de passe</string>
+    <string name="forgot_submitting">Envoi en cours…</string>
+    <string name="forgot_resend">Demander un nouveau code</string>
+    <string name="forgot_change_email">Changer de courriel</string>
+    <string name="forgot_invalid_code">Code incorrect ou inutilisable. Vérifiez le courriel et le code, ou demandez un nouveau code.</string>
+    <string name="forgot_expired_code">Ce code a expiré. Demandez un nouveau code.</string>
+    <string name="forgot_refused">La récupération a été refusée. Vérifiez votre saisie ou réessayez plus tard.</string>
+    <string name="forgot_success">Votre mot de passe a été changé. Connectez-vous avec votre nouveau mot de passe.</string>
 
     <!-- Onglet Plus : profil. -->
     <string name="home_greeting">Bonjour, %1$s!</string>
     <string name="home_admin">Compte administrateur</string>
     <string name="home_sign_out">Se déconnecter</string>
 
+    <!-- Scan d'une carte (P2A26E1-19). -->
+    <string name="scan_permission_explanation">La caméra sert à lire le nom et le numéro de la carte devant vous. Aucune photo n\'est conservée.</string>
+    <string name="scan_permission_allow">Autoriser la caméra</string>
+    <string name="scan_permission_denied">La caméra n\'est pas autorisée. Vous pouvez réessayer, ou chercher votre carte à la main.</string>
+    <string name="scan_permission_blocked">La caméra est bloquée pour PokeLedger. Autorisez-la dans les réglages du téléphone, ou cherchez votre carte à la main.</string>
+    <string name="scan_permission_settings">Ouvrir les réglages</string>
+    <string name="scan_hint">Placez une seule carte en anglais dans le cadre, bien éclairée et nette.</string>
+    <string name="scan_capture">Lire la carte</string>
+    <string name="scan_reading">Lecture de la carte…</string>
+    <string name="scan_matching">Recherche des correspondances…</string>
+    <string name="scan_problem_no_text">Aucun texte lisible. La photo est peut-être floue ou trop sombre : réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_unreadable">Le nom de la carte n\'a pas pu être lu. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_capture_failed">La lecture a été interrompue. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_camera_unavailable">La caméra n\'est pas disponible pour le moment. Cherchez la carte à la main.</string>
+    <string name="scan_reading_label">Lu sur la carte (à vérifier)</string>
+    <string name="scan_reading_pokedex">Pokédex n° %1$d</string>
+    <string name="scan_candidates_title">Choisissez votre carte</string>
+    <string name="scan_no_match">Aucune carte du catalogue ne correspond à ce qui a été lu. Seules les cartes en anglais sont reconnues. Scannez de nouveau, ou cherchez la carte à la main : rien n\'a été ajouté.</string>
+    <string name="scan_more">Plus…</string>
+    <string name="scan_again">Scanner une autre carte</string>
+    <string name="scan_manual">Rechercher à la main</string>
+    <string name="card_image_description">Image de la carte %1$s</string>
+    <string name="card_image_missing">Pas d\'image</string>
+    <string name="card_image_loading">Chargement de l’image…</string>
     <!-- Objectifs et wishlist (P2A26E1-37), progression. -->
     <string name="goals_title">Objectifs</string>
     <string name="goals_create">+ Créer</string>
     <!-- %1$d = cartes atteintes, %2$d = cartes comptées. -->
-    <string name="goals_progress_count">%1$d cartes sur %2$d</string>
+    <plurals name="goals_progress_count">
+        <item quantity="one">%1$d carte sur %2$d</item>
+        <item quantity="many">%1$d cartes sur %2$d</item>
+        <item quantity="other">%1$d cartes sur %2$d</item>
+    </plurals>
     <string name="goals_no_card">aucune carte</string>
+    <string name="goals_complete">Objectif terminé</string>
+    <plurals name="goals_copies">
+        <item quantity="one">%1$d sur %2$d exemplaire · manque %3$d</item>
+        <item quantity="many">%1$d sur %2$d exemplaires · manque %3$d</item>
+        <item quantity="other">%1$d sur %2$d exemplaires · manque %3$d</item>
+    </plurals>
+    <plurals name="goals_secret_progress">
+        <item quantity="one">Cartes secrètes : %1$d sur %2$d · %3$d exemplaire manquant</item>
+        <item quantity="many">Cartes secrètes : %1$d sur %2$d · %3$d exemplaires manquants</item>
+        <item quantity="other">Cartes secrètes : %1$d sur %2$d · %3$d exemplaires manquants</item>
+    </plurals>
     <string name="goals_percent">%1$d %%</string>
     <string name="goals_percent_none">—</string>
     <!-- %1$s = type, %2$s = extension. -->
     <string name="goals_kind_with_set">%1$s %2$s</string>
-    <string name="goals_missing_title">Cartes manquantes</string>
-    <string name="goals_missing_none">Aucune carte manquante : vos objectifs sont atteints.</string>
     <!-- %1$s = extension, %2$d = exemplaires manquants. -->
-    <string name="goals_missing_line">%1$s · manque %2$d</string>
     <string name="goals_loading">Chargement des objectifs…</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
@@ -256,7 +443,6 @@
     <string name="goal_name_label">Nom</string>
     <string name="goal_name_error_required">Donnez un nom à l\'objectif.</string>
     <string name="goal_name_error_too_long">Le nom doit avoir 100 caractères au plus.</string>
-    <string name="goal_kind_label">Type</string>
     <string name="goal_set_label">Extension</string>
     <string name="goal_set_loading">Chargement des extensions…</string>
     <string name="goal_set_error_required">Choisissez une extension.</string>
@@ -277,16 +463,171 @@
     <string name="goal_target_error_invalid_priority">Choisissez Haute, Moyenne ou Basse.</string>
     <string name="goal_target_error_duplicate">Cette carte est déjà dans l\'objectif.</string>
     <string name="goal_target_error_card_not_found">Cette carte n\'existe plus. Retirez-la.</string>
-    <string name="goal_search_title">Ajouter des cartes</string>
-    <string name="goal_search_label">Nom de la carte</string>
-    <string name="goal_search_action">Rechercher</string>
-    <string name="goal_search_loading">Recherche…</string>
-    <string name="goal_search_empty">Aucune carte trouvée.</string>
-    <string name="goal_search_more">Voir plus de cartes</string>
-    <string name="goal_search_add">Ajouter %1$s</string>
-    <string name="goal_add_short">Ajouter</string>
-    <string name="goal_search_duplicate">« %1$s » est déjà dans l\'objectif. Augmentez plutôt sa quantité cible.</string>
-    <string name="goal_search_in_goal">Déjà ajoutée</string>
     <string name="goal_save">Enregistrer</string>
     <string name="goal_saving">Enregistrement…</string>
+    <string name="goal_add_cards">+ Ajouter des cartes</string>
+    <string name="goal_picker_title">Ajouter des cartes</string>
+    <string name="goal_picker_done">Terminer</string>
+    <string name="goal_in_goal">Dans l\'objectif</string>
+    <string name="goal_duplicate">« %1$s » est déjà dans l\'objectif : changez plutôt sa quantité.</string>
+    <string name="goal_sheet_add">Ajouter à l\'objectif</string>
+    <string name="goal_picker_added">« %1$s » ajoutée à l\'objectif.</string>
+    <string name="goal_target_summary">Quantité %1$s · priorité %2$s</string>
+    <string name="goal_target_unfold">Modifier %1$s</string>
+    <string name="goal_target_fold">Replier %1$s</string>
+    <string name="goal_step_kind">Type</string>
+    <string name="goal_step_details">Nom</string>
+    <string name="goal_step_cards">Cartes</string>
+    <string name="goal_step_label">Étape %1$d : %2$s</string>
+    <string name="goal_next">Suivant</string>
+    <string name="goal_kind_wishlist_description">Les cartes que vous voulez, une à une.</string>
+    <string name="goal_kind_set_description">Toutes les cartes d\'une extension.</string>
+    <string name="goal_kind_custom_description">Une sélection libre, à votre façon.</string>
+    <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
+    <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
+    <string name="goals_menu">Actions de l\'objectif %1$s</string>
+    <plurals name="goals_missing_count">
+        <item quantity="one">%1$d manquante</item>
+        <item quantity="other">%1$d manquantes</item>
+    </plurals>
+    <string name="goals_strip_missing">Manquantes %1$d</string>
+    <string name="goals_strip_owned">Acquises %1$d</string>
+    <string name="goals_strip_none_missing">Toutes les cartes sont acquises.</string>
+    <string name="goals_strip_none_owned">Aucune carte acquise pour l\'instant.</string>
+    <string name="goal_detail_loading">Chargement de l\'objectif…</string>
+    <string name="goal_detail_not_found">Cet objectif n\'existe plus.</string>
+    <string name="goal_detail_filter_all">Toutes %1$d</string>
+    <string name="goal_detail_filter_owned">Acquises %1$d</string>
+    <string name="goal_detail_filter_missing">Manquantes %1$d</string>
+    <string name="goal_detail_filter_secret">Secrètes %1$d</string>
+    <string name="goal_detail_empty">Aucune carte dans ce filtre.</string>
+    <string name="goal_detail_no_card">Cet objectif n\'a pas encore de carte. Modifiez-le pour en ajouter.</string>
+    <string name="goal_detail_owned_of">%1$d / %2$d</string>
+    <string name="goal_detail_card_owned">%1$s, acquise</string>
+    <!-- P2A26E1-147: finishes, photo of a copy, catalogue by extension, Pokémon filter. -->
+    <string name="action_close">Fermer</string>
+    <string name="card_finish_choice">Finition</string>
+    <string name="card_photo_description">Photo de ma carte %1$s</string>
+    <string name="card_photo_add">Ajouter une photo</string>
+    <string name="card_photo_change">Changer la photo</string>
+    <string name="card_photo_title">Photo de ma carte (%1$s)</string>
+    <string name="card_photo_explanation">Votre photo s\'affiche à la place de l\'image de la carte, dans votre collection seulement : le catalogue ne change pas. Elle est gardée sur votre compte.</string>
+    <string name="card_photo_camera">Prendre une photo</string>
+    <string name="card_photo_gallery">Choisir dans la galerie</string>
+    <string name="card_photo_restore">Retirer ma photo (image d\'origine)</string>
+    <string name="card_photo_sending">Envoi de la photo…</string>
+    <string name="card_photo_sent">Photo enregistrée : elle s\'affiche dans votre collection.</string>
+    <string name="card_photo_removed">Photo retirée : votre collection montre de nouveau l\'image d\'origine.</string>
+    <string name="card_photo_error_permission">Accès à la caméra refusé. Choisissez une image dans la galerie, ou autorisez la caméra dans les réglages du téléphone.</string>
+    <string name="card_photo_error_camera">Aucune application de caméra n\'est disponible. Choisissez une image dans la galerie.</string>
+    <string name="card_photo_error_unreadable">Impossible de lire cette image. Choisissez-en une autre.</string>
+    <string name="card_photo_error_too_large">Image trop volumineuse : %1$d Mo au maximum.</string>
+    <string name="card_photo_error_type">Format non pris en charge : choisissez une photo JPEG, PNG ou WebP.</string>
+    <string name="card_photo_error_not_found">Cet exemplaire n\'est plus dans votre collection.</string>
+    <string name="catalogue_sets_title">Extensions</string>
+    <string name="catalogue_sets_hint">Choisissez une extension pour voir ses cartes, ou cherchez dans tout le catalogue.</string>
+    <string name="catalogue_sets_loading">Chargement des extensions…</string>
+    <string name="catalogue_sets_empty">Aucune extension dans le catalogue.</string>
+    <string name="catalogue_sets_unsupported">Extension non prise en charge</string>
+    <string name="catalogue_search_everywhere">Résultats dans tout le catalogue</string>
+    <string name="filter_pokemon">Pokémon</string>
+    <string name="filter_pokemon_option">n° %1$d · %2$s</string>
+    <string name="filter_pokemon_retry">Pokémon indisponibles. Réessayer</string>
+    <string name="card_photo_cover_done">Cet exemplaire s\'affiche maintenant dans votre inventaire.</string>
+    <string name="card_copies_title">Mes exemplaires</string>
+    <string name="card_copy_mine">Ma photo</string>
+    <string name="card_copy_original">Image d\'origine</string>
+    <string name="card_copy_cover">Dans l\'inventaire</string>
+    <string name="addcard_scan_photo">Utiliser la photo du scan pour cette carte</string>
+    <string name="addcard_scan_photo_hint">Elle s\'affichera dans votre collection à la place de l\'image d\'origine. Le catalogue ne change pas.</string>
+    <string name="addcard_scan_photo_description">Photo du scan</string>
+    <string name="addcard_photo_sending">Enregistrement de la photo…</string>
+    <string name="addcard_photo_failed">La carte est ajoutée, mais la photo n\'est pas enregistrée : %1$s</string>
+    <string name="addcard_photo_retry">Réessayer la photo</string>
+    <string name="addcard_photo_skip">Continuer sans la photo</string>
+    <string name="inventory_filters">Filtres</string>
+    <string name="inventory_filters_count">Filtres (%1$d)</string>
+    <string name="inventory_order">Ordre</string>
+    <string name="inventory_order_name">Nom (A → Z)</string>
+
+    <!-- Historique de collection (P2A26E1-107). -->
+    <string name="more_history">Historique</string>
+    <string name="history_title">Historique</string>
+    <string name="history_filter_all">Tous</string>
+    <string name="history_order_newest">Plus récent d\'abord</string>
+    <string name="history_order_oldest">Plus ancien d\'abord</string>
+    <string name="history_empty_filtered_message">Aucun événement de ce type pour le moment.</string>
+    <string name="history_back">Retour</string>
+    <string name="history_loading">Chargement de l\'historique…</string>
+    <string name="history_loading_more">Chargement de la suite…</string>
+    <string name="history_empty_title">Aucun événement</string>
+    <string name="history_empty_message">Vos acquisitions, retraits, corrections et imports apparaîtront ici dès le premier changement de votre collection.</string>
+    <string name="history_type_acquisition">Acquisition</string>
+    <string name="history_type_removal">Retrait</string>
+    <string name="history_type_correction">Correction</string>
+    <string name="history_type_import">Import</string>
+    <!-- %1$s = extension, %2$s = numéro de la carte. -->
+    <string name="history_card_line">%1$s · n° %2$s</string>
+    <string name="history_card_number">n° %1$s</string>
+    <string name="history_finish_arrow">→</string>
+    <plurals name="history_gain">
+        <item quantity="one">+%1$d exemplaire</item>
+        <item quantity="many">+%1$d exemplaires</item>
+        <item quantity="other">+%1$d exemplaires</item>
+    </plurals>
+    <plurals name="history_loss">
+        <item quantity="one">−%1$d exemplaire</item>
+        <item quantity="many">−%1$d exemplaires</item>
+        <item quantity="other">−%1$d exemplaires</item>
+    </plurals>
+    <!-- Bilan d'un import : un seul événement pour tout le lot. -->
+    <string name="history_import_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="history_import_copies">
+        <item quantity="one">%1$d exemplaire ajouté</item>
+        <item quantity="many">%1$d exemplaires ajoutés</item>
+        <item quantity="other">%1$d exemplaires ajoutés</item>
+    </plurals>
+    <plurals name="history_import_created">
+        <item quantity="one">%1$d nouvelle carte</item>
+        <item quantity="many">%1$d nouvelles cartes</item>
+        <item quantity="other">%1$d nouvelles cartes</item>
+    </plurals>
+    <plurals name="history_import_updated">
+        <item quantity="one">%1$d carte augmentée</item>
+        <item quantity="many">%1$d cartes augmentées</item>
+        <item quantity="other">%1$d cartes augmentées</item>
+    </plurals>
+    <plurals name="history_import_unrecognized">
+        <item quantity="one">%1$d ligne non reconnue, ignorée</item>
+        <item quantity="many">%1$d lignes non reconnues, ignorées</item>
+        <item quantity="other">%1$d lignes non reconnues, ignorées</item>
+    </plurals>
+    <!-- P2A26E1-116: inventory export. -->
+    <string name="inventory_export">Exporter l’inventaire</string>
+    <string name="inventory_export_short">Exporter</string>
+    <string name="scroll_to_top">Remonter en haut</string>
+    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Pour mTCG, vérifiez les correspondances avant l’import. Les cartes personnalisées et certaines finitions peuvent être ignorées. mTCG accepte jusqu’à 5 000 lignes, 5 Mo et 99 exemplaires par ligne.</string>
+    <string name="inventory_export_choose">Choisir la destination</string>
+    <string name="inventory_export_downloading">Téléchargement de l’inventaire…</string>
+    <string name="inventory_export_writing">Écriture du fichier…</string>
+    <string name="inventory_export_saved">Inventaire exporté.</string>
+    <string name="inventory_export_download_error">Téléchargement impossible. Réessayez.</string>
+    <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
+    <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
+    <string name="binder_order_partial">Le placement peut avoir été enregistré en partie. Le classeur est relu avant un nouvel essai.</string>
+    <string name="manual_verification_set_hint">Cette extension sert uniquement à vérifier le catalogue. Votre carte personnelle restera sans extension officielle.</string>
+    <string name="manual_verification_set">Extension à vérifier</string>
+    <string name="manual_reload_sets">Recharger les extensions</string>
+    <string name="manual_loading_sets">Chargement…</string>
+    <string name="manual_set_required">Choisissez une extension pour vérifier le catalogue.</string>
+    <string name="category_unknown">Non renseignée</string>
+    <string name="recovery_demo_notice">Parcours de démonstration : il ne change pas le mot de passe de votre compte sur le serveur.</string>
+    <string name="more_local_photos_notice">Les photos personnelles restent pour le moment sur ce téléphone. Les objectifs, l’historique et l’export sont encore en démonstration.</string>
+    <string name="manual_label_number_required">Numéro de collection</string>
+    <string name="manual_number_required">Le numéro de collection est obligatoire.</string>
+    <string name="filter_pokemon_number">Numéro national du Pokémon</string>
+    <string name="filter_set_search">Rechercher une extension</string>
+    <string name="filter_set_all">Tout le catalogue</string>
+    <string name="filter_set_clear_search">Effacer la recherche</string>
+    <string name="history_demo_notice">Données de démonstration — historique simulé.</string>
 </resources>

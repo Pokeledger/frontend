@@ -17,7 +17,9 @@ data class CatalogCard(
     val isLocal: Boolean,
     val setId: String? = null,
     val pokedexNumbers: List<Int> = emptyList(),
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    /** Name of the card this one evolves from, when known (binder lineage sort, RM-BND-06). */
+    val evolvesFrom: String? = null
 )
 
 /** An extension of the catalog. One that is not [supported] is shown but cannot be browsed (RM-CAT-09). */

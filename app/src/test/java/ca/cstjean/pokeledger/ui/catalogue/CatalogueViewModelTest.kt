@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.PokemonResult
+import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
@@ -49,16 +51,52 @@ class CatalogueViewModelTest {
 
     private fun viewModel() = CatalogueViewModel(repository, saved)
 
+    /** The catalogue reopened on the cards of an extension (its criteria were saved). */
+    private fun inSet(): CatalogueViewModel {
+        saved["catalogue_set"] = "sv3pt5"
+        return viewModel()
+    }
+
     @Test
-    fun atTheStart_theWholeCatalogAndTheExtensionsAreRead() = runTest(dispatcher) {
+    fun atTheStart_theExtensionsAreListed_andNoCardIsAskedFor() = runTest(dispatcher) {
         val viewModel = viewModel()
-        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.setsLoading)
         advanceUntilIdle()
 
-        assertEquals(CardQuery() to 1, repository.queries.single())
-        assertEquals(1, viewModel.state.value.cards.size)
+        assertTrue(repository.queries.isEmpty())
+        assertTrue(viewModel.state.value.showsSets)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.setsLoading)
         assertEquals(2, viewModel.state.value.sets.size)
-        assertFalse(viewModel.state.value.hasCriteria)
+        assertEquals(0, repository.pokemonCalls)
+
+        viewModel.openSet("sv3pt5")
+        advanceUntilIdle()
+
+        assertEquals(CardQuery(setId = "sv3pt5") to 1, repository.queries.single())
+        assertEquals("151", viewModel.state.value.openSet?.name)
+        assertEquals(1, viewModel.state.value.cards.size)
+    }
+
+    @Test
+    fun thePokemonFilter_searchesTheWholeCatalog_andItsFailureCanBeRetried() = runTest(dispatcher) {
+        repository.pokemonResult = PokemonResult.Failed(RequestFailure.NETWORK)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(0, repository.pokemonCalls)
+        viewModel.retryPokemon()
+        advanceUntilIdle()
+        assertEquals(RequestFailure.NETWORK, viewModel.state.value.pokemonFailure)
+
+        repository.pokemonResult = PokemonResult.Success(listOf(PokemonSpecies(133, "Eevee")))
+        viewModel.retryPokemon()
+        viewModel.onPokemonChange(133)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.pokemonFailure)
+        assertEquals(CardQuery(pokemon = 133), repository.queries.single().first)
+        assertFalse(viewModel.state.value.showsSets)
+        assertEquals(133, viewModel().state.value.query.pokemon)
     }
 
     @Test
@@ -80,7 +118,7 @@ class CatalogueViewModelTest {
             CardQuery("ee", SearchField.NAME, "sv3pt5", "Rare", Finish.HOLO, CardCategory.POKEMON),
             repository.queries.last().first
         )
-        assertEquals(3, repository.queries.size)
+        assertEquals(2, repository.queries.size)
         assertTrue(repository.queries.all { it.second == 1 })
         assertTrue(viewModel.state.value.hasCriteria)
     }
@@ -96,7 +134,7 @@ class CatalogueViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SearchInputError.INVALID_POKEDEX_NUMBER, viewModel.state.value.inputError)
-        assertEquals(2, repository.queries.size)
+        assertTrue(repository.queries.isEmpty())
         viewModel.onTextChange("133")
         advanceUntilIdle()
         assertNull(viewModel.state.value.inputError)
@@ -113,19 +151,22 @@ class CatalogueViewModelTest {
         advanceUntilIdle()
 
         assertEquals(CardQuery(), viewModel.state.value.query)
-        assertEquals(CardQuery(), repository.queries.last().first)
+        // Back to the extensions: no card is asked for.
+        assertEquals(1, repository.queries.size)
+        assertTrue(viewModel.state.value.showsSets)
+        assertTrue(viewModel.state.value.cards.isEmpty())
     }
 
     @Test
     fun anOlderAnswer_neverReplacesANewerSearch() = runTest(dispatcher) {
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
         repository.holdSearch()
         viewModel.onSetChange("old")
         advanceUntilIdle()
 
         repository.searchResult = page("new")
-        viewModel.onSetChange(null)
+        viewModel.onSetChange("other")
         repository.answerSearch(page("old"))
         advanceUntilIdle()
 
@@ -135,7 +176,7 @@ class CatalogueViewModelTest {
     @Test
     fun changingText_blocksPaginationUntilTheFirstPageArrives() = runTest(dispatcher) {
         repository.searchResult = page("old", total = 25)
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
 
         repository.holdSearch()
@@ -145,7 +186,7 @@ class CatalogueViewModelTest {
         viewModel.loadMore()
 
         assertEquals(listOf(1, 1), repository.queries.map { it.second })
-        assertTrue(viewModel.state.value.cards.isEmpty())
+        assertEquals(listOf("old"), viewModel.state.value.cards.map { it.id })
         assertTrue(viewModel.state.value.isLoading)
         repository.answerSearch(page("new", total = 25))
         advanceUntilIdle()
@@ -159,7 +200,7 @@ class CatalogueViewModelTest {
     @Test
     fun aFailedNewSearch_cannotContinueThePreviousPagination() = runTest(dispatcher) {
         repository.searchResult = page("old", total = 25)
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
 
         repository.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
@@ -169,13 +210,13 @@ class CatalogueViewModelTest {
 
         assertEquals(listOf(1, 1), repository.queries.map { it.second })
         assertFalse(viewModel.state.value.hasMore)
-        assertTrue(viewModel.state.value.cards.isEmpty())
+        assertEquals(listOf("old"), viewModel.state.value.cards.map { it.id })
     }
 
     @Test
     fun loadMore_appends_andAFailureKeepsThePages() = runTest(dispatcher) {
         repository.searchResult = page("a", total = 25)
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
         assertTrue(viewModel.state.value.hasMore)
 
@@ -194,7 +235,7 @@ class CatalogueViewModelTest {
 
     @Test
     fun loadMore_isIgnoredWithoutMorePages_orWhileLoading() = runTest(dispatcher) {
-        val viewModel = viewModel()
+        val viewModel = inSet()
         viewModel.loadMore()
         advanceUntilIdle()
         viewModel.loadMore()
@@ -206,7 +247,7 @@ class CatalogueViewModelTest {
     @Test
     fun aNextPageOfAnOlderSearch_isDropped() = runTest(dispatcher) {
         repository.searchResult = page("a", total = 25)
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
         repository.holdSearch()
         viewModel.loadMore()
@@ -224,7 +265,7 @@ class CatalogueViewModelTest {
     fun failures_areDistinctFromNoResult_andCanBeRetried() = runTest(dispatcher) {
         repository.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
         repository.setsResult = SetsResult.Failed(RequestFailure.NETWORK)
-        val viewModel = viewModel()
+        val viewModel = inSet()
         advanceUntilIdle()
         assertEquals(RequestFailure.NETWORK, viewModel.state.value.failure)
         assertEquals(RequestFailure.NETWORK, viewModel.state.value.setsFailure)

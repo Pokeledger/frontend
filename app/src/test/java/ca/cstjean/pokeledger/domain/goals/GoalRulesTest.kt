@@ -91,4 +91,83 @@ class GoalRulesTest {
         assertEquals(GoalKind.CUSTOM, GoalKind.fromApi("custom"))
         assertNull(GoalKind.fromApi("other"))
     }
+
+    private fun goal(kind: GoalKind, vararg targets: GoalTarget) =
+        Goal("g", "n", kind, null, null, targets.toList())
+
+    @Test
+    fun theCopies_areAcquiredTargetAndMissing_cappedPerCard() {
+        // Targets 5 and 2, owned 3 and 7: acquired 3 + 2, target 5 + 2, missing 2 + 0 (RM-GOL-06).
+        val progress = goal(GoalKind.CUSTOM, target(5, 3), target(2, 7)).progress
+
+        assertEquals(1, progress.completed)
+        assertEquals(2, progress.total)
+        assertEquals(5, progress.acquired)
+        assertEquals(7, progress.target)
+        assertEquals(2, progress.missing)
+        assertTrue(progress.hasCopies)
+    }
+
+    @Test
+    fun theProgress_staysBetweenZeroAndOneHundredPercent() {
+        assertEquals(0, goal(GoalKind.CUSTOM, target(2, 0), target(1, 0)).progress.percent)
+        // Far more copies than wanted: still at most 100 %, never a negative shortfall.
+        val owned = goal(GoalKind.CUSTOM, target(1, 50)).progress
+        assertEquals(100, owned.percent)
+        assertEquals(0, owned.missing)
+        // One card short of the end never reads 100 %.
+        val owned299 = List(300) { index -> target(1, if (index == 0) 0 else 1) }
+        val almost = goal(GoalKind.CUSTOM, *owned299.toTypedArray()).progress
+        assertEquals(99, almost.percent)
+        assertFalse(almost.isComplete)
+    }
+
+    @Test
+    fun aCompleteGoal_isDistinctFromAnEmptyOne() {
+        val complete = goal(GoalKind.CUSTOM, target(1, 1)).progress
+        val empty = goal(GoalKind.CUSTOM).progress
+
+        assertTrue(complete.isComplete)
+        assertFalse(empty.isComplete)
+        assertNull(empty.percent)
+        assertFalse(empty.hasCopies)
+    }
+
+    @Test
+    fun theSecretCards_ofASetGoal_areCountedApartFromItsBaseSet() {
+        val set = goal(
+            GoalKind.SET,
+            target(1, 1),
+            target(1, 0),
+            target(2, 1, secret = true),
+            target(1, 1, secret = true)
+        )
+
+        assertEquals(GoalProgress(1, 2, acquired = 1, target = 2, missing = 1), set.progress)
+        val secret = set.secretProgress!!
+        assertEquals(1, secret.completed)
+        assertEquals(2, secret.total)
+        assertEquals(2, secret.acquired)
+        assertEquals(3, secret.target)
+        assertEquals(1, secret.missing)
+    }
+
+    @Test
+    fun withoutSecretCardsOrOutsideASetGoal_thereIsNoSecretProgress() {
+        assertNull(goal(GoalKind.SET, target(1, 1)).secretProgress)
+        // Another goal counts the secret cards the user chose in its own progress.
+        val custom = goal(GoalKind.CUSTOM, target(1, 0), target(1, 1, secret = true))
+        assertNull(custom.secretProgress)
+        assertEquals(2, custom.progress.total)
+    }
+
+    @Test
+    fun aWishlist_followsTheSameRulesAsAGoal() {
+        val targets = arrayOf(target(3, 1), target(1, 1))
+
+        assertEquals(
+            goal(GoalKind.CUSTOM, *targets).progress,
+            goal(GoalKind.WISHLIST, *targets).progress
+        )
+    }
 }

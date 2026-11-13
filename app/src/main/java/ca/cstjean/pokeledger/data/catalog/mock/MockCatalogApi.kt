@@ -4,6 +4,8 @@ import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
+import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
+import ca.cstjean.pokeledger.data.catalog.remote.PokemonListDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
 import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
@@ -21,6 +23,7 @@ import retrofit2.Response
  * API is a drop-in replacement. Scenarios are chosen with the values in [MockCatalogData]. Delete this
  * package once the real service is deployed.
  */
+@Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : CatalogApi {
     private val responses = MockResponses(json)
 
@@ -123,6 +126,74 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         return Response.success(CardSetListDto(MockCatalogData.sets))
     }
 
+    override suspend fun pokemon(): Response<PokemonListDto> {
+        delay(latencyMillis)
+        return Response.success(PokemonListDto(MockCatalogData.pokemon))
+    }
+
+    /**
+     * Candidates for a scan, best first: a Pokédex number match comes first (it is the priority key),
+     * then the same collector number, then the closest name. A request without a usable key gets 400.
+     */
+    override suspend fun matchCards(
+        body: MatchRequestDto,
+        page: Int,
+        pageSize: Int
+    ): Response<CatalogPageDto> {
+        delay(latencyMillis)
+        val name = body.name?.trim().orEmpty().lowercase()
+        return when {
+            name.isEmpty() && body.pokedexNumber == null -> responses.invalid("name", "REQUIRED")
+
+            else -> failureFor<CatalogPageDto>(name)
+                ?: Response.success(matchPage(body, name, page, pageSize, MockCatalogData.cards))
+        }
+    }
+
+    /** The matcher is still simulated, but its candidates must exist in the connected catalog. */
+    fun matchFromCards(
+        body: MatchRequestDto,
+        page: Int,
+        pageSize: Int,
+        cards: List<CatalogCardDto>
+    ): CatalogPageDto =
+        matchPage(body, body.name.orEmpty().trim().lowercase(), page, pageSize, cards)
+
+    private fun matchPage(
+        body: MatchRequestDto,
+        name: String,
+        page: Int,
+        pageSize: Int,
+        cards: List<CatalogCardDto>
+    ): CatalogPageDto {
+        val matches = cards
+            .filter { isCandidate(it, name, body.pokedexNumber) }
+            .sortedWith(
+                compareBy(
+                    { if (body.pokedexNumber in it.nationalPokedexNumbers) 0 else 1 },
+                    { if (sameNumber(body.collectorNumber, it.number)) 0 else 1 },
+                    { if (it.name.lowercase() == name) 0 else 1 },
+                    { it.name.lowercase() }
+                )
+            )
+        val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
+        val skipped = (
+            (page.toLong() - 1).coerceAtLeast(
+                0L
+            ) * size
+            ).coerceAtMost(matches.size.toLong())
+        val items = matches.drop(skipped.toInt()).take(size)
+        return CatalogPageDto(items, page, size, matches.size)
+    }
+
+    // The OCR name can carry extra words ("Pikachu ex") or miss some ("Charizard"): either contains the other.
+    private fun isCandidate(card: CatalogCardDto, name: String, pokedexNumber: Int?): Boolean {
+        val cardName = card.name.lowercase()
+        val byName = name.isNotEmpty() && (cardName.contains(name) || name.contains(cardName))
+        val byDex = pokedexNumber != null && pokedexNumber in card.nationalPokedexNumbers
+        return byName || byDex
+    }
+
     override suspend fun verify(body: VerifyRequestDto): Response<VerifyResponseDto> {
         delay(latencyMillis)
         val name = body.name.trim()
@@ -173,6 +244,9 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         const val HTTP_FORBIDDEN = 403
 
         fun CatalogCardDto.isScenario() = setId == MockCatalogData.SET_SCENARIOS
+
+        fun sameNumber(wanted: String?, number: String?) =
+            wanted != null && sameCollectorNumber(wanted, number)
 
         fun sameCategory(a: String?, b: String) =
             CardCategory.fromApi(a) != null && CardCategory.fromApi(a) == CardCategory.fromApi(b)

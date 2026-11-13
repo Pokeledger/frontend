@@ -2,6 +2,9 @@ package ca.cstjean.pokeledger.ui.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -11,14 +14,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.domain.inventory.QuantityInput
+import ca.cstjean.pokeledger.domain.inventory.QuantityRules
+import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishSelector
+import ca.cstjean.pokeledger.ui.common.finishLabel
+import ca.cstjean.pokeledger.ui.common.quantityErrorMessage
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** Choice of another finish for a possession; picking a chip applies it at once. */
+/** Quantity and finish are submitted together, only after explicit confirmation. */
 @Composable
 internal fun FinishDialog(
     editing: Possession,
@@ -27,15 +37,14 @@ internal fun FinishDialog(
 ) {
     AlertDialog(
         onDismissRequest = actions.onDismissEdit,
-        title = { Text(stringResource(R.string.inventory_finish_dialog_title, editing.card.name)) },
+        title = { Text(stringResource(R.string.inventory_edit_title, editing.card.name)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FinishSelector(
-                    available = editing.card.availableFinishes,
-                    selected = editing.finish,
-                    onSelect = actions.onSelectFinish,
-                    enabled = !state.isChangingFinish
-                )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                EditFields(editing, state, actions)
+                Text(stringResource(R.string.inventory_merge_hint))
                 if (state.isChangingFinish) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 }
@@ -47,12 +56,99 @@ internal fun FinishDialog(
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            TextButton(
+                onClick = actions.onSave,
+                enabled = !state.isChangingFinish &&
+                    state.finishError != FinishError.NotFound &&
+                    state.quantityError == null &&
+                    QuantityRules.parse(state.quantity) is QuantityInput.Valid &&
+                    state.selectedFinish in editing.card.availableFinishes,
+                modifier = Modifier.testTag(CardDetailTags.SAVE)
+            ) {
+                Text(stringResource(R.string.inventory_save))
+            }
+        },
         dismissButton = {
             TextButton(
                 onClick = actions.onDismissEdit,
                 enabled = !state.isChangingFinish,
                 modifier = Modifier.testTag(CardDetailTags.DIALOG_CANCEL)
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    )
+}
+
+@Composable
+private fun EditFields(editing: Possession, state: CardDetailUiState, actions: CardDetailActions) {
+    val enabled = !state.isChangingFinish && state.finishError != FinishError.NotFound
+    CardTextField(
+        value = state.quantity,
+        onValueChange = actions.onChangeQuantity,
+        label = stringResource(R.string.add_quantity_label),
+        tag = CardDetailTags.QUANTITY,
+        error = state.quantityError?.let { stringResource(quantityErrorMessage(it)) },
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+    )
+    FinishSelector(
+        available = editing.card.availableFinishes,
+        selected = state.selectedFinish,
+        onSelect = actions.onSelectFinish,
+        enabled = enabled
+    )
+}
+
+@Composable
+internal fun RemovalDialog(
+    removing: Possession,
+    holding: List<BinderSummary>?,
+    state: CardDetailUiState,
+    actions: CardDetailActions
+) {
+    AlertDialog(
+        onDismissRequest = actions.onDismissRemove,
+        title = { Text(stringResource(R.string.inventory_remove_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(
+                        R.string.inventory_remove_message,
+                        removing.quantity,
+                        removing.card.name,
+                        stringResource(finishLabel(removing.finish))
+                    )
+                )
+                Text(bindersConsequence(holding))
+                Text(stringResource(R.string.card_remove_goals_kept))
+                if (state.isRemoving) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+                }
+                state.removeError?.let {
+                    ErrorBanner(
+                        text = stringResource(finishErrorMessage(it)),
+                        modifier = Modifier.testTag(CardDetailTags.REMOVE_ERROR)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = actions.onConfirmRemove,
+                enabled = !state.isRemoving && state.removeError != FinishError.NotFound,
+                modifier = Modifier.testTag(CardDetailTags.REMOVE_CONFIRM)
+            ) {
+                Text(stringResource(R.string.inventory_remove))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = actions.onDismissRemove,
+                enabled = !state.isRemoving,
+                modifier = Modifier.testTag(CardDetailTags.REMOVE_CANCEL)
             ) {
                 Text(stringResource(R.string.action_cancel))
             }

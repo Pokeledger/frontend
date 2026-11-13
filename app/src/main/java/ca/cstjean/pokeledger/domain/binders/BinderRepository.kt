@@ -1,0 +1,102 @@
+package ca.cstjean.pokeledger.domain.binders
+
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+
+sealed interface BindersResult {
+    data class Success(val binders: List<BinderSummary>) : BindersResult
+
+    data class Failed(val failure: RequestFailure) : BindersResult
+}
+
+sealed interface BinderResult {
+    data class Success(val binder: Binder) : BinderResult
+
+    data object NotFound : BinderResult
+
+    data class Failed(val failure: RequestFailure) : BinderResult
+}
+
+sealed interface SaveBinderResult {
+    data class Saved(val binder: BinderSummary) : SaveBinderResult
+
+    data class Rejected(val error: BinderNameError) : SaveBinderResult
+
+    /** The binder to rename does not exist (any more) for this account. */
+    data object NotFound : SaveBinderResult
+
+    data class Failed(val failure: RequestFailure) : SaveBinderResult
+}
+
+sealed interface DeleteBinderResult {
+    data object Deleted : DeleteBinderResult
+
+    /** Already gone: the screen reads the list again. */
+    data object NotFound : DeleteBinderResult
+
+    data class Failed(val failure: RequestFailure) : DeleteBinderResult
+}
+
+sealed interface AddToBinderResult {
+    data object Added : AddToBinderResult
+
+    /** The possession is already in this binder (RM-BND-04): refused, nothing changed. */
+    data object AlreadyIn : AddToBinderResult
+
+    /** The possession is not (any more) one of this account's: nothing changed. */
+    data object PossessionNotFound : AddToBinderResult
+
+    data object BinderNotFound : AddToBinderResult
+
+    data class Failed(val failure: RequestFailure) : AddToBinderResult
+}
+
+sealed interface RemoveFromBinderResult {
+    data object Removed : RemoveFromBinderResult
+
+    /** Already out of the binder: the screen reads it again. */
+    data object NotFound : RemoveFromBinderResult
+
+    data class Failed(val failure: RequestFailure) : RemoveFromBinderResult
+}
+
+sealed interface ReorderResult {
+    /** [binder] is the binder in its personal order, as the server saved it. */
+    data class Saved(val binder: Binder) : ReorderResult
+
+    /** The binder no longer holds exactly these cards (changed elsewhere): it has to be read again. */
+    data object OutOfDate : ReorderResult
+
+    data object PartiallySaved : ReorderResult
+
+    data object NotFound : ReorderResult
+
+    data class Failed(val failure: RequestFailure) : ReorderResult
+}
+
+/** The binders of the signed-in account (EF06, RM-BND). The server owns the data; nothing is kept here. */
+interface BinderRepository {
+    /**
+     * The binders, by name. With [cardId], each tells which possessions of that card it holds (`possessionIds`),
+     * for the picker of the card detail. With [name], only the binders whose name contains it (a search).
+     */
+    suspend fun list(cardId: String? = null, name: String? = null): BindersResult
+
+    /** Binder [id] with its cards in the order of [sort]; the personal order is not changed by a sort. */
+    suspend fun get(id: String, sort: BinderSort = BinderSort.CUSTOM): BinderResult
+
+    suspend fun create(name: String): SaveBinderResult
+
+    suspend fun rename(id: String, name: String): SaveBinderResult
+
+    /** Deletes the binder only: the possessions stay in the inventory (RM-BND-02). */
+    suspend fun delete(id: String): DeleteBinderResult
+
+    /** Places a possession in a binder, once (RM-BND-04); its quantity is not touched (RM-BND-03). */
+    suspend fun add(binderId: String, possessionId: String): AddToBinderResult
+
+    /** Takes an entry out of the binder; the possession stays in the inventory. */
+    suspend fun remove(binderId: String, entryId: String): RemoveFromBinderResult
+
+    /** Saves the personal order: [entryIds] holds every entry of the binder, in the new order (RM-BND-05). */
+    suspend fun reorder(binderId: String, entryIds: List<String>): ReorderResult
+}

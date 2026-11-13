@@ -21,6 +21,11 @@ data class CatalogCardDto(
     val types: List<String> = emptyList(),
     val nationalPokedexNumbers: List<Int> = emptyList(),
     val imageSmall: String? = null,
+    /**
+     * Name of the card this one evolves from (`"Eevee"` for Vaporeon), when the provider gives it. Proposed:
+     * Core keeps it only in the card detail (RM-BND-06). Absent means unknown, never "no evolution".
+     */
+    val evolvesFrom: String? = null,
     val availableFinishes: List<String> = emptyList(),
     val isLocal: Boolean = false
 )
@@ -45,7 +50,11 @@ data class CardSetDto(
 data class CardSetListDto(val items: List<CardSetDto>)
 
 @Serializable
-data class VerifyRequestDto(val name: String, val collectorNumber: String? = null)
+data class VerifyRequestDto(
+    val name: String,
+    val collectorNumber: String? = null,
+    val setId: String? = null
+)
 
 @Serializable
 data class VerifyResponseDto(
@@ -53,3 +62,18 @@ data class VerifyResponseDto(
     val verificationId: String? = null,
     val matches: List<CatalogCardDto> = emptyList()
 )
+
+/** What was read on a physical card; absent fields are not sent. */
+@Serializable
+data class MatchRequestDto(
+    val name: String? = null,
+    val collectorNumber: String? = null,
+    val pokedexNumber: Int? = null
+)
+
+/** A Pokémon of `GET /pokemon` (proposed): its national Pokédex number and the provider's name. */
+@Serializable
+data class PokemonDto(val nationalPokedexNumber: Int, val name: String)
+
+@Serializable
+data class PokemonListDto(val items: List<PokemonDto>)
