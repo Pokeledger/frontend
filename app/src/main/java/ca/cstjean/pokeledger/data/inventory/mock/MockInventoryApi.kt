@@ -569,7 +569,8 @@ class MockInventoryApi(
 
         /** A card of the catalog, or a personal card of this account. */
         fun MockUserData.cardOf(id: String): CatalogCardDto? =
-            MockCatalogData.find(id) ?: localCards.firstOrNull { it.id == id }
+            remoteCards[id] ?: localCards.firstOrNull { it.id == id }
+                ?: MockCatalogData.find(id).takeUnless { remoteCatalog }
 
         /** Doubles per card **and** finish (Q7): every copy beyond the first one. */
         fun duplicatesOf(quantity: Int): Int = (quantity - 1).coerceAtLeast(0)

@@ -61,8 +61,8 @@ class CatalogueSetsScreenTest {
         composeRule.onNodeWithTag(CatalogueTags.SETS).assertIsDisplayed()
         composeRule.onNodeWithText("Extension non prise en charge").assertIsDisplayed()
         composeRule.onNodeWithTag(CatalogueTags.set("old")).assertIsNotEnabled()
-        // No Extension chip: the list is the choice of the extension.
-        composeRule.onAllNodesWithTag(FilterTags.SET).assertCountEquals(0)
+        // The button provides a searchable alternative to the initial list.
+        composeRule.onNodeWithTag(FilterTags.SET).assertExists()
         composeRule.onNodeWithTag(CatalogueTags.set("sv3pt5")).performClick()
         assertEquals("sv3pt5", opened)
         // The search stays at hand.
@@ -71,7 +71,7 @@ class CatalogueSetsScreenTest {
     }
 
     @Test
-    fun aLongPokemonList_isLazy_andStillChosen() {
+    fun aPokemonNumber_isTypedWithoutScrollingAList() {
         var chosen: Int? = null
         show(
             CatalogueUiState(
@@ -85,8 +85,29 @@ class CatalogueSetsScreenTest {
         composeRule.onNodeWithTag(FilterTags.POKEMON).performClick()
         // Only the choices in view are composed, not the 400.
         composeRule.onAllNodesWithTag("${FilterTags.POKEMON}_400").assertCountEquals(0)
-        composeRule.onNodeWithTag("${FilterTags.POKEMON}_2").performClick()
+        composeRule.onNodeWithTag("${FilterTags.POKEMON}_input").performTextInput("2")
+        composeRule.onNodeWithTag("${FilterTags.POKEMON}_apply").performClick()
         assertEquals(2, chosen)
+    }
+
+    @Test
+    fun theSearchablePickerReplacesTheList_andBackOnlyClosesThePicker() {
+        var reset = 0
+        show(
+            CatalogueUiState(query = CardQuery(text = "eev"), isLoading = false, sets = sets),
+            CatalogueActions(onReset = { reset++ })
+        )
+        composeRule.onNodeWithTag(FilterTags.SET).performClick()
+        composeRule.onNodeWithTag("${FilterTags.SET}_picker").assertIsDisplayed()
+        composeRule.onNodeWithTag(CatalogueTags.LIST).assertDoesNotExist()
+        composeRule.onNodeWithTag("${FilterTags.SET}_search").performTextInput("151")
+        composeRule.onNodeWithTag("${FilterTags.SET}_old").assertDoesNotExist()
+        composeRule.onNodeWithTag("${FilterTags.SET}_clear_search").performClick()
+        composeRule.onNodeWithTag("${FilterTags.SET}_old").assertExists()
+        composeRule.runOnIdle { back.press() }
+        composeRule.onNodeWithTag("${FilterTags.SET}_picker").assertDoesNotExist()
+        composeRule.onNodeWithTag(CatalogueTags.LIST).assertExists()
+        assertEquals(0, reset)
     }
 
     @Test
@@ -166,8 +187,8 @@ class CatalogueSetsScreenTest {
 
         composeRule.onNodeWithText("Résultats dans tout le catalogue").assertIsDisplayed()
         composeRule.onNodeWithTag(FilterTags.POKEMON).performClick()
-        composeRule.onNodeWithText("n° 133 · Eevee").assertIsDisplayed()
-        composeRule.onNodeWithTag("${FilterTags.POKEMON}_133").performClick()
+        composeRule.onNodeWithTag("${FilterTags.POKEMON}_input").performTextInput("133")
+        composeRule.onNodeWithTag("${FilterTags.POKEMON}_apply").performClick()
         assertEquals(133, chosen)
         composeRule.onNodeWithTag(CatalogueTags.POKEMON_RETRY).performClick()
         assertEquals(1, retried)

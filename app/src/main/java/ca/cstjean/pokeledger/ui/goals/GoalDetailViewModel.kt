@@ -79,7 +79,7 @@ class GoalDetailViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             mutableState.update {
-                it.copy(isLoading = it.goal == null, failure = null, notFound = false)
+                it.copy(isLoading = true, failure = null, notFound = false)
             }
             when (val result = repository.get(id)) {
                 is GoalResult.Success -> {

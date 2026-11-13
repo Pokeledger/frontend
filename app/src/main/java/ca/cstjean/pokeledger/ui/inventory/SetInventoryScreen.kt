@@ -74,8 +74,11 @@ fun SetInventoryScreen(
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(state.setName ?: stringResource(R.string.inventory_set_personal))
         val failure = state.failure
+        if (state.isLoading && state.items.isNotEmpty()) {
+            LoadingLine(stringResource(R.string.inventory_loading), SetInventoryTags.LOADING)
+        }
         when {
-            state.isLoading ->
+            state.isLoading && state.items.isEmpty() ->
                 LoadingLine(stringResource(R.string.inventory_loading), SetInventoryTags.LOADING)
 
             state.items.isEmpty() && failure != null -> FailureWithRetry(

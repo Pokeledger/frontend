@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,7 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -61,6 +65,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SetSearchPanel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.common.searchErrorMessage
 import ca.cstjean.pokeledger.ui.common.searchFieldHint
@@ -162,43 +167,105 @@ fun CatalogueScreen(
     /** A badge beside a card (« Dans l'objectif »), or null. */
     cardBadge: (CatalogCard) -> String? = { null }
 ) {
-    // Back from the cards returns to the extensions, before leaving the tab.
-    BackHandler(enabled = !state.showsSets, onBack = actions.onReset)
+    var choosingSet by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = !state.showsSets && !choosingSet, onBack = actions.onReset)
+    BackHandler(enabled = choosingSet) { choosingSet = false }
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.showsSets) { listState.scrollToItem(0) }
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(title, action = titleAction)
-        val listState = rememberLazyListState()
-        val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-        // Back to the top when the extensions give way to the cards, or the cards to the extensions.
-        LaunchedEffect(state.showsSets) { listState.scrollToItem(0) }
-        Box(modifier = Modifier.weight(1f)) {
-            // One list for every state: the search field keeps its focus and the keyboard while it is read.
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(bottom = LIST_BOTTOM),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag(if (state.showsSets) CatalogueTags.SETS else CatalogueTags.LIST)
-            ) {
-                item(key = "header") { Controls(state, actions) }
-                if (state.showsSets) {
-                    setList(state, actions)
-                } else {
-                    item(key = "cards-header") { CardsHeader(state) }
-                    catalogueContent(state, actions, cardBadge)
-                }
+        if (choosingSet) {
+            SetPickerTitle {
+                choosingSet = false
             }
-            ScrollToTopButton(
-                visible = pastHeader,
-                onScrollToTop = { listState.animateScrollToItem(0) },
-                tag = CatalogueTags.TOP
-            )
+        } else {
+            ScreenTitle(title, action = titleAction)
         }
+        Box(Modifier.weight(1f)) {
+            if (choosingSet) {
+                CatalogueSetPicker(state, actions) { choosingSet = false }
+            } else {
+                CatalogueList(state, actions, listState, { choosingSet = true }, cardBadge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetPickerTitle(onClose: () -> Unit) {
+    ScreenTitle(stringResource(R.string.catalogue_sets_title), action = {
+        TextButton(onClick = onClose, modifier = Modifier.testTag("catalogue_set_picker_close")) {
+            Text(stringResource(R.string.action_close), color = MaterialTheme.colorScheme.onSurface)
+        }
+    })
+}
+
+@Composable
+private fun CatalogueSetPicker(
+    state: CatalogueUiState,
+    actions: CatalogueActions,
+    onClose: () -> Unit
+) {
+    SetSearchPanel(
+        sets = state.sets,
+        ready = !state.setsLoading && state.setsFailure == null,
+        selected = state.query.setId,
+        status = {
+            if (state.setsLoading) {
+                LoadingLine(
+                    stringResource(R.string.catalogue_sets_loading),
+                    CatalogueTags.SETS_LOADING
+                )
+            }
+            state.setsFailure?.let {
+                FailureWithRetry(
+                    it,
+                    actions.onRetrySets,
+                    CatalogueTags.SETS_ERROR,
+                    CatalogueTags.SETS_RETRY
+                )
+            }
+        }
+    ) {
+        onClose()
+        actions.onSetChange(it)
+    }
+}
+
+@Composable
+private fun CatalogueList(
+    state: CatalogueUiState,
+    actions: CatalogueActions,
+    listState: LazyListState,
+    onChooseSet: () -> Unit,
+    cardBadge: (CatalogCard) -> String?
+) {
+    val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = LIST_BOTTOM),
+            modifier = Modifier.fillMaxSize()
+                .testTag(if (state.showsSets) CatalogueTags.SETS else CatalogueTags.LIST)
+        ) {
+            item(key = "header") { Controls(state, actions, onChooseSet) }
+            if (state.showsSets) {
+                setList(state, actions)
+            } else {
+                item(key = "cards-header") { CardsHeader(state) }
+                catalogueContent(state, actions, cardBadge)
+            }
+        }
+        ScrollToTopButton(
+            visible = pastHeader,
+            onScrollToTop = { listState.animateScrollToItem(0) },
+            tag = CatalogueTags.TOP
+        )
     }
 }
 
 // The search, the filters and the links to read them again: the first item of the list.
 @Composable
-private fun Controls(state: CatalogueUiState, actions: CatalogueActions) {
+private fun Controls(state: CatalogueUiState, actions: CatalogueActions, onChooseSet: () -> Unit) {
     Column {
         SearchBar(state, actions)
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -210,18 +277,24 @@ private fun Controls(state: CatalogueUiState, actions: CatalogueActions) {
                 finish = state.query.finish,
                 category = state.query.category,
                 pokemon = state.pokemon,
-                pokemonNumber = state.query.pokemon
+                pokemonNumber = state.query.pokemon,
+                setsReady = !state.setsLoading && state.setsFailure == null
             ),
             actions = CardFilterActions(
-                // The list of extensions is the choice of the extension: no chip for it there.
-                onSet = actions.onSetChange.takeUnless { state.showsSets },
+                // Searchable choice stays available above the initial list too.
+                onSet = actions.onSetChange,
                 onRarity = actions.onRarityChange,
                 onFinish = actions.onFinishChange,
                 onCategory = actions.onCategoryChange,
-                onPokemon = actions.onPokemonChange
+                onPokemon = actions.onPokemonChange,
+                onOpenSetSearch = onChooseSet
             ),
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 8.dp),
+            searchableSets = true
         )
+        if ((!state.showsSets && state.setsLoading) || state.pokemonLoading) {
+            LoadingLine(stringResource(R.string.catalogue_loading), "catalogue_filters_loading")
+        }
         RetryLinks(state, actions)
     }
 }
@@ -385,10 +458,15 @@ private fun LazyListScope.catalogueContent(
     cardBadge: (CatalogCard) -> String?
 ) {
     val failure = state.failure
+    if (state.isLoading && state.cards.isNotEmpty()) {
+        item(key = "refreshing") {
+            LoadingLine(stringResource(R.string.catalogue_loading), CatalogueTags.LOADING)
+        }
+    }
     when {
         state.inputError != null -> Unit
 
-        state.isLoading -> item(key = "loading") {
+        state.isLoading && state.cards.isEmpty() -> item(key = "loading") {
             LoadingLine(stringResource(R.string.catalogue_loading), CatalogueTags.LOADING)
         }
 
@@ -437,7 +515,13 @@ private fun LazyListScope.cardList(
     }
     item(key = "footer") {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
+            state.failure?.let {
+                if (state.hasMore) {
+                    ErrorBanner(stringResource(requestFailureMessage(it)))
+                } else {
+                    FailureWithRetry(it, actions.onRetry, CatalogueTags.ERROR, CatalogueTags.RETRY)
+                }
+            }
             if (state.hasMore) {
                 BusyButton(
                     text = stringResource(R.string.catalogue_more),

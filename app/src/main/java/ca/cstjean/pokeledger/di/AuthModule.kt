@@ -36,7 +36,7 @@ object AuthModule {
     fun recoveryApi(
         @AuthService retrofit: Provider<Retrofit>,
         mock: Provider<MockPasswordRecoveryApi>
-    ): PasswordRecoveryApi = if (BuildConfig.MOCK_AUTH) mock.get() else retrofit.get().create()
+    ): PasswordRecoveryApi = if (BuildConfig.MOCK_RECOVERY) mock.get() else retrofit.get().create()
 }
 
 @Module

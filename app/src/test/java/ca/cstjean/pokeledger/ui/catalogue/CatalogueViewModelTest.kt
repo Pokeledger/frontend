@@ -68,7 +68,7 @@ class CatalogueViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
         assertFalse(viewModel.state.value.setsLoading)
         assertEquals(2, viewModel.state.value.sets.size)
-        assertEquals(2, viewModel.state.value.pokemon.size)
+        assertEquals(0, repository.pokemonCalls)
 
         viewModel.openSet("sv3pt5")
         advanceUntilIdle()
@@ -82,6 +82,9 @@ class CatalogueViewModelTest {
     fun thePokemonFilter_searchesTheWholeCatalog_andItsFailureCanBeRetried() = runTest(dispatcher) {
         repository.pokemonResult = PokemonResult.Failed(RequestFailure.NETWORK)
         val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(0, repository.pokemonCalls)
+        viewModel.retryPokemon()
         advanceUntilIdle()
         assertEquals(RequestFailure.NETWORK, viewModel.state.value.pokemonFailure)
 
@@ -183,7 +186,7 @@ class CatalogueViewModelTest {
         viewModel.loadMore()
 
         assertEquals(listOf(1, 1), repository.queries.map { it.second })
-        assertTrue(viewModel.state.value.cards.isEmpty())
+        assertEquals(listOf("old"), viewModel.state.value.cards.map { it.id })
         assertTrue(viewModel.state.value.isLoading)
         repository.answerSearch(page("new", total = 25))
         advanceUntilIdle()
@@ -207,7 +210,7 @@ class CatalogueViewModelTest {
 
         assertEquals(listOf(1, 1), repository.queries.map { it.second })
         assertFalse(viewModel.state.value.hasMore)
-        assertTrue(viewModel.state.value.cards.isEmpty())
+        assertEquals(listOf("old"), viewModel.state.value.cards.map { it.id })
     }
 
     @Test

@@ -1,9 +1,11 @@
 # PokeLedger — Frontend Android
 
+Le branchement aux **releases main v0.1.0** et les fonctionnalités encore simulées sont détaillés dans [backend-integration.md](backend-integration.md). Le build debug normal utilise Auth, le catalogue, l’inventaire et les classeurs réels. Les parcours de démonstration et la couverture demandent `-Ppokeledger.testMocks=true` (APK debug de test seulement).
+
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
 saisies à la main (P2A26E1-22), gestion des objectifs et de la wishlist (P2A26E1-37), gestion des classeurs virtuels et association d'une
-carte à plusieurs classeurs (P2A26E1-31 et P2A26E1-34), consultation de l'inventaire et des doubles (P2A26E1-28), avec réponses simulées pour les services Auth et Core.
+carte à plusieurs classeurs (P2A26E1-31 et P2A26E1-34), consultation de l'inventaire et des doubles (P2A26E1-28). Le partage réel/simulé actuel est indiqué en tête de ce document et dans le bilan d’intégration.
 Depuis P2A26E1-143, les écrans suivent la maquette Évoli (`docs/maquettes/`) : après la connexion (ou
 l'inscription, qui connecte aussitôt), une barre du bas mène à **Collection** (onglets Inventaire, Doubles et
 Classeur : liste des classeurs, puis cartes d'un classeur triées ou placées à la main; grille d'une vignette par
@@ -24,9 +26,8 @@ monter la progression de l'objectif.
 Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est dans
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
 [`docs/api/inventory.md`](docs/api/inventory.md), [`docs/api/history.md`](docs/api/history.md),
-[`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). **L'API réelle n'est pas encore intégrée** : seul Auth est
-implémenté côté backend; les mocks ne constituent pas un mode hors ligne de l'application finale.
-Le scan par caméra est réalisé (P2A26E1-19), mais ses mesures sur téléphone ne le sont pas.
+[`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). Les routes proposées ne prouvent pas leur livraison : [backend-integration.md](backend-integration.md) précise les routes de main/v0.1.0 réellement branchées et les adaptations. Les mocks ne constituent pas un mode hors ligne de l'application finale.
+Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
 ## Prérequis
 
@@ -310,17 +311,13 @@ retrait et de réordonnancement, sont couverts par les tests des ViewModels, des
 
 ### Brancher la vraie API
 
-1. Mettre `pokeledger.mock.auth=false` (ou `mock.catalog` / `mock.inventory` / `mock.goals` / `mock.binders` / `mock.history`; l'écrire dans
-   `local.properties` pour un essai local). Les requêtes Core portent déjà le jeton de la connexion
-   (intercepteur `BearerInterceptor`, P2A26E1-68).
-2. Une fois le service déployé et le contrat validé, supprimer le mock de la fonctionnalité :
-   le package `data/auth/mock/` (ou `data/catalog/mock/`, `data/inventory/mock/`, `data/goals/mock/` et `data/binders/mock/`), ses tests et le
-   paramètre `mock` du module Hilt (`AuthModule.authApi`, `CollectionModule.catalogApi` / `inventoryApi`, `GoalsModule.goalsApi`, `BindersModule.bindersApi`).
-   Quand plus aucun mock n'est utilisé, supprimer aussi `data/common/mock/` (serveur simulé) et `di/MockModule.kt`.
+Le build debug normal utilise les API **main/v0.1.0** pour Auth, le catalogue, l’inventaire et les classeurs. Les adaptateurs `CoreV1*` conservent les modèles et le rendu des écrans; ne pas remplacer un adaptateur par un `Retrofit.create()` du contrat proposé.
 
-Le mock implémente la même interface Retrofit (`AuthApi`) avec les DTO du contrat
-[`docs/api/auth.md`](docs/api/auth.md). Le dépôt, le ViewModel et l'écran sont donc
-identiques avec le mock et avec la vraie API.
+Les routes non livrées gardent leurs mocks indépendants : récupération du mot de passe, correspondances du scan, objectifs, historique, photos/couverture et export. Le [bilan d’intégration](backend-integration.md) liste les interrupteurs et les adaptations temporaires; aucune suppression de mock n’est nécessaire pour utiliser les API déjà branchées.
+
+Configurer `pokeledger.authBaseUrl` et `pokeledger.coreBaseUrl` dans `local.properties`. Sur téléphone, utiliser `localhost` avec `adb reverse` pour les ports correspondants. Aucun appel de catalogue ne part directement d’Android vers Cardex.
+
+Pour les tests de parcours avec les comptes de démonstration, utiliser `-Ppokeledger.testMocks=true`. Pour tester le backend, construire normalement et créer un compte Auth réel; un compte du mock n’est pas un compte du serveur.
 
 ## Ouvrir le projet
 
@@ -335,9 +332,9 @@ Toutes les commandes s'exécutent à la racine du dépôt; la CI utilise exactem
 | Objectif | Commande |
 | --- | --- |
 | Compiler l'APK debug | `./gradlew assembleDebug` |
-| Tests unitaires et Compose (JVM, Robolectric) | `./gradlew testDebugUnitTest` |
-| Couverture (rapport HTML/XML) | `./gradlew koverHtmlReportDebug koverXmlReportDebug` |
-| Vérifier le seuil de couverture (90 % des lignes) | `./gradlew koverVerifyDebug` |
+| Tests unitaires et Compose (JVM, Robolectric) | `./gradlew -Ppokeledger.testMocks=true testDebugUnitTest` |
+| Couverture (rapport HTML/XML) | `./gradlew -Ppokeledger.testMocks=true koverHtmlReportDebug koverXmlReportDebug` |
+| Vérifier le seuil de couverture (90 % des lignes) | `./gradlew -Ppokeledger.testMocks=true koverVerifyDebug` |
 | Récupération du mot de passe : 100 % des lignes par classe | `./gradlew :app:koverVerifyRecovery :app:koverLogRecovery` |
 | Android Lint | `./gradlew lintDebug` |
 | Style Kotlin (ktlint) | `./gradlew ktlintCheck` |
@@ -380,14 +377,14 @@ La CI est définie dans [`bitbucket-pipelines.yml`](bitbucket-pipelines.yml) (Bi
 
 | Étape | Commandes | Quand |
 | --- | --- | --- |
-| Build | `./gradlew assembleDebug` | Chaque PR, puis après fusion dans `develop` et `main` |
-| Tests et couverture | `./gradlew testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug` puis `./gradlew koverVerifyDebug` | Idem |
-| Analyse statique | `./gradlew lintDebug ktlintCheck detekt --continue` | Idem |
+| Build, tests, couverture et analyse statique | Un appel Gradle avec `-Ppokeledger.testMocks=true -Pkotlin.compiler.execution.strategy=in-process`, `assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug koverVerifyDebug --continue` | Chaque PR, puis chaque push sur `main` |
 | Claude review | Commentaire de revue automatique sur la PR | Chaque PR |
 
 Les rapports (tests, couverture, lint, ktlint, detekt) sont disponibles dans l'onglet *Artifacts* de chaque
 étape. Pour bloquer la fusion quand une étape échoue, activer dans Bitbucket *Repository settings > Branch
 restrictions* l'option *Minimum number of successful builds* sur `develop` et `main`.
+
+Le profil de durée et les résultats XML des tests sont aussi conservés, même après échec. Le conteneur Android reste à 8 Go, avec un tas Gradle de 3 Go et deux workers; Kotlin compile dans ce processus. Les caches de dépendances, transformations, sorties Gradle, distribution et Robolectric sont séparés. Le délai maximal est de 30 minutes; aucun contrôle ni seuil de couverture n’est retiré. Voir [ci-performance.md](ci-performance.md) pour le diagnostic et les limites de validation. L’étape Claude review et ses scripts restent identiques.
 
 ## Standards de code
 

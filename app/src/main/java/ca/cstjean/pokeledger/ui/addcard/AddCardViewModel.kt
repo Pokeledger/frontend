@@ -53,10 +53,12 @@ class AddCardViewModel @Inject constructor(
             query = savedStateHandle[KEY_QUERY] ?: "",
             quantityText = savedStateHandle[KEY_QUANTITY] ?: DEFAULT_QUANTITY,
             manual = ManualUiState(
+                usesRealLocalCards = inventory.preparesLocalCards,
                 draft = LocalCardDraft(
                     name = savedStateHandle[KEY_NAME] ?: "",
                     collectorNumber = savedStateHandle[KEY_NUMBER] ?: "",
-                    rarity = savedStateHandle[KEY_RARITY] ?: ""
+                    rarity = savedStateHandle[KEY_RARITY] ?: "",
+                    verificationSetId = savedStateHandle[KEY_SET] ?: ""
                 )
             )
         )
@@ -65,6 +67,7 @@ class AddCardViewModel @Inject constructor(
 
     private var searchJob: Job? = null
     private var started = false
+    private var pendingLocalDraft: LocalCardDraft? = null
 
     init {
         search()
@@ -179,6 +182,7 @@ class AddCardViewModel @Inject constructor(
      * detail); otherwise normal, the usual finish, or the first one of a card without it.
      */
     fun selectCard(card: CatalogCard, preferred: Finish? = null) {
+        pendingLocalDraft = null
         val finish = when {
             preferred != null && preferred in card.availableFinishes -> preferred
             Finish.NORMAL in card.availableFinishes -> Finish.NORMAL
@@ -198,12 +202,37 @@ class AddCardViewModel @Inject constructor(
     }
 
     fun openManual() {
+        if (inventory.preparesLocalCards &&
+            mutableState.value.manual.sets.isEmpty()
+        ) {
+            loadManualSets()
+        }
+
         mutableState.update { state ->
             val draft = state.manual.draft
             // The search words are a good first guess for the name.
             val named = if (draft.name.isBlank()) draft.copy(name = state.query) else draft
             state.copy(step = AddStep.MANUAL, manual = state.manual.copy(draft = named))
         }
+    }
+
+    fun loadManualSets() {
+        if (mutableState.value.manual.isLoadingSets) return
+        updateManual { copy(isLoadingSets = true, failure = null) }
+        viewModelScope.launch {
+            when (val result = catalog.sets()) {
+                is ca.cstjean.pokeledger.domain.catalog.SetsResult.Success ->
+                    updateManual { copy(sets = result.sets, isLoadingSets = false) }
+
+                is ca.cstjean.pokeledger.domain.catalog.SetsResult.Failed ->
+                    updateManual { copy(failure = result.failure, isLoadingSets = false) }
+            }
+        }
+    }
+
+    fun onManualSetChange(id: String) {
+        savedStateHandle[KEY_SET] = id
+        editManual(null) { copy(verificationSetId = id) }
     }
 
     // The flow opened from a card detail: it starts on that card, and « back » returns to the detail.
@@ -278,7 +307,12 @@ class AddCardViewModel @Inject constructor(
     private fun add(card: CatalogCard, finish: Finish, quantity: Int) {
         mutableState.update { it.copy(isSubmitting = true, quantityError = null, failure = null) }
         viewModelScope.launch {
-            val result = inventory.add(card.id, finish, quantity)
+            val draft = pendingLocalDraft
+            val result = if (draft != null) {
+                inventory.addLocal(draft, finish, quantity)
+            } else {
+                inventory.add(card.id, finish, quantity)
+            }
             val photo = mutableState.value.scanPhoto.takeIf { mutableState.value.useScanPhoto }
             if (result is AddResult.Success && photo != null) {
                 // The card is added: its copy gets the photo of the scan before the flow closes.
@@ -402,10 +436,21 @@ class AddCardViewModel @Inject constructor(
      * Verifies the card against the catalog, then creates it as a personal card when the catalog
      * answers that it does not know it (RM-CAT-14). Nothing is created for any other answer.
      */
+    @Suppress("ReturnCount") // Required set, invalid draft, and a request already in flight.
     fun submitManual() {
         val manual = mutableState.value.manual
         if (manual.isChecking) return
-        val errors = LocalCardRules.validate(manual.draft)
+        val errors = LocalCardRules.validate(manual.draft).toMutableMap()
+        if (inventory.preparesLocalCards) {
+            if (manual.draft.verificationSetId.isBlank()) {
+                updateManual { copy(notice = ManualNotice.SET_REQUIRED) }
+                return
+            }
+            if (manual.draft.collectorNumber.isBlank()) {
+                errors[LocalCardField.COLLECTOR_NUMBER] =
+                    ca.cstjean.pokeledger.domain.catalog.LocalCardError.REQUIRED
+            }
+        }
         if (errors.isNotEmpty()) {
             updateManual {
                 copy(errors = errors, matches = emptyList(), notice = null, failure = null)
@@ -450,6 +495,7 @@ class AddCardViewModel @Inject constructor(
             is CreateCardResult.Created -> {
                 updateManual { copy(isChecking = false) }
                 selectCard(result.card)
+                if (inventory.preparesLocalCards) pendingLocalDraft = draft
             }
 
             is CreateCardResult.Rejected -> updateManual {
@@ -479,6 +525,7 @@ class AddCardViewModel @Inject constructor(
         const val KEY_QUANTITY = "add_quantity"
         const val KEY_NAME = "add_manual_name"
         const val KEY_NUMBER = "add_manual_number"
+        const val KEY_SET = "add_manual_set"
         const val KEY_RARITY = "add_manual_rarity"
     }
 }

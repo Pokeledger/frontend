@@ -59,6 +59,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
@@ -150,6 +151,9 @@ fun BinderDetailScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(state.name.ifEmpty { stringResource(R.string.binder_title_fallback) })
+        if (state.isLoading && state.entries.isNotEmpty()) {
+            LoadingLine(stringResource(R.string.binder_loading), BinderDetailTags.LOADING)
+        }
         val failure = state.failure
         when {
             state.notFound -> InfoPanel(
@@ -158,7 +162,7 @@ fun BinderDetailScreen(
                 tag = BinderDetailTags.NOT_FOUND
             )
 
-            state.isLoading ->
+            state.isLoading && state.entries.isEmpty() ->
                 LoadingLine(stringResource(R.string.binder_loading), BinderDetailTags.LOADING)
 
             state.entries.isEmpty() && failure != null -> FailureWithRetry(
@@ -255,14 +259,15 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                         enabled = !state.isSaving,
                         modifier = Modifier.testTag(BinderDetailTags.SAVE)
                     ) {
-                        Text(
+                        BusyLabel(
                             stringResource(
                                 if (state.isSaving) {
                                     R.string.binder_saving
                                 } else {
                                     R.string.binder_save_order
                                 }
-                            )
+                            ),
+                            busy = state.isSaving
                         )
                     }
                     OutlinedButton(
@@ -506,14 +511,15 @@ private fun RemoveEntryDialog(
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(BinderDetailTags.REMOVE_CONFIRM)
             ) {
-                Text(
+                BusyLabel(
                     stringResource(
                         if (state.isRemoving) {
                             R.string.binder_removing
                         } else {
                             R.string.binder_remove_confirm
                         }
-                    )
+                    ),
+                    busy = state.isRemoving
                 )
             }
         },

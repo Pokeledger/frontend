@@ -11,8 +11,9 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Core binders endpoints (binders-contract.md, proposed: Core has no route for them on `develop`). Implemented
- * by Retrofit, or by MockBindersApi. The user comes from the session, never from the path.
+ * Android binder surface, also implemented by the mock. CoreV1BindersApi translates the
+ * released routes and numeric ids of CoreV1BinderRoutes to these screen-facing DTOs.
+ * The annotations below describe the proposed Android contract, not main/v0.1.0's wire routes.
  */
 interface BindersApi {
     @GET("binders")

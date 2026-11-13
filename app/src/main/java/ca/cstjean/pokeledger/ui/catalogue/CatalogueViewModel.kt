@@ -44,7 +44,8 @@ data class CatalogueUiState(
     /** The extensions are being read: the first screen of the catalogue waits for them. */
     val setsLoading: Boolean = false,
     val pokemon: List<PokemonSpecies> = emptyList(),
-    val pokemonFailure: RequestFailure? = null
+    val pokemonFailure: RequestFailure? = null,
+    val pokemonLoading: Boolean = false
 ) {
     val hasCriteria: Boolean get() = query.trimmed.isNotEmpty() || query.hasFilter
 
@@ -82,7 +83,6 @@ class CatalogueViewModel @Inject constructor(
 
     init {
         loadSets()
-        loadPokemon()
         search(debounce = false)
     }
 
@@ -113,7 +113,9 @@ class CatalogueViewModel @Inject constructor(
     fun retryPokemon() = loadPokemon()
 
     private fun change(debounce: Boolean = false, edit: CardQuery.() -> CardQuery) {
-        val query = mutableState.value.query.edit()
+        val current = mutableState.value.query
+        val query = current.edit()
+        if (query == current) return
         save(query)
         mutableState.update { it.copy(query = query) }
         search(debounce)
@@ -159,8 +161,6 @@ class CatalogueViewModel @Inject constructor(
         mutableState.update {
             it.copy(
                 inputError = null,
-                cards = emptyList(),
-                page = 0,
                 hasMore = false,
                 isLoading = true,
                 isLoadingMore = false,
@@ -220,14 +220,16 @@ class CatalogueViewModel @Inject constructor(
     }
 
     private fun loadPokemon() {
-        mutableState.update { it.copy(pokemonFailure = null) }
+        mutableState.update { it.copy(pokemonFailure = null, pokemonLoading = true) }
         viewModelScope.launch {
             when (val result = repository.pokemon()) {
                 is PokemonResult.Success ->
-                    mutableState.update { it.copy(pokemon = result.pokemon) }
+                    mutableState.update {
+                        it.copy(pokemon = result.pokemon, pokemonLoading = false)
+                    }
 
                 is PokemonResult.Failed -> mutableState.update {
-                    it.copy(pokemonFailure = result.failure)
+                    it.copy(pokemonFailure = result.failure, pokemonLoading = false)
                 }
             }
         }

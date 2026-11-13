@@ -51,7 +51,7 @@ class BinderRepositoryImpl @Inject constructor(
             is ApiOutcome.Success -> BinderResult.Success(outcome.body.toDomain())
 
             is ApiOutcome.Rejected ->
-                if (outcome.error.code == CODE_BINDER_NOT_FOUND) {
+                if (outcome.error.code in setOf(CODE_BINDER_NOT_FOUND, "NOT_FOUND")) {
                     BinderResult.NotFound
                 } else {
                     BinderResult.Failed(RequestFailure.SERVER)
@@ -70,7 +70,10 @@ class BinderRepositoryImpl @Inject constructor(
         is ApiOutcome.Success -> SaveBinderResult.Saved(outcome.body.toDomain())
 
         is ApiOutcome.Rejected -> when {
-            outcome.error.code == CODE_BINDER_NOT_FOUND -> SaveBinderResult.NotFound
+            outcome.error.code in setOf(
+                CODE_BINDER_NOT_FOUND,
+                "NOT_FOUND"
+            ) -> SaveBinderResult.NotFound
 
             else -> outcome.error.nameError()?.let { SaveBinderResult.Rejected(it) }
                 ?: SaveBinderResult.Failed(RequestFailure.SERVER)
@@ -84,7 +87,7 @@ class BinderRepositoryImpl @Inject constructor(
             is ApiOutcome.Success -> DeleteBinderResult.Deleted
 
             is ApiOutcome.Rejected ->
-                if (outcome.error.code == CODE_BINDER_NOT_FOUND) {
+                if (outcome.error.code in setOf(CODE_BINDER_NOT_FOUND, "NOT_FOUND")) {
                     DeleteBinderResult.NotFound
                 } else {
                     DeleteBinderResult.Failed(RequestFailure.SERVER)
@@ -132,6 +135,7 @@ class BinderRepositoryImpl @Inject constructor(
         is ApiOutcome.Success -> ReorderResult.Saved(outcome.body.toDomain())
 
         is ApiOutcome.Rejected -> when (outcome.error.code) {
+            "PARTIAL_ORDER" -> ReorderResult.PartiallySaved
             CODE_ORDER_MISMATCH -> ReorderResult.OutOfDate
             CODE_BINDER_NOT_FOUND -> ReorderResult.NotFound
             else -> ReorderResult.Failed(RequestFailure.SERVER)

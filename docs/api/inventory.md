@@ -1,5 +1,7 @@
 # Contrat API — Catalogue et inventaire (`/cards`, `/sets`, `/catalog/*`, `/collection/*`)
 
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../../backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+
 Récits P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
 backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08), P2A26E1-13 et P2A26E1-77
 (catalogue). Service : **Core**.

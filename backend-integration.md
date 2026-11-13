@@ -1,0 +1,228 @@
+# Intégration Android — backend main / v0.1.0
+
+Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` ou de branche de fonctionnalité n’est utilisé.
+
+## Lecture rapide — debug normal au 13 novembre 2026
+
+| Fonction | État effectif | Routes ou adaptation |
+| --- | --- | --- |
+| Inscription, connexion, session, déconnexion | Réel, Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` |
+| Catalogue et fiche | Réel, Core | `GET /catalog/cards`, `GET /catalog/cards/{id}` |
+| Vérification et carte personnelle | Réel, Core | `POST /catalog/verify`, puis `POST /collection/items/local` seulement à la confirmation |
+| Possessions, quantités, finitions, retrait | Réel, Core | `GET`, `POST /collection/items`; `PATCH`, `DELETE /collection/items/{id}` |
+| Extensions, rayons, totaux et doubles | Projections de données réelles | Toutes les pages nécessaires; les doubles de chaque possession viennent de Core. Aucune route `/sets`, `/collection/sets` ou `/collection/summary` prétendue livrée |
+| Classeurs | Réel avec adaptations Android | CRUD `/binders`; liens `/binders/{id}/items`; positions unitaires et tris projetés, sauvegarde non atomique |
+| Correspondances après OCR | Simulé sur catalogue réel | Recherche Core par mots du nom et numéro Pokédex, classement du mock; aucun appel `/catalog/match` |
+| Objectifs, wishlist, progression | Simulés avec quantités réelles | État local du mock par compte; relecture Core avant calcul; aucune route d’objectifs livrée |
+| Historique | Simulé, exemples explicites | Mention « Données de démonstration — historique simulé ». Les exemples n’écrivent ni possessions ni objectifs; aucune lecture `/history/events` réelle |
+| Photos et couverture | Simulées sur ce téléphone | Fichiers privés locaux liés au compte et aux possessions réelles; aucun envoi de photo à Core |
+| Export CSV | Simulé depuis inventaire réel | Relecture complète puis génération locale; aucune route d’export livrée |
+| Mot de passe oublié | Parcours simulé | Ne réinitialise aucun compte Auth réel |
+
+Les réglages et les limites de release sont détaillés plus bas. Le mode `-Ppokeledger.testMocks=true` est réservé aux tests de parcours/CI; ce n’est pas le build utilisé pour les mesures Galaxy.
+
+| Dépôt | Commit de main, tag v0.1.0 |
+| --- | --- |
+| Auth | `0e5aef6906ce1700a1aaa31c729e9000e1aeff93` |
+| Core | `25d1572ef6dc368665729f024c8e41a7dc314082` |
+| catalog-sync | `64daa49c00d1495e59aa99158f45e3a432249044` |
+| infra | `7a5ad94f64993a3fc4d6ad4ee38b1f9cdeb5617b` |
+
+## Branché sur les routes livrées
+
+- Auth : inscription, connexion par courriel ou username, renouvellement, déconnexion. Contrat inchangé.
+- Catalogue : `GET /catalog/cards` et `GET /catalog/cards/{id}`. Les anciens chemins `/cards` ne sont plus utilisés.
+- Inventaire : lecture paginée, filtres disponibles, ajout cumulatif, modification quantité/finition, retrait. Les quantités et les doubles par possession viennent toujours de Core.
+- Carte hors catalogue : `POST /catalog/verify` avec `{type: card, criteria: {setId, name, number}}`; `status: found|absent|unavailable`. Un résultat `found` relit la carte réelle. `absent` prépare seulement le formulaire de confirmation. Aucun faux identifiant de carte n’est envoyé à Core. La confirmation seule appelle `POST /collection/items/local` avec finition et quantité; Core revérifie l’absence. Aucun ajout supplémentaire n’est envoyé après cette création atomique.
+- Classeurs : tableaux et identifiants numériques de v0.1.0 convertis à la frontière data; renommage par `PUT`, liens par `/binders/{id}/items`, retrait et déplacement par identifiant de possession, distinct de l’identifiant du lien. Les confirmations existantes et les quantités restent inchangées. Core impose `complete` à la création : `false` est envoyé à la demande explicite de la PO; le renommage ne change pas ce champ.
+- Placement : positions 0-based côté Core, 1-based dans le contrat Android. Contrôle de la liste avant les déplacements; une erreur après un envoi déclenche un avertissement de sauvegarde potentiellement partielle et une relecture. Une sauvegarde atomique n’est pas promise.
+
+## Adaptations temporaires autorisées côté frontend
+
+Les écrans, les composants, les couleurs et la navigation sont conservés. Le formulaire hors catalogue ajoute seulement une extension à vérifier (elle n’est jamais enregistrée sur la carte personnelle). Catégorie et rareté y sont masquées en mode réel : la route livrée ne les conserve pas.
+
+- Extensions du catalogue : déduites de toutes les pages des cartes réelles. Une extension sans carte n’est pas accessible par ce contournement.
+- Pokémon : saisie directe du numéro national dans Collection et Catalogue, avec validation et confirmation. Ces écrans ne lisent plus le catalogue complet pour proposer une liste de Pokémon. Aucun nom d’espèce n’est inventé à partir du nom d’une impression.
+- Filtre de finition et comparaison normalisée du numéro de collection : appliqués après lecture de toutes les pages des candidats, avant la pagination affichée. Aucun paramètre inconnu n’est envoyé à Core.
+- Inventaire par extension et résumés : calculés à partir de toutes les possessions correspondant aux filtres, jamais seulement des pages affichées. Le résumé additionne le champ `duplicates` fourni par Core.
+- Tris des classeurs : réutilisent les règles de tri existantes d’Android, sur les possessions relues de Core. La lignée utilise exclusivement les données `evolvesFrom` disponibles.
+- Les agrégations arrêtent leur lecture si une page échoue ou si le compte change; aucun résultat partiel n’est présenté comme complet. La pagination par numéro de page de Core ne garantit pas un instantané pendant des modifications concurrentes.
+
+Les lecteurs d'extensions, de Pokémon (si un autre parcours le demande) et de correspondances du scan partagent désormais un instantané **en mémoire seulement, 30 secondes**, lié à la session. Un verrou partage les lectures concurrentes; seules les lectures complètes réussies entrent dans cet instantané. Une vérification `found` et une tentative de création de carte personnelle l’invalident, y compris si la réponse de création est perdue. Une génération empêche une lecture commencée avant cette invalidation de réactiver un instantané périmé. Les pages d’une recherche globale par finition ou numéro réutilisent aussi cet instantané complet; les autres critères restent envoyés au serveur. Les objectifs simulés forcent toujours leur relecture avant le calcul; cet instantané n'est ni un mode hors ligne ni un cache persistant de collection.
+
+Le transport borne l'attente (connexion 15 s, lecture 45 s, appel HTTP 60 s). Les GET peuvent reprendre une connexion interrompue; les écritures gardent `retryOnConnectionFailure(false)` afin de ne pas doubler un ajout dont la réponse serait perdue. Ces limites s'appliquent à chaque appel HTTP, pas à toute une agrégation de 213 pages. Un rond accompagne les attentes, les listes restent présentes et les échecs conservent leur reprise.
+
+Ces adaptations peuvent charger le catalogue ou l’inventaire entier et multiplier les requêtes. Elles ne remplacent pas les routes serveur manquantes pour les volumes cibles (10 000 cartes). Aucun cache de collection ne devient un mode hors ligne. Les appels Core capturent leur session avant la file réseau; les réponses tardives et les agrégations interrompues par un changement de session ne remplissent pas les données simulées d’un autre compte. Une catégorie absente est affichée « Non renseignée », sans inventer Pokémon.
+
+## Fonctions conservées en simulation
+
+- Correspondances du scan : algorithme du mock existant, appliqué aux cartes réelles du catalogue pour que le candidat choisi puisse être ajouté. CameraX et l’OCR restent ceux du frontend; aucun endpoint `/catalog/match` n’est prétendu livré.
+- Objectifs/wishlist et progression : stockage et règles du mock. Les formulaires utilisent les identifiants réels et relisent les quantités réelles avant le calcul simulé. La règle provisoire de classification des secrètes du mock n’est pas présentée comme un contrat backend.
+- Historique : mock; pas de reconstruction d’un historique serveur à partir des lectures courantes.
+- Photos et couverture : simulation locale rattachée aux identifiants réels du compte. Les fichiers restent sur ce téléphone, jamais envoyés au backend; ils ne suivent pas le compte sur un autre appareil. Une possession est revérifiée avant une modification de photo simulée.
+- Export : génération simulée existante, après relecture complète de l’inventaire réel; aucune route d’export n’est prétendue disponible.
+- Mot de passe oublié : mock indépendant d’Auth. **Il ne peut pas changer le mot de passe d’un compte Auth réel.** Les comptes de démonstration de MockServer restent séparés des comptes distants.
+
+Interrupteurs debug : `pokeledger.mock.auth/catalog/inventory/binders=false`; `pokeledger.mock.goals/history/recovery/photos/scan/export=true`. Les interrupteurs supplémentaires évitent de désactiver la récupération simulée en branchant Auth, ou les photos simulées en branchant l’inventaire. En release, tous les mocks restent forcés à false : les fonctionnalités non livrées ne sont pas rendues réelles pour autant; une release complète reste dépendante de ces livraisons.
+
+Les routes administrateur de synchronisation sont livrées mais restent hors périmètre : aucun nouvel écran administrateur, à la demande explicite de la PO. Les parcours existants seulement sont branchés.
+
+## Besoins backend à suivre
+
+1. `GET /sets`, `GET /pokemon` (numéro et vrai nom d’espèce), inventaire par pages d’extensions et résumés filtrés : éviter les lectures complètes et inclure les extensions sans carte.
+2. Filtre catalogue `finish`, normalisation des numéros et pertinence de la recherche, pour garder le comportement sans filtrage complet local.
+3. Classeurs : clarifier ou rendre facultatif le champ `complete`, absent du modèle frontend; résumés avec nombre de possessions et liens d’une carte, projections de possession normalisées et tris serveur; sauvegarde atomique de l’ordre avec détection des conflits. Les écritures unitaires actuelles peuvent être partielles ou concurrencées.
+4. Carte personnelle : catégorie et rareté, éventuellement numéro facultatif, et vérification sans exiger une extension officielle si ce parcours est retenu. La v0.1.0 exige numéro et set de vérification.
+5. Routes de photos protégées et couverture, y compris lecture d’images autorisée au propriétaire (le chargeur public actuel n’envoie aucun jeton aux domaines d’images).
+6. `/catalog/match`, objectifs/wishlist/progression, historique, export, récupération de mot de passe : garder les simulations jusqu’à livraison sur main et validation des contrats.
+7. Exposer la classification des secrètes sans la déduire de la rareté côté frontend.
+8. Infra v0.1.0 : `postgres/init/01-init.sh` contient des fins de ligne CRLF dans le commit livré; un lancement depuis une copie Windows exécutable échoue avec `env: bash\r: No such file or directory`. Les scripts de la copie de test sont normalisés en LF, sans modifier les dépôts backend. À corriger dans la release infra et ses règles de fins de ligne.
+9. Synchronisation Cardex : le passage complet du 13 novembre 2026 refuse dix extensions avec `incomplete_set`, car leurs listes contiennent plus de cartes que leurs champs `total`. Les totaux annoncés donnent 21 159 cartes; les listes donnent 21 280 cartes. Extensions concernées : `xy7`, `smp`, `tk-sm-l`, `tk-sm-r`, `sm10`, `sm11`, `swshp`, `svp`, `sve`, `mep`. Faire évoluer le contrôle de complétude pour distinguer une liste réellement tronquée d’un total d’extension incohérent, en validant la pagination, les identifiants uniques et les détails. Ne pas simplement supprimer cette protection ni prendre le nombre de cartes reçues comme preuve de complétude. Prévoir un diagnostic exploitable et une reprise; garder les possessions existantes. Le contournement local utilise les jobs `verify` par identifiant déjà livrés, sans modifier les sources backend ni transformer le rapport `partial` en succès.
+
+### Bilan final Cardex — 13 novembre 2026
+
+L'import est **complet : 21 280 cartes officielles dans 198 extensions**. Les métadonnées du fournisseur annonçaient 21 159 cartes. Le passage complet initial conserve son verdict honnête `partial` (19 710 cartes, 188 extensions); les 1 570 cartes des dix extensions refusées ont ensuite toutes reçu `found` par les jobs `verify {type: card, id}` déjà livrés. Aucun code backend ni rapport initial n'a été modifié, aucun ajout direct en base. Il n'est pas nécessaire de relancer l'import complet.
+
+La vérification finale authentifiée des **213 pages Core** a pris 1 962 ms (moyenne 9 ms/page, maximum 17 ms) et a trouvé 21 282 identifiants uniques : 21 280 cartes officielles et deux fixtures. Parmi les cartes officielles, 21 239 ont une image; les 41 autres gardent le cadre neutre. Les deux fixtures et leur extension restent distinctes du catalogue Cardex; elles ne sont pas supprimées car des possessions de test les référencent.
+
+### Catalogue à la demande — amélioration backend reportée
+
+Décision de la PO du 13 novembre 2026 : conserver le backend livré et terminer l’import Cardex pour l’intégration actuelle; traiter le chargement à la demande dans une tâche backend ultérieure. Aucun changement de cette architecture n’est inclus ici.
+
+Problème : la pagination actuelle de `GET /catalog/cards` porte seulement sur les cartes déjà importées dans PostgreSQL. Elle ne cherche pas les cartes encore absentes auprès de Cardex. De plus, les contournements Android pour les extensions, les Pokémon et certains filtres relisent toutes les pages avant d’afficher leur résultat.
+
+Amélioration à réaliser : permettre au backend de récupérer auprès de Cardex les informations nécessaires à la recherche ou à l’extension demandée, par pages, puis de les conserver en cache. Le téléphone continue à parler uniquement à Core; la clé et les appels Cardex restent côté serveur. Livrer aussi les listes d’extensions et de Pokémon ainsi que les filtres serveur manquants pour supprimer les lectures complètes côté Android.
+
+Critères attendus :
+
+- Ouvrir le catalogue, choisir une extension ou afficher la page suivante ne nécessite ni l’import complet préalable ni le téléchargement de toutes les cartes par le téléphone.
+- La recherche reste complète par rapport au catalogue du fournisseur, même si son cache local est partiel; pagination, filtres et totaux décrivent le même ensemble de résultats.
+- Les résultats déjà en cache sont réutilisés. Définir la fraîcheur du cache, sa mise à jour, la gestion des requêtes identiques simultanées et le rôle éventuel de la synchronisation en arrière-plan.
+- Respecter les limites et indisponibilités de Cardex; une réponse incomplète ou une erreur fournisseur ne devient jamais « aucune carte trouvée » ou un verdict d’absence.
+- Conserver les identifiants des cartes déjà possédées, les possessions et les cartes personnelles; préserver le rendu et la navigation du frontend.
+
+Les capacités de recherche et de pagination de Cardex devront être validées lors de cette tâche avant de fixer le contrat. Le maintien éventuel d’un catalogue miroir complet en arrière-plan reste à trancher avec cette conception.
+
+## Vérifications
+
+### Validation finale de la latence — 13 novembre 2026
+
+Le parcours opt-in `BackendMainInstrumentedTest` réussit sur le Galaxy S25 Ultra, Android 17, en **20,188 s**, avec l’APK debug normal et un nouveau compte Auth réel. Il vérifie inscription, ajout de deux exemplaires, Doubles non vide, création/ouverture d’un classeur vide, exemples d’historique, recherche de candidats réelle avec classement simulé, pagination catalogue de 20 cartes et objectif de trois exemplaires (deux acquis). Aucun défilement n’est effectué dans une boucle d’attente.
+
+| Action | Temps observé sur le dernier parcours |
+| --- | ---: |
+| Extensions du catalogue, première ouverture avec recherche | 4 529 ms |
+| Doubles, une carte en double et son résumé | 218 ms |
+| Liste de classeurs vide | 158 ms |
+| Ouverture d’un classeur vide | 265 ms |
+| Historique simulé avec exemples | 157 ms |
+| Candidats « Eevee », Pokédex 133, cache invalidé | 110 ms |
+| Page suivante de ces candidats | 6 ms |
+| Réouverture d’un objectif non vide avec sa vignette | 313 ms |
+
+Les mesures UI comprennent les interactions et les attentes de rendu du test; le scan mesure uniquement l’appel de recherche depuis le téléphone, **sans photo, OCR ni rendu de la liste**. Elles utilisent une pile locale via ADB, 21 282 cartes de catalogue et un petit inventaire : aucun percentile réseau, test de charge à 10 000 possessions, mesure de classeur rempli sur téléphone ou garantie de moins de 5 s pour le scan complet n’est revendiqué. Les premières ouvertures d’extensions ont varié de 2,8 à 4,53 s pendant cette reprise; les 213 GET demeurent tant que la route dédiée manque.
+
+Les lectures complètes de possessions rejettent aussi les identifiants répétés, même si le total est inchangé. Les photos locales sont appliquées aux éléments reçus sans recalculer leurs doubles; la mise à jour des données simulées indexe les possessions une fois par page au lieu de parcourir toute la liste pour chaque élément. Les photos des cartes acquises dans les objectifs gardent leur cache propre et lisent au plus quatre pages simultanément; un total modifié, une lecture incomplète ou des doublons ne deviennent pas un cache complet.
+
+**78 tests ciblés réussis, aucun échec ni test ignoré**, après ces changements (adaptateurs Core, pagination, objectifs, photos et historique). La lecture de neuf pages de photos prend trois groupes de 100 ms dans le test virtuel, avec quatre appels simultanés au maximum. Ce test n’est pas une mesure réseau.
+
+Preuves locales ignorées : `build/integration-evidence/overnight-galaxy-test3.log`, `overnight-galaxy-timings.log`, `overnight-galaxy-proof/`, `overnight-latency-unit2.log`. L’outil auxiliaire `.test` est désinstallé; l’APK normal reste installé, données conservées.
+
+Après les changements CI : **1 251 tests complets réussis**, aucun échec ni test ignoré, couverture **95,98 %**, récupération **100 %**, analyses vertes, en **4 min 35 s** sur le poste avec 3 Go de tas Gradle et deux workers. Le test HTTP réel était activé. Voir [`ci-performance.md`](ci-performance.md) pour distinguer ce résultat local du runner distant et de la revue Claude inchangée.
+
+Après les corrections de revue : **1 252 tests complets réussis**, aucun échec ni test ignoré, couverture **95,97 %**, récupération **100 %**, analyses vertes, en **4 min 16 s** avec les mêmes réglages et le test HTTP réel activé. Les erreurs de sérialisation après un déplacement déclenchent aussi l’avertissement de placement potentiellement partiel et la relecture. Les deux traces statiques sont dans [`review-evidence/`](review-evidence/); elles ne prétendent pas avoir exécuté ces tests.
+
+Les tests de contrats `CoreV1AdaptersTest` emploient de vraies requêtes HTTP avec les formes v0.1.0 (pagination complète, erreur d’une page suivante, routes, ids de classeur/lien/possession, absence d’écriture avant confirmation, ordre partiellement sauvegardé).
+
+Les parcours existants avec comptes de démonstration se lancent avec :
+
+```powershell
+.\gradlew.bat '-Ppokeledger.testMocks=true' testDebugUnitTest
+```
+
+Cette option force uniquement les services de l’APK debug de test en simulation; le build debug normal reste connecté au backend. La CI utilise la même option pour tests et couverture. Ne pas réutiliser l’APK de ce mode pour tester le serveur.
+
+Résultats exécutés :
+
+- Suite JVM/Compose : 1222 tests, aucun échec, aucun test ignoré lors de la vérification finale avec la pile réelle activée. Le test de pile réelle reste ignoré par défaut en CI quand ses URL explicites ne sont pas fournies.
+- Couverture globale : environ 96,1 %, au-dessus de 90 %; vérification des classes de récupération à 100 % réussie.
+- Parcours HTTP réel : inscription, login par username, refresh, refus sans session, ajouts cumulatifs, doubles, rayons, classeurs, placement, renommage, fusion de finitions, retrait et invalidation du jeton après logout.
+- Parcours sur Galaxy S25 Ultra (SM-S938W, Android 17) : inscription et connexion automatique réelles, catalogue, choix de carte et ajout dans la vraie base. Test instrumenté `BackendMainInstrumentedTest`, activé explicitement avec `backendMainIntegration=true`.
+- Les deux cartes `integration-eevee` et `integration-vaporeon` et leur extension `integration-set` sont des **fixtures de test sans image**, uniquement dans la pile isolée. Elles ne proviennent pas d’une synchronisation Cardex.
+- Cardex réel : la clé correcte est configurée uniquement dans le `.env` ignoré du worker, jamais dans le frontend. Lecture des extensions et des cartes réussie avec le client livré. Le frontend vérifie `Alakazam` de `base1`, reçoit `found`, relit `base1-1` puis l’ajoute réellement. Une carte personnelle au nom unique reçoit `absent`; sa préparation ne crée aucune possession, sa confirmation crée exactement la quantité demandée, sans extension officielle. Le scénario `unavailable` a aussi été vérifié sans création de possession.
+- Vérification des numéros : le total après `/` est retiré des critères et du POST local; avant de conclure à l’absence, les formes avec et sans zéros initiaux sont vérifiées si elles diffèrent. Cette adaptation ne remplace pas une normalisation et une vérification cohérentes côté backend.
+
+
+### Reprise du 13 novembre 2026 — filtres, chargements et téléphone
+
+- Collection et Catalogue : la puce Pokémon ouvre une saisie du numéro national avec validation et application explicite. Ces écrans ne téléchargent plus le catalogue pour proposer une liste Pokémon. Le bouton Extension du Catalogue ouvre une recherche, puis le choix; la liste initiale des extensions reste disponible.
+- Les listes restent présentes pendant les relectures et les pages suivantes. Les attentes (métadonnées, résumés, images, recherches, écritures et pagination) montrent un petit rond; les vrais échecs conservent leur message et leur reprise. Les changements P2A26E1-152 de listes et de navigation sont conservés.
+- Suite complète : **1 229 tests, aucun échec ni test ignoré**, couverture globale **96,02 %**, vérification de récupération à 100 % réussie. Après le dernier raccordement d'invalidation du cache lors d'une création personnelle : **45 tests ciblés** de transport, adaptateurs et injection réussis. Les analyses finales `lintDebug`, `ktlintCheck` et `detekt` sont vertes.
+- APK debug **normal**, Auth/catalogue/inventaire/classeurs réels, construit et installé sur le **SM-S938W, Android 17**. Le parcours instrumenté final réussit en **18,2 s** : inscription réelle, ajout, saisie Pokémon 133, recherche et choix de Jungle, pagination jusqu'à **20 cartes (deux pages de 10)**, puis déconnexion. L'outil de test a été retiré; l'application normale reste installée et ouverte sur la connexion. Aucun commit ni push effectué.
+
+Diagnostic initial, avant la refonte et les lectures par groupes : ouvrir Collection ne déclenche plus la lecture complète du catalogue pour une liste Pokémon inutilisée. Les lectures complètes partagées en mémoire évitent aussi leur répétition entre métadonnées et pages de recherche globale par finition/numéro. Le premier accès aux extensions prenait alors environ **7 à 11 s** observées sur téléphone (8,223 s lors du parcours final), contre la preuve antérieure de **1,962 s** pour les 213 pages API depuis le poste. La mesure téléphone comprend les actions d'ouverture et de recherche; elle ne sépare pas transport, conversion et rendu. Le coût des 213 appels nécessaires demeure tant que la route d'extensions manque. Le chargement à la demande reste reporté, conformément à la décision de la PO. Aucun lien causal avec une connexion périmée du pool n'a été démontré pour l'ancien bandeau réseau; la reprise des GET et l'absence de reprise des écritures sont vérifiées séparément par HTTP.
+
+Mémoire : un relevé pendant l'instrumentation donne environ **265 Mio PSS** (271 089 Kio), avec l'outil de test attaché; ce point de mesure ne constitue pas un profil de fuite ni une mesure release. Aucun plantage applicatif n'a été constaté dans les journaux collectés pendant le parcours final.
+
+Les essais répétés ont atteint la limite Auth locale : **429 `TOO_MANY_REQUESTS`**, dix inscriptions par heure et par IP dans main. Seul le conteneur Auth de la pile isolée a été redémarré pour réinitialiser ce compteur en mémoire; les données, les commits et les sources backend restent conservés. Les premières tentatives de pagination comportaient des attentes de test erronées (20 cartes supposées par page au lieu de 10), puis une boucle de défilement pendant l'attente. Cette boucle a été retirée : le test final attend l'augmentation du nombre de lignes sans déplacer l'écran, puis effectue un seul déplacement.
+
+Preuves locales ignorées sous `build/integration-evidence/` : `resume-full-suite.json`, `resume-targeted-suite.json`, `resume-validated.log`, `resume-cache-validation.log`, `resume-final-analysis.log`, `resume-normal-apk.log`, `resume-galaxy-test.log`, `resume-galaxy-network.log`, `resume-galaxy-memory.txt` et les six captures dans `galaxy-final-success/`. APK : `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `6309ab9aeadbdd7ff87983474449765184adc4d1c87d3b0bf7794ebb6918dbd3`.
+
+### Refonte du sélecteur et accélération — 13 novembre 2026
+
+À la suite du retour de la PO sur l'ergonomie, le choix d'extension remplace désormais le contenu du Catalogue par un panneau dédié : champ de recherche arrondi identique à celui de l'application, lignes alignées à gauche avec contraste normal, sélection indiquée, bouton Fermer et retour sans modification des critères. Une seule liste est affichée. La liste et le défilement du Catalogue restent conservés à la fermeture. Aucun champ de texte dans une fenêtre de dialogue supplémentaire.
+
+La latence initiale provenait toujours de la reconstruction des extensions à partir des 213 pages du catalogue : l'instantané de 30 secondes ne pouvait pas accélérer une première lecture. Ces lectures complètes se font maintenant par **groupes d'au plus quatre GET simultanés**, après la première page. L'ordre des pages reste conservé. Une page manquante, un total qui change, des identifiants répétés ou un changement de session interrompent la lecture; aucun instantané partiel n'est conservé. Les recherches de Catalogue et Collection ignorent aussi les critères identiques aux critères courants.
+
+Première mesure sur le même Galaxy après ce changement : **2,049 s** entre l'ouverture du Catalogue et le choix d'extension disponible, contre environ **8–11 s** auparavant. Le parcours réel complet passe en **12,695 s**. Ce sont des mesures de parcours, comprenant les interactions du test; elles ne constituent pas un profil CPU ou une garantie de latence réseau. La liste d'extensions côté serveur reste nécessaire pour éviter de transférer toutes les cartes et obtenir un chargement encore plus court. Le backend et l'import complet n'ont pas été modifiés.
+
+Validation de la version finale : **1 235 tests, aucun échec/erreur/test ignoré**, couverture globale **95,99 %**, contrôle de récupération à 100 % et analyses `lintDebug`, `ktlintCheck`, `detekt` réussis. Tests ajoutés pour la concurrence maximale de quatre lectures, l'ordre et la complétude, l'annulation après une erreur ou un changement de session, le rejet des pages invalides et le sélecteur sans double liste. Les preuves de cette reprise sont sous `build/integration-evidence/refactor-*`.
+
+### Chargement des objectifs — 13 novembre 2026
+
+Le mode mixte (objectifs simulés, Core réel) relisait le catalogue entier puis l’inventaire pour la liste et pour chaque vignette d’objectif. Ces lectures persistaient aussi une copie du catalogue dans les préférences du mock. Le correctif prépare les quantités une fois pour la liste et partage cette préparation avec ses détails. Une ouverture de fiche et une nouvelle ouverture de liste relisent les quantités; les changements d’inventaire, de catalogue et de session invalident la préparation. Les métadonnées sont limitées aux cartes ou extensions visées, et réutilisées en mémoire par identifiant. Une liste vide ne fait aucun appel Core.
+
+Les projections de cartes distantes sont maintenant transitoires et les lectures du mock ne sauvegardent plus son état. La migration retire les anciens instantanés distants sans retirer objectifs, photos, comptes ou sessions. Les mutations restent persistées. Le délai artificiel du mock est retiré seulement pour ce mode déjà connecté au réseau. Le chargement des photos acquises garde sa lecture distincte et son cache de cinq minutes dans `OwnedPhotos`.
+
+Validation du correctif : **1 241 tests, zéro échec, zéro test ignoré**, couverture globale **96,00 %**, récupération à 100 %, `lintDebug`, `ktlintCheck` et `detekt` réussis. Les six nouveaux tests HTTP vérifient la lecture unique pour trois objectifs, les métadonnées limitées à une carte manquante, la liste vide sans requête, l’échec de rafraîchissement, le changement de compte et la migration sans perte d’objectif ni de photo.
+
+Sur le Galaxy, l’objectif de test enregistré (une carte ciblée à deux exemplaires, un exemplaire possédé) affiche sa progression et sa vignette en **166 ms après redémarrage du processus**, puis **297 ms à la réouverture**. Le test instrumenté de continuation réussit en **2,05 s**. Ces mesures sur une petite collection ne constituent pas une mesure à 10 000 cartes. La création réelle du compte, de la possession et de l’objectif a été exécutée dans le parcours précédent; deux tentatives de ce parcours ont été interrompues par des erreurs du test (défilement d’un bouton fixe, puis lecture trop précoce de la liste après sauvegarde). Les attentes sont corrigées et ne font aucun défilement en boucle. La continuation réutilise le compte de test et possède son propre interrupteur `backendMainGoalContinuation=true`.
+
+APK debug normal installé, outil de test retiré, application laissée sur la connexion. SHA-256 : `2e72c266a330fd0f4fac01a508a6cab3b54ffd748afc065d37d7f534071f7e7b`. Preuves : `goals-full-final.log`, `goals-full-result.json`, `goals-galaxy-continuation.log`, `goals-galaxy-metrics.log`, captures `goals-galaxy-proof/` sous `build/integration-evidence/`. Le sélecteur arrondi sans liste dupliquée y est aussi capturé. Aucun commit, push ou changement backend.
+
+### Doubles, classeurs, historique et scan — optimisation ciblée
+
+À la demande de la PO, vérification limitée aux composants concernés pour éviter une nouvelle suite complète. Doubles ne télécharge plus les extensions en entrant dans l’onglet : leur lecture commence à l’ouverture du filtre Extension, avec un indicateur et une reprise à la prochaine ouverture en cas d’échec. Les projections de possessions nécessaires aux totaux et aux classeurs lisent toutes leurs pages par groupes d’au plus quatre GET; ordre, contrôle de session, total et taille des pages restent vérifiés. Les compteurs des classeurs utilisent aussi des groupes de quatre; un classeur vide ne télécharge ni inventaire ni catalogue, y compris pour Lignée. Un classeur non vide en Lignée conserve sa lecture des métadonnées complètes.
+
+Le scan ne charge plus le catalogue complet pour classer ses correspondances : les candidats sont l’union des résultats des mots du nom lu et du numéro national lu, puis le même classement nom/numéro/Pokédex est appliqué. Les mots permettent aussi de conserver les noms courts contenus dans le texte OCR. Les doublons entre requêtes sont retirés. Les candidats complets de cette recherche restent en mémoire 30 secondes pour « Plus », liés à la session, au texte et à la révision du catalogue. Aucun changement de moteur OCR ni de route backend.
+
+L’historique **reste simulé**, selon la demande explicite de la PO. Avec un compte Auth réel sans événements simulés, il présente les exemples stables du mock (pagination, filtres et tris conservés), avec la mention « Données de démonstration — historique simulé ». Ils ne sont pas écrits dans l’inventaire ni dans les objectifs du compte. Le délai artificiel de 450 ms est retiré et les lectures ne réenregistrent plus l’état du mock. Les scénarios simulés de panne et de liste vide des comptes mock sont conservés.
+
+Validation ciblée : **128 tests concernés**, dont le test de réutilisation des candidats rejoué après correction de son instance de test; les quatre tests de cette reprise sont verts. `ktlintCheck` et `detekt` réussis. Aucune suite complète ni nouveau parcours instrumenté relancé. APK debug normal construit et installé sur le Galaxy, avec historique simulé. Preuves : `tabs-final-targeted.log`, `tabs-test-recheck.log`, `tabs-normal-apk.log`, `tabs-recheck-result.json` sous `build/integration-evidence/`. Le test de concurrence vérifie neuf pages ordonnées en trois groupes de temps (300 ms virtuelles au lieu de 900 ms séquentielles), quatre requêtes au plus, et le rejet d’un changement de total ou de session; il ne mesure pas la latence réelle du téléphone.
+
+### Accès local préparé
+
+La pile isolée Docker se nomme `pokeledger-frontend-main-lf`; ses sources exportées de main sont dans `build/backend-main-v0.1.0/infra`. Les seuls changements de cette copie sont les fins de ligne des scripts et son `.env` local avec sa clé Cardex non versionnée; aucun dépôt backend n’a été modifié. Cette copie et ses preuves sont ignorées par Git. Un `gradlew clean` supprime cette copie : ne pas l’utiliser comme emplacement de déploiement durable.
+
+Auth écoute sur `http://localhost:13001/`, Core sur `http://localhost:13000/`. Les URL sont configurées dans le `local.properties` non versionné du frontend. Sur téléphone, refaire après une reconnexion ADB :
+
+```powershell
+adb reverse tcp:13000 tcp:13000
+adb reverse tcp:13001 tcp:13001
+```
+
+Créer un compte via l’application : les comptes du mock ne sont pas des comptes Auth réels. Aucun mot de passe de compte de test n’est conservé dans le dépôt.
+
+Pour reprendre cette pile, depuis la copie infra :
+
+```powershell
+docker compose -p pokeledger-frontend-main-lf --profile auth --profile workers up -d
+```
+
+Pour l’arrêter en conservant sa base :
+
+```powershell
+docker compose -p pokeledger-frontend-main-lf --profile auth --profile workers down
+```
+
+Un ancien volume vide `pokeledger-frontend-main_pgdata`, issu de l’essai initial bloqué sur les fins de ligne, n’a pas été supprimé. La pile active utilise un volume distinct. Aucun volume préexistant n’a été effacé.

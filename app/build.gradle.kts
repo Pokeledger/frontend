@@ -26,7 +26,13 @@ fun setting(name: String): String = optionalSetting(name) ?: error("Missing Grad
 
 // One switch per feature: true serves the feature from its simulated API (data/<feature>/mock).
 // A typo (e.g. "ture") would otherwise silently turn the mock off.
-fun mockSwitch(feature: String): String = setting("pokeledger.mock.$feature").also {
+fun mockSwitch(feature: String): String = (
+    if (optionalSetting("pokeledger.testMocks") == "true") {
+        "true"
+    } else {
+        setting("pokeledger.mock.$feature")
+    }
+    ).also {
     require(it == "true" || it == "false") {
         "pokeledger.mock.$feature must be true or false (found $it)"
     }
@@ -116,6 +122,10 @@ android {
             buildConfigField("String", "AUTH_BASE_URL", quoted(debugUrl("pokeledger.authBaseUrl")))
             buildConfigField("String", "CORE_BASE_URL", quoted(debugUrl("pokeledger.coreBaseUrl")))
             buildConfigField("boolean", "MOCK_AUTH", mockSwitch("auth"))
+            buildConfigField("boolean", "MOCK_RECOVERY", mockSwitch("recovery"))
+            buildConfigField("boolean", "MOCK_PHOTOS", mockSwitch("photos"))
+            buildConfigField("boolean", "MOCK_SCAN", mockSwitch("scan"))
+            buildConfigField("boolean", "MOCK_EXPORT", mockSwitch("export"))
             buildConfigField("boolean", "MOCK_CATALOG", mockSwitch("catalog"))
             buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
             buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
@@ -135,6 +145,10 @@ android {
                 quoted(releaseUrls.getValue("pokeledger.release.coreBaseUrl"))
             )
             buildConfigField("boolean", "MOCK_AUTH", "false")
+            buildConfigField("boolean", "MOCK_RECOVERY", "false")
+            buildConfigField("boolean", "MOCK_PHOTOS", "false")
+            buildConfigField("boolean", "MOCK_SCAN", "false")
+            buildConfigField("boolean", "MOCK_EXPORT", "false")
             buildConfigField("boolean", "MOCK_CATALOG", "false")
             buildConfigField("boolean", "MOCK_INVENTORY", "false")
             buildConfigField("boolean", "MOCK_GOALS", "false")

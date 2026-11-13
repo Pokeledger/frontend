@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.binders.BinderRules
 import ca.cstjean.pokeledger.domain.binders.BinderSummary
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
@@ -168,8 +169,11 @@ fun BindersScreen(state: BindersUiState, actions: BindersActions, modifier: Modi
 @Composable
 private fun BindersContent(state: BindersUiState, actions: BindersActions) {
     val failure = state.failure
+    if (state.isLoading && state.binders.isNotEmpty()) {
+        LoadingLine(stringResource(R.string.binders_loading), BindersTags.LOADING)
+    }
     when {
-        state.isLoading ->
+        state.isLoading && state.binders.isEmpty() ->
             LoadingLine(stringResource(R.string.binders_loading), BindersTags.LOADING)
 
         state.binders.isEmpty() && failure != null ->
@@ -375,10 +379,11 @@ private fun FormButtons(form: BinderForm, actions: BindersActions) {
             enabled = !form.isSaving,
             modifier = Modifier.testTag(BindersTags.FORM_SAVE)
         ) {
-            Text(
+            BusyLabel(
                 stringResource(
                     if (form.isSaving) R.string.binders_saving else R.string.binders_save
-                )
+                ),
+                busy = form.isSaving
             )
         }
         TextButton(
@@ -418,14 +423,15 @@ private fun BinderDeleteDialog(
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(BindersTags.DELETE_CONFIRM)
             ) {
-                Text(
+                BusyLabel(
                     stringResource(
                         if (state.isDeleting) {
                             R.string.binders_deleting
                         } else {
                             R.string.binders_delete_confirm
                         }
-                    )
+                    ),
+                    busy = state.isDeleting
                 )
             }
         },

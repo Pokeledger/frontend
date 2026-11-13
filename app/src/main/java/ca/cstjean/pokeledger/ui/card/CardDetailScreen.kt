@@ -354,6 +354,12 @@ private fun CardContent(
                 stringResource(categoryLabel(card.category))
             )
             OwnedRows(state, actions, photo)
+            if (bindersState.isLoading) {
+                ca.cstjean.pokeledger.ui.common.LoadingLine(
+                    stringResource(R.string.card_binder_loading),
+                    "card_binders_loading"
+                )
+            }
             DetailRow(
                 stringResource(R.string.card_binders),
                 bindersSummary(bindersState),
@@ -368,7 +374,7 @@ private fun CardContent(
                 )
             }
         }
-        val owned = state.owned.takeIf { !state.isLoading }
+        val owned = state.owned
         CardButtons(
             onAdd = actions.onAdd?.let { add -> { add(card, shown) } },
             enabled = !state.isMutating,
@@ -472,7 +478,7 @@ private fun OwnedRows(
     photo: CardPhotoSectionState
 ) {
     val failure = state.failure
-    val owned = state.owned.takeIf { !state.isLoading }
+    val owned = state.owned
     val value = when {
         owned != null && owned.possessions.isNotEmpty() -> ownedSummary(owned)
         owned != null -> stringResource(R.string.card_owned_none)
@@ -481,6 +487,12 @@ private fun OwnedRows(
     }
     Column(modifier = Modifier.testTag(CardDetailTags.OWNED)) {
         DetailRow(stringResource(R.string.card_owned), value)
+        if (state.isLoading) {
+            ca.cstjean.pokeledger.ui.common.LoadingLine(
+                stringResource(R.string.card_loading),
+                "card_owned_loading"
+            )
+        }
         if (failure != null) {
             FailureWithRetry(failure, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
         }

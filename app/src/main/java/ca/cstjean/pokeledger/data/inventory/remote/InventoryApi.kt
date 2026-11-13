@@ -17,9 +17,9 @@ import retrofit2.http.Query
 import retrofit2.http.Streaming
 
 /**
- * Core inventory endpoints (docs/api/inventory.md, proposed: Core has no route for them yet).
- * Implemented by Retrofit, or by MockInventoryApi. The filters of `GET /collection/items` reuse the
- * names of `GET /cards`; a null filter is not sent. `GET /collection/summary` takes the same filters.
+ * Android inventory surface. CRUD is wired to main/v0.1.0 by CoreV1InventoryApi;
+ * shelves and summaries are complete projections, photos/cover and export remain simulated.
+ * Proposed annotations here are not evidence that a route exists. See backend-integration.md.
  */
 @Suppress("TooManyFunctions") // One function per route of the contract.
 interface InventoryApi {

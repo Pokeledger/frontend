@@ -97,6 +97,8 @@ data class AddCardActions(
     val onManualNumberChange: (String) -> Unit = {},
     val onManualRarityChange: (String) -> Unit = {},
     val onManualCategoryChange: (CardCategory) -> Unit = {},
+    val onManualSetChange: (String) -> Unit = {},
+    val onReloadManualSets: () -> Unit = {},
     val onSubmitManual: () -> Unit = {}
 )
 
@@ -142,6 +144,8 @@ fun AddCardRoute(
             onManualNumberChange = viewModel::onManualNumberChange,
             onManualRarityChange = viewModel::onManualRarityChange,
             onManualCategoryChange = viewModel::onManualCategoryChange,
+            onManualSetChange = viewModel::onManualSetChange,
+            onReloadManualSets = viewModel::loadManualSets,
             onSubmitManual = viewModel::submitManual
         )
     )

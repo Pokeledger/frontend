@@ -146,17 +146,27 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
             name.isEmpty() && body.pokedexNumber == null -> responses.invalid("name", "REQUIRED")
 
             else -> failureFor<CatalogPageDto>(name)
-                ?: Response.success(matchPage(body, name, page, pageSize))
+                ?: Response.success(matchPage(body, name, page, pageSize, MockCatalogData.cards))
         }
     }
+
+    /** The matcher is still simulated, but its candidates must exist in the connected catalog. */
+    fun matchFromCards(
+        body: MatchRequestDto,
+        page: Int,
+        pageSize: Int,
+        cards: List<CatalogCardDto>
+    ): CatalogPageDto =
+        matchPage(body, body.name.orEmpty().trim().lowercase(), page, pageSize, cards)
 
     private fun matchPage(
         body: MatchRequestDto,
         name: String,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        cards: List<CatalogCardDto>
     ): CatalogPageDto {
-        val matches = MockCatalogData.cards
+        val matches = cards
             .filter { isCandidate(it, name, body.pokedexNumber) }
             .sortedWith(
                 compareBy(

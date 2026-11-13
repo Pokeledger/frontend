@@ -5,6 +5,21 @@ definitions:
     android-sdk: /opt/android-sdk
     # The predefined gradle cache only holds ~/.gradle/caches: the distribution was downloaded on every run.
     gradle-wrapper: ~/.gradle/wrapper
+    # Split caches stay below Bitbucket's 1 GB compressed limit more reliably than ~/.gradle/caches.
+    android-dependencies:
+      key:
+        files:
+          - gradle/libs.versions.toml
+          - settings.gradle.kts
+      path: ~/.gradle/caches/modules-2
+    android-transforms:
+      key:
+        files:
+          - gradle/libs.versions.toml
+          - gradle/wrapper/gradle-wrapper.properties
+      path: ~/.gradle/caches/9.8.2
+    android-build-cache: ~/.gradle/caches/build-cache-1
+    robolectric: ~/.m2/repository/org/robolectric
     npm: ~/.npm
 
   # Installs the Android SDK on a cache miss. Keep the packages in sync with compileSdk in app/build.gradle.kts.
@@ -12,13 +27,17 @@ definitions:
     # The block runs as a single command: stop at the first failure (e.g. a checksum mismatch).
     set -e
     export ANDROID_HOME=/opt/android-sdk
-    if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ]; then
-      apt-get update && apt-get install -y --no-install-recommends unzip
-      mkdir -p "$ANDROID_HOME/cmdline-tools"
-      curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
-      echo "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8  /tmp/cmdline-tools.zip" | sha256sum -c -
-      unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
-      mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]; then
+      if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+        apt-get update && apt-get install -y --no-install-recommends unzip
+        mkdir -p "$ANDROID_HOME/cmdline-tools"
+        curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+        echo "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8  /tmp/cmdline-tools.zip" | sha256sum -c -
+        SDK_TOOLS_STAGE=$(mktemp -d)
+        unzip -q /tmp/cmdline-tools.zip -d "$SDK_TOOLS_STAGE"
+        mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+        cp -a "$SDK_TOOLS_STAGE/cmdline-tools/." "$ANDROID_HOME/cmdline-tools/latest/"
+      fi
       yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
       "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
     fi
@@ -27,7 +46,7 @@ definitions:
     echo "$(curl -fsSL "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-wrapper.jar.sha256")  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
     # The 8 GB container holds Gradle (3 GB, lint and the in-process Kotlin compiler included) plus the 1 GB
     # Robolectric test JVMs; the 4 GB heap of gradle.properties would leave too little room for them.
-    export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.workers.max=2 -Dkotlin.compiler.execution.strategy=in-process"
+    export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.workers.max=2"
 
   steps:
     # A single Gradle invocation compiles the debug variant once for the build, lint, the tests and Kover,
@@ -35,18 +54,22 @@ definitions:
     - step: &checks
         name: Build, tests et analyse statique
         runs-on: [self.hosted, linux, pokeledger.ci]
-        max-time: 40
+        max-time: 30
         # 8 GB: Gradle (3 GB) plus the Robolectric test JVM exceeded the 4 GB of the default size.
         size: 2x
         caches:
-          - gradle
+          - android-dependencies
+          - android-transforms
+          - android-build-cache
           - gradle-wrapper
           - android-sdk
+          - robolectric
         script:
           - *android-setup
           # --continue runs every check and report even when one fails (e.g. the 90 % coverage threshold),
           # then fails the step if any of them failed.
-          - ./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug koverVerifyDebug --continue --no-daemon
+          # Kotlin's strategy is a Gradle project property (-P), not a JVM system property (-D).
+          - ./gradlew -Ppokeledger.testMocks=true -Pkotlin.compiler.execution.strategy=in-process assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverXmlReportDebug koverHtmlReportDebug koverVerifyDebug --continue --no-daemon --console=plain --profile
         artifacts:
           upload:
             - name: Rapports de tests, de couverture et d'analyse statique
@@ -58,6 +81,8 @@ definitions:
                 - app/build/reports/lint-results-debug.*
                 - app/build/reports/ktlint/**
                 - app/build/reports/detekt/**
+                - build/reports/profile/**
+                - app/build/test-results/testDebugUnitTest/**
 
     - step: &claude-review
         name: Claude review

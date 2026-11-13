@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /** Where the simulated server keeps its data between launches. */
@@ -110,6 +111,8 @@ data class StoredHistoryEvent(
 data class MockUserData(
     val possessions: MutableList<StoredPossession> = mutableListOf(),
     val localCards: MutableList<CatalogCardDto> = mutableListOf(),
+    @Transient val remoteCards: MutableMap<String, CatalogCardDto> = mutableMapOf(),
+    @Transient var remoteCatalog: Boolean = false,
     val goals: MutableList<StoredGoal> = mutableListOf(),
     val binders: MutableList<StoredBinder> = mutableListOf(),
     val history: MutableList<StoredHistoryEvent> = mutableListOf(),
@@ -222,35 +225,46 @@ class MockServer(
     private var loaded: MockState? = null
 
     /** Runs [block] on the whole state, then saves it. */
-    suspend fun <T> transaction(block: (MockState) -> T): T = mutex.withLock {
-        val state = loaded ?: load().also { loaded = it }
-        val result = block(state)
-        storage.write(json.encodeToString(MockState.serializer(), state))
-        result
-    }
+    suspend fun <T> transaction(block: (MockState) -> T): T = withState(persist = true, block)
+
+    private suspend fun <T> withState(persist: Boolean, block: (MockState) -> T): T =
+        mutex.withLock {
+            val state = loaded ?: load().also { loaded = it }
+            val result = block(state)
+            if (persist) storage.write(json.encodeToString(MockState.serializer(), state))
+            result
+        }
 
     /**
      * Runs [block] on the data of the signed-in account, or returns null when the request carries no
      * open session: the caller answers `401`, like Core. With real Auth, the session manager supplies
      * the account id; its mock data stays separate from simulated Auth accounts, even with the same id.
      */
-    suspend fun <T> asUser(block: (MockUserData) -> T): T? {
-        val identity = identities.current()
-        return transaction { state ->
-            val userId = when (identity) {
-                is MockIdentity.Simulated -> state.sessions[identity.token]
-                is MockIdentity.Remote -> "remote:${identity.userId}"
-                null -> null
-            }
-            userId?.let { block(state.dataOf(it)) }
+    fun currentIdentity(): MockIdentity? = identities.current()
+
+    suspend fun <T> asUser(
+        identity: MockIdentity? = identities.current(),
+        persist: Boolean = true,
+        block: (MockUserData) -> T
+    ): T? = withState(persist) { state ->
+        val userId = when (identity) {
+            is MockIdentity.Simulated -> state.sessions[identity.token]
+            is MockIdentity.Remote -> "remote:${identity.userId}"
+            null -> null
         }
+        userId?.let { block(state.dataOf(it)) }
     }
 
     // Data that cannot be read starts over from the seed instead of crashing the debug app.
     private fun load(): MockState {
         val text = storage.read() ?: return seed()
         return try {
-            json.decodeFromString(MockState.serializer(), text)
+            json.decodeFromString(MockState.serializer(), text).also { state ->
+                // Discard the old persisted server projections, retaining goals, photos and mock accounts.
+                if (text.contains("\"remoteCards\"")) {
+                    storage.write(json.encodeToString(MockState.serializer(), state))
+                }
+            }
         } catch (_: SerializationException) {
             Log.w(TAG, "Simulated server data discarded")
             seed()

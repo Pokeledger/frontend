@@ -1,7 +1,6 @@
 package ca.cstjean.pokeledger.ui.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -60,7 +59,7 @@ class InventoryShelvesViewModelTest {
     }
 
     private fun TestScope.loaded(result: InventoryResult = page(holo, normal, other)) =
-        InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository())).also {
+        InventoryViewModel(repository, sets, changes).also {
             repository.listResult = result
             it.refresh()
             advanceUntilIdle()
@@ -117,8 +116,7 @@ class InventoryShelvesViewModelTest {
                 InventoryViewModel(
                     repository,
                     sets,
-                    changes,
-                    SharedPokemon(FakeCatalogRepository())
+                    changes
                 )
 
             viewModel.refresh()
@@ -151,7 +149,7 @@ class InventoryShelvesViewModelTest {
     @Test
     fun noExtension_isEmpty_notAnError_andAFailureIsKeptUntilTheRetry() = runTest(dispatcher) {
         val viewModel =
-            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
+            InventoryViewModel(repository, sets, changes)
         viewModel.refresh()
         advanceUntilIdle()
         assertTrue(viewModel.state.value.isEmptyList)
@@ -174,7 +172,7 @@ class InventoryShelvesViewModelTest {
     fun aFailureOfTheNextPageOfExtensions_keepsTheOnesShown() = runTest(dispatcher) {
         repository.shelvesResult = shelves(shelf("sv3pt5", "151", holo), total = 12)
         val viewModel =
-            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
+            InventoryViewModel(repository, sets, changes)
         viewModel.refresh()
         advanceUntilIdle()
 
@@ -190,7 +188,7 @@ class InventoryShelvesViewModelTest {
     @Test
     fun anOlderPageOfExtensions_neverReplacesANewerView() = runTest(dispatcher) {
         val viewModel =
-            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
+            InventoryViewModel(repository, sets, changes)
         repository.holdShelves()
         viewModel.refresh()
         advanceUntilIdle()
@@ -239,8 +237,7 @@ class InventoryShelvesViewModelTest {
                 InventoryViewModel(
                     repository,
                     sets,
-                    changes,
-                    SharedPokemon(FakeCatalogRepository())
+                    changes
                 )
             fromExtensions.refresh()
             advanceUntilIdle()
@@ -285,8 +282,7 @@ class InventoryShelvesViewModelTest {
                 InventoryViewModel(
                     repository,
                     sets,
-                    changes,
-                    SharedPokemon(FakeCatalogRepository())
+                    changes
                 )
             viewModel.refresh()
             advanceUntilIdle()

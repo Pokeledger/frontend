@@ -28,6 +28,8 @@ import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.FilterChipMenu
+import ca.cstjean.pokeledger.ui.common.FilterOption
 import ca.cstjean.pokeledger.ui.common.categoryLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
@@ -36,6 +38,7 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
  * asks no official set, and never claims the card was validated by Cardex.
  */
 @Composable
+@Suppress("LongMethod") // One form; the released API adds the required number and verification set.
 internal fun ManualStep(manual: ManualUiState, actions: AddCardActions) {
     val busy = manual.isChecking
     PersonalCardNotice()
@@ -51,7 +54,13 @@ internal fun ManualStep(manual: ManualUiState, actions: AddCardActions) {
     CardTextField(
         value = manual.draft.collectorNumber,
         onValueChange = actions.onManualNumberChange,
-        label = stringResource(R.string.manual_label_number),
+        label = stringResource(
+            if (manual.usesRealLocalCards) {
+                R.string.manual_label_number_required
+            } else {
+                R.string.manual_label_number
+            }
+        ),
         tag = AddCardTags.MANUAL_NUMBER,
         hint = stringResource(R.string.manual_hint_number),
         error = fieldError(manual, LocalCardField.COLLECTOR_NUMBER),
@@ -61,25 +70,29 @@ internal fun ManualStep(manual: ManualUiState, actions: AddCardActions) {
             imeAction = ImeAction.Next
         )
     )
-    Text(
-        stringResource(R.string.manual_label_category),
-        style = MaterialTheme.typography.titleMedium
-    )
-    CategoryChoice(
-        manual.draft.category,
-        enabled = !busy,
-        onSelect = actions.onManualCategoryChange
-    )
-    CardTextField(
-        value = manual.draft.rarity,
-        onValueChange = actions.onManualRarityChange,
-        label = stringResource(R.string.manual_label_rarity),
-        tag = AddCardTags.MANUAL_RARITY,
-        error = fieldError(manual, LocalCardField.RARITY),
-        enabled = !busy,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        onDone = actions.onSubmitManual
-    )
+    if (manual.usesRealLocalCards) {
+        VerificationSetChoice(manual, actions)
+    } else {
+        Text(
+            stringResource(R.string.manual_label_category),
+            style = MaterialTheme.typography.titleMedium
+        )
+        CategoryChoice(
+            manual.draft.category,
+            enabled = !busy,
+            onSelect = actions.onManualCategoryChange
+        )
+        CardTextField(
+            value = manual.draft.rarity,
+            onValueChange = actions.onManualRarityChange,
+            label = stringResource(R.string.manual_label_rarity),
+            tag = AddCardTags.MANUAL_RARITY,
+            error = fieldError(manual, LocalCardField.RARITY),
+            enabled = !busy,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onDone = actions.onSubmitManual
+        )
+    }
     ManualOutcome(manual, actions)
     BusyButton(
         text = stringResource(R.string.manual_submit),
@@ -88,6 +101,27 @@ internal fun ManualStep(manual: ManualUiState, actions: AddCardActions) {
         onClick = actions.onSubmitManual,
         modifier = Modifier.testTag(AddCardTags.MANUAL_SUBMIT)
     )
+}
+
+@Composable
+private fun VerificationSetChoice(manual: ManualUiState, actions: AddCardActions) {
+    val busy = manual.isChecking
+    Text(stringResource(R.string.manual_verification_set_hint))
+    FilterChipMenu(
+        label = stringResource(R.string.manual_verification_set),
+        selected = manual.draft.verificationSetId.ifBlank { null },
+        options = manual.sets.map { FilterOption(it.id, it.name) },
+        onSelect = { if (!busy) actions.onManualSetChange(it.orEmpty()) },
+        tag = "manual_verification_set"
+    )
+    if (manual.sets.isEmpty()) {
+        BusyButton(
+            text = stringResource(R.string.manual_reload_sets),
+            busyText = stringResource(R.string.manual_loading_sets),
+            busy = manual.isLoadingSets,
+            onClick = actions.onReloadManualSets
+        )
+    }
 }
 
 // Says plainly that the card is the user's own, not validated by Cardex, in no official set.
@@ -114,7 +148,7 @@ private fun CategoryChoice(
     onSelect: (CardCategory) -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardCategory.entries.forEach { category ->
+        CardCategory.entries.filter { it != CardCategory.UNKNOWN }.forEach { category ->
             FilterChip(
                 selected = category == selected,
                 onClick = { onSelect(category) },
@@ -161,6 +195,8 @@ private fun ManualOutcome(manual: ManualUiState, actions: AddCardActions) {
             modifier = Modifier.testTag(AddCardTags.MANUAL_UNAVAILABLE)
         )
 
+        ManualNotice.SET_REQUIRED -> ErrorBanner(stringResource(R.string.manual_set_required))
+
         ManualNotice.VERIFICATION_EXPIRED ->
             ErrorBanner(stringResource(R.string.manual_verification_expired))
 
@@ -180,6 +216,9 @@ private fun fieldError(manual: ManualUiState, field: LocalCardField): String? =
         when {
             field == LocalCardField.NAME && error == LocalCardError.REQUIRED ->
                 stringResource(R.string.manual_error_required)
+
+            field == LocalCardField.COLLECTOR_NUMBER && error == LocalCardError.REQUIRED ->
+                stringResource(R.string.manual_number_required)
 
             error == LocalCardError.TOO_LONG -> stringResource(
                 R.string.manual_error_too_long,

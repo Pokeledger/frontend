@@ -68,7 +68,7 @@ class BindersViewModel @Inject constructor(private val repository: BinderReposit
     fun refresh() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = it.binders.isEmpty(), failure = null) }
+            mutableState.update { it.copy(isLoading = true, failure = null) }
             when (val result = repository.list()) {
                 is BindersResult.Success -> mutableState.update {
                     it.copy(binders = result.binders, isLoading = false)

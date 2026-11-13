@@ -1,5 +1,7 @@
 # Contrat API — Classeurs virtuels (`/binders/*`)
 
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+
 Récits P2A26E1-31 « Gérer les classeurs virtuels » (RU09, EF06) et P2A26E1-34 « Associer une carte à
 plusieurs classeurs » (RU10, EF06). Service : **Core**. Règles : RM-BND-01 à 08 (`pokeledger-infra/docs`).
 

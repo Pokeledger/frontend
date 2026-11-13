@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.history.CardMovement
@@ -136,6 +137,14 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modi
             Text(stringResource(R.string.history_back), color = MaterialTheme.colorScheme.secondary)
         }
         ScreenTitle(stringResource(R.string.history_title))
+        if (BuildConfig.MOCK_HISTORY) {
+            Text(
+                stringResource(R.string.history_demo_notice),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
         FilterBar(state.query, actions)
         val failure = state.failure
         when {

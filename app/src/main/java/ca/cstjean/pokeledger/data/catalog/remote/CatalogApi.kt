@@ -8,14 +8,12 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Core catalog endpoints (docs/api/inventory.md). Implemented by Retrofit, or by MockCatalogApi.
- * `GET /cards` keeps the path and the filter names of the route Core already has (`name`, `setId`,
- * `rarity`, `supertype`); `number`, `nationalPokedexNumber`, `finish`, `page` and `pageSize` are
- * proposed. A null parameter is not sent.
+ * Android catalog surface. main/v0.1.0 supplies /catalog/cards; CoreV1CatalogApi adapts
+ * the remaining views while the missing endpoints stay simulated. See backend-integration.md.
  */
 interface CatalogApi {
     @Suppress("LongParameterList") // One parameter per filter of the route.
-    @GET("cards")
+    @GET("catalog/cards")
     suspend fun cards(
         @Query("name") name: String? = null,
         @Query("setId") setId: String? = null,
@@ -28,7 +26,7 @@ interface CatalogApi {
         @Query("pageSize") pageSize: Int
     ): Response<CatalogPageDto>
 
-    @GET("cards/{cardId}")
+    @GET("catalog/cards/{cardId}")
     suspend fun card(@Path("cardId") cardId: String): Response<CatalogCardDto>
 
     @GET("sets")

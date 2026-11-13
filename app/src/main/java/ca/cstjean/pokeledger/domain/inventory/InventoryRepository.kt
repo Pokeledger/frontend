@@ -103,6 +103,12 @@ sealed interface RemoveResult {
 }
 
 interface InventoryRepository {
+    /** Released Core creates a local card and its possession together, only at confirmation. */
+    val preparesLocalCards: Boolean get() = false
+
+    suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult =
+        AddResult.Failed(RequestFailure.SERVER)
+
     /**
      * One page of [pageSize] possessions (50 at most). [PagedResult.hasMore] counts pages of
      * [PagedResult.PAGE_SIZE]: with another size, compare the items read with the total.

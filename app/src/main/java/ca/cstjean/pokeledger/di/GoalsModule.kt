@@ -1,10 +1,17 @@
 package ca.cstjean.pokeledger.di
 
 import ca.cstjean.pokeledger.BuildConfig
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
+import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.goals.GoalRepositoryImpl
+import ca.cstjean.pokeledger.data.goals.mock.ConnectedMockGoalsApi
 import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
 import ca.cstjean.pokeledger.data.goals.remote.GoalsApi
+import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.domain.goals.GoalRepository
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -25,10 +32,23 @@ object GoalsModule {
      */
     @Provides
     @Singleton
+    @Suppress("LongParameterList") // Real services, simulated state and inventory invalidation.
     fun goalsApi(
         @CoreService retrofit: Provider<Retrofit>,
-        mock: Provider<MockGoalsApi>
-    ): GoalsApi = if (BuildConfig.MOCK_GOALS) mock.get() else retrofit.get().create()
+        mock: Provider<MockGoalsApi>,
+        catalog: CatalogApi,
+        inventory: InventoryApi,
+        server: MockServer,
+        changes: InventoryChanges = InventoryChanges()
+    ): GoalsApi = if (BuildConfig.MOCK_GOALS) {
+        if (catalog is CoreV1CatalogApi && inventory is CoreV1InventoryApi) {
+            ConnectedMockGoalsApi(mock.get(), catalog, inventory, server, changes)
+        } else {
+            mock.get()
+        }
+    } else {
+        retrofit.get().create()
+    }
 }
 
 @Module

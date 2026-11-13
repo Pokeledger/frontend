@@ -120,7 +120,8 @@ class CatalogRepositoryImpl @Inject constructor(
     override suspend fun verify(draft: LocalCardDraft): VerifyResult {
         val request = VerifyRequestDto(
             name = draft.name.trim(),
-            collectorNumber = draft.collectorNumber.trim().ifEmpty { null }
+            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
+            setId = draft.verificationSetId.ifBlank { null }
         )
         return when (val outcome = caller.execute { api.verify(request) }) {
             is ApiOutcome.Success -> outcome.body.toResult()

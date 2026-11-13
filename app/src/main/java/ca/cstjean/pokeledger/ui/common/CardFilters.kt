@@ -1,17 +1,22 @@
 package ca.cstjean.pokeledger.ui.common
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
@@ -29,7 +34,7 @@ object FilterTags {
     const val POKEMON = "filter_pokemon"
 }
 
-/** What a row of filters shows and changes. [onCategory] and [onSet] null hide the category and extension chips. */
+/** Values shown by the filter row. Null actions hide the corresponding chips. */
 data class CardFilterValues(
     val sets: List<CardSet>,
     val setId: String?,
@@ -38,7 +43,8 @@ data class CardFilterValues(
     val category: CardCategory? = null,
     /** The Pokémon offered by the Pokémon filter, and the one chosen (its Pokédex number). */
     val pokemon: List<PokemonSpecies> = emptyList(),
-    val pokemonNumber: Int? = null
+    val pokemonNumber: Int? = null,
+    val setsReady: Boolean = true
 )
 
 data class CardFilterActions(
@@ -47,7 +53,9 @@ data class CardFilterActions(
     val onFinish: (Finish?) -> Unit = {},
     val onCategory: ((CardCategory?) -> Unit)? = null,
     /** Null hides the Pokémon chip. */
-    val onPokemon: ((Int?) -> Unit)? = null
+    val onPokemon: ((Int?) -> Unit)? = null,
+    val onOpenSetSearch: (() -> Unit)? = null,
+    val onRequestSets: () -> Unit = {}
 )
 
 /**
@@ -57,7 +65,8 @@ data class CardFilterActions(
  * chosen (RM-CAT-09).
  */
 @Composable
-@Suppress("LongMethod") // A row of chips: one block per filter.
+// One block per filter and its input.
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 fun CardFilterRow(
     values: CardFilterValues,
     actions: CardFilterActions,
@@ -65,117 +74,119 @@ fun CardFilterRow(
     /** One more chip after the filters (the quantity filter of the inventory). */
     extra: (@Composable RowScope.() -> Unit)? = null,
     /** The chips share the width they are given, each of the same size, instead of sliding. */
-    fill: Boolean = false
+    fill: Boolean = false,
+    searchableSets: Boolean = false
 ) {
     val all = stringResource(R.string.filter_all)
     val unsupported = stringResource(R.string.filter_set_unsupported)
-    Row(
-        modifier = if (fill) {
-            modifier.fillMaxWidth()
-        } else {
-            modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp) else FilterSpacing
-    ) {
-        val chip = if (fill) Modifier.weight(1f) else Modifier
-        // Chips of one size share a fixed height, so a chip with a longer text never sits higher or lower.
-        val height = if (fill) FILL_CHIP_HEIGHT else null
-        actions.onSet?.let { onSet ->
-            FilterChipMenu(
-                label = stringResource(R.string.filter_extension),
-                selected = values.setId,
-                options = listOf(FilterOption<String>(null, all)) + values.sets.map {
-                    FilterOption(
-                        it.id,
-                        if (it.supported) it.name else "${it.name} ($unsupported)",
-                        it.supported
+    var panel by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = panel != null) { panel = null }
+    Column {
+        Row(
+            modifier = if (fill) {
+                modifier.fillMaxWidth()
+            } else {
+                modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp) else FilterSpacing
+        ) {
+            val chip = if (fill) Modifier.weight(1f) else Modifier
+            // Chips of one size share a fixed height, so a chip with a longer text never sits higher or lower.
+            val height = if (fill) FILL_CHIP_HEIGHT else null
+            actions.onSet?.let { onSet ->
+                if (searchableSets) {
+                    InputFilterChip(
+                        label = stringResource(R.string.filter_extension),
+                        value = values.sets.firstOrNull { it.id == values.setId }?.name,
+                        tag = FilterTags.SET,
+                        modifier = chip,
+                        height = height,
+                        onClick = { actions.onOpenSetSearch?.invoke() }
                     )
-                },
-                onSelect = onSet,
-                tag = FilterTags.SET,
-                modifier = chip,
-                fill = fill,
-                chipHeight = height
-            )
-        }
-        FilterChipMenu(
-            label = stringResource(R.string.filter_rarity),
-            selected = values.rarity,
-            options = listOf(FilterOption<String>(null, all)) +
-                CardQuery.KNOWN_RARITIES.map { FilterOption(it, rarityLabel(it)) },
-            onSelect = actions.onRarity,
-            tag = FilterTags.RARITY,
-            modifier = chip,
-            fill = fill,
-            chipHeight = height
-        )
-        FilterChipMenu(
-            label = stringResource(R.string.filter_finish),
-            selected = values.finish,
-            options = listOf(FilterOption<Finish>(null, all)) +
-                Finish.entries.map { FilterOption(it, stringResource(finishLabel(it))) },
-            onSelect = actions.onFinish,
-            tag = FilterTags.FINISH,
-            modifier = chip,
-            fill = fill,
-            chipHeight = height
-        )
-        actions.onPokemon?.let { onPokemon ->
-            PokemonChip(values, onPokemon, chip, fill, height)
-        }
-        actions.onCategory?.let { onCategory ->
+                } else {
+                    FilterChipMenu(
+                        label = stringResource(R.string.filter_extension),
+                        selected = values.setId,
+                        options = listOf(FilterOption<String>(null, all)) + values.sets.map {
+                            FilterOption(
+                                it.id,
+                                if (it.supported) it.name else "${it.name} ($unsupported)",
+                                it.supported
+                            )
+                        },
+                        onSelect = onSet,
+                        tag = FilterTags.SET,
+                        modifier = chip,
+                        fill = fill,
+                        chipHeight = height,
+                        onOpen = actions.onRequestSets
+                    )
+                }
+            }
             FilterChipMenu(
-                label = stringResource(R.string.filter_category),
-                selected = values.category,
-                options = listOf(FilterOption<CardCategory>(null, all)) +
-                    CardCategory.entries.map {
-                        FilterOption(it, stringResource(categoryLabel(it)))
-                    },
-                onSelect = onCategory,
-                tag = FilterTags.CATEGORY,
+                label = stringResource(R.string.filter_rarity),
+                selected = values.rarity,
+                options = listOf(FilterOption<String>(null, all)) +
+                    CardQuery.KNOWN_RARITIES.map { FilterOption(it, rarityLabel(it)) },
+                onSelect = actions.onRarity,
+                tag = FilterTags.RARITY,
                 modifier = chip,
                 fill = fill,
                 chipHeight = height
             )
+            FilterChipMenu(
+                label = stringResource(R.string.filter_finish),
+                selected = values.finish,
+                options = listOf(FilterOption<Finish>(null, all)) +
+                    Finish.entries.map { FilterOption(it, stringResource(finishLabel(it))) },
+                onSelect = actions.onFinish,
+                tag = FilterTags.FINISH,
+                modifier = chip,
+                fill = fill,
+                chipHeight = height
+            )
+            actions.onPokemon?.let { onPokemon ->
+                InputFilterChip(
+                    label = stringResource(R.string.filter_pokemon),
+                    value = values.pokemonNumber?.let { "#$it" },
+                    tag = FilterTags.POKEMON,
+                    modifier = chip,
+                    height = height,
+                    onClick = {
+                        panel =
+                            if (panel == FilterTags.POKEMON) null else FilterTags.POKEMON
+                    }
+                )
+            }
+            actions.onCategory?.let { onCategory ->
+                FilterChipMenu(
+                    label = stringResource(R.string.filter_category),
+                    selected = values.category,
+                    options = listOf(FilterOption<CardCategory>(null, all)) +
+                        CardCategory.entries.filter { it != CardCategory.UNKNOWN }.map {
+                            FilterOption(it, stringResource(categoryLabel(it)))
+                        },
+                    onSelect = onCategory,
+                    tag = FilterTags.CATEGORY,
+                    modifier = chip,
+                    fill = fill,
+                    chipHeight = height
+                )
+            }
+            extra?.invoke(this)
         }
-        extra?.invoke(this)
+        when (panel) {
+            FilterTags.POKEMON -> PokemonNumberForm(values.pokemonNumber) {
+                panel = null
+                actions.onPokemon?.invoke(it)
+            }
+        }
     }
 }
 
-/**
- * The Pokémon filter (P2A26E1-147): one choice per Pokémon of the catalog, by Pokédex number, combined with
- * the other filters. The chip shows the chosen name.
- */
-@Composable
-private fun PokemonChip(
-    values: CardFilterValues,
-    onPokemon: (Int?) -> Unit,
-    modifier: Modifier,
-    fill: Boolean,
-    height: Dp?
-) {
-    val all = stringResource(R.string.filter_all)
-    FilterChipMenu(
-        label = stringResource(R.string.filter_pokemon),
-        selected = values.pokemonNumber,
-        options = listOf(FilterOption<Int>(null, all)) + values.pokemon.map {
-            FilterOption(
-                it.pokedexNumber,
-                stringResource(R.string.filter_pokemon_option, it.pokedexNumber, it.name),
-                shortLabel = it.name
-            )
-        },
-        onSelect = onPokemon,
-        tag = FilterTags.POKEMON,
-        modifier = modifier,
-        fill = fill,
-        chipHeight = height
-    )
-}
-
-/** The height of the chips of a row that fills its width (as the view chips of the inventory). */
+/** The height of the chips of a row that fills its width. */
 private val FILL_CHIP_HEIGHT = 36.dp

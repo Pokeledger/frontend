@@ -44,16 +44,28 @@ import retrofit2.Response
  * once the real service is deployed.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
-class MockGoalsApi(json: Json, private val server: MockServer, private val latencyMillis: Long) :
-    GoalsApi {
+class MockGoalsApi(
+    private val json: Json,
+    private val server: MockServer,
+    private val latencyMillis: Long
+) : GoalsApi {
     private val responses = MockResponses(json)
 
     @Inject
     constructor(json: Json, server: MockServer) : this(json, server, DEFAULT_LATENCY_MILLIS)
 
+    internal fun withoutLatency(): MockGoalsApi = if (latencyMillis ==
+        0L
+    ) {
+        this
+    } else {
+        MockGoalsApi(json, server, 0)
+    }
+
     override suspend fun listGoals(): Response<GoalListDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
-        return server.asUser { data ->
+        return server.asUser(identity, persist = false) { data ->
             val owned = data.ownedByCard()
             val items = data.goals.sortedBy {
                 it.name.lowercase()
@@ -63,8 +75,9 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     override suspend fun missingCards(): Response<MissingCardListDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
-        return server.asUser { data ->
+        return server.asUser(identity, persist = false) { data ->
             val owned = data.ownedByCard()
             val goals = data.goals.map { data.dtoOf(it, owned).toGoal() }
             val items = GoalRules.missingCards(goals).mapNotNull { missing ->
@@ -82,8 +95,9 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     override suspend fun getGoal(id: String): Response<GoalDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
-        return server.asUser { data ->
+        return server.asUser(identity, persist = false) { data ->
             data.goals.firstOrNull { it.id == id }
                 ?.let { Response.success(data.dtoOf(it, data.ownedByCard())) }
                 ?: notFound()
@@ -91,8 +105,9 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     override suspend fun createGoal(body: GoalCreateRequestDto): Response<GoalDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
-        return scenarioFailure(body.name) ?: server.asUser { data -> data.create(body) }
+        return scenarioFailure(body.name) ?: server.asUser(identity) { data -> data.create(body) }
             ?: unauthorized()
     }
 
@@ -122,10 +137,13 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     // A set goal starts with the base cards of its extension; explicit entries replace the defaults.
-    private fun expand(kind: GoalKind, body: GoalCreateRequestDto): List<TargetRequestDto> {
+    private fun MockUserData.expand(
+        kind: GoalKind,
+        body: GoalCreateRequestDto
+    ): List<TargetRequestDto> {
         if (kind != GoalKind.SET) return body.targets
         val priority = Priority.fromApi(body.defaultPriority) ?: Priority.MEDIUM
-        val base = MockCatalogData.cards
+        val base = (if (remoteCatalog) remoteCards.values else MockCatalogData.cards)
             .filter { it.setId == body.setId && !it.isSecret() }
             .map { TargetRequestDto(it.id, 1, priority.apiValue) }
         val explicit = body.targets.map { it.cardId }.toSet()
@@ -133,9 +151,10 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     override suspend fun updateGoal(id: String, body: GoalUpdateRequestDto): Response<GoalDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
         scenarioFailure<GoalDto>(body.name)?.let { return it }
-        return server.asUser { data ->
+        return server.asUser(identity) { data ->
             val errors = nameErrors(body.name) + data.targetErrors(body.targets)
             val index = data.goals.indexOfFirst { it.id == id }
             when {
@@ -154,8 +173,9 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     }
 
     override suspend fun deleteGoal(id: String): Response<DeletedGoalDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
-        return server.asUser { data ->
+        return server.asUser(identity) { data ->
             if (data.goals.removeAll { it.id == id }) {
                 Response.success(DeletedGoalDto(id))
             } else {
@@ -203,6 +223,12 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
             progress = full.progress,
             secretProgress = full.secretProgress
         )
+    }
+
+    private fun MockUserData.setNameOf(id: String): String? = if (remoteCatalog) {
+        remoteCards.values.firstOrNull { it.setId == id }?.setName
+    } else {
+        MockCatalogData.sets.firstOrNull { it.id == id && it.supported }?.name
     }
 
     private fun MockUserData.dtoOf(stored: StoredGoal, owned: Map<String, Int>): GoalDto {
@@ -262,10 +288,6 @@ class MockGoalsApi(json: Json, private val server: MockServer, private val laten
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 450L
         const val HTTP_CREATED = 201
-
-        /** Extensions a set goal can follow: the supported ones of the simulated catalog. */
-        fun setNameOf(id: String): String? =
-            MockCatalogData.sets.firstOrNull { it.id == id && it.supported }?.name
 
         fun GoalProgress.toDto() = GoalProgressDto(completed, total, acquired, target, missing)
 

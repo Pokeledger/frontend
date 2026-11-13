@@ -129,10 +129,10 @@ object MockSeed {
         )
     )
 
-    /**
-     * One « Import » of 214 copies on the first day (a single event, RM-HIS-02), then 25 movements over ten
-     * days: more than a page, so the next page is read. Two share an instant, to show the order is total.
-     */
+    /** Stable examples for the explicitly simulated history of a real account. */
+    fun demoHistory(): MutableList<StoredHistoryEvent> = ashHistory()
+
+    // One import and 25 movements: more than a page; shared instants exercise stable ordering.
     private fun ashHistory(): MutableList<StoredHistoryEvent> {
         val start = Instant.parse("2026-11-01T14:00:00Z").toEpochMilli()
         val movements = listOf(

@@ -45,10 +45,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.RecoveryResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationRules
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.register.errorMessage
 import ca.cstjean.pokeledger.ui.register.lengthLimits
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -129,6 +131,9 @@ fun ForgotPasswordScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (BuildConfig.MOCK_RECOVERY && !BuildConfig.MOCK_AUTH) {
+                        Text(stringResource(R.string.recovery_demo_notice))
+                    }
                     if (state.step == RecoveryStep.SUCCESS) {
                         Text(
                             stringResource(R.string.forgot_success),
@@ -183,14 +188,15 @@ private fun RecoveryForm(state: ForgotPasswordUiState, actions: RecoveryActions)
         enabled = !state.isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTags.SUBMIT)
     ) {
-        Text(
+        BusyLabel(
             stringResource(
                 when {
                     state.isSubmitting -> R.string.forgot_submitting
                     requesting -> R.string.forgot_request
                     else -> R.string.forgot_reset
                 }
-            )
+            ),
+            busy = state.isSubmitting
         )
     }
     if (!requesting) {

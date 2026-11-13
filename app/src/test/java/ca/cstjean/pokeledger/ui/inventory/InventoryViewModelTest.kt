@@ -5,7 +5,6 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -195,7 +194,7 @@ class InventoryViewModelTest {
         viewModel.loadMore()
 
         assertEquals(listOf(1, 1), repository.listCalls)
-        assertTrue(viewModel.state.value.items.isEmpty())
+        assertEquals(listOf(holo), viewModel.state.value.items)
         assertTrue(viewModel.state.value.isLoading)
         repository.answerList(page(other, total = 25))
         advanceUntilIdle()
@@ -420,8 +419,7 @@ class InventoryViewModelTest {
         DuplicatesViewModel(
             repository,
             sets,
-            changes,
-            SharedPokemon(FakeCatalogRepository())
+            changes
         ).also {
             repository.listResult = result
             it.refresh()
@@ -603,6 +601,21 @@ class InventoryViewModelTest {
     }
 
     @Test
+    fun duplicatesReadExtensionsOnlyWhenTheirFilterIsOpened() = runTest(dispatcher) {
+        val viewModel = DuplicatesViewModel(repository, sets, changes)
+        viewModel.onShown()
+        advanceUntilIdle()
+        assertEquals(0, catalog.setsCalls)
+        viewModel.requestSets()
+        viewModel.requestSets()
+        advanceUntilIdle()
+        assertEquals(1, catalog.setsCalls)
+        viewModel.requestSets()
+        advanceUntilIdle()
+        assertEquals(1, catalog.setsCalls)
+    }
+
+    @Test
     fun theTwoTabs_readTheExtensionsOnce() = runTest(dispatcher) {
         loaded()
         duplicates()
@@ -756,7 +769,6 @@ private class CardListViewModel(
     repository,
     sets,
     changes,
-    SharedPokemon(FakeCatalogRepository()),
     fixedQuantity = null,
     withSummary = false,
     withShelves = false
