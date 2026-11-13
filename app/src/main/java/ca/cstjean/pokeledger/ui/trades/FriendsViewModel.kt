@@ -1,0 +1,238 @@
+package ca.cstjean.pokeledger.ui.trades
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.profile.ProfileRepository
+import ca.cstjean.pokeledger.domain.profile.PublicProfile
+import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
+import ca.cstjean.pokeledger.domain.trades.Direction
+import ca.cstjean.pokeledger.domain.trades.FriendRequest
+import ca.cstjean.pokeledger.domain.trades.TradeRefusal
+import ca.cstjean.pokeledger.domain.trades.TradeRepository
+import ca.cstjean.pokeledger.domain.trades.TradeResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the last friend action did, shown once. */
+enum class FriendOutcome { SENT, ACCEPTED, REJECTED, REMOVED }
+
+data class FriendsUiState(
+    val friends: TradeList<PublicProfile> = TradeList(),
+    val incoming: TradeList<FriendRequest> = TradeList(),
+    val outgoing: TradeList<FriendRequest> = TradeList(),
+    val recipientId: String = "",
+    val busy: Boolean = false,
+    val problem: TradeProblem? = null,
+    val outcome: FriendOutcome? = null,
+    val confirmRemove: PublicProfile? = null
+)
+
+/**
+ * Plus › Amis (N3.3–N3.4): friends, requests received (accept or refuse) and sent, and a request sent to a
+ * profile id given by its owner. A friendship never gives the contact message. Everything is read again after a
+ * change, since the rights depend on it.
+ */
+@HiltViewModel
+@Suppress("TooManyFunctions") // One function per action of the screen.
+class FriendsViewModel @Inject constructor(private val trades: TradeRepository) : ViewModel() {
+    private val mutableState = MutableStateFlow(FriendsUiState())
+    val state: StateFlow<FriendsUiState> = mutableState.asStateFlow()
+
+    fun open() = viewModelScope.launch { readAll() }
+
+    private suspend fun readAll() {
+        mutableState.update {
+            it.copy(
+                friends = it.friends.loading(),
+                incoming = it.incoming.loading(),
+                outgoing = it.outgoing.loading()
+            )
+        }
+        val friends = trades.friends(1)
+        val incoming = trades.friendRequests(Direction.INCOMING, 1)
+        val outgoing = trades.friendRequests(Direction.OUTGOING, 1)
+        mutableState.update {
+            it.copy(
+                friends = it.friends.with(friends) { profile -> profile.id },
+                incoming = it.incoming.with(incoming) { request -> request.id },
+                outgoing = it.outgoing.with(outgoing) { request -> request.id }
+            )
+        }
+    }
+
+    fun moreFriends() = viewModelScope.launch {
+        val list = mutableState.value.friends
+        if (list.isLoading) return@launch
+        mutableState.update { it.copy(friends = it.friends.loading()) }
+        val result = trades.friends(list.page + 1)
+        mutableState.update { it.copy(friends = it.friends.with(result) { profile -> profile.id }) }
+    }
+
+    fun moreRequests(direction: Direction) = viewModelScope.launch {
+        val current = mutableState.value
+        val list = if (direction == Direction.INCOMING) current.incoming else current.outgoing
+        if (list.isLoading) return@launch
+        val result = trades.friendRequests(direction, list.page + 1)
+        mutableState.update {
+            if (direction == Direction.INCOMING) {
+                it.copy(incoming = it.incoming.with(result) { request -> request.id })
+            } else {
+                it.copy(outgoing = it.outgoing.with(result) { request -> request.id })
+            }
+        }
+    }
+
+    fun changeRecipient(value: String) = mutableState.update {
+        it.copy(recipientId = value, problem = null, outcome = null)
+    }
+
+    fun send() {
+        val id = mutableState.value.recipientId.trim()
+        if (id.isEmpty()) {
+            mutableState.update { it.copy(problem = TradeProblem.Refused(TradeRefusal.INVALID)) }
+            return
+        }
+        act(FriendOutcome.SENT, clearRecipient = true) { trades.sendFriendRequest(id) }
+    }
+
+    fun accept(request: FriendRequest) = act(FriendOutcome.ACCEPTED) {
+        trades.acceptFriendRequest(request.id)
+    }
+
+    fun reject(request: FriendRequest) = act(FriendOutcome.REJECTED) {
+        trades.rejectFriendRequest(request.id)
+    }
+
+    fun askRemove(friend: PublicProfile?) = mutableState.update { it.copy(confirmRemove = friend) }
+
+    fun remove(friend: PublicProfile) {
+        mutableState.update { it.copy(confirmRemove = null) }
+        act(FriendOutcome.REMOVED) { trades.removeFriend(friend.id) }
+    }
+
+    private fun act(
+        outcome: FriendOutcome,
+        clearRecipient: Boolean = false,
+        call: suspend () -> TradeResult<*>
+    ) {
+        if (mutableState.value.busy) return
+        viewModelScope.launch {
+            mutableState.update { it.copy(busy = true, problem = null, outcome = null) }
+            val result = call()
+            mutableState.update {
+                it.copy(
+                    busy = false,
+                    problem = result.problem(),
+                    outcome = outcome.takeIf { result is TradeResult.Success },
+                    recipientId = if (clearRecipient &&
+                        result is TradeResult.Success
+                    ) {
+                        ""
+                    } else {
+                        it.recipientId
+                    }
+                )
+            }
+            readAll()
+        }
+    }
+}
+
+data class PublicProfileUiState(
+    val profile: PublicProfile? = null,
+    val isLoading: Boolean = false,
+    val missing: Boolean = false,
+    val loadProblem: TradeProblem? = null,
+    val busy: Boolean = false,
+    val requestSent: Boolean = false,
+    val problem: TradeProblem? = null
+)
+
+/**
+ * Someone else's profile (N3.2): only what `PublicProfile` gives, never a contact. A 404 shows nothing of it
+ * (unknown, or private and not a friend). « Ajouter en ami » sends a request (N3.3).
+ */
+@HiltViewModel
+class PublicProfileViewModel @Inject constructor(
+    private val profiles: ProfileRepository,
+    private val trades: TradeRepository
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(PublicProfileUiState())
+    val state: StateFlow<PublicProfileUiState> = mutableState.asStateFlow()
+
+    fun open(profileId: String) = viewModelScope.launch {
+        mutableState.value = PublicProfileUiState(isLoading = true)
+        mutableState.value = when (val result = profiles.profile(profileId)) {
+            is PublicProfileResult.Success -> PublicProfileUiState(profile = result.profile)
+
+            PublicProfileResult.NotFound -> PublicProfileUiState(missing = true)
+
+            PublicProfileResult.NetworkError -> failed(RequestFailure.NETWORK)
+
+            PublicProfileResult.SessionExpired ->
+                failed(RequestFailure.SESSION_EXPIRED)
+
+            PublicProfileResult.ServerError -> failed(RequestFailure.SERVER)
+        }
+    }
+
+    private fun failed(failure: RequestFailure) =
+        PublicProfileUiState(loadProblem = TradeProblem.Failed(failure))
+
+    fun addFriend() {
+        val profile = mutableState.value.profile ?: return
+        if (mutableState.value.busy) return
+        viewModelScope.launch {
+            mutableState.update { it.copy(busy = true, problem = null) }
+            val result = trades.sendFriendRequest(profile.id)
+            mutableState.update {
+                it.copy(
+                    busy = false,
+                    requestSent = result is TradeResult.Success,
+                    problem = result.problem()
+                )
+            }
+        }
+    }
+}
+
+data class AddFriendUiState(
+    val sentTo: Set<String> = emptySet(),
+    val busyFor: String? = null,
+    val problem: TradeProblem? = null
+)
+
+/**
+ * « Ajouter en ami » next to the owner of an offer or the other participant of a proposal (N3.3): the request is
+ * sent to that profile id, even when the profile itself is private (its id was shown by the trade).
+ */
+@HiltViewModel
+class AddFriendViewModel @Inject constructor(private val trades: TradeRepository) : ViewModel() {
+    private val mutableState = MutableStateFlow(AddFriendUiState())
+    val state: StateFlow<AddFriendUiState> = mutableState.asStateFlow()
+
+    fun send(profileId: String) {
+        if (mutableState.value.busyFor != null) return
+        viewModelScope.launch {
+            mutableState.update { it.copy(busyFor = profileId, problem = null) }
+            val result = trades.sendFriendRequest(profileId)
+            mutableState.update {
+                it.copy(
+                    busyFor = null,
+                    sentTo = if (result is TradeResult.Success) {
+                        it.sentTo + profileId
+                    } else {
+                        it.sentTo
+                    },
+                    problem = result.problem()
+                )
+            }
+        }
+    }
+}

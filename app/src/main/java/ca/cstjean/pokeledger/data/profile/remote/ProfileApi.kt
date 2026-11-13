@@ -3,12 +3,20 @@ package ca.cstjean.pokeledger.data.profile.remote
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.PUT
+import retrofit2.http.PATCH
+import retrofit2.http.Path
 
+/**
+ * Profiles on Core (N3.1–N3.2 of the plan, profile-contract.md). Absent from Core main: simulated by
+ * MockProfileApi while `pokeledger.mock.profile` is on. These annotations do not prove the route exists.
+ */
 interface ProfileApi {
-    @GET("auth/profile")
-    suspend fun profile(): Response<ProfileDto>
+    @GET("profiles/me")
+    suspend fun me(): Response<OwnProfileDto>
 
-    @PUT("auth/profile")
-    suspend fun updateProfile(@Body body: UpdateProfileDto): Response<ProfileDto>
+    @PATCH("profiles/me")
+    suspend fun updateMe(@Body body: UpdateProfileDto): Response<OwnProfileDto>
+
+    @GET("profiles/{profileId}")
+    suspend fun profile(@Path("profileId") profileId: String): Response<PublicProfileDto>
 }

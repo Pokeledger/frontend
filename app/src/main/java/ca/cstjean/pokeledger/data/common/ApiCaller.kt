@@ -65,11 +65,17 @@ class ApiCaller @Inject constructor(private val json: Json) {
         const val HTTP_PAYLOAD_TOO_LARGE = 413
         const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
 
-        // 413 and 415 answer a photo the server refuses (too large, wrong type): the user can fix it.
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_GONE = 410
+
+        // 413 and 415 answer a file the server refuses (too large, wrong type): the user can fix it. 403 is a
+        // right the server withholds (CONTACT_NOT_AVAILABLE); 410 an expired import preview.
         val REFUSALS = setOf(
             HTTP_BAD_REQUEST,
+            HTTP_FORBIDDEN,
             HTTP_NOT_FOUND,
             HTTP_CONFLICT,
+            HTTP_GONE,
             HTTP_PAYLOAD_TOO_LARGE,
             HTTP_UNSUPPORTED_MEDIA_TYPE
         )

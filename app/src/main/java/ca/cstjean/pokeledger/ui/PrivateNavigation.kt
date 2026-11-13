@@ -72,10 +72,20 @@ import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
+import ca.cstjean.pokeledger.ui.more.MoreActions
 import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
+import ca.cstjean.pokeledger.ui.trades.AddFriendViewModel
+import ca.cstjean.pokeledger.ui.trades.FriendsRoute
+import ca.cstjean.pokeledger.ui.trades.FriendsViewModel
+import ca.cstjean.pokeledger.ui.trades.PublicProfileRoute
+import ca.cstjean.pokeledger.ui.trades.PublicProfileViewModel
+import ca.cstjean.pokeledger.ui.trades.TradesTab
+import ca.cstjean.pokeledger.ui.trades.TradesTabCallbacks
+import ca.cstjean.pokeledger.ui.trades.TradesTabState
+import ca.cstjean.pokeledger.ui.trades.TradesViewModel
 import java.util.UUID
 import kotlin.random.Random
 
@@ -121,6 +131,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
+    // Échanges (N3): the offer, proposal or profile open over the tab, « Nouvelle offre », and Plus › Amis.
+    var tradeOfferId by rememberSaveable { mutableStateOf<String?>(null) }
+    var tradeProposalId by rememberSaveable { mutableStateOf<String?>(null) }
+    var newOfferOpen by rememberSaveable { mutableStateOf(false) }
+    var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var friendsOpen by rememberSaveable { mutableStateOf(false) }
+    var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
@@ -134,6 +151,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
+    val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
+    val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")
 
     // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
     fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
@@ -163,6 +182,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         openSetKey = null
         historyOpen = false
         profileOpen = false
+        tradeOfferId = null
+        tradeProposalId = null
+        newOfferOpen = false
+        publicProfileId = null
+        friendsOpen = false
         openGoalId = null
         goalSaved = false
         tab = next
@@ -196,6 +220,25 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && profileOpen) {
         profileOpen = false
+    }
+    // Back from a page of Échanges or Amis: the profile first, then the offer or proposal, then the list.
+    val tradePageOpen =
+        publicProfileId != null || tradeOfferId != null || tradeProposalId != null ||
+            newOfferOpen || friendsOpen
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && tradePageOpen) {
+        when {
+            publicProfileId != null -> publicProfileId = null
+            tradeOfferId != null -> tradeOfferId = null
+            tradeProposalId != null -> tradeProposalId = null
+            newOfferOpen -> newOfferOpen = false
+            else -> friendsOpen = false
+        }
+    }
+    fun openTradePage(offer: String? = null, proposal: String? = null, profileId: String? = null) {
+        tradeVisit++
+        if (offer != null) tradeOfferId = offer
+        if (proposal != null) tradeProposalId = proposal
+        if (profileId != null) publicProfileId = profileId
     }
 
     when {
@@ -327,7 +370,56 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
+                    MainTab.TRADES -> TradesTab(
+                        TradesTabState(
+                            tradeOfferId,
+                            tradeProposalId,
+                            newOfferOpen,
+                            publicProfileId,
+                            tradeVisit
+                        ),
+                        trades = trades,
+                        addFriend = addFriend,
+                        callbacks = TradesTabCallbacks(
+                            openOffer = { openTradePage(offer = it) },
+                            openProposal = { openTradePage(proposal = it) },
+                            openProfile = { openTradePage(profileId = it) },
+                            openCard = ::openCard,
+                            openNewOffer = {
+                                tradeVisit++
+                                newOfferOpen = true
+                            },
+                            closeOffer = { tradeOfferId = null },
+                            closeProposal = { tradeProposalId = null },
+                            closeProfile = { publicProfileId = null },
+                            closeNewOffer = { newOfferOpen = false },
+                            published = {
+                                newOfferOpen = false
+                                openTradePage(offer = it)
+                            }
+                        )
+                    )
+
                     MainTab.MORE -> when {
+                        publicProfileId != null -> {
+                            val viewModel =
+                                hiltViewModel<PublicProfileViewModel>(
+                                    key = "public-profile-$session-$tradeVisit"
+                                )
+                            LaunchedEffect(publicProfileId) {
+                                viewModel.open(checkNotNull(publicProfileId))
+                            }
+                            PublicProfileRoute(viewModel, onBack = { publicProfileId = null })
+                        }
+
+                        friendsOpen -> FriendsRoute(
+                            viewModel = hiltViewModel<FriendsViewModel>(
+                                key = "friends-$session-$tradeVisit"
+                            ),
+                            onBack = { friendsOpen = false },
+                            onOpenProfile = { openTradePage(profileId = it) }
+                        )
+
                         profileOpen -> ProfileRoute(
                             viewModel = profile,
                             onBack = { profileOpen = false }
@@ -340,12 +432,18 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                         else -> MoreScreen(
                             user = user,
-                            onSignOut = onSignOut,
-                            onOpenHistory = { historyOpen = true },
-                            onOpenProfile = {
-                                profileVisit++
-                                profileOpen = true
-                            }
+                            actions = MoreActions(
+                                onSignOut = onSignOut,
+                                onOpenHistory = { historyOpen = true },
+                                onOpenFriends = {
+                                    tradeVisit++
+                                    friendsOpen = true
+                                },
+                                onOpenProfile = {
+                                    profileVisit++
+                                    profileOpen = true
+                                }
+                            )
                         )
                     }
                 }

@@ -51,9 +51,7 @@ data class MockAccount(
     val email: String,
     val username: String,
     val passwordHash: String,
-    val role: String,
-    val displayName: String? = null,
-    val bio: String? = null
+    val role: String
 ) {
     fun matches(identifier: String) = email == identifier || username.lowercase() == identifier
 
@@ -119,10 +117,7 @@ data class MockUserData(
     val binders: MutableList<StoredBinder> = mutableListOf(),
     val history: MutableList<StoredHistoryEvent> = mutableListOf(),
     /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
-    val historyScenario: String? = null,
-    /** Profile of an account signed in with real Auth, which has no simulated [MockAccount]. */
-    val displayName: String? = null,
-    val bio: String? = null
+    val historyScenario: String? = null
 ) {
     /**
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
@@ -204,7 +199,9 @@ data class MockState(
     /** Open sessions: token to account id. */
     val sessions: MutableMap<String, String> = mutableMapOf(),
     val users: MutableMap<String, MockUserData> = mutableMapOf(),
-    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf()
+    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf(),
+    /** Profiles, friends and trades, shared between accounts (MockSocial.kt). */
+    val social: MockSocialState = MockSocialState()
 ) {
     fun dataOf(userId: String): MockUserData = users.getOrPut(userId) { MockUserData() }
 }
@@ -265,8 +262,10 @@ class MockServer(
         val text = storage.read() ?: return seed()
         return try {
             json.decodeFromString(MockState.serializer(), text).also { state ->
+                val withoutSocial = state.social.profiles.isEmpty()
+                if (withoutSocial) MockSocialSeed.addTo(state)
                 // Discard the old persisted server projections, retaining goals, photos and mock accounts.
-                if (text.contains("\"remoteCards\"")) {
+                if (withoutSocial || text.contains("\"remoteCards\"")) {
                     storage.write(json.encodeToString(MockState.serializer(), state))
                 }
             }

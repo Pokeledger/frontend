@@ -6,28 +6,22 @@ import org.junit.Test
 
 class ProfileRulesTest {
     @Test
-    fun optionalWhitespaceValues_normalizeToEmpty() {
+    fun theContactMessageIsCountedInCodePoints_upTo500() {
+        // An emoji is two UTF-16 chars but one code point.
+        val atLimit = "🎴".repeat(ProfileRules.CONTACT_MESSAGE_MAX_LENGTH)
+
+        assertTrue(ProfileRules.validate(ProfileDraft(ProfileVisibility.PUBLIC, atLimit)).isEmpty())
         assertEquals(
-            ProfileDraft("", ""),
-            ProfileRules.normalize(ProfileDraft("  ", "\n "))
+            mapOf(ProfileField.CONTACT_MESSAGE to ProfileFieldError.TOO_LONG),
+            ProfileRules.validate(ProfileDraft(ProfileVisibility.PUBLIC, "$atLimit!"))
         )
     }
 
     @Test
-    fun lengthsCountUnicodeCodePoints_andAllowTheLimit() {
-        val valid = ProfileDraft("😀".repeat(ProfileRules.DISPLAY_NAME_MAX_LENGTH), "b".repeat(160))
-        val invalid = ProfileDraft(
-            "😀".repeat(ProfileRules.DISPLAY_NAME_MAX_LENGTH + 1),
-            "b".repeat(ProfileRules.BIO_MAX_LENGTH + 1)
-        )
-
-        assertTrue(ProfileRules.validate(valid).isEmpty())
+    fun normalizeTrimsTheMessage_andKeepsTheVisibility() {
         assertEquals(
-            mapOf(
-                ProfileField.DISPLAY_NAME to ProfileFieldError.TOO_LONG,
-                ProfileField.BIO to ProfileFieldError.TOO_LONG
-            ),
-            ProfileRules.validate(invalid)
+            ProfileDraft(ProfileVisibility.PRIVATE, "Discord"),
+            ProfileRules.normalize(ProfileDraft(ProfileVisibility.PRIVATE, "  Discord \n"))
         )
     }
 }

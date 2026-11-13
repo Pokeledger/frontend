@@ -22,15 +22,9 @@ import ca.cstjean.pokeledger.domain.auth.UserRole
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** « Plus » account hub: profile, collection history and sign-out. */
+/** « Plus » account hub: profile, friends, collection history and sign-out. */
 @Composable
-fun MoreScreen(
-    user: SessionUser,
-    onSignOut: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenHistory: () -> Unit = {},
-    onOpenProfile: () -> Unit = {}
-) {
+fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
         Column(
@@ -53,10 +47,16 @@ fun MoreScreen(
                 )
             }
             OutlinedButton(
-                onClick = onOpenProfile,
+                onClick = actions.onOpenProfile,
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.PROFILE)
             ) {
                 Text(stringResource(R.string.more_edit_profile))
+            }
+            OutlinedButton(
+                onClick = actions.onOpenFriends,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.FRIENDS)
+            ) {
+                Text(stringResource(R.string.more_friends))
             }
             if (!BuildConfig.MOCK_AUTH && BuildConfig.MOCK_PHOTOS) {
                 Text(
@@ -65,13 +65,13 @@ fun MoreScreen(
                 )
             }
             OutlinedButton(
-                onClick = onOpenHistory,
+                onClick = actions.onOpenHistory,
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.HISTORY)
             ) {
                 Text(stringResource(R.string.more_history))
             }
             OutlinedButton(
-                onClick = onSignOut,
+                onClick = actions.onSignOut,
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.SIGN_OUT)
             ) {
                 Text(stringResource(R.string.home_sign_out))
@@ -83,5 +83,7 @@ fun MoreScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MoreScreenPreview() {
-    PokeLedgerTheme { MoreScreen(SessionUser("1", "Ash_Ketchum", UserRole.ADMIN), onSignOut = {}) }
+    PokeLedgerTheme {
+        MoreScreen(SessionUser("1", "Ash_Ketchum", UserRole.ADMIN), MoreActions(onSignOut = {}))
+    }
 }

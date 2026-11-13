@@ -42,11 +42,11 @@ import java.net.URI
 fun LocalBackendAccess(content: @Composable () -> Unit) {
     val localHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
     val localAuth = !BuildConfig.MOCK_AUTH && URI(BuildConfig.AUTH_BASE_URL).host in localHosts
-    val realCore = !BuildConfig.MOCK_CATALOG || !BuildConfig.MOCK_INVENTORY ||
-        !BuildConfig.MOCK_BINDERS || !BuildConfig.MOCK_GOALS || !BuildConfig.MOCK_HISTORY
-    val localCore = realCore && URI(BuildConfig.CORE_BASE_URL).host in localHosts
+    val localCore = usesRealCore() && URI(BuildConfig.CORE_BASE_URL).host in localHosts
     val localBackend = localAuth || localCore
-    if (!BuildConfig.DEBUG || Build.VERSION.SDK_INT < 37 || !localBackend) {
+    if (!BuildConfig.DEBUG || Build.VERSION.SDK_INT < LOCAL_NETWORK_PERMISSION_SDK ||
+        !localBackend
+    ) {
         content()
         return
     }
@@ -87,6 +87,17 @@ fun LocalBackendAccess(content: @Composable () -> Unit) {
     }
 }
 
+/** At least one feature calls Core instead of its mock. */
+private fun usesRealCore(): Boolean = listOf(
+    BuildConfig.MOCK_CATALOG,
+    BuildConfig.MOCK_INVENTORY,
+    BuildConfig.MOCK_BINDERS,
+    BuildConfig.MOCK_GOALS,
+    BuildConfig.MOCK_HISTORY,
+    BuildConfig.MOCK_PROFILE,
+    BuildConfig.MOCK_TRADES
+).any { mocked -> !mocked }
+
 @Composable
 internal fun LocalBackendPermissionScreen(
     denied: Boolean,
@@ -124,3 +135,6 @@ internal fun LocalBackendPermissionScreen(
         }
     }
 }
+
+/** Android 17 (API 37) asks for ACCESS_LOCAL_NETWORK before reaching a local server. */
+private const val LOCAL_NETWORK_PERMISSION_SDK = 37

@@ -1,139 +1,110 @@
 package ca.cstjean.pokeledger.data.profile.mock
 
-import ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage
-import ca.cstjean.pokeledger.data.common.mock.MockIdentity
+import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
-import ca.cstjean.pokeledger.data.common.mock.MockServer
-import ca.cstjean.pokeledger.data.common.mock.TEST_TOKEN
+import ca.cstjean.pokeledger.data.common.mock.MockSocialSeed
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.profile.ProfileRepositoryImpl
-import ca.cstjean.pokeledger.domain.profile.Profile
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.ProfileDraft
 import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
+import ca.cstjean.pokeledger.domain.profile.ProfileRules
 import ca.cstjean.pokeledger.domain.profile.ProfileSaveResult
+import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
+import ca.cstjean.pokeledger.domain.profile.PublicProfile
+import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MockProfileApiTest {
     private val testServer = TestServer()
-    private val api = MockProfileApi(testServer.json, testServer.server, latencyMillis = 0)
-    private val repository = ProfileRepositoryImpl(api)
+    private val repository = ProfileRepositoryImpl(
+        MockProfileApi(testServer.json, testServer.server, latencyMillis = 0),
+        ApiCaller(testServer.json)
+    )
 
     @Test
-    fun ashCanEditAndReloadTheProfile() = runTest {
+    fun ashStartsPrivate_thenSavesVisibilityAndContact() = runTest {
         testServer.signIn(MockSeed.ASH_ID)
+        val start = OwnProfile(MockSeed.ASH_ID, "Ash_Ketchum", ProfileVisibility.PRIVATE, null, 0)
+        val saved = start.copy(
+            visibility = ProfileVisibility.PUBLIC,
+            contactMessage = "Discord : ash",
+            revision = 1
+        )
 
+        assertEquals(ProfileLoadResult.Success(start), repository.load())
         assertEquals(
-            ProfileLoadResult.Success(
-                Profile(
-                    email = "ash@pokeledger.test",
-                    username = "Ash_Ketchum",
-                    displayName = "Ash Ketchum",
-                    bio = "Trainer from Pallet Town."
-                )
-            ),
-            repository.load()
-        )
-        assertEquals(
-            ProfileSaveResult.Success(
-                Profile("ash@pokeledger.test", "Ash_Ketchum", "Ash", "Trainer")
-            ),
-            repository.save(ProfileDraft("Ash", "Trainer"))
-        )
-        assertEquals(
-            ProfileLoadResult.Success(
-                Profile("ash@pokeledger.test", "Ash_Ketchum", "Ash", "Trainer")
-            ),
-            repository.load()
-        )
-    }
-
-    @Test
-    fun aNewAccountStartsWithAnEmptyProfile() = runTest {
-        val account = MockSeed.account(
-            "new-user",
-            "new@example.com",
-            "new_user",
-            "Pikachu25",
-            "user"
-        )
-        val state = MockSeed.initialState().apply {
-            accounts += account
-            sessions[TEST_TOKEN] = account.id
-        }
-        val signedInServer = TestServer(seed = { state })
-        val newRepository = ProfileRepositoryImpl(
-            MockProfileApi(signedInServer.json, signedInServer.server, latencyMillis = 0)
-        )
-        assertEquals(
-            ProfileLoadResult.Success(Profile("new@example.com", "new_user", null, null)),
-            newRepository.load()
-        )
-    }
-
-    @Test
-    fun mockedNetworkServerAndRefusalResponsesStayDistinct() = runTest {
-        val expected = listOf(
-            MockProfileScenarios.OFFLINE_EMAIL to ProfileLoadResult.NetworkError,
-            MockProfileScenarios.SERVER_ERROR_EMAIL to ProfileLoadResult.ServerError
-        )
-        expected.forEach { (email, result) ->
-            val account = MockSeed.initialState().accounts.first { it.email == email }
-            val scenarioServer = TestServer(seed = {
-                MockSeed.initialState().apply { sessions[TEST_TOKEN] = account.id }
-            })
-            assertEquals(
-                result,
-                ProfileRepositoryImpl(
-                    MockProfileApi(scenarioServer.json, scenarioServer.server, latencyMillis = 0)
-                ).load()
+            ProfileSaveResult.Success(saved),
+            repository.save(
+                ProfileDraft(ProfileVisibility.PUBLIC, "Discord : ash"),
+                expectedRevision = 0
             )
-        }
-        val refusedAccount = MockSeed.initialState().accounts.first {
-            it.email == MockProfileScenarios.REFUSED_EMAIL
-        }
-        val refusedServer = TestServer(seed = {
-            MockSeed.initialState().apply { sessions[TEST_TOKEN] = refusedAccount.id }
-        })
+        )
+        assertEquals(ProfileLoadResult.Success(saved), repository.load())
+    }
+
+    @Test
+    fun aSaveWithAnOldRevisionIsAConflict_andChangesNothing() = runTest {
+        testServer.signIn(MockSeed.ASH_ID)
+        repository.save(ProfileDraft(ProfileVisibility.PUBLIC, "first"), 0)
+
+        assertEquals(
+            ProfileSaveResult.Conflict,
+            repository.save(ProfileDraft(ProfileVisibility.PRIVATE, "second"), 0)
+        )
+        val current = (repository.load() as ProfileLoadResult.Success).profile
+        assertEquals("first", current.contactMessage)
+    }
+
+    @Test
+    fun aContactAboveTheLimitIsRefused() = runTest {
+        testServer.signIn(MockSeed.ASH_ID)
+        val tooLong = "a".repeat(ProfileRules.CONTACT_MESSAGE_MAX_LENGTH + 1)
+
         assertEquals(
             ProfileSaveResult.Rejected,
-            ProfileRepositoryImpl(
-                MockProfileApi(refusedServer.json, refusedServer.server, latencyMillis = 0)
-            ).save(ProfileDraft("New", "Bio"))
+            repository.save(ProfileDraft(ProfileVisibility.PRIVATE, tooLong), 0)
         )
     }
 
     @Test
-    fun aRealAuthAccountGetsASimulatedProfileWithoutEmail() = runTest {
-        val json = testServer.json
-        val storage = InMemoryMockStorage()
-        val identity = { MockIdentity.Remote("real-1", "session", "misty") }
-        val remoteRepository = ProfileRepositoryImpl(
-            MockProfileApi(json, MockServer(json, storage, identity), latencyMillis = 0)
-        )
+    fun scenarioAccountsFailAsDocumented() = runTest {
+        testServer.signIn(MockProfileScenarios.OFFLINE_ID)
+        assertEquals(ProfileLoadResult.NetworkError, repository.load())
 
+        testServer.signIn(MockProfileScenarios.SERVER_ERROR_ID)
+        assertEquals(ProfileLoadResult.ServerError, repository.load())
+
+        testServer.signIn(MockProfileScenarios.REFUSED_ID)
         assertEquals(
-            ProfileLoadResult.Success(Profile(null, "misty", null, null)),
-            remoteRepository.load()
-        )
-        assertEquals(
-            ProfileSaveResult.Success(Profile(null, "misty", "Misty", "Cerulean")),
-            remoteRepository.save(ProfileDraft("Misty", "Cerulean"))
-        )
-        val reopened = ProfileRepositoryImpl(
-            MockProfileApi(json, MockServer(json, storage, identity), latencyMillis = 0)
-        )
-        assertEquals(
-            ProfileLoadResult.Success(Profile(null, "misty", "Misty", "Cerulean")),
-            reopened.load()
+            ProfileSaveResult.Rejected,
+            repository.save(ProfileDraft(ProfileVisibility.PUBLIC, ""), 0)
         )
     }
 
     @Test
-    fun withoutASessionTheProfileIsRefused() = runTest {
-        testServer.token = null
+    fun otherProfiles_publicOrFriendOnly() = runTest {
+        testServer.signIn(MockSeed.ASH_ID)
+        assertEquals(
+            PublicProfileResult.Success(
+                PublicProfile(MockSocialSeed.ONDINE_ID, "Ondine", ProfileVisibility.PUBLIC)
+            ),
+            repository.profile(MockSocialSeed.ONDINE_ID)
+        )
+        // Pierre is private, and a friend of Ash.
+        assertEquals(
+            PublicProfileResult.Success(
+                PublicProfile(MockSocialSeed.PIERRE_ID, "Pierre", ProfileVisibility.PRIVATE)
+            ),
+            repository.profile(MockSocialSeed.PIERRE_ID)
+        )
+        assertEquals(PublicProfileResult.NotFound, repository.profile("unknown"))
 
-        assertEquals(ProfileLoadResult.SessionExpired, repository.load())
+        // Ondine is not a friend of Ash, whose profile is private.
+        testServer.signIn(MockSocialSeed.ONDINE_ID)
+        assertEquals(PublicProfileResult.NotFound, repository.profile(MockSeed.ASH_ID))
+        assertEquals(PublicProfileResult.NotFound, repository.profile(MockSocialSeed.PIERRE_ID))
     }
 }

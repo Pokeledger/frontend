@@ -7,12 +7,8 @@ import ca.cstjean.pokeledger.data.auth.mock.MockAuthApi
 import ca.cstjean.pokeledger.data.auth.mock.MockPasswordRecoveryApi
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
 import ca.cstjean.pokeledger.data.auth.remote.PasswordRecoveryApi
-import ca.cstjean.pokeledger.data.profile.ProfileRepositoryImpl
-import ca.cstjean.pokeledger.data.profile.mock.MockProfileApi
-import ca.cstjean.pokeledger.data.profile.remote.ProfileApi
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
 import ca.cstjean.pokeledger.domain.auth.PasswordRecoveryRepository
-import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,13 +37,6 @@ object AuthModule {
         @AuthService retrofit: Provider<Retrofit>,
         mock: Provider<MockPasswordRecoveryApi>
     ): PasswordRecoveryApi = if (BuildConfig.MOCK_RECOVERY) mock.get() else retrofit.get().create()
-
-    @Provides
-    @Singleton
-    fun profileApi(
-        @AuthService retrofit: Provider<Retrofit>,
-        mock: Provider<MockProfileApi>
-    ): ProfileApi = if (BuildConfig.MOCK_PROFILE) mock.get() else retrofit.get().create()
 }
 
 @Module
@@ -58,7 +47,4 @@ interface AuthBindings {
 
     @Binds
     fun recoveryRepository(impl: PasswordRecoveryRepositoryImpl): PasswordRecoveryRepository
-
-    @Binds
-    fun profileRepository(impl: ProfileRepositoryImpl): ProfileRepository
 }
