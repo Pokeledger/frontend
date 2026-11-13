@@ -24,6 +24,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.binders.AddToBinderResult
 import ca.cstjean.pokeledger.domain.binders.BinderResult
+import ca.cstjean.pokeledger.domain.binders.BindersResult
 import ca.cstjean.pokeledger.domain.binders.ReorderResult
 import ca.cstjean.pokeledger.domain.binders.SaveBinderResult
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
@@ -139,18 +140,32 @@ class CoreV1LiveIntegrationTest {
             )
 
             val binder = (binders.create("Integration") as SaveBinderResult.Saved).binder
-            assertEquals(AddToBinderResult.Added, binders.add(binder.id, added.id))
-            assertEquals(AddToBinderResult.AlreadyIn, binders.add(binder.id, added.id))
-            assertEquals(AddToBinderResult.Added, binders.add(binder.id, another.id))
+            suspend fun revision() =
+                (binders.get(binder.id) as BinderResult.Success).binder.revision
+            assertEquals(AddToBinderResult.Added, binders.add(binder.id, added.id, revision()))
+            assertEquals(AddToBinderResult.AlreadyIn, binders.add(binder.id, added.id, revision()))
+            assertEquals(AddToBinderResult.Added, binders.add(binder.id, another.id, revision()))
             val detail = (binders.get(binder.id) as BinderResult.Success).binder
             val order = detail.entries.map { it.id }.reversed()
             assertEquals(
                 order,
-                (binders.reorder(binder.id, order) as ReorderResult.Saved).binder.entries.map {
+                (
+                    binders.reorder(
+                        binder.id,
+                        order,
+                        detail.revision
+                    ) as ReorderResult.Saved
+                    ).binder.entries.map {
                     it.id
                 }
             )
-            assertTrue(binders.rename(binder.id, "Integration renamed") is SaveBinderResult.Saved)
+            val summary = (binders.list() as BindersResult.Success).binders.single {
+                it.id ==
+                    binder.id
+            }
+            assertTrue(
+                binders.update(summary, "Integration renamed", null) is SaveBinderResult.Saved
+            )
             val fused = (
                 inventory.update(
                     holo.id,

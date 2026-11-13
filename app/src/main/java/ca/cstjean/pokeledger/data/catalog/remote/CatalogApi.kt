@@ -23,18 +23,29 @@ interface CatalogApi {
         @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null,
         @Query("finish") finish: String? = null,
         @Query("page") page: Int,
-        @Query("pageSize") pageSize: Int
+        @Query("pageSize") pageSize: Int,
+        // O1.3: secret and type are on Core main; sort (relevance|name_asc) is proposed.
+        @Query("secret") secret: Boolean? = null,
+        @Query("type") type: String? = null,
+        @Query("sort") sort: String? = null
     ): Response<CatalogPageDto>
 
     @GET("catalog/cards/{cardId}")
     suspend fun card(@Path("cardId") cardId: String): Response<CatalogCardDto>
 
+    /** O1.1: every known extension, `name` contained without regard to case, `sort` release_date_desc|name_asc. */
     @GET("sets")
-    suspend fun sets(): Response<CardSetListDto>
+    suspend fun sets(
+        @Query("name") name: String? = null,
+        @Query("sort") sort: String? = null
+    ): Response<CardSetListDto>
 
     /** The Pokémon the catalog has cards of, for the Pokémon filter (proposed). */
     @GET("pokemon")
-    suspend fun pokemon(): Response<PokemonListDto>
+    suspend fun pokemon(
+        @Query("name") name: String? = null,
+        @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null
+    ): Response<PokemonListDto>
 
     @POST("catalog/verify")
     suspend fun verify(@Body body: VerifyRequestDto): Response<VerifyResponseDto>

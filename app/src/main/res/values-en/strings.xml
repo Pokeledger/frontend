@@ -203,7 +203,7 @@
     <string name="card_binder_search">Search for a binder</string>
     <string name="card_binder_searching">Searching…</string>
     <string name="card_binder_no_match">No binder matches this search.</string>
-    <string name="card_binder_error_already_in">This copy is already in this binder. Nothing changed.</string>
+    <string name="card_binder_error_already_in">This card is already in this binder, in this finish or another. Nothing changed.</string>
     <string name="card_binder_error_possession_gone">This copy is no longer in your collection. Nothing changed.</string>
     <string name="card_binder_error_binder_gone">This binder no longer exists. Nothing changed.</string>
     <string name="binders_title">My binders</string>
@@ -771,4 +771,26 @@
     <string name="friends_accepted_done">Request accepted.</string>
     <string name="friends_rejected_done">Request declined.</string>
     <string name="friends_removed_done">Friend removed.</string>
+    <!-- O1 catalogue -->
+    <string name="rarity_secret">Secret</string>
+    <string name="catalogue_sort_recent">Newest</string>
+    <string name="catalogue_sort_name">A → Z</string>
+    <string name="catalogue_set_released">Released %1$s</string>
+    <string name="catalogue_set_date_unknown">Release date unknown</string>
+    <!-- O3 / N1 binders -->
+    <string name="binder_error_conflict">This binder was changed elsewhere (another phone). Its current version is shown.</string>
+    <string name="binder_color_label">Colour</string>
+    <string name="binder_color_default">Default colour</string>
+    <string-array name="binder_color_names">
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Amber</item>
+        <item>Green</item>
+        <item>Teal</item>
+        <item>Blue</item>
+        <item>Indigo</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Brown</item>
+    </string-array>
 </resources>

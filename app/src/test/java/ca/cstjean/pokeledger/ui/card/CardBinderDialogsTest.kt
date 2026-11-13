@@ -135,7 +135,7 @@ class CardBinderDialogsTest {
     }
 
     @Test
-    fun withSeveralFinishes_theUserPicksTheCopy_andAlreadyInIsPerPossession() {
+    fun withSeveralFinishes_theUserPicksTheCopy_andAlreadyInIsPerCard() {
         val placed = mutableListOf<Pair<String, String>>()
         show(
             owned(holo, normal),
@@ -144,12 +144,13 @@ class CardBinderDialogsTest {
         )
         openPicker()
 
-        // The holo copy is in « Famille Évoli »; the normal one is not.
+        // The holo copy is in « Famille Évoli »: the card is there whatever the finish chosen (N1.3).
         composeRule.onNodeWithTag(CardBinderTags.inBinder("b1")).assertIsDisplayed()
         composeRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
-        composeRule.onNodeWithTag(CardBinderTags.place("b1")).performClick()
+        composeRule.onNodeWithTag(CardBinderTags.inBinder("b1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(CardBinderTags.place("b2")).performClick()
 
-        assertEquals(listOf("b1" to "p-normal"), placed)
+        assertEquals(listOf("b2" to "p-normal"), placed)
     }
 
     @Test
@@ -203,7 +204,9 @@ class CardBinderDialogsTest {
         )
             .assertIsDisplayed()
         composeRule.onNodeWithTag(CardBinderTags.PICKER_ERROR).assertIsDisplayed()
-        composeRule.onNodeWithText("Cet exemplaire est déjà dans ce classeur. Rien n'a changé.")
+        composeRule.onNodeWithText(
+            "Cette carte est déjà dans ce classeur, dans cette finition ou une autre. Rien n’a changé."
+        )
             .assertIsDisplayed()
     }
 

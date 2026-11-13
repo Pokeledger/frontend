@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
 import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockServer
+import ca.cstjean.pokeledger.data.common.mock.StoredBinderMeta
 import ca.cstjean.pokeledger.data.common.readCorePagesConcurrent
 import ca.cstjean.pokeledger.data.common.requiredBody
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
@@ -89,7 +90,12 @@ interface CoreV1BinderRoutes {
     suspend fun remove(@Path("id") id: String, @Path("itemId") itemId: Int): Response<CoreV1Deleted>
 }
 
-/** Converts the released numeric ids/routes to the existing screens' contract. */
+/**
+ * Converts the released numeric ids/routes of main/v0.1.0 to the target contract of [BindersApi]. What main does
+ * not do yet is simulated on this phone and said so in backend-integration.md: the colour and the revision are kept
+ * in the mock state of the account (a conflict is only detected between changes made from this phone), one entry
+ * per card is checked before adding, and the order is still saved link by link (a failure leaves it partial).
+ */
 @Suppress("TooManyFunctions")
 class CoreV1BindersApi(
     private val remote: CoreV1BinderRoutes,
@@ -100,25 +106,28 @@ class CoreV1BindersApi(
     override suspend fun listBinders(cardId: String?, name: String?): Response<BinderListDto> =
         scopedResponse {
             val owned = cardId?.let { possessions(it).map { item -> item.id }.toSet() }
+            val metas = metas()
             BinderListDto(
                 remote.list(name).requiredBody().chunked(CONCURRENT_READS).flatMap { batch ->
                     coroutineScope {
                         batch.map { binder ->
                             async {
                                 val links = remote.items(binder.id.toString()).requiredBody()
+                                val meta = metas[binder.id.toString()] ?: StoredBinderMeta()
                                 BinderSummaryDto(
                                     binder.id.toString(),
                                     binder.name,
                                     links.size,
                                     links.map { it.itemId.toString() }.filter {
-                                        owned != null &&
-                                            it in owned
-                                    }
+                                        owned != null && it in owned
+                                    },
+                                    meta.color,
+                                    meta.revision
                                 )
                             }
                         }.awaitAll()
                     }
-                }.sortedBy { it.name.lowercase() }
+                }.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
             )
         }
 
@@ -126,7 +135,7 @@ class CoreV1BindersApi(
         val binder = remote.get(id).requiredBody()
         val links = remote.items(id).requiredBody()
         val owned = if (links.isEmpty()) emptyMap() else possessions().associateBy { it.id }
-        val entries = links.mapNotNull { link ->
+        val entries = links.sortedBy { it.position }.mapNotNull { link ->
             owned[link.itemId.toString()]?.let {
                 BinderEntryDto(
                     link.id.toString(),
@@ -148,71 +157,87 @@ class CoreV1BindersApi(
         )
         val byId = entries.associateBy { it.id }
         val coverage = BinderSorting.coverage(domain, lineage)
+        val meta = metas()[id] ?: StoredBinderMeta()
         BinderDto(
             id,
             binder.name,
             sort,
-            BinderSorting.sort(domain, parsed, lineage).map {
-                byId.getValue(it.id)
-            },
+            BinderSorting.sort(domain, parsed, lineage).map { byId.getValue(it.id) },
             LineageCoverageDto(coverage.known, coverage.total).takeIf {
                 parsed == BinderSort.LINEAGE
-            }
+            },
+            meta.color,
+            meta.revision
         )
     }
 
-    override suspend fun createBinder(body: BinderNameRequestDto): Response<BinderSummaryDto> =
+    // Core main requires `complete`: false is sent, at the PO's request (backend-integration.md).
+    override suspend fun createBinder(body: CreateBinderDto): Response<BinderSummaryDto> =
         scopedResponse {
             val binder = remote.create(CoreV1BinderCreate(body.name, false)).requiredBody()
-            BinderSummaryDto(binder.id.toString(), binder.name, 0)
+            val id = binder.id.toString()
+            writeMeta(id) { StoredBinderMeta(color = body.color) }
+            BinderSummaryDto(id, binder.name, 0, color = body.color)
         }
 
-    override suspend fun renameBinder(
+    override suspend fun updateBinder(
         id: String,
-        body: BinderNameRequestDto
+        body: UpdateBinderDto
     ): Response<BinderSummaryDto> = scopedResponse {
-        val binder = remote.rename(id, body).requiredBody()
-        BinderSummaryDto(binder.id.toString(), binder.name, remote.items(id).requiredBody().size)
+        checkRevision(id, body.expectedRevision)
+        val binder = remote.rename(id, BinderNameRequestDto(body.name)).requiredBody()
+        val meta = writeMeta(id) { it.copy(color = body.color, revision = it.revision + 1) }
+        BinderSummaryDto(
+            binder.id.toString(),
+            binder.name,
+            remote.items(id).requiredBody().size,
+            color = meta.color,
+            revision = meta.revision
+        )
     }
 
     override suspend fun deleteBinder(id: String): Response<DeletedBinderDto> = scopedResponse {
         check(remote.delete(id).requiredBody().deleted)
+        server.asUser { it.binderMeta.remove(id) }
         DeletedBinderDto(id)
     }
 
-    override suspend fun addCard(
-        id: String,
-        body: AddToBinderRequestDto
-    ): Response<BinderEntryDto> = scopedResponse {
-        val links = remote.items(id).requiredBody()
-        if (links.any {
-                it.itemId.toString() == body.possessionId
-            }
-        ) {
-            refusal(HTTP_CONFLICT, "ALREADY_IN_BINDER")
-        }
-        val possession = possessions().firstOrNull { it.id == body.possessionId }
-            ?: refusal(HTTP_NOT_FOUND, "POSSESSION_NOT_FOUND")
-        val link = remote.add(id, CoreV1ItemId(body.possessionId.toInt())).requiredBody()
-        BinderEntryDto(link.id.toString(), possession, link.position + 1)
-    }
-
-    override suspend fun removeCard(id: String, entryId: String): Response<RemovedEntryDto> =
+    override suspend fun addItem(id: String, body: AddBinderItemDto): Response<BinderEntryDto> =
         scopedResponse {
-            val link = remote.items(id).requiredBody().firstOrNull { it.id.toString() == entryId }
-                ?: refusal(HTTP_NOT_FOUND, "ENTRY_NOT_FOUND")
-            check(remote.remove(id, link.itemId).requiredBody().deleted)
-            RemovedEntryDto(entryId)
+            checkRevision(id, body.expectedRevision)
+            val links = remote.items(id).requiredBody()
+            val owned = possessions().associateBy { it.id }
+            val possession = owned[body.itemId] ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            // N1.3, not enforced by main: one entry per card, whatever the finish.
+            if (links.any { owned[it.itemId.toString()]?.card?.id == possession.card.id }) {
+                refusal(HTTP_CONFLICT, "CARD_ALREADY_IN_BINDER")
+            }
+            val link = remote.add(id, CoreV1ItemId(body.itemId.toInt())).requiredBody()
+            bump(id)
+            BinderEntryDto(link.id.toString(), possession, link.position + 1)
         }
+
+    override suspend fun removeItem(
+        id: String,
+        itemId: String,
+        expectedRevision: Int
+    ): Response<RemovedEntryDto> = scopedResponse {
+        checkRevision(id, expectedRevision)
+        val link =
+            remote.items(id).requiredBody().firstOrNull { it.itemId.toString() == itemId }
+                ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+        check(remote.remove(id, link.itemId).requiredBody().deleted)
+        bump(id)
+        RemovedEntryDto(link.id.toString())
+    }
 
     override suspend fun reorder(id: String, body: BinderOrderRequestDto): Response<BinderDto> =
         scopedResponse {
+            checkRevision(id, body.expectedRevision)
             val identity = server.currentIdentity()
             val links = remote.items(id).requiredBody().associateBy { it.id.toString() }
-            if (body.entryIds.size != links.size ||
-                body.entryIds.toSet() != links.keys
-            ) {
-                refusal(HTTP_CONFLICT, "ORDER_MISMATCH")
+            if (body.entryIds.size != links.size || body.entryIds.toSet() != links.keys) {
+                refusal(HTTP_BAD_REQUEST, "INVALID_ORDER")
             }
             // v0.1.0 stores individual zero-based positions. A failure may leave a partial order.
             try {
@@ -223,22 +248,43 @@ class CoreV1BindersApi(
                         throw CancellationException("Session changed")
                     }
                     val link = links.getValue(entry)
-                    if (link.position !=
-                        position
-                    ) {
+                    if (link.position != position) {
                         remote.move(id, link.itemId, CoreV1Position(position)).requiredBody()
                     }
                 }
+                bump(id)
                 getBinder(id, BinderSort.CUSTOM.apiValue).requiredBody()
             } catch (failure: HttpException) {
                 if (failure.code() == HTTP_UNAUTHORIZED) throw failure
+                bump(id)
                 refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
             } catch (_: IOException) {
+                bump(id)
                 refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
             } catch (_: SerializationException) {
+                bump(id)
                 refusal(HTTP_CONFLICT, "PARTIAL_ORDER")
             }
         }
+
+    private suspend fun metas(): Map<String, StoredBinderMeta> =
+        server.asUser(persist = false) { it.binderMeta.toMap() }.orEmpty()
+
+    private suspend fun checkRevision(id: String, expected: Int) {
+        val current = metas()[id]?.revision ?: 0
+        if (current != expected) refusal(HTTP_CONFLICT, "REVISION_CONFLICT")
+    }
+
+    private suspend fun bump(id: String) {
+        writeMeta(id) { it.copy(revision = it.revision + 1) }
+    }
+
+    private suspend fun writeMeta(
+        id: String,
+        change: (StoredBinderMeta) -> StoredBinderMeta
+    ): StoredBinderMeta = server.asUser { data ->
+        change(data.binderMeta[id] ?: StoredBinderMeta()).also { data.binderMeta[id] = it }
+    } ?: StoredBinderMeta()
 
     private suspend fun possessions(cardId: String? = null): List<PossessionDto> {
         val identity = server.currentIdentity()
@@ -271,5 +317,6 @@ class CoreV1BindersApi(
     private companion object {
         const val CONCURRENT_READS = 4
         const val PAGE_SIZE = 100
+        const val HTTP_BAD_REQUEST = 400
     }
 }

@@ -392,7 +392,7 @@ class BinderDetailViewModelTest {
             viewModel.confirmRemove()
             viewModel.cancelRemove()
             viewModel.askRemove(viewModel.state.value.entries.last())
-            assertEquals(listOf("b1" to "e1"), repository.removed)
+            assertEquals(listOf("b1" to first.possession.id), repository.removed)
             assertEquals(first, viewModel.state.value.pendingRemove)
 
             repository.getResult =

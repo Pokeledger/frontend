@@ -208,7 +208,7 @@
     <string name="card_binder_search">Rechercher un classeur</string>
     <string name="card_binder_searching">Recherche…</string>
     <string name="card_binder_no_match">Aucun classeur ne correspond à cette recherche.</string>
-    <string name="card_binder_error_already_in">Cet exemplaire est déjà dans ce classeur. Rien n\'a changé.</string>
+    <string name="card_binder_error_already_in">Cette carte est déjà dans ce classeur, dans cette finition ou une autre. Rien n’a changé.</string>
     <string name="card_binder_error_possession_gone">Cet exemplaire n\'est plus dans votre collection. Rien n\'a changé.</string>
     <string name="card_binder_error_binder_gone">Ce classeur n\'existe plus. Rien n\'a changé.</string>
     <string name="binders_title">Mes classeurs</string>
@@ -787,4 +787,26 @@
     <string name="friends_accepted_done">Demande acceptée.</string>
     <string name="friends_rejected_done">Demande refusée.</string>
     <string name="friends_removed_done">Ami retiré.</string>
+    <!-- O1 catalogue -->
+    <string name="rarity_secret">Secrètes</string>
+    <string name="catalogue_sort_recent">Plus récentes</string>
+    <string name="catalogue_sort_name">A → Z</string>
+    <string name="catalogue_set_released">Sortie le %1$s</string>
+    <string name="catalogue_set_date_unknown">Date de sortie inconnue</string>
+    <!-- O3 / N1 classeurs -->
+    <string name="binder_error_conflict">Ce classeur a été modifié ailleurs (autre téléphone). Sa version actuelle est affichée.</string>
+    <string name="binder_color_label">Couleur</string>
+    <string name="binder_color_default">Couleur par défaut</string>
+    <string-array name="binder_color_names">
+        <item>Rouge</item>
+        <item>Orange</item>
+        <item>Ambre</item>
+        <item>Vert</item>
+        <item>Sarcelle</item>
+        <item>Bleu</item>
+        <item>Indigo</item>
+        <item>Violet</item>
+        <item>Rose</item>
+        <item>Brun</item>
+    </string-array>
 </resources>

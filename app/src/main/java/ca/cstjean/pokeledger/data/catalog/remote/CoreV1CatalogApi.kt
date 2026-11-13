@@ -44,19 +44,25 @@ class CoreV1CatalogApi(
         nationalPokedexNumber: Int?,
         finish: String?,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        secret: Boolean?,
+        type: String?,
+        sort: String?
     ): Response<CatalogPageDto> {
-        if (finish == null && number == null) {
+        // Core main filters secret and type itself; finish, the normalized number and the name order are not
+        // on main yet (O1.3) and are applied here on complete reads.
+        if (finish == null && number == null && sort == null) {
             return remote.cards(
-                name, setId, rarity, supertype, number, nationalPokedexNumber, null, page, pageSize
+                name, setId, rarity, supertype, number, nationalPokedexNumber, null, page, pageSize,
+                secret, type
             )
         }
         return coreV1Response {
             val identity = server.currentIdentity()
-            val unfiltered = listOf(name, setId, rarity, supertype, nationalPokedexNumber).all {
-                it ==
-                    null
-            }
+            val unfiltered =
+                listOf(name, setId, rarity, supertype, nationalPokedexNumber, secret, type).all {
+                    it == null
+                }
             val candidates = if (unfiltered) {
                 allCards()
             } else {
@@ -65,13 +71,18 @@ class CoreV1CatalogApi(
                 }) { next ->
                     remote.cards(
                         name, setId, rarity, supertype, null, nationalPokedexNumber,
-                        null, next, PAGE_SIZE
+                        null, next, PAGE_SIZE, secret, type
                     ).requiredBody()
                 }
             }
-            val matches = candidates.filter { card ->
+            val filtered = candidates.filter { card ->
                 (finish == null || finish in card.availableFinishes) &&
                     (number == null || sameCollectorNumber(number, card.number))
+            }
+            val matches = if (sort == "name_asc") {
+                filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+            } else {
+                filtered
             }
             CatalogPageDto(
                 matches.drop((page - 1) * pageSize).take(pageSize),
@@ -145,24 +156,39 @@ class CoreV1CatalogApi(
         return cards.distinctBy { it.id }
     }
 
-    override suspend fun sets(): Response<CardSetListDto> = coreV1Response {
-        val sets = allCards().filter { it.setId != null && it.setName != null }
-            .distinctBy {
-                it.setId
-            }.map {
-                CardSetDto(requireNotNull(it.setId), requireNotNull(it.setName), it.printedTotal)
-            }
-            .sortedBy { it.name.lowercase() }
-        CardSetListDto(sets)
-    }
+    // Main has no /sets: the extensions are derived from the cards, without dates (sorted by name), filtered
+    // by name here. An extension without card cannot appear this way (backend-integration.md).
+    override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> =
+        coreV1Response {
+            val sets = allCards().filter { it.setId != null && it.setName != null }
+                .distinctBy {
+                    it.setId
+                }.map {
+                    CardSetDto(
+                        requireNotNull(it.setId),
+                        requireNotNull(it.setName),
+                        it.printedTotal
+                    )
+                }
+                .filter { name == null || it.name.contains(name.trim(), ignoreCase = true) }
+                .sortedBy { it.name.lowercase() }
+            CardSetListDto(sets)
+        }
 
-    override suspend fun pokemon(): Response<PokemonListDto> = coreV1Response {
+    override suspend fun pokemon(
+        name: String?,
+        nationalPokedexNumber: Int?
+    ): Response<PokemonListDto> = coreV1Response {
         // Card names are not species names (ex, V, multi-Pokémon cards...). The released
         // contract provides only national numbers, so no species name is invented.
         PokemonListDto(
-            allCards().flatMap { it.nationalPokedexNumbers }.distinct().sorted().map {
-                PokemonDto(it, "#$it")
-            }
+            allCards().flatMap { it.nationalPokedexNumbers }.distinct().sorted()
+                .filter { nationalPokedexNumber == null || it == nationalPokedexNumber }
+                // No species name is known here: a name filter cannot match anything honestly.
+                .filter { name == null }
+                .map {
+                    PokemonDto(it, "#$it")
+                }
         )
     }
 

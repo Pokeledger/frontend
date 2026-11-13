@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.catalog.mock
 
+import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
@@ -39,7 +40,10 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         nationalPokedexNumber: Int?,
         finish: String?,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        secret: Boolean?,
+        type: String?,
+        sort: String?
     ): Response<CatalogPageDto> {
         delay(latencyMillis)
         val word = name?.trim()?.lowercase().orEmpty()
@@ -55,10 +59,38 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
 
             set?.supported == false -> responses.error(HTTP_FORBIDDEN, "SET_NOT_SUPPORTED")
 
+            sort != null && sort !in CARD_SORTS -> responses.error(
+                MockResponses.HTTP_BAD_REQUEST,
+                "INVALID_QUERY",
+                "sort" to "INVALID"
+            )
+
             else -> {
                 val filter = Filter(setId, rarity, supertype, number, nationalPokedexNumber, finish)
-                page(ranked(word).filter(filter::matches), page, pageSize)
+                val kept = refined(ranked(word).filter(filter::matches), secret, type, sort)
+                page(kept, page, pageSize)
             }
+        }
+    }
+
+    // O1.3: secret flag, energy type (in `types`) and the name order.
+    private fun refined(
+        matches: List<CatalogCardDto>,
+        secret: Boolean?,
+        type: String?,
+        sort: String?
+    ): List<CatalogCardDto> {
+        val kept = matches
+            .filter { secret == null || it.isSecret == secret }
+            .filter { card ->
+                type == null || card.types.any { it.equals(type, ignoreCase = true) }
+            }
+        return if (sort ==
+            "name_asc"
+        ) {
+            kept.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+        } else {
+            kept
         }
     }
 
@@ -121,14 +153,42 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
             ?: responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
     }
 
-    override suspend fun sets(): Response<CardSetListDto> {
+    // O1.1: unknown dates last, then name, then id; every known extension, even without cards.
+    override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> {
         delay(latencyMillis)
-        return Response.success(CardSetListDto(MockCatalogData.sets))
+        if (sort != null && sort !in SET_SORTS) {
+            return responses.error(
+                MockResponses.HTTP_BAD_REQUEST,
+                "INVALID_QUERY",
+                "sort" to "INVALID"
+            )
+        }
+        val byName = compareBy<CardSetDto>({ it.name.lowercase() }, { it.id })
+        val order = if (sort == "name_asc") {
+            byName
+        } else {
+            compareBy<CardSetDto> { it.releaseDate == null }
+                .thenByDescending { it.releaseDate }
+                .then(byName)
+        }
+        val sets = MockCatalogData.sets
+            .filter { name == null || it.name.contains(name.trim(), ignoreCase = true) }
+            .sortedWith(order)
+        return Response.success(CardSetListDto(sets))
     }
 
-    override suspend fun pokemon(): Response<PokemonListDto> {
+    override suspend fun pokemon(
+        name: String?,
+        nationalPokedexNumber: Int?
+    ): Response<PokemonListDto> {
         delay(latencyMillis)
-        return Response.success(PokemonListDto(MockCatalogData.pokemon))
+        val items = MockCatalogData.pokemon
+            .filter { name == null || it.name.contains(name.trim(), ignoreCase = true) }
+            .filter {
+                nationalPokedexNumber == null ||
+                    it.nationalPokedexNumber == nationalPokedexNumber
+            }
+        return Response.success(PokemonListDto(items))
     }
 
     /**
@@ -240,6 +300,8 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 450L
         const val MAX_PAGE_SIZE = 50
+        val CARD_SORTS = setOf("relevance", "name_asc")
+        val SET_SORTS = setOf("release_date_desc", "name_asc")
         const val NAME_MAX = 100
         const val HTTP_FORBIDDEN = 403
 

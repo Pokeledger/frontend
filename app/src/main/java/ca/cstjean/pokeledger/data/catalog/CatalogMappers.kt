@@ -32,11 +32,18 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         setId = setId,
         pokedexNumbers = nationalPokedexNumbers,
         imageUrl = imageSmall?.takeIf { it.startsWith("https://") },
-        evolvesFrom = evolvesFrom?.trim()?.ifEmpty { null }
+        evolvesFrom = evolvesFrom?.trim()?.ifEmpty { null },
+        isSecret = isSecret
     )
 }
 
-internal fun CardSetDto.toDomain() = CardSet(id = id, name = name, supported = supported)
+// An unreadable date is unknown, never guessed.
+internal fun CardSetDto.toDomain() = CardSet(
+    id = id,
+    name = name,
+    supported = supported,
+    releaseDate = releaseDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+)
 
 /** First error of each personal-card field in a 400 answer; codes the app does not know are INVALID. */
 internal fun ApiErrorDto.localCardErrors(): Map<LocalCardField, LocalCardError> = buildMap {

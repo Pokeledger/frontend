@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -37,13 +38,15 @@ class CatalogRepositoryImpl @Inject constructor(
                 api.cards(
                     name = text.takeIf { query.field == SearchField.NAME },
                     setId = query.setId,
-                    rarity = query.rarity,
+                    rarity = query.rarity.takeUnless { it == CardQuery.SECRET },
                     supertype = query.category?.apiValue,
                     number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
                     nationalPokedexNumber = query.pokedexFilter,
                     finish = query.finish?.apiValue,
                     page = page,
-                    pageSize = PagedResult.PAGE_SIZE
+                    pageSize = PagedResult.PAGE_SIZE,
+                    // « Secrètes » is every secret card (secret=true), not one provider rarity (PO).
+                    secret = true.takeIf { query.rarity == CardQuery.SECRET }
                 )
             }
         )
@@ -95,7 +98,11 @@ class CatalogRepositoryImpl @Inject constructor(
             is ApiOutcome.Failed -> CardResult.Failed(outcome.failure)
         }
 
-    override suspend fun sets(): SetsResult = when (val outcome = caller.execute { api.sets() }) {
+    override suspend fun sets(): SetsResult = sets(SetSort.RECENT)
+
+    override suspend fun sets(sort: SetSort): SetsResult = when (
+        val outcome = caller.execute { api.sets(sort = sort.apiValue) }
+    ) {
         is ApiOutcome.Success -> SetsResult.Success(outcome.body.items.map { it.toDomain() })
         is ApiOutcome.Rejected -> SetsResult.Failed(RequestFailure.SERVER)
         is ApiOutcome.Failed -> SetsResult.Failed(outcome.failure)

@@ -8,16 +8,18 @@ import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RefreshResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.SessionUserDto
-import ca.cstjean.pokeledger.data.binders.remote.AddToBinderRequestDto
+import ca.cstjean.pokeledger.data.binders.remote.AddBinderItemDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderEntryDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderListDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderNameRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderOrderRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderSummaryDto
+import ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto
 import ca.cstjean.pokeledger.data.binders.remote.DeletedBinderDto
 import ca.cstjean.pokeledger.data.binders.remote.LineageCoverageDto
 import ca.cstjean.pokeledger.data.binders.remote.RemovedEntryDto
+import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
@@ -214,7 +216,9 @@ class DtoSerializationTest {
         check(BinderEntryDto.serializer())
         check(LineageCoverageDto.serializer())
         check(BinderDto.serializer())
-        check(AddToBinderRequestDto.serializer())
+        check(CreateBinderDto.serializer())
+        check(UpdateBinderDto.serializer())
+        check(AddBinderItemDto.serializer())
         check(BinderOrderRequestDto.serializer())
         check(DeletedBinderDto.serializer())
         check(RemovedEntryDto.serializer())

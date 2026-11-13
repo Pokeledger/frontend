@@ -79,6 +79,10 @@ data class StoredGoal(
     val targets: List<TargetRequestDto>
 )
 
+/** What Core main does not keep of a binder (see [MockUserData.binderMeta]). */
+@Serializable
+data class StoredBinderMeta(val color: String? = null, val revision: Int = 0)
+
 /** A possession placed in a binder; the order of the entries of a binder is the personal order. */
 @Serializable
 data class StoredBinderEntry(val id: String, val possessionId: String)
@@ -87,7 +91,10 @@ data class StoredBinderEntry(val id: String, val possessionId: String)
 data class StoredBinder(
     val id: String,
     val name: String,
-    val entries: List<StoredBinderEntry> = emptyList()
+    val entries: List<StoredBinderEntry> = emptyList(),
+    /** `#RRGGBB` of the palette, or null for the default colour (N1). */
+    val color: String? = null,
+    val revision: Int = 0
 )
 
 /**
@@ -117,7 +124,12 @@ data class MockUserData(
     val binders: MutableList<StoredBinder> = mutableListOf(),
     val history: MutableList<StoredHistoryEvent> = mutableListOf(),
     /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
-    val historyScenario: String? = null
+    val historyScenario: String? = null,
+    /**
+     * Colour and revision of the binders of Core main, which keeps neither yet (N1, O3): simulated on this phone
+     * by CoreV1BindersApi, keyed by binder id.
+     */
+    val binderMeta: MutableMap<String, StoredBinderMeta> = mutableMapOf()
 ) {
     /**
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused

@@ -229,7 +229,8 @@ private fun BinderChoice(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(text = binder.name, modifier = Modifier.weight(1f))
-        if (possession.id in binder.possessionIds) {
+        // N1.3: one entry per card: a binder holding this card in any finish is done.
+        if (binder.possessionIds.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.card_binder_already),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

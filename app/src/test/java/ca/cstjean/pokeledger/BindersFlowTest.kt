@@ -340,30 +340,17 @@ class BindersFlowTest {
         waitForText("Famille Évoli")
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
 
-        // The holo copy is in « Famille Évoli » already; the normal one goes in « À échanger ».
+        // The holo copy is in « Famille Évoli » already: the card is there, whatever the finish (N1.3).
         activityRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().performClick()
         waitForTag(CardBinderTags.PICKER)
-        waitForTag(CardBinderTags.place(FAMILY)) // the normal copy, first in the list, is in none
-        activityRule.onNodeWithTag(finishChipTag(Finish.HOLO)).performClick()
         waitForTag(CardBinderTags.inBinder(FAMILY))
         activityRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
-        waitForTag(CardBinderTags.place(FAMILY))
+        waitForTag(CardBinderTags.inBinder(FAMILY))
         // A search narrows the list as it is typed: only « À échanger » matches.
         activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextInput("éch")
-        waitForNoTag(CardBinderTags.place(FAMILY))
+        waitForNoTag(CardBinderTags.inBinder(FAMILY))
+        // The normal copy represents the card in « À échanger »; nothing is left to add: the picker closes.
         activityRule.onNodeWithTag(CardBinderTags.place(TRADE)).performClick()
-        waitForTag(CardBinderTags.PICKER_PLACED)
-        activityRule.onNodeWithText(
-            "Ajoutée au classeur « À échanger ». Votre quantité ne change pas."
-        ).assertIsDisplayed()
-        // Placed there, and shown as such: the button is replaced by the mention.
-        waitForTag(CardBinderTags.inBinder(TRADE))
-        // « Famille Évoli » still lacks the normal copy: the picker stays open.
-        activityRule.onNodeWithTag(CardBinderTags.PICKER).assertIsDisplayed()
-        activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextClearance()
-        waitForTag(CardBinderTags.place(FAMILY))
-        // Placing it there too leaves nothing to add: the picker closes by itself.
-        activityRule.onNodeWithTag(CardBinderTags.place(FAMILY)).performClick()
         waitForNoTag(CardBinderTags.PICKER)
         waitForTag(CardBinderTags.PLACED_NOTE)
         waitForText("Famille Évoli, À échanger")
@@ -374,7 +361,7 @@ class BindersFlowTest {
             .performScrollTo().performClick()
         waitForTag(CardDetailTags.REMOVE_CONFIRM)
         // The binders are read again after the placement: the message follows what the server holds.
-        waitForText("Elle sera aussi retirée de 2 classeurs : « Famille Évoli », « À échanger ».")
+        waitForText("Elle sera aussi retirée de 1 classeur : « À échanger ».")
         activityRule.onNodeWithText(
             "Vos objectifs et votre wishlist ne changent pas."
         ).assertIsDisplayed()

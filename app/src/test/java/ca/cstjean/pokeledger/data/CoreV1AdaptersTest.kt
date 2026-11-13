@@ -285,7 +285,7 @@ class CoreV1AdaptersTest {
     fun removingABinderEntryAddressesThePossessionNotTheLinkId() = runTest {
         http.enqueue(200, """[{"id":3,"itemId":12,"position":0}]""")
         http.enqueue(200, """{"deleted":true}""")
-        assertTrue(binders.removeCard("7", "3").isSuccessful)
+        assertTrue(binders.removeItem("7", "12", 0).isSuccessful)
         http.server.takeRequest()
         val request = http.server.takeRequest()
         assertEquals("DELETE", request.method)
@@ -296,7 +296,7 @@ class CoreV1AdaptersTest {
     fun incompleteOrderIsRejectedBeforeAnyMove() = runTest {
         http.enqueue(200, """[{"id":3,"itemId":12,"position":0}]""")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.OutOfDate, repository.reorder("7", emptyList()))
+        assertEquals(ReorderResult.OutOfDate, repository.reorder("7", emptyList(), 0))
         assertEquals(1, http.server.requestCount)
     }
 
@@ -309,7 +309,7 @@ class CoreV1AdaptersTest {
         http.enqueue(200, """{"id":4,"itemId":13,"position":0}""")
         http.enqueueError(500, "INTERNAL_ERROR")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3")))
+        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3"), 0))
         http.server.takeRequest()
         assertEquals("/binders/7/items/13", http.server.takeRequest().url.encodedPath)
         assertEquals("/binders/7/items/12", http.server.takeRequest().url.encodedPath)
@@ -324,7 +324,7 @@ class CoreV1AdaptersTest {
         http.enqueue(200, """{"id":4,"itemId":13,"position":0}""")
         http.enqueue(200, "{}")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3")))
+        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3"), 0))
         assertEquals(3, http.server.requestCount)
     }
 
@@ -409,12 +409,13 @@ class CoreV1AdaptersTest {
     @Test
     fun binderCreationSendsTheRequiredFalseFlagAndRenameDoesNotOverwriteIt() = runTest {
         http.enqueue(201, """{"id":7,"name":"New","complete":false}""")
-        val name = ca.cstjean.pokeledger.data.binders.remote.BinderNameRequestDto("New")
-        assertEquals("7", binders.createBinder(name).body()!!.id)
+        val create = ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto("New", null)
+        assertEquals("7", binders.createBinder(create).body()!!.id)
         assertTrue(http.server.takeRequest().body!!.utf8().contains("\"complete\":false"))
         http.enqueue(200, """{"id":7,"name":"New","complete":true}""")
         http.enqueue(200, "[]")
-        assertTrue(binders.renameBinder("7", name).isSuccessful)
+        val update = ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto("New", null, 0)
+        assertTrue(binders.updateBinder("7", update).isSuccessful)
         val rename = http.server.takeRequest()
         assertEquals("PUT", rename.method)
         assertFalse(rename.body!!.utf8().contains("complete"))
