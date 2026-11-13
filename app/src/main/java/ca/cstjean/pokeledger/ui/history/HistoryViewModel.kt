@@ -48,12 +48,17 @@ class HistoryViewModel @Inject constructor(private val repository: HistoryReposi
     /** Orders the events by date, newest or oldest first; the list is read again from its start. */
     fun sortBy(order: HistoryOrder) = change { it.copy(order = order) }
 
-    // The events on screen belong to the previous query: they go, and the new first page is read.
+    // Keep the previous events visible until the new first page answers; its cursor is discarded.
     private fun change(update: (HistoryQuery) -> HistoryQuery) {
         val query = update(mutableState.value.query)
         if (query == mutableState.value.query) return
         mutableState.update {
-            it.copy(query = query, events = emptyList(), nextCursor = null, isLoading = true)
+            it.copy(
+                query = query,
+                nextCursor = null,
+                isLoading = it.events.isEmpty(),
+                isRefreshing = it.events.isNotEmpty()
+            )
         }
         readFirstPage(pulled = false)
     }
@@ -64,7 +69,7 @@ class HistoryViewModel @Inject constructor(private val repository: HistoryReposi
             mutableState.update {
                 it.copy(
                     isLoading = it.events.isEmpty() && !pulled,
-                    isRefreshing = pulled,
+                    isRefreshing = pulled || it.events.isNotEmpty(),
                     isLoadingMore = false,
                     failure = null,
                     moreFailure = null

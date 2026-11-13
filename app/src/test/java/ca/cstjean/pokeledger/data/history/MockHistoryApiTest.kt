@@ -43,6 +43,35 @@ class MockHistoryApiTest {
     private suspend fun newestFirst() = history.events(null, null).body()!!.items
 
     @Test
+    fun aRealAccountGetsStableDemoHistory_withoutSeedingItsInventoryOrGoals() = runTest {
+        val storage = ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage()
+        val server = ca.cstjean.pokeledger.data.common.mock.MockServer(
+            test.json,
+            storage,
+            { ca.cstjean.pokeledger.data.common.mock.MockIdentity.Remote("real", "session") }
+        )
+        val api = MockHistoryApi(test.json, server)
+        val first = api.events(null, 20, null, null).body()!!
+        assertTrue(first.items.isNotEmpty())
+        assertEquals(first, api.events(null, 20, null, null).body()!!)
+        assertNotNull(first.nextCursor)
+        val next = api.events(first.nextCursor, 20, null, null).body()!!
+        assertTrue(next.items.isNotEmpty())
+        assertTrue(
+            (
+                first.items.map {
+                    it.id
+                }.toSet() intersect next.items.map { it.id }.toSet()
+                ).isEmpty()
+        )
+        server.asUser(persist = false) {
+            assertTrue(it.history.isEmpty())
+            assertTrue(it.possessions.isEmpty())
+            assertTrue(it.goals.isEmpty())
+        }
+    }
+
+    @Test
     fun aType_keepsOnlyItsEvents_inTheSameOrder() = runTest {
         test.signIn()
         val everything = everything()

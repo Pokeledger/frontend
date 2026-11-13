@@ -390,6 +390,7 @@
     <string name="scan_manual">Rechercher à la main</string>
     <string name="card_image_description">Image de la carte %1$s</string>
     <string name="card_image_missing">Pas d\'image</string>
+    <string name="card_image_loading">Chargement de l’image…</string>
     <!-- Objectifs et wishlist (P2A26E1-37), progression. -->
     <string name="goals_title">Objectifs</string>
     <string name="goals_create">+ Créer</string>
@@ -613,4 +614,20 @@
     <string name="inventory_export_download_error">Téléchargement impossible. Réessayez.</string>
     <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
     <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
+    <string name="binder_order_partial">Le placement peut avoir été enregistré en partie. Le classeur est relu avant un nouvel essai.</string>
+    <string name="manual_verification_set_hint">Cette extension sert uniquement à vérifier le catalogue. Votre carte personnelle restera sans extension officielle.</string>
+    <string name="manual_verification_set">Extension à vérifier</string>
+    <string name="manual_reload_sets">Recharger les extensions</string>
+    <string name="manual_loading_sets">Chargement…</string>
+    <string name="manual_set_required">Choisissez une extension pour vérifier le catalogue.</string>
+    <string name="category_unknown">Non renseignée</string>
+    <string name="recovery_demo_notice">Parcours de démonstration : il ne change pas le mot de passe de votre compte sur le serveur.</string>
+    <string name="more_local_photos_notice">Les photos personnelles restent pour le moment sur ce téléphone. Les objectifs, l’historique et l’export sont encore en démonstration.</string>
+    <string name="manual_label_number_required">Numéro de collection</string>
+    <string name="manual_number_required">Le numéro de collection est obligatoire.</string>
+    <string name="filter_pokemon_number">Numéro national du Pokémon</string>
+    <string name="filter_set_search">Rechercher une extension</string>
+    <string name="filter_set_all">Tout le catalogue</string>
+    <string name="filter_set_clear_search">Effacer la recherche</string>
+    <string name="history_demo_notice">Données de démonstration — historique simulé.</string>
 </resources>

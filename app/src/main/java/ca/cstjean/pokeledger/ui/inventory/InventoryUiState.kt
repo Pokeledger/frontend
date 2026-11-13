@@ -37,6 +37,8 @@ data class InventoryUiState(
     val pokemon: List<PokemonSpecies> = emptyList(),
     val summary: CollectionSummary? = null,
     val summaryFailed: Boolean = false,
+    val summaryLoading: Boolean = false,
+    val setsLoading: Boolean = false,
     /** Incremented by each new list (criteria changed, « Réessayer »); a pull keeps it. */
     val listId: Int = 0,
     val scroll: GridScroll = GridScroll(),

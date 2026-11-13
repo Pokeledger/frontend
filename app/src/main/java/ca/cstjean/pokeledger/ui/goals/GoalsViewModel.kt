@@ -49,7 +49,7 @@ class GoalsViewModel @Inject constructor(
             mutableState.update {
                 it.copy(
                     isLoading = it.goals.isEmpty() && !pulled,
-                    isRefreshing = pulled,
+                    isRefreshing = pulled || it.goals.isNotEmpty(),
                     failure = null
                 )
             }
@@ -60,13 +60,14 @@ class GoalsViewModel @Inject constructor(
                         it.copy(
                             goals = result.goals,
                             isLoading = false,
-                            isRefreshing = false,
+                            isRefreshing = true,
                             // A goal deleted elsewhere loses its strip.
                             details = it.details.filterKeys(ids::contains)
                         )
                     }
                     loadDetails(result.goals)
                     loadPhotos(refresh = pulled)
+                    mutableState.update { it.copy(isRefreshing = false) }
                 }
 
                 is GoalsResult.Failed -> mutableState.update {
@@ -81,7 +82,7 @@ class GoalsViewModel @Inject constructor(
     private suspend fun loadDetails(goals: List<GoalSummary>) = coroutineScope {
         goals.map { goal ->
             async {
-                val result = repository.get(goal.id)
+                val result = repository.getForList(goal.id)
                 if (result is GoalResult.Success) {
                     mutableState.update { it.copy(details = it.details + (goal.id to result.goal)) }
                 }

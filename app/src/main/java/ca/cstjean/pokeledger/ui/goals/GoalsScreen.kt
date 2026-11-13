@@ -55,6 +55,7 @@ import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -548,7 +549,7 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
                 } else {
                     R.string.goals_delete_confirm
                 }
-                Text(stringResource(label))
+                BusyLabel(stringResource(label), busy = state.isDeleting)
             }
         },
         dismissButton = {

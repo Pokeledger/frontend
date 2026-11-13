@@ -16,7 +16,7 @@ private object Header {
 class BearerInterceptor(private val token: () -> String?) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val current = token()
+        val current = if (request.tag(BoundSession::class.java) != null) null else token()
         if (current == null ||
             request.header(Header.AUTHORIZATION) != null
         ) {

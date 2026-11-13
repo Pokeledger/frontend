@@ -59,7 +59,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun aFilter_readsAgainFromTheStart_withoutTheEventsOfTheOtherQuery() = runTest(dispatcher) {
+    fun aFilter_keepsTheEventsUntilItsNewFirstPageArrives() = runTest(dispatcher) {
         val repository = FakeHistoryRepository(
             success(movement(3), movement(2), next = "c2"),
             success(movement(5, MovementKind.REMOVAL, delta = -1), next = "r5")
@@ -69,8 +69,8 @@ class HistoryViewModelTest {
         advanceUntilIdle()
 
         viewModel.filterBy(HistoryType.REMOVAL)
-        assertTrue(viewModel.state.value.isLoading)
-        assertTrue(viewModel.state.value.events.isEmpty())
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertEquals(listOf(3, 2), ids(viewModel))
         advanceUntilIdle()
 
         assertEquals(listOf(5), ids(viewModel))

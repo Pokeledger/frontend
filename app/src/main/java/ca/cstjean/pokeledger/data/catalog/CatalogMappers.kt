@@ -10,7 +10,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.LocalCardError
 import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 
-// An unknown category falls back to Pokémon, the most common one; unknown finishes are ignored.
+// Missing categories stay unknown; unknown finishes are ignored.
 internal fun CatalogCardDto.toDomain(): CatalogCard {
     val finishes = availableFinishes.mapNotNull(Finish::fromApi).distinct()
     val printed = number?.takeIf { it.isNotBlank() }
@@ -24,7 +24,7 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
             printed
         },
         setName = setName,
-        category = CardCategory.fromApi(supertype) ?: CardCategory.POKEMON,
+        category = CardCategory.fromApi(supertype) ?: CardCategory.UNKNOWN,
         rarity = rarity,
         // RM-INV-03: without price keys the provider names no finish, so the three are offered.
         availableFinishes = finishes.ifEmpty { Finish.entries },

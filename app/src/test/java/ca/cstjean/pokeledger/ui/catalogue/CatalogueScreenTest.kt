@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -80,10 +81,11 @@ class CatalogueScreenTest {
         composeRule.onNodeWithTag(FilterTags.CATEGORY).performClick()
         composeRule.onNodeWithTag("${FilterTags.CATEGORY}_TRAINER").performClick()
         composeRule.onNodeWithTag(FilterTags.SET).performClick()
-        composeRule.onNodeWithText("X (non prise en charge)").assertIsDisplayed()
+        composeRule.onNodeWithTag("${FilterTags.SET}_x").assertIsNotEnabled()
+        composeRule.onNodeWithTag("${FilterTags.SET}_search").performTextInput("151")
         composeRule.onNodeWithTag("${FilterTags.SET}_sv3pt5").performClick()
 
-        assertEquals(listOf("eev"), texts)
+        assertEquals("eev", texts.first())
         assertEquals(SearchField.POKEDEX_NUMBER, field)
         assertEquals(CardCategory.TRAINER, category)
         assertEquals("sv3pt5", set)

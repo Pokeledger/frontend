@@ -1,8 +1,6 @@
 package ca.cstjean.pokeledger.ui.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
@@ -30,7 +28,6 @@ class InventoryPokemonFilterTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeInventoryRepository()
     private val catalog = FakeCatalogRepository()
-    private val pokemon = SharedPokemon(catalog)
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -41,7 +38,7 @@ class InventoryPokemonFilterTest {
     @Test
     fun theFilters_areHiddenAtFirst_andCountedOnTheirToggle() = runTest(dispatcher) {
         val viewModel =
-            InventoryViewModel(repository, SharedSets(catalog), InventoryChanges(), pokemon)
+            InventoryViewModel(repository, SharedSets(catalog), InventoryChanges())
         assertEquals(false, viewModel.state.value.filtersOpen)
 
         viewModel.toggleFilters()
@@ -56,18 +53,15 @@ class InventoryPokemonFilterTest {
     }
 
     @Test
-    fun thePokemonAreOffered_andTheChoiceIsSentWithTheOtherFilters() = runTest(dispatcher) {
+    fun theTypedNumberNeedsNoPokemonList_andIsCombinedWithTheOtherFilters() = runTest(dispatcher) {
         repository.listResult = InventoryResult.Success(
             PagedResult(listOf(Possession("p1", card(), Finish.HOLO, 2)), 1, 1)
         )
         val viewModel =
-            DuplicatesViewModel(repository, SharedSets(catalog), InventoryChanges(), pokemon)
+            DuplicatesViewModel(repository, SharedSets(catalog), InventoryChanges())
         viewModel.refresh()
         advanceUntilIdle()
-        assertEquals(
-            listOf(PokemonSpecies(25, "Pikachu"), PokemonSpecies(133, "Eevee")),
-            viewModel.state.value.pokemon
-        )
+        assertEquals(0, catalog.pokemonCalls)
 
         viewModel.onFinishChange(Finish.HOLO)
         viewModel.onPokemonChange(133)
@@ -79,9 +73,9 @@ class InventoryPokemonFilterTest {
         viewModel.clearFilters()
         advanceUntilIdle()
         assertNull(repository.filters.last().pokemon)
-        // Read once for the session; a pull reads it again.
+        // A numeric filter never downloads the catalogue just to offer choices.
         viewModel.refresh()
         advanceUntilIdle()
-        assertEquals(1, catalog.pokemonCalls)
+        assertEquals(0, catalog.pokemonCalls)
     }
 }

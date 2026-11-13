@@ -1,5 +1,7 @@
 # Catalogue — contrat frontend (P2A26E1-13, P2A26E1-77, P2A26E1-143, P2A26E1-147)
 
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+
 ## État et périmètre
 
 Le catalogue suit la maquette Évoli : onglet « Catalogue » de la barre du bas, champ « Nom de la carte »,

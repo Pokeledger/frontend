@@ -22,7 +22,6 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -539,9 +538,9 @@ class InventoryScreenTest {
         val changes = InventoryChanges()
         val sets = SharedSets(FakeCatalogRepository())
         val inventory =
-            InventoryViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
+            InventoryViewModel(repository, sets, changes)
         val duplicates =
-            DuplicatesViewModel(repository, sets, changes, SharedPokemon(FakeCatalogRepository()))
+            DuplicatesViewModel(repository, sets, changes)
         // The cards one by one (the extension view has its own tests).
         inventory.onViewChange(byCard = true)
         var cardOpen by mutableStateOf(false)

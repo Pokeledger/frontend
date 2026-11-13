@@ -1,7 +1,9 @@
 package ca.cstjean.pokeledger.data.history.mock
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
+import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
+import ca.cstjean.pokeledger.data.common.mock.MockSeed
 import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.mock.MockUserData
 import ca.cstjean.pokeledger.data.common.mock.StoredHistoryEvent
@@ -43,6 +45,7 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
         type: String?,
         order: String?
     ): Response<HistoryPageDto> {
+        val identity = server.currentIdentity()
         delay(latencyMillis)
         val size = (limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
         val kind = type?.let { HistoryType.fromApi(it) }
@@ -50,9 +53,14 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
         val unknownType = type != null && kind == null
         val unknownOrder = order != null && sorting == null
         if (unknownType || unknownOrder) return invalidQuery()
-        return server.asUser { data ->
+        return server.asUser(identity, persist = false) { data ->
+            val shown = if (identity is MockIdentity.Remote && data.history.isEmpty()) {
+                MockUserData(history = MockSeed.demoHistory())
+            } else {
+                data
+            }
             scenarioFailure<HistoryPageDto>(data.historyScenario)
-                ?: data.page(cursor, size, kind, sorting ?: HistoryOrder.NEWEST_FIRST)
+                ?: shown.page(cursor, size, kind, sorting ?: HistoryOrder.NEWEST_FIRST)
         } ?: unauthorized()
     }
 
@@ -117,7 +125,7 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
         responses.error(MockResponses.HTTP_BAD_REQUEST, "INVALID_CURSOR")
 
     companion object {
-        private const val DEFAULT_LATENCY_MILLIS = 450L
+        private const val DEFAULT_LATENCY_MILLIS = 0L
         private const val DEFAULT_LIMIT = 20
         private const val MAX_LIMIT = 50
 

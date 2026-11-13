@@ -4,6 +4,12 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.binders.BinderRepositoryImpl
 import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
 import ca.cstjean.pokeledger.data.binders.remote.BindersApi
+import ca.cstjean.pokeledger.data.binders.remote.CoreV1BinderRoutes
+import ca.cstjean.pokeledger.data.binders.remote.CoreV1BindersApi
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
+import ca.cstjean.pokeledger.data.common.mock.MockServer
+import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.domain.binders.BinderRepository
 import dagger.Binds
 import dagger.Module
@@ -27,8 +33,22 @@ object BindersModule {
     @Singleton
     fun bindersApi(
         @CoreService retrofit: Provider<Retrofit>,
-        mock: Provider<MockBindersApi>
-    ): BindersApi = if (BuildConfig.MOCK_BINDERS) mock.get() else retrofit.get().create()
+        mock: Provider<MockBindersApi>,
+        inventory: InventoryApi,
+        catalog: CatalogApi,
+        server: MockServer
+    ): BindersApi = if (BuildConfig.MOCK_BINDERS) {
+        mock.get()
+    } else {
+        val remote = retrofit.get()
+        CoreV1BindersApi(
+            remote.create<CoreV1BinderRoutes>(),
+            inventory,
+            catalog as? CoreV1CatalogApi
+                ?: CoreV1CatalogApi(remote.create(), catalog, remote.create(), server),
+            server
+        )
+    }
 }
 
 @Module

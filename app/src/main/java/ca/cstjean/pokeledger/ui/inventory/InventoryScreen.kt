@@ -112,6 +112,7 @@ data class CollectionListActions(
     val onTextChange: (String) -> Unit = {},
     val onFieldChange: (SearchField) -> Unit = {},
     val onSetChange: (String?) -> Unit = {},
+    val onRequestSets: () -> Unit = {},
     val onRarityChange: (String?) -> Unit = {},
     val onFinishChange: (Finish?) -> Unit = {},
     val onPokemonChange: (Int?) -> Unit = {},
@@ -145,6 +146,7 @@ private fun CollectionListViewModel.actions(
     onTextChange = ::onTextChange,
     onFieldChange = ::onFieldChange,
     onSetChange = ::onSetChange,
+    onRequestSets = ::requestSets,
     onRarityChange = ::onRarityChange,
     onFinishChange = ::onFinishChange,
     onPokemonChange = ::onPokemonChange,
@@ -513,6 +515,7 @@ private fun DuplicatesTab(state: InventoryUiState, actions: CollectionListAction
                 ),
                 actions = CardFilterActions(
                     onSet = actions.onSetChange,
+                    onRequestSets = actions.onRequestSets,
                     onRarity = actions.onRarityChange,
                     onFinish = actions.onFinishChange,
                     onPokemon = actions.onPokemonChange

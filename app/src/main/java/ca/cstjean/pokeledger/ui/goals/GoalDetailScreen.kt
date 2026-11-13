@@ -118,6 +118,9 @@ fun GoalDetailScreen(
             }
         )
         val failure = state.failure
+        if (state.isLoading && goal != null) {
+            LoadingLine(stringResource(R.string.goal_detail_loading), GoalDetailTags.LOADING)
+        }
         when {
             state.notFound -> InfoPanel(
                 title = stringResource(R.string.goal_detail_not_found),
@@ -125,7 +128,7 @@ fun GoalDetailScreen(
                 tag = GoalDetailTags.NOT_FOUND
             )
 
-            state.isLoading ->
+            state.isLoading && goal == null ->
                 LoadingLine(stringResource(R.string.goal_detail_loading), GoalDetailTags.LOADING)
 
             goal == null && failure != null ->

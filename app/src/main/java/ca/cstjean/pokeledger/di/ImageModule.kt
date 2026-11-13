@@ -34,7 +34,7 @@ object ImageModule {
                 OkHttpNetworkFetcherFactory(
                     callFactory = {
                         OkHttpClient.Builder().apply {
-                            if (BuildConfig.MOCK_INVENTORY) {
+                            if (BuildConfig.MOCK_INVENTORY || BuildConfig.MOCK_PHOTOS) {
                                 addInterceptor(MockPhotoInterceptor(mockPhotos.get()))
                             }
                         }.build()

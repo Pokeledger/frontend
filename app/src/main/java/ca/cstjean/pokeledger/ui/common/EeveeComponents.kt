@@ -204,13 +204,17 @@ fun <T> FilterChipMenu(
     /** The chip fills the width it is given, its text centred (a row of chips of the same size). */
     fill: Boolean = false,
     /** A fixed height, the text centred in it (to sit level with other controls of that height). */
-    chipHeight: Dp? = null
+    chipHeight: Dp? = null,
+    onOpen: () -> Unit = {}
 ) {
     var open by remember { mutableStateOf(false) }
     val chosen = options.firstOrNull { it.value != null && it.value == selected }
     Box(modifier = modifier) {
         Surface(
-            onClick = { open = true },
+            onClick = {
+                onOpen()
+                open = true
+            },
             shape = RoundedCornerShape(10.dp),
             color = if (chosen != null) {
                 MaterialTheme.colorScheme.primary

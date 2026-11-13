@@ -92,6 +92,9 @@ interface GoalRepository {
 
     suspend fun get(id: String): GoalResult
 
+    /** Card strips following a list read can share its completed inventory projection. */
+    suspend fun getForList(id: String): GoalResult = get(id)
+
     suspend fun setOptions(): SetOptionsResult
 
     suspend fun create(draft: GoalDraft): SaveGoalResult

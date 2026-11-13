@@ -66,6 +66,8 @@ sealed interface ReorderResult {
     /** The binder no longer holds exactly these cards (changed elsewhere): it has to be read again. */
     data object OutOfDate : ReorderResult
 
+    data object PartiallySaved : ReorderResult
+
     data object NotFound : ReorderResult
 
     data class Failed(val failure: RequestFailure) : ReorderResult

@@ -64,7 +64,6 @@ class SetInventoryViewModel @Inject constructor(private val repository: Inventor
         val ticket = ++generation
         mutableState.update {
             it.copy(
-                items = emptyList(),
                 isLoading = true,
                 isLoadingMore = false,
                 page = 0,

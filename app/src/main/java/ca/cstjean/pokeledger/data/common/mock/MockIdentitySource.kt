@@ -8,7 +8,7 @@ import javax.inject.Provider
 sealed interface MockIdentity {
     data class Simulated(val token: String) : MockIdentity
 
-    data class Remote(val userId: String) : MockIdentity
+    data class Remote(val userId: String, val sessionKey: String? = null) : MockIdentity
 }
 
 fun interface MockIdentitySource {
@@ -25,7 +25,17 @@ class SessionMockIdentitySource(
         return if (mockAuth) {
             manager.token?.let { MockIdentity.Simulated(it) }
         } else {
-            (manager.state.value as? SessionState.SignedIn)?.let { MockIdentity.Remote(it.user.id) }
+            (manager.state.value as? SessionState.SignedIn)?.let {
+                MockIdentity.Remote(
+                    it.user.id,
+                    manager.token?.let { token ->
+                        java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(token.toByteArray()).joinToString("") { byte ->
+                                "%02x".format(byte)
+                            }
+                    }
+                )
+            }
         }
     }
 }

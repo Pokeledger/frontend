@@ -130,6 +130,12 @@ internal fun AddToBinderPanel(
 
 @Composable
 private fun PickerStatus(state: CardBindersUiState, actions: CardBinderActions) {
+    if (state.isLoading && state.binders.isNotEmpty()) {
+        ca.cstjean.pokeledger.ui.common.LoadingLine(
+            stringResource(R.string.card_binder_loading),
+            CardBinderTags.PICKER_LOADING
+        )
+    }
     state.placedIn?.let {
         Text(
             text = stringResource(R.string.card_binder_placed, it),
@@ -198,10 +204,9 @@ private fun SearchFooter(state: CardBindersUiState) {
             modifier = Modifier.testTag(CardBinderTags.PICKER_SEARCH_FAILURE)
         )
 
-        state.isSearching -> Text(
-            text = stringResource(R.string.card_binder_searching),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(CardBinderTags.PICKER_SEARCHING)
+        state.isSearching -> ca.cstjean.pokeledger.ui.common.LoadingLine(
+            stringResource(R.string.card_binder_searching),
+            CardBinderTags.PICKER_SEARCHING
         )
 
         state.results?.isEmpty() == true -> Text(
@@ -236,8 +241,9 @@ private fun BinderChoice(
                 enabled = state.placingIn == null,
                 modifier = Modifier.testTag(CardBinderTags.place(binder.id))
             ) {
-                Text(
-                    stringResource(
+                ca.cstjean.pokeledger.ui.common.BusyLabel(
+                    busy = state.placingIn == binder.id,
+                    text = stringResource(
                         if (state.placingIn == binder.id) {
                             R.string.card_binder_adding
                         } else {

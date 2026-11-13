@@ -385,6 +385,7 @@
     <string name="scan_manual">Search by hand</string>
     <string name="card_image_description">Picture of the card %1$s</string>
     <string name="card_image_missing">No picture</string>
+    <string name="card_image_loading">Loading image…</string>
     <!-- Goals and wishlist (P2A26E1-37), progress. -->
     <string name="goals_title">Goals</string>
     <string name="goals_create">+ Create</string>
@@ -597,4 +598,20 @@
     <string name="inventory_export_download_error">Could not download the inventory. Try again.</string>
     <string name="inventory_export_write_error">Could not save the file. Try again.</string>
     <string name="inventory_export_picker_error">The document picker is unavailable. Try again.</string>
+    <string name="binder_order_partial">The order may have been partially saved. The binder is reloaded before another attempt.</string>
+    <string name="manual_verification_set_hint">This set is only used to check the catalog. Your personal card will not belong to an official set.</string>
+    <string name="manual_verification_set">Set to check</string>
+    <string name="manual_reload_sets">Reload sets</string>
+    <string name="manual_loading_sets">Loading…</string>
+    <string name="manual_set_required">Choose a set to check the catalog.</string>
+    <string name="category_unknown">Not provided</string>
+    <string name="recovery_demo_notice">Demo flow: it does not change the password of your server account.</string>
+    <string name="more_local_photos_notice">Personal photos currently stay on this phone. Goals, history and export are still demos.</string>
+    <string name="manual_label_number_required">Collector number</string>
+    <string name="manual_number_required">The collector number is required.</string>
+    <string name="filter_pokemon_number">National Pokédex number</string>
+    <string name="filter_set_search">Search for an expansion</string>
+    <string name="filter_set_all">Entire catalogue</string>
+    <string name="filter_set_clear_search">Clear search</string>
+    <string name="history_demo_notice">Demo data — simulated history.</string>
 </resources>

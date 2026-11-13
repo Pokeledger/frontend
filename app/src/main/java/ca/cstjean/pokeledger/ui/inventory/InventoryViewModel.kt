@@ -3,10 +3,8 @@ package ca.cstjean.pokeledger.ui.inventory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.catalog.SharedSets
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -39,13 +37,11 @@ import kotlinx.coroutines.launch
 class InventoryViewModel @Inject constructor(
     repository: InventoryRepository,
     sets: SharedSets,
-    changes: InventoryChanges,
-    pokemon: SharedPokemon
+    changes: InventoryChanges
 ) : CollectionListViewModel(
     repository,
     sets,
     changes,
-    pokemon,
     fixedQuantity = null,
     withSummary = false,
     withShelves = true
@@ -59,13 +55,11 @@ class InventoryViewModel @Inject constructor(
 class DuplicatesViewModel @Inject constructor(
     repository: InventoryRepository,
     sets: SharedSets,
-    changes: InventoryChanges,
-    pokemon: SharedPokemon
+    changes: InventoryChanges
 ) : CollectionListViewModel(
     repository,
     sets,
     changes,
-    pokemon,
     fixedQuantity = QuantityFilter.DUPLICATES,
     withSummary = true,
     withShelves = false
@@ -91,8 +85,6 @@ abstract class CollectionListViewModel(
     private val repository: InventoryRepository,
     private val sets: SharedSets,
     private val changes: InventoryChanges,
-    /** The Pokémon of the Pokémon filter (P2A26E1-147), read once for both tabs. */
-    private val pokemonSource: SharedPokemon,
     private val fixedQuantity: QuantityFilter?,
     private val withSummary: Boolean,
     private val withShelves: Boolean
@@ -112,7 +104,6 @@ abstract class CollectionListViewModel(
     private var summaryJob: Job? = null
     private var generation = 0
     private var setsLoaded = false
-    private var pokemonLoaded = false
 
     // « Par carte »: the sort used last, and the view the user had before ordering by quantity.
     private var cardSort = InventorySort.NAME
@@ -149,8 +140,7 @@ abstract class CollectionListViewModel(
 
     /** Loads the first page again, blocking the previous pagination (« Réessayer »). */
     fun refresh() {
-        if (!setsLoaded && !withShelves) loadSets()
-        if (!pokemonLoaded) loadPokemon()
+        if (!setsLoaded && !withShelves && fixedQuantity == null) loadSets()
         load(debounce = false)
     }
 
@@ -170,8 +160,7 @@ abstract class CollectionListViewModel(
             refresh()
             return
         }
-        if (!withShelves) loadSets(force = true)
-        loadPokemon(force = true)
+        if (!withShelves && (setsLoaded || fixedQuantity == null)) loadSets(force = true)
         loadJob?.cancel()
         val ticket = ++generation
         loadedVersion = changes.version
@@ -283,7 +272,16 @@ abstract class CollectionListViewModel(
     }
 
     private fun change(debounce: Boolean = false, edit: InventoryFilter.() -> InventoryFilter) {
-        mutableState.update { it.copy(filter = it.filter.edit()) }
+        val filter = mutableState.value.filter.edit()
+        if (filter == mutableState.value.filter) return
+        mutableState.update {
+            val sameView = (filter.sort == InventorySort.SET) == it.isByExtension || !withShelves
+            it.copy(
+                filter = filter,
+                items = if (sameView) it.items else emptyList(),
+                shelves = if (sameView) it.shelves else emptyList()
+            )
+        }
         load(debounce)
     }
 
@@ -301,8 +299,8 @@ abstract class CollectionListViewModel(
         mutableState.update {
             it.copy(
                 listId = it.listId + 1,
-                items = emptyList(),
-                shelves = emptyList(),
+                items = if (error == null) it.items else emptyList(),
+                shelves = if (error == null) it.shelves else emptyList(),
                 isLoading = error == null,
                 isRefreshing = false,
                 isLoadingMore = false,
@@ -311,7 +309,8 @@ abstract class CollectionListViewModel(
                 failure = null,
                 inputError = error,
                 summary = null,
-                summaryFailed = false
+                summaryFailed = false,
+                summaryLoading = false
             )
         }
         if (error != null) return
@@ -390,15 +389,24 @@ abstract class CollectionListViewModel(
     private fun loadSummary(ticket: Int, request: InventoryFilter) {
         if (!withSummary) return
         summaryJob?.cancel()
+        mutableState.update { it.copy(summaryLoading = true) }
         summaryJob = viewModelScope.launch {
             val result = repository.summary(request)
             if (ticket != generation) return@launch
             mutableState.update {
                 when (result) {
                     is SummaryResult.Success ->
-                        it.copy(summary = result.summary, summaryFailed = false)
+                        it.copy(
+                            summary = result.summary,
+                            summaryFailed = false,
+                            summaryLoading = false
+                        )
 
-                    is SummaryResult.Failed -> it.copy(summary = null, summaryFailed = true)
+                    is SummaryResult.Failed -> it.copy(
+                        summary = null,
+                        summaryFailed = true,
+                        summaryLoading = false
+                    )
                 }
             }
         }
@@ -420,23 +428,20 @@ abstract class CollectionListViewModel(
 
     // The extension filter works without them: it is only empty until they arrive.
     // A forced read (a pull) that fails keeps the extensions already shown.
+
+    /** Doubles need extensions only when their extension filter is opened. */
+    fun requestSets() {
+        if (!setsLoaded && !mutableState.value.setsLoading) loadSets()
+    }
+
     private fun loadSets(force: Boolean = false) {
+        mutableState.update { it.copy(setsLoading = true) }
         viewModelScope.launch {
             val result = sets.get(force)
+            mutableState.update { it.copy(setsLoading = false) }
             if (result is SetsResult.Success) {
                 setsLoaded = true
                 mutableState.update { it.copy(sets = result.sets) }
-            }
-        }
-    }
-
-    // Like the extensions: the filter works without them, it is only empty until they arrive.
-    private fun loadPokemon(force: Boolean = false) {
-        viewModelScope.launch {
-            val result = pokemonSource.get(force)
-            if (result is PokemonResult.Success) {
-                pokemonLoaded = true
-                mutableState.update { it.copy(pokemon = result.pokemon) }
             }
         }
     }

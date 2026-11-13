@@ -41,13 +41,11 @@ import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTile
-import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.finishLabel
-import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 // Content of a list of the Collection (Inventaire or Doubles): its controls, states, grid or shelves, doubles.
 
@@ -83,6 +81,11 @@ internal fun DuplicatesSummary(state: InventoryUiState) {
         .padding(vertical = 4.dp)
         .semantics { liveRegion = LiveRegionMode.Polite }
     when {
+        state.summaryLoading && !state.isLoading && !state.isRefreshing -> LoadingLine(
+            stringResource(R.string.duplicates_loading),
+            "duplicates_summary_loading"
+        )
+
         summary != null -> Text(
             text = duplicatesSummaryText(summary),
             style = MaterialTheme.typography.titleSmall,
@@ -153,7 +156,17 @@ internal fun PullToRefreshList(
                     }
                 )
         ) {
-            fullWidth(HEADER_KEY, edge) { header() }
+            fullWidth(HEADER_KEY, edge) {
+                Column {
+                    header()
+                    if (state.setsLoading && !state.isLoading && !state.isRefreshing) {
+                        LoadingLine(
+                            stringResource(R.string.inventory_loading),
+                            "inventory_filters_loading"
+                        )
+                    }
+                }
+            }
             listBody(state, actions, prefix, edge)
         }
         ScrollToTopButton(
@@ -188,10 +201,18 @@ private fun LazyGridScope.listBody(
 ) {
     val failure = state.failure
     val inset = Modifier.padding(horizontal = 16.dp)
+    if (state.isLoading && !state.isEmptyList) {
+        fullWidth("refreshing", edge) {
+            LoadingLine(
+                stringResource(textsOf(prefix).loading),
+                InventoryTags.of(prefix, "loading")
+            )
+        }
+    }
     when {
         state.inputError != null -> Unit
 
-        state.isLoading -> fullWidth("loading", edge) {
+        state.isLoading && state.isEmptyList -> fullWidth("loading", edge) {
             LoadingLine(
                 stringResource(textsOf(prefix).loading),
                 InventoryTags.of(prefix, "loading")
@@ -233,7 +254,7 @@ private fun LazyGridScope.listBody(
 
         state.isByExtension -> shelves(state, actions)
 
-        else -> cards(state, actions, prefix, inset)
+        else -> cards(state, actions, prefix)
     }
 }
 
@@ -246,7 +267,9 @@ private fun LazyGridScope.shelves(state: InventoryUiState, actions: CollectionLi
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            state.failure?.let { ErrorBanner(stringResource(requestFailureMessage(it))) }
+            state.failure?.let {
+                FailureWithRetry(it, actions.onRetry, InventoryTags.ERROR, InventoryTags.RETRY)
+            }
             if (state.hasMore) {
                 BusyButton(
                     text = stringResource(R.string.inventory_load_more),
@@ -263,16 +286,17 @@ private fun LazyGridScope.shelves(state: InventoryUiState, actions: CollectionLi
 private fun LazyGridScope.cards(
     state: InventoryUiState,
     actions: CollectionListActions,
-    prefix: String,
-    inset: Modifier
+    prefix: String
 ) {
     val isDuplicates = prefix == InventoryTags.DUPLICATES
     // A failed refresh or page keeps the cards: the error is above them, where it is seen.
     state.failure?.let {
         fullWidth("error", GRID_EDGE) {
-            ErrorBanner(
-                stringResource(requestFailureMessage(it)),
-                inset.testTag(InventoryTags.of(prefix, "error"))
+            FailureWithRetry(
+                it,
+                actions.onRetry,
+                InventoryTags.of(prefix, "error"),
+                InventoryTags.of(prefix, "retry")
             )
         }
     }

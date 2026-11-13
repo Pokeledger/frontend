@@ -29,6 +29,8 @@ sealed interface OrderError {
     /** The binder changed elsewhere since it was read: it has to be read again. */
     data object OutOfDate : OrderError
 
+    data object PartiallySaved : OrderError
+
     data class Request(val failure: RequestFailure) : OrderError
 }
 
@@ -100,7 +102,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
         loadJob?.cancel()
         mutableState.update {
             it.copy(
-                isLoading = it.entries.isEmpty(),
+                isLoading = true,
                 failure = null,
                 pendingSort = sort.takeIf { asked -> asked != it.sort }
             )
@@ -110,7 +112,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
                 is BinderResult.Success -> mutableState.update {
                     // A read that ends while the placement is open must not change what is being moved.
                     if (it.isEditing) {
-                        it.copy(pendingSort = null)
+                        it.copy(pendingSort = null, isLoading = false)
                     } else {
                         it.withBinder(result.binder).copy(sort = sort, pendingSort = null)
                     }
@@ -214,6 +216,18 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
                             draft = emptyList(),
                             isSaving = false,
                             orderError = OrderError.OutOfDate
+                        )
+                    }
+                    load()
+                }
+
+                ReorderResult.PartiallySaved -> {
+                    mutableState.update {
+                        it.copy(
+                            isEditing = false,
+                            draft = emptyList(),
+                            isSaving = false,
+                            orderError = OrderError.PartiallySaved
                         )
                     }
                     load()

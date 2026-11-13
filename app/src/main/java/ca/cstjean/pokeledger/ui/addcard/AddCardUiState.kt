@@ -28,12 +28,16 @@ sealed interface AddFailure {
 enum class ManualNotice {
     /** The provider did not answer: never shown as "not listed". */
     UNAVAILABLE,
+    SET_REQUIRED,
     VERIFICATION_EXPIRED
 }
 
 /** The card the user types when it is absent from the catalog. */
 data class ManualUiState(
     val draft: LocalCardDraft = LocalCardDraft(),
+    val usesRealLocalCards: Boolean = false,
+    val sets: List<ca.cstjean.pokeledger.domain.catalog.CardSet> = emptyList(),
+    val isLoadingSets: Boolean = false,
     val errors: Map<LocalCardField, LocalCardError> = emptyMap(),
     val isChecking: Boolean = false,
     /** Catalog cards found by the verification: the user should pick one of them. */

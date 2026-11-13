@@ -148,20 +148,24 @@ fun BusyButton(
     modifier: Modifier = Modifier
 ) {
     Button(onClick = onClick, enabled = !busy, modifier = modifier.fillMaxWidth()) {
+        BusyLabel(if (busy) busyText else text, busy)
+    }
+}
+
+/** A compact request indicator that also fits dialog and outlined buttons. */
+@Composable
+fun BusyLabel(text: String, busy: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         if (busy) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = LocalContentColor.current
-                )
-                Text(busyText)
-            }
-        } else {
-            Text(text)
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = LocalContentColor.current
+            )
         }
+        Text(text)
     }
 }

@@ -90,7 +90,7 @@ class CardDetailViewModel @Inject constructor(
 
     /** Reads the possessions again (after an addition, for example). */
     fun refresh() {
-        reload(preserveOwned = false)
+        reload(preserveOwned = true)
     }
 
     private fun reload(preserveOwned: Boolean) {

@@ -50,7 +50,11 @@ data class CardSetDto(
 data class CardSetListDto(val items: List<CardSetDto>)
 
 @Serializable
-data class VerifyRequestDto(val name: String, val collectorNumber: String? = null)
+data class VerifyRequestDto(
+    val name: String,
+    val collectorNumber: String? = null,
+    val setId: String? = null
+)
 
 @Serializable
 data class VerifyResponseDto(

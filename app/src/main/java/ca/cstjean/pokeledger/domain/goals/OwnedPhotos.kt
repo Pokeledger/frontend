@@ -4,8 +4,10 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
-import ca.cstjean.pokeledger.domain.inventory.Possession
 import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -62,30 +64,37 @@ class OwnedPhotos internal constructor(
         return all.copy(photos = all.photos.filterKeys { it in cardIds })
     }
 
-    private suspend fun readAll(): Result {
-        val possessions = mutableListOf<Possession>()
-        var page = 1
-        var more = true
-        var complete = true
-        while (more) {
-            val result = inventory.list(page = page, pageSize = PAGE_SIZE)
-            val items = (result as? InventoryResult.Success)?.possessions?.items.orEmpty()
-            possessions += items
-            complete = result is InventoryResult.Success
-            // The total counts possessions: done once the pages cover it, a page comes back empty, or fails.
-            more = items.isNotEmpty() &&
-                page.toLong() * PAGE_SIZE < (result as InventoryResult.Success).possessions.total
-            page++
+    private suspend fun readAll(): Result = coroutineScope {
+        val first = inventory.list(page = 1, pageSize = PAGE_SIZE)
+        val initial = (first as? InventoryResult.Success)?.possessions
+            ?: return@coroutineScope Result(emptyMap(), complete = false)
+        val possessions = initial.items.toMutableList()
+        var complete = initial.total == 0 || initial.items.isNotEmpty()
+        val pages = (initial.total.toLong() + PAGE_SIZE - 1) / PAGE_SIZE
+        for (batch in (2..pages.toInt()).chunked(CONCURRENT_READS)) {
+            if (!complete) break
+            val results = batch.map { page ->
+                async { inventory.list(page = page, pageSize = PAGE_SIZE) }
+            }.awaitAll()
+            results.forEach { result ->
+                val next = (result as? InventoryResult.Success)?.possessions
+                complete = complete && next != null && next.total == initial.total &&
+                    next.items.isNotEmpty()
+                possessions += next?.items.orEmpty()
+            }
         }
+        complete = complete && possessions.size == initial.total &&
+            possessions.map { it.id }.toSet().size == initial.total
         val photos = OwnedCard.group(possessions)
             .mapNotNull { owned -> owned.photoUrl?.let { owned.card.id to it } }
             .toMap()
-        return Result(photos, complete)
+        Result(photos, complete)
     }
 
     private companion object {
         /** The largest page the inventory gives. */
         const val PAGE_SIZE = 50
+        const val CONCURRENT_READS = 4
 
         /**
          * How long a reading is kept. The life of a signed photo URL is not set by the backend yet

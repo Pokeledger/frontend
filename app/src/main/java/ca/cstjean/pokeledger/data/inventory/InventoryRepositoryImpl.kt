@@ -2,11 +2,14 @@ package ca.cstjean.pokeledger.data.inventory
 
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.catalog.localCardErrors
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem
 import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
+import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
@@ -42,6 +45,31 @@ class InventoryRepositoryImpl @Inject constructor(
     private val caller: ApiCaller,
     private val changes: InventoryChanges
 ) : InventoryRepository {
+
+    override val preparesLocalCards: Boolean get() = api is CoreV1InventoryApi
+
+    override suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult {
+        val real = api as? CoreV1InventoryApi ?: return AddResult.Failed(RequestFailure.SERVER)
+        val outcome = changing {
+            real.addLocal(
+                CoreV1LocalItem(
+                    draft.name.trim(),
+                    draft.collectorNumber.trim(),
+                    draft.verificationSetId,
+                    finish.apiValue,
+                    quantity
+                )
+            )
+        }
+        return when (outcome) {
+            is ApiOutcome.Success -> outcome.body.toDomain()?.let { AddResult.Success(it) }
+                ?: AddResult.Failed(RequestFailure.SERVER)
+
+            is ApiOutcome.Rejected -> outcome.error.toAddResult()
+
+            is ApiOutcome.Failed -> AddResult.Failed(outcome.failure)
+        }
+    }
 
     override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
         // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
@@ -168,6 +196,17 @@ class InventoryRepositoryImpl @Inject constructor(
         draft: LocalCardDraft,
         verificationId: String
     ): CreateCardResult {
+        if (preparesLocalCards) {
+            return CreateCardResult.Created(
+                CatalogCardDto(
+                    id = "pending-local-card",
+                    name = draft.name.trim(),
+                    number = draft.collectorNumber.trim(),
+                    isLocal = true,
+                    availableFinishes = Finish.entries.map { it.apiValue }
+                ).toDomain()
+            )
+        }
         val request = LocalCardRequestDto(
             name = draft.name.trim(),
             collectorNumber = draft.collectorNumber.trim().ifEmpty { null },

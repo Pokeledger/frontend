@@ -39,6 +39,7 @@ fun sortLabel(sort: BinderSort): Int = when (sort) {
 
 @StringRes
 fun orderErrorMessage(error: OrderError): Int = when (error) {
+    OrderError.PartiallySaved -> R.string.binder_order_partial
     OrderError.OutOfDate -> R.string.binder_order_out_of_date
     is OrderError.Request -> requestFailureMessage(error.failure)
 }

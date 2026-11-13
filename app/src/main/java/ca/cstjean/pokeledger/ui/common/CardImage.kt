@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +32,7 @@ import coil3.compose.SubcomposeAsyncImage
 /**
  * The picture of a card, in the 5:7 proportion of a Pokémon card: the user's own photo of the copy
  * ([photoUrl]) when there is one, otherwise the catalog picture ([imageUrl]). Without a picture, or while it
- * loads or fails to load, a neutral frame says so (no fake picture, P2A26E1-147): a missing picture never
+ * fails to load, a neutral frame says so. A pending image has a small spinner: a missing picture never
  * blocks the choice of a card. A holo or reverse [finish] adds its shine over the picture or the frame.
  */
 @Composable
@@ -63,7 +65,7 @@ fun CardImage(
                     stringResource(R.string.card_image_description, cardName)
                 },
                 contentScale = ContentScale.Fit,
-                loading = { ImagePlaceholder(Modifier.fillMaxSize(), dashed) },
+                loading = { ImagePlaceholder(Modifier.fillMaxSize(), dashed, loading = true) },
                 error = { ImagePlaceholder(Modifier.fillMaxSize(), dashed) },
                 modifier = Modifier
                     .fillMaxSize()
@@ -75,8 +77,9 @@ fun CardImage(
 
 // A neutral frame; its text only when it fits (a thumbnail of a list keeps it for screen readers).
 @Composable
-private fun ImagePlaceholder(modifier: Modifier, dashed: Boolean) {
+private fun ImagePlaceholder(modifier: Modifier, dashed: Boolean, loading: Boolean = false) {
     val missing = stringResource(R.string.card_image_missing)
+    val waiting = stringResource(R.string.card_image_loading)
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = if (dashed) {
@@ -99,7 +102,13 @@ private fun ImagePlaceholder(modifier: Modifier, dashed: Boolean) {
             .testTag(CardImageTags.PLACEHOLDER)
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            if (maxWidth >= CardFrame.MIN_TEXT_WIDTH) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp).semantics { contentDescription = waiting },
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            } else if (maxWidth >= CardFrame.MIN_TEXT_WIDTH) {
                 Text(
                     text = missing,
                     style = MaterialTheme.typography.labelSmall,

@@ -4,9 +4,12 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
+import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.inventory.CardPhotoRepositoryImpl
 import ca.cstjean.pokeledger.data.inventory.InventoryRepositoryImpl
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.inventory.CardPhotoRepository
@@ -32,8 +35,19 @@ object CollectionModule {
     @Singleton
     fun catalogApi(
         @CoreService retrofit: Provider<Retrofit>,
-        mock: Provider<MockCatalogApi>
-    ): CatalogApi = if (BuildConfig.MOCK_CATALOG) mock.get() else retrofit.get().create()
+        mock: Provider<MockCatalogApi>,
+        server: MockServer
+    ): CatalogApi = if (BuildConfig.MOCK_CATALOG) {
+        mock.get()
+    } else {
+        val remote = retrofit.get().create<CatalogApi>()
+        CoreV1CatalogApi(
+            remote,
+            if (BuildConfig.MOCK_SCAN) mock.get() else remote,
+            retrofit.get().create(),
+            server
+        )
+    }
 
     /**
      * Mock switch of the inventory feature (`pokeledger.mock.inventory`), same removal as the catalog.
@@ -43,8 +57,22 @@ object CollectionModule {
     @Singleton
     fun inventoryApi(
         @CoreService retrofit: Provider<Retrofit>,
-        mock: Provider<MockInventoryApi>
-    ): InventoryApi = if (BuildConfig.MOCK_INVENTORY) mock.get() else retrofit.get().create()
+        mock: Provider<MockInventoryApi>,
+        server: MockServer,
+        catalog: Provider<CatalogApi>
+    ): InventoryApi = if (BuildConfig.MOCK_INVENTORY) {
+        mock.get()
+    } else {
+        val remote = retrofit.get().create<InventoryApi>()
+        CoreV1InventoryApi(
+            remote,
+            if (BuildConfig.MOCK_PHOTOS) mock.get() else remote,
+            server,
+            retrofit.get().create(),
+            if (BuildConfig.MOCK_EXPORT) mock.get() else remote,
+            catalog.get() as? CoreV1CatalogApi
+        )
+    }
 }
 
 @Module
