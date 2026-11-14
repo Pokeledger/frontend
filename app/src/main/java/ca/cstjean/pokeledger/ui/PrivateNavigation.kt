@@ -335,7 +335,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                 duplicates = duplicates,
                                 selected = collectionTab,
                                 onSelectTab = { collectionTab = it },
-                                // « + Ajouter » leads to the catalogue: a card is chosen there, then « Ajouter à ma collection ».
+                                // « + Ajouter » opens the catalogue (then « Ajouter à ma collection »).
                                 onAdd = { select(MainTab.CATALOGUE) },
                                 onOpenCard = { openCard(it.card) },
                                 onOpenSet = {
