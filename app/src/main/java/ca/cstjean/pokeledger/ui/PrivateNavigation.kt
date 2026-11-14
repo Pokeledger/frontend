@@ -365,7 +365,12 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         flowId = scanFlow,
                         onClose = { select(MainTab.COLLECTION) },
                         onPick = { openAdd(it, fromScan = true) },
-                        onManualSearch = { openAdd(null, it, fromScan = true) }
+                        // « Rechercher à la main » opens the catalogue, like « + Ajouter » of the collection,
+                        // searching for the name that was read, if any.
+                        onManualSearch = { name ->
+                            if (name.isNotBlank()) catalogue.onTextChange(name)
+                            select(MainTab.CATALOGUE)
+                        }
                     )
 
                     MainTab.GOALS -> {

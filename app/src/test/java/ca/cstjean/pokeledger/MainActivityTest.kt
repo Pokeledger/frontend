@@ -261,17 +261,15 @@ class MainActivityTest {
     }
 
     @Test
-    fun theScanTab_opensTheManualSearch() {
+    fun theScanManualSearch_opensTheCatalogue_likeTheInventoryAddButton() {
         signInAsAsh()
         open(MainTab.SCAN)
         waitForTag(ScanTags.MANUAL)
 
         activityRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
-        waitForTag(AddCardTags.QUERY)
+        waitForTag(CatalogueTags.set("sv3pt5"))
         back()
 
-        waitForTag(ScanTags.MANUAL)
-        back()
         waitForTag(InventoryTags.SEARCH)
     }
 
