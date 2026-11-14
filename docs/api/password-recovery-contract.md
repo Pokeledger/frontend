@@ -2,7 +2,7 @@
 
 P2A26E1-130, frontend P2A26E1-132. **Proposition frontend, backend non implémenté et Q27
 non détaillée dans l’export du ticket.** Les choix ci-dessous restent à confirmer par l’équipe.
-Ce document complète [`docs/api/auth.md`](docs/api/auth.md), sans modifier son contrat publié.
+Ce document complète [`docs/api/auth.md`](auth.md), sans modifier son contrat publié.
 
 ## Parcours
 

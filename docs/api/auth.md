@@ -10,7 +10,7 @@ de manière sécurisée » (frontend P2A26E1-68, backend P2A26E1-8). Service : *
 > Ce que l'application fait déjà de ce contrat : voir [État dans l'application](#état-dans-lapplication).
 >
 > Récupération du mot de passe (P2A26E1-132) : les ajouts **proposés**, non publiés par le backend,
-> sont séparés dans [`password-recovery-contract.md`](../../password-recovery-contract.md).
+> sont séparés dans [`docs/api/password-recovery-contract.md`](password-recovery-contract.md).
 
 ## Parcours
 

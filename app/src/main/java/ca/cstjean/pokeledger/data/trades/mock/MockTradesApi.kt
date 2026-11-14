@@ -40,7 +40,7 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated friends and trades of Core (N3.3–N3.9, trades-contract.md), shared by every account of the
+ * Simulated friends and trades of Core (N3.3–N3.9, docs/api/trades-contract.md), shared by every account of the
  * [MockServer]. Rules chosen by the PO: a private profile and its offers are seen by its friends only; every copy
  * may be offered, personal cards never; an accepted proposal may still be cancelled by either participant, which
  * withdraws the contact. No stock is ever changed by a trade.

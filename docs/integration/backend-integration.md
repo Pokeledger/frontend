@@ -18,11 +18,11 @@ Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` 
 | Photos et couverture | Simulées sur ce téléphone | Fichiers privés locaux liés au compte et aux possessions réelles; aucun envoi de photo à Core |
 | Export CSV | Simulé depuis inventaire réel | Relecture complète puis génération locale; aucune route d’export livrée |
 | Mot de passe oublié | Parcours simulé | Ne réinitialise aucun compte Auth réel |
-| Profil (N3.1–N3.2) | Simulé | `GET/PATCH /profiles/me`, `GET /profiles/{id}` proposés sur Core; [profile-contract.md](profile-contract.md) |
-| Amis et échanges (N3.3–N3.9) | Simulés, stock réel relu | [trades-contract.md](trades-contract.md); aucune modification de stock par un échange |
-| Import CSV et statistiques (N2) | Simulés, stock réel relu et écrit par `POST /collection/items` | [collection-tools-contract.md](collection-tools-contract.md); import non atomique tant que Core n’a pas N2.2 |
+| Profil (N3.1–N3.2) | Simulé | `GET/PATCH /profiles/me`, `GET /profiles/{id}` proposés sur Core; [profile-contract.md](../api/profile-contract.md) |
+| Amis et échanges (N3.3–N3.9) | Simulés, stock réel relu | [trades-contract.md](../api/trades-contract.md); aucune modification de stock par un échange |
+| Import CSV et statistiques (N2) | Simulés, stock réel relu et écrit par `POST /collection/items` | [collection-tools-contract.md](../api/collection-tools-contract.md); import non atomique tant que Core n’a pas N2.2 |
 | Langue FR/EN (A4) | Local au téléphone | Aucune API; `LocaleManager` dès Android 13 |
-| Estimation de valeur | Prix fictifs sur possessions réelles | Plus › Valeur de la collection; source/date, inconnus exclus du total; aucune route de prix livrée ([contrat proposé](valuation-contract.md)) |
+| Estimation de valeur | Prix fictifs sur possessions réelles | Plus › Valeur de la collection; source/date, inconnus exclus du total; aucune route de prix livrée ([contrat proposé](../api/valuation-contract.md)) |
 
 Les réglages et les limites de release sont détaillés plus bas. Le mode `-Ppokeledger.testMocks=true` est réservé aux tests de parcours/CI; ce n’est pas le build utilisé pour les mesures Galaxy.
 
@@ -133,9 +133,9 @@ Les lectures complètes de possessions rejettent aussi les identifiants répét�
 
 Preuves locales ignorées : `build/integration-evidence/overnight-galaxy-test3.log`, `overnight-galaxy-timings.log`, `overnight-galaxy-proof/`, `overnight-latency-unit2.log`. L’outil auxiliaire `.test` est désinstallé; l’APK normal reste installé, données conservées.
 
-Après les changements CI : **1 251 tests complets réussis**, aucun échec ni test ignoré, couverture **95,98 %**, récupération **100 %**, analyses vertes, en **4 min 35 s** sur le poste avec 3 Go de tas Gradle et deux workers. Le test HTTP réel était activé. Voir [`ci-performance.md`](ci-performance.md) pour distinguer ce résultat local du runner distant et de la revue Claude inchangée.
+Après les changements CI : **1 251 tests complets réussis**, aucun échec ni test ignoré, couverture **95,98 %**, récupération **100 %**, analyses vertes, en **4 min 35 s** sur le poste avec 3 Go de tas Gradle et deux workers. Le test HTTP réel était activé. Voir [`docs/quality/ci-performance.md`](../quality/ci-performance.md) pour distinguer ce résultat local du runner distant et de la revue Claude inchangée.
 
-Après les corrections de revue : **1 252 tests complets réussis**, aucun échec ni test ignoré, couverture **95,97 %**, récupération **100 %**, analyses vertes, en **4 min 16 s** avec les mêmes réglages et le test HTTP réel activé. Les erreurs de sérialisation après un déplacement déclenchent aussi l’avertissement de placement potentiellement partiel et la relecture. Les deux traces statiques sont dans [`review-evidence/`](review-evidence/); elles ne prétendent pas avoir exécuté ces tests.
+Après les corrections de revue : **1 252 tests complets réussis**, aucun échec ni test ignoré, couverture **95,97 %**, récupération **100 %**, analyses vertes, en **4 min 16 s** avec les mêmes réglages et le test HTTP réel activé. Les erreurs de sérialisation après un déplacement déclenchent aussi l’avertissement de placement potentiellement partiel et la relecture. Les deux traces statiques sont dans [`docs/quality/reviews/`](../quality/reviews/); elles ne prétendent pas avoir exécuté ces tests.
 
 Les tests de contrats `CoreV1AdaptersTest` emploient de vraies requêtes HTTP avec les formes v0.1.0 (pagination complète, erreur d’une page suivante, routes, ids de classeur/lien/possession, absence d’écriture avant confirmation, ordre partiellement sauvegardé).
 
@@ -234,7 +234,7 @@ Un ancien volume vide `pokeledger-frontend-main_pgdata`, issu de l’essai initi
 
 ## Plan du 13 novembre 2026 — changements Android
 
-Contrats cibles du plan (`frontend-a-completer.md`, `backend-a-completer.md`) appliqués côté Android; les routes
+Contrats cibles du plan du 13 novembre 2026 appliqués côté Android; les routes
 absentes de main restent simulées, et activer leur Retrofit ne les livre pas.
 
 - **O1** : `GET /sets?name=&sort=release_date_desc|name_asc` (dates, récentes par défaut; dérivées des cartes et

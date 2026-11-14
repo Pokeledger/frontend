@@ -243,7 +243,7 @@ kover {
                     // Needs the Android Keystore, absent from the JVM: checked by androidTest.
                     "*.AndroidKeystoreKey",
                     // Need a camera, CameraX and ML Kit, absent from the JVM: checked on a real phone
-                    // (docs/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
+                    // (docs/prototypes/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
                     "*.CameraScanner",
                     "*.CameraScannerKt",
                     "*.ScanRouteKt",

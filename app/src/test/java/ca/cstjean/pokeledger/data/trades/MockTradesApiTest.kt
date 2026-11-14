@@ -21,7 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The simulated N3.3–N3.9 routes, through the real repository (trades-contract.md). */
+/** The simulated N3.3–N3.9 routes, through the real repository (docs/api/trades-contract.md). */
 class MockTradesApiTest {
     private val testServer = TestServer()
     private val caller = ApiCaller(testServer.json)

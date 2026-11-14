@@ -651,7 +651,7 @@
     <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
     <string name="local_backend_settings">Open settings</string>
     <string name="local_backend_allow">Allow local network access</string>
-    <!-- Trades, friends (N3, trades-contract.md) -->
+    <!-- Trades, friends (N3, docs/api/trades-contract.md) -->
     <string name="tab_trades">Trades</string>
     <string name="trades_title">Trades</string>
     <string name="trades_busy">Sending…</string>

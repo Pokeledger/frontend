@@ -1,7 +1,7 @@
 # Export de l’inventaire — P2A26E1-116 / FE-18
 
 Contrat provisoire du frontend, à valider avec BE-17. En debug, activer
-`pokeledger.mock.inventory=true` selon le [README](README.md). Le mock lit les
+`pokeledger.mock.inventory=true` selon le [README](../../README.md). Le mock lit les
 possessions persistées du compte authentifié, indépendamment des filtres ou de la page
 affichée. En build connecté, Retrofit utilise la même route sur Core avec le jeton
 de session.
@@ -54,9 +54,9 @@ reste nécessaire pour prouver la restitution des exemplaires et finitions.
 
 ## Vérification
 
-- [Exemple](app/src/test/resources/inventory/example.csv) avec deux Évoli
+- [Exemple](../../app/src/test/resources/inventory/example.csv) avec deux Évoli
   normaux, quatre Évoli reverse et un Mew ex holo.
-- [Inventaire vide](app/src/test/resources/inventory/empty.csv).
+- [Inventaire vide](../../app/src/test/resources/inventory/empty.csv).
 - `InventoryExportTest` vérifie le téléchargement simulé, les quantités et
   finitions, la séparation des comptes et le traitement d’une carte locale.
 - `InventoryExportViewModelTest` couvre le retour annulé, l’écriture locale,

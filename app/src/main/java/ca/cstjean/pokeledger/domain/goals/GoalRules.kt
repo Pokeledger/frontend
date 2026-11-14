@@ -2,7 +2,7 @@ package ca.cstjean.pokeledger.domain.goals
 
 enum class NameError { REQUIRED, TOO_LONG }
 
-/** Validation of a goal before it is sent. The server applies the same rules (goals-contract.md). */
+/** Validation of a goal before it is sent. The server applies the same rules (docs/api/goals-contract.md). */
 object GoalRules {
     const val NAME_MAX = 100
 

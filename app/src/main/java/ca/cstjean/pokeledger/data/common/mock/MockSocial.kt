@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.data.common.mock
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import kotlinx.serialization.Serializable
 
-// Simulated data of the profiles, friends and trades (N3 of the plan, trades-contract.md). They are shared by
+// Simulated data of the profiles, friends and trades (N3 of the plan, docs/api/trades-contract.md). They are shared by
 // every account of the simulated server, unlike MockUserData which belongs to one account.
 
 /** A profile; [id] is the account id (simulated Auth) or the real Auth user id. */

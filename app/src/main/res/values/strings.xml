@@ -667,7 +667,7 @@
     <string name="local_backend_denied">Accès au réseau local refusé. Autorisez cet accès pour vous connecter au serveur de développement. Si nécessaire, ouvrez les paramètres de l’application.</string>
     <string name="local_backend_settings">Ouvrir les paramètres</string>
     <string name="local_backend_allow">Autoriser le réseau local</string>
-    <!-- Échanges, amis (N3, trades-contract.md) -->
+    <!-- Échanges, amis (N3, docs/api/trades-contract.md) -->
     <string name="tab_trades">Échanges</string>
     <string name="trades_title">Échanges</string>
     <string name="trades_busy">Envoi…</string>

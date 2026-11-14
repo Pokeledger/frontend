@@ -6,7 +6,7 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import java.time.Instant
 
-// Import of a CSV and statistics of the collection (N2 of the plan, collection-tools-contract.md).
+// Import of a CSV and statistics of the collection (N2 of the plan, docs/api/collection-tools-contract.md).
 
 enum class ImportRowStatus(val apiValue: String) {
     RECOGNIZED("recognized"),

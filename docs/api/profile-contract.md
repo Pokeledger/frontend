@@ -1,7 +1,6 @@
 # Profil — contrat frontend (P2A26E1-10, P2A26E1-71, N3.1–N3.2)
 
-Le profil suit la tâche **N3.1–N3.2** du plan commun (`frontend-a-completer.md`, `backend-a-completer.md`,
-13 novembre 2026). Aucune route de profil n'existe sur les `main` d'Auth (`0e5aef6`) ni de Core (`25d1572`) :
+Le profil suit la tâche **N3.1–N3.2** du plan commun du 13 novembre 2026. Aucune route de profil n'existe sur les `main` d'Auth (`0e5aef6`) ni de Core (`25d1572`) :
 les routes ci-dessous sont **proposées**, simulées par `MockProfileApi` tant que `pokeledger.mock.profile`
 vaut `true` (défaut debug). Le Retrofit réel vise le même contrat, sur l'URL de **Core** (choix de la PO).
 

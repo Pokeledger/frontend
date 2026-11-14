@@ -10,7 +10,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Core goals endpoints (goals-contract.md, proposed: Core has no route for them yet). Implemented by
+ * Core goals endpoints (docs/api/goals-contract.md, proposed: Core has no route for them yet). Implemented by
  * Retrofit, or by MockGoalsApi. The extensions of a set goal come from the catalog (`GET /sets`).
  */
 interface GoalsApi {

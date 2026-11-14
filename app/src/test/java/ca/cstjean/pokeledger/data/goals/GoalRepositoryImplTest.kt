@@ -36,7 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.create
 
-/** Real HTTP calls against a local server returning the payloads of goals-contract.md. */
+/** Real HTTP calls against a local server returning the payloads of docs/api/goals-contract.md. */
 // Robolectric records android.util.Log, used when the HTTP stack fails unexpectedly.
 @RunWith(AndroidJUnit4::class)
 class GoalRepositoryImplTest {

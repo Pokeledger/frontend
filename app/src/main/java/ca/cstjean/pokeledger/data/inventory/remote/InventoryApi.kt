@@ -19,7 +19,7 @@ import retrofit2.http.Streaming
 /**
  * Android inventory surface. CRUD is wired to main/v0.1.0 by CoreV1InventoryApi;
  * shelves and summaries are complete projections, photos/cover and export remain simulated.
- * Proposed annotations here are not evidence that a route exists. See backend-integration.md.
+ * Proposed annotations here are not evidence that a route exists. See docs/integration/backend-integration.md.
  */
 @Suppress("TooManyFunctions") // One function per route of the contract.
 interface InventoryApi {

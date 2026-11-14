@@ -4,7 +4,7 @@ import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.profile.remote.PublicProfileDto
 import kotlinx.serialization.Serializable
 
-// JSON shapes of N3.3–N3.9 (trades-contract.md). Identifiers are opaque text (C0).
+// JSON shapes of N3.3–N3.9 (docs/api/trades-contract.md). Identifiers are opaque text (C0).
 
 @Serializable
 data class FriendRequestBodyDto(val recipientId: String)

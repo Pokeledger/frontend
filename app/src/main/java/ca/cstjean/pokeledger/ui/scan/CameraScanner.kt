@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
 /**
  * The camera and the OCR, the only code that touches CameraX and ML Kit. It cannot run on the JVM
  * (no camera), so it stays thin: everything it reads goes through [ScanViewModel]. It is checked by
- * the real-phone scenarios of docs/ocr-prototype.md, and excluded from the Kover report.
+ * the real-phone scenarios of docs/prototypes/ocr-prototype.md, and excluded from the Kover report.
  *
  * One picture at a time, kept in memory only: nothing is written to the phone.
  */

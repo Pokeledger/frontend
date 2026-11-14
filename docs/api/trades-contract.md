@@ -20,7 +20,7 @@ aucune route validée : aucun bouton, aucune transition `completed`, aucune modi
 
 ## Formats
 
-`PublicProfile`, `FriendRequest`, `Offer` et `Proposal` sont ceux de `backend-a-completer.md` (N3). `Offer` est
+`PublicProfile`, `FriendRequest`, `Offer` et `Proposal` sont ceux du plan backend du 13 novembre 2026 (N3). `Offer` est
 expurgée : `offeredCard{card,finish}` et la quantité offerte, jamais la possession, la quantité totale, les doubles,
 la couverture ni la photo du propriétaire. Pagination P : `page` défaut 1, `pageSize` 20 (max 100), réponse
 `{items,page,pageSize,total}`. Identifiants texte opaques.

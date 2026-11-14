@@ -16,8 +16,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Import and statistics of the collection on Core (N2 of the plan, collection-tools-contract.md). None of these
- * routes is on Core main: MockCollectionToolsApi answers while `pokeledger.mock.import` is on.
+ * Import and statistics of the collection on Core (N2 of the plan, docs/api/collection-tools-contract.md). None of
+ * these routes is on Core main: MockCollectionToolsApi answers while `pokeledger.mock.import` is on.
  */
 interface CollectionToolsApi {
     /** N2.1: multipart `file` (CSV) and `format=pokeledger_csv_v1`; `201 ImportPreview`, nothing written. */

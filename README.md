@@ -1,6 +1,6 @@
 # PokeLedger — Frontend Android
 
-Le branchement aux **releases main v0.1.0** et les fonctionnalités encore simulées sont détaillés dans [backend-integration.md](backend-integration.md). Le build debug normal utilise Auth, le catalogue, l’inventaire et les classeurs réels. Les parcours de démonstration et la couverture demandent `-Ppokeledger.testMocks=true` (APK debug de test seulement).
+Le branchement aux **releases main v0.1.0** et les fonctionnalités encore simulées sont détaillés dans [backend-integration.md](docs/integration/backend-integration.md). Le build debug normal utilise Auth, le catalogue, l’inventaire et les classeurs réels. Les parcours de démonstration et la couverture demandent `-Ppokeledger.testMocks=true` (APK debug de test seulement).
 
 Application Android de PokeLedger (Kotlin, Jetpack Compose). Fonctionnalités en place : inscription
 (P2A26E1-65), connexion sécurisée avec session conservée (P2A26E1-68) et ajout de cartes du catalogue ou
@@ -24,17 +24,17 @@ le catalogue, l'inventaire et les objectifs partagent les mêmes cartes, et ajou
 monter la progression de l'objectif.
 
 Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est dans
-[`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
+[`docs/api/catalogue-contract.md`](docs/api/catalogue-contract.md); les routes et leurs écarts avec Core dans
 [`docs/api/inventory.md`](docs/api/inventory.md), [`docs/api/history.md`](docs/api/history.md),
-[`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). Les routes proposées ne prouvent pas leur livraison : [backend-integration.md](backend-integration.md) précise les routes de main/v0.1.0 réellement branchées et les adaptations. Les mocks ne constituent pas un mode hors ligne de l'application finale.
-Le profil (visibilité, message de contact), les amis et les échanges suivent [`profile-contract.md`](profile-contract.md) et [`trades-contract.md`](trades-contract.md); l'import CSV et les statistiques, [`collection-tools-contract.md`](collection-tools-contract.md). Les changements du plan du 13 novembre sont résumés à la fin de [backend-integration.md](backend-integration.md).
+[`docs/api/goals-contract.md`](docs/api/goals-contract.md) et [`docs/api/binders-contract.md`](docs/api/binders-contract.md). Les routes proposées ne prouvent pas leur livraison : [backend-integration.md](docs/integration/backend-integration.md) précise les routes de main/v0.1.0 réellement branchées et les adaptations. Les mocks ne constituent pas un mode hors ligne de l'application finale.
+Le profil (visibilité, message de contact), les amis et les échanges suivent [`docs/api/profile-contract.md`](docs/api/profile-contract.md) et [`docs/api/trades-contract.md`](docs/api/trades-contract.md); l'import CSV et les statistiques, [`docs/api/collection-tools-contract.md`](docs/api/collection-tools-contract.md). Les changements du plan du 13 novembre sont résumés à la fin de [backend-integration.md](docs/integration/backend-integration.md).
 Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
 **Plus › Valeur de la collection** (P2A26E1-113) affiche les prix unitaires, leur source/date,
 le total des prix connus et les exemplaires sans prix. Les montants sont **fictifs** tant que le
 service de prix n'est pas livré; aucune source commerciale n'est confirmée.
 `pokeledger.mock.valuation=true` garde cette simulation indépendante de l'inventaire réel.
-Le [contrat d'estimation](valuation-contract.md) décrit les données, les scénarios de panne
+Le [contrat d'estimation](docs/api/valuation-contract.md) décrit les données, les scénarios de panne
 (`pokeledger.mock.valuationScenario`), les tests et la bascule vers la route Core proposée.
 
 ## Prérequis
@@ -78,10 +78,10 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
 | `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
-| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PATCH /profiles/me`, `GET /profiles/{id}` sur Core, routes absentes de main) est simulé, avec Auth simulé ou réel. Voir [`profile-contract.md`](profile-contract.md) |
-| `pokeledger.mock.trades` | `true` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`trades-contract.md`](trades-contract.md) |
-| `pokeledger.mock.import` | `true` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`collection-tools-contract.md`](collection-tools-contract.md) |
-| `pokeledger.mock.valuation` | `true` | Prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](valuation-contract.md). Forcé à `false` en release |
+| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PATCH /profiles/me`, `GET /profiles/{id}` sur Core, routes absentes de main) est simulé, avec Auth simulé ou réel. Voir [`docs/api/profile-contract.md`](docs/api/profile-contract.md) |
+| `pokeledger.mock.trades` | `true` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`docs/api/trades-contract.md`](docs/api/trades-contract.md) |
+| `pokeledger.mock.import` | `true` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`docs/api/collection-tools-contract.md`](docs/api/collection-tools-contract.md) |
+| `pokeledger.mock.valuation` | `true` | Prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](docs/api/valuation-contract.md). Forcé à `false` en release |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
@@ -155,7 +155,7 @@ Code `000000` : expiration simulée; autre code : refus. Demandes espacées de 6
 expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `servererror@`,
 `toomany@` et `refused@` du domaine `pokeledger.test` simulent réseau, serveur, limitation et refus.
 Le contrat et ses choix **proposés** au backend sont dans
-[`password-recovery-contract.md`](password-recovery-contract.md).
+[`docs/api/password-recovery-contract.md`](docs/api/password-recovery-contract.md).
 
 ### Profil, amis et échanges (P2A26E1-71, N3)
 
@@ -168,7 +168,7 @@ possession) et propositions reçues/envoyées. Aucun échange ne modifie l'inven
 
 Comptes de démonstration (`Pikachu25`) : `ondine@pokeledger.test` (public), `pierre@pokeledger.test` (privé, ami
 d'Ash), `regis@pokeledger.test` (public, demande envoyée à Ash). Scénarios de panne du profil et règles détaillées :
-[`profile-contract.md`](profile-contract.md), [`trades-contract.md`](trades-contract.md).
+[`docs/api/profile-contract.md`](docs/api/profile-contract.md), [`docs/api/trades-contract.md`](docs/api/trades-contract.md).
 
 ### Import, statistiques et langue (N2, A4)
 
@@ -176,7 +176,7 @@ Collection › Inventaire › « Importer » : aperçu du CSV (lignes reconnues,
 puis confirmation; l'import ajoute des exemplaires, n'en retire jamais, et compte pour un seul événement d'historique.
 **Plus › Statistiques** : exemplaires, cartes, cartes/finitions, doubles, par rareté et complétion par extension.
 **Plus › Langue** : Système, Français ou English (sur le téléphone seulement). Contrat :
-[`collection-tools-contract.md`](collection-tools-contract.md).
+[`docs/api/collection-tools-contract.md`](docs/api/collection-tools-contract.md).
 
 ### Scénarios des mocks Catalogue et Inventaire
 
@@ -185,7 +185,7 @@ Avec `pokeledger.mock.catalog=true` et `pokeledger.mock.inventory=true`, les ré
 par le frontend. L'inventaire d'un nouveau compte commence vide; ajouter deux fois la même carte dans la même
 finition cumule les quantités.
 
-L’export est accessible depuis **Collection › Inventaire**. Le [contrat d’export](inventory-export-contract.md)
+L’export est accessible depuis **Collection › Inventaire**. Le [contrat d’export](docs/api/inventory-export-contract.md)
 décrit le CSV, ses limites et les fichiers d’exemple.
 
 | Saisie | Réponse simulée |
@@ -209,7 +209,7 @@ décrit le CSV, ses limites et les fichiers d’exemple.
 
 Avec `pokeledger.mock.catalog=true`, `POST /catalog/match` (voir [`docs/api/inventory.md`](docs/api/inventory.md))
 répond sans réseau, d'après ce que l'OCR a lu. La **caméra et l'OCR sont toujours réels** : le mock ne remplace
-que le serveur. Détail de la lecture et protocole de mesure : [`docs/ocr-prototype.md`](docs/ocr-prototype.md).
+que le serveur. Détail de la lecture et protocole de mesure : [`docs/prototypes/ocr-prototype.md`](docs/prototypes/ocr-prototype.md).
 L'inventaire est celui du mock (`pokeledger.mock.inventory`); un scan n'y ajoute rien tant que la confirmation
 n'a pas réussi.
 
@@ -256,12 +256,12 @@ une dépendance non implémentée. Les vérifications sur téléphone réel, la 
 
 ### Scénarios du mock Objectifs
 
-Avec `pokeledger.mock.goals=true`, les réponses suivent [`goals-contract.md`](goals-contract.md) (proposé par
+Avec `pokeledger.mock.goals=true`, les réponses suivent [`docs/api/goals-contract.md`](docs/api/goals-contract.md) (proposé par
 le frontend : Core n'a pas encore ces routes). Les objectifs d'un nouveau compte commencent vides; la quantité
 possédée et la progression suivent l'inventaire simulé, toutes finitions confondues : ajouter une carte
 recherchée fait monter le pourcentage. Les règles décidées (RM-GOL-01 à 06, 09, 12) sont appliquées; les
 règles « à écrire » (RM-GOL-07, 08) sont des propositions, RM-GOL-11 a une règle provisoire et RM-GOL-10
-(cartes locales) n'est pas mise en œuvre : voir « Couverture des règles RM-GOL » dans `goals-contract.md`.
+(cartes locales) n'est pas mise en œuvre : voir « Couverture des règles RM-GOL » dans `docs/api/goals-contract.md`.
 
 | Saisie | Réponse simulée |
 | --- | --- |
@@ -311,7 +311,7 @@ Tests ciblés (terminal) :
 
 ### Scénarios du mock Classeurs
 
-Avec `pokeledger.mock.binders=true`, les réponses suivent [`binders-contract.md`](binders-contract.md) (proposé
+Avec `pokeledger.mock.binders=true`, les réponses suivent [`docs/api/binders-contract.md`](docs/api/binders-contract.md) (proposé
 par le frontend : Core n'a pas de routes de classeurs sur `develop`, et celles de la branche
 `feature/ajout-carte-cartable` contredisent les règles RM-BND). Le compte de démo Ash démarre avec
 « Famille Évoli » (6 cartes, dans un ordre personnel qui n'est pas celui des numéros) et « À échanger » (vide);
@@ -346,7 +346,7 @@ retrait et de réordonnancement, sont couverts par les tests des ViewModels, des
 
 Le build debug normal utilise les API **main/v0.1.0** pour Auth, le catalogue, l’inventaire et les classeurs. Les adaptateurs `CoreV1*` conservent les modèles et le rendu des écrans; ne pas remplacer un adaptateur par un `Retrofit.create()` du contrat proposé.
 
-Les routes non livrées gardent leurs mocks indépendants : récupération du mot de passe, correspondances du scan, objectifs, historique, photos/couverture et export. Le [bilan d’intégration](backend-integration.md) liste les interrupteurs et les adaptations temporaires; aucune suppression de mock n’est nécessaire pour utiliser les API déjà branchées.
+Les routes non livrées gardent leurs mocks indépendants : récupération du mot de passe, correspondances du scan, objectifs, historique, photos/couverture et export. Le [bilan d’intégration](docs/integration/backend-integration.md) liste les interrupteurs et les adaptations temporaires; aucune suppression de mock n’est nécessaire pour utiliser les API déjà branchées.
 
 Configurer `pokeledger.authBaseUrl` et `pokeledger.coreBaseUrl` dans `local.properties`. Sur téléphone, utiliser `localhost` avec `adb reverse` pour les ports correspondants. Aucun appel de catalogue ne part directement d’Android vers Cardex.
 
@@ -396,7 +396,7 @@ explicitement au lieu de tronquer le contenu.
 La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover). Une couverture des lignes
 inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
 (`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
-(`CameraScannerKt`, `ScanRouteKt`, voir `docs/ocr-prototype.md`) sont exclus du calcul.
+(`CameraScannerKt`, `ScanRouteKt`, voir `docs/prototypes/ocr-prototype.md`) sont exclus du calcul.
 
 Les classes de récupération (domaine, DTO, dépôt, mock, état, ViewModel, Compose et injection)
 exigent **100 % des lignes par classe** avec `koverVerifyRecovery`, aussi appelé par `koverVerifyDebug`
@@ -417,7 +417,7 @@ Les rapports (tests, couverture, lint, ktlint, detekt) sont disponibles dans l'o
 étape. Pour bloquer la fusion quand une étape échoue, activer dans Bitbucket *Repository settings > Branch
 restrictions* l'option *Minimum number of successful builds* sur `develop` et `main`.
 
-Le profil de durée et les résultats XML des tests sont aussi conservés, même après échec. Le conteneur Android reste à 8 Go, avec un tas Gradle de 3 Go et deux workers; Kotlin compile dans ce processus. Les caches de dépendances, transformations, sorties Gradle, distribution et Robolectric sont séparés. Le délai maximal est de 30 minutes; aucun contrôle ni seuil de couverture n’est retiré. Voir [ci-performance.md](ci-performance.md) pour le diagnostic et les limites de validation. L’étape Claude review et ses scripts restent identiques.
+Le profil de durée et les résultats XML des tests sont aussi conservés, même après échec. Le conteneur Android reste à 8 Go, avec un tas Gradle de 3 Go et deux workers; Kotlin compile dans ce processus. Les caches de dépendances, transformations, sorties Gradle, distribution et Robolectric sont séparés. Le délai maximal est de 30 minutes; aucun contrôle ni seuil de couverture n’est retiré. Voir [ci-performance.md](docs/quality/ci-performance.md) pour le diagnostic et les limites de validation. L’étape Claude review et ses scripts restent identiques.
 
 ## Standards de code
 

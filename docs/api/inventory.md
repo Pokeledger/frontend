@@ -1,6 +1,6 @@
 # Contrat API — Catalogue et inventaire (`/cards`, `/sets`, `/catalog/*`, `/collection/*`)
 
-> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../../backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 Récits P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
 backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08), P2A26E1-13 et P2A26E1-77
@@ -187,7 +187,7 @@ Paramètres de requête : `page` (défaut 1), `pageSize` (défaut 20, 50 au plus
 | --- | --- |
 | `name` | Nom anglais lu par l'OCR (100 caractères au plus). Optionnel si `pokedexNumber` est fourni. Peut contenir des erreurs de lecture ou des mots en trop : le serveur le rapproche du nom des cartes |
 | `collectorNumber` | Numéro imprimé dans l'extension (`133/165`). Optionnel. Sert à départager les impressions d'une même carte |
-| `pokedexNumber` | Numéro **national** du Pokédex (1 à 1500), prioritaire pour trouver le Pokémon (confirmé par le client). Optionnel : il n'est pas imprimé de façon lisible sur toutes les cartes, voir `docs/ocr-prototype.md`. Ce n'est pas le numéro de collection |
+| `pokedexNumber` | Numéro **national** du Pokédex (1 à 1500), prioritaire pour trouver le Pokémon (confirmé par le client). Optionnel : il n'est pas imprimé de façon lisible sur toutes les cartes, voir `docs/prototypes/ocr-prototype.md`. Ce n'est pas le numéro de collection |
 
 Au moins `name` ou `pokedexNumber` est exigé. Les champs absents ne sont pas envoyés (jamais de chaîne vide).
 
@@ -443,7 +443,7 @@ sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collect
 
 Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
 leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
-Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `binders-contract.md`) : la
+Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `docs/api/binders-contract.md`) : la
 confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
 serveur simulé retire ces associations.
 La résolution des modifications simultanées reste à confirmer avec le client.
@@ -506,7 +506,7 @@ affiché avant la réponse `200`.
   `normal`/`holographique`/`reverse-holo`/`full-holo` par carte de classeur, et l'utilisateur dans le chemin.
   Cela diffère des règles (RM-BND-03 : un classeur associe des possessions sans dupliquer les quantités;
   RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs de l'application suivent
-  les règles : voir `binders-contract.md`.
+  les règles : voir `docs/api/binders-contract.md`.
 
 ## État dans l'application
 
@@ -529,4 +529,4 @@ affiché avant la réponse `200`.
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.
-- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/ocr-prototype.md`).
+- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/prototypes/ocr-prototype.md`).

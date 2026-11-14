@@ -85,6 +85,7 @@ captures/
 
 .fake
 
-# Local project specifications and visual mockups.
-/docs/*
-!/docs/ocr-prototype.md
+# Local project specifications and visual mockups (logos, PDFs): only the Markdown documentation is shared.
+/docs/**
+!/docs/**/
+!/docs/**/*.md

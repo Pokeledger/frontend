@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.create
 
-/** The HTTP contract of N3.1–N3.2 (profile-contract.md), on Core. */
+/** The HTTP contract of N3.1–N3.2 (docs/api/profile-contract.md), on Core. */
 class ProfileRepositoryImplTest {
     private val http = CoreHttpTestSupport()
 

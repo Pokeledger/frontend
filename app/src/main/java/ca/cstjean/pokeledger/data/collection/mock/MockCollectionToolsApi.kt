@@ -33,7 +33,7 @@ import okio.Buffer
 import retrofit2.Response
 
 /**
- * Simulated import and statistics (N2, collection-tools-contract.md). The import is cumulative, never a
+ * Simulated import and statistics (N2, docs/api/collection-tools-contract.md). The import is cumulative, never a
  * replacement: recognized lines are added per card and finish, the other lines are reported with a reason, and a
  * confirmed preview gives the same result when replayed. With the inventory on Core, [syncInventory] reads the real
  * stock first and [remoteAdd] writes each addition through Core main (no atomic import there yet: a failure in the

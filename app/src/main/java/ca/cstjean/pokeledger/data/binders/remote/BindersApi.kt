@@ -10,7 +10,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Android binder surface (O3 and N1 of the plan, binders-contract.md), also implemented by the mock.
+ * Android binder surface (O3 and N1 of the plan, docs/api/binders-contract.md), also implemented by the mock.
  * CoreV1BindersApi translates it to the released routes and numeric ids of main/v0.1.0, and simulates on this
  * phone what main does not keep yet (colour, revision, one entry per card). The annotations describe the target
  * contract, not main's wire routes.

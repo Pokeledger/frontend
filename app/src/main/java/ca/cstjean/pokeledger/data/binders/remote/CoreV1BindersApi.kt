@@ -92,9 +92,10 @@ interface CoreV1BinderRoutes {
 
 /**
  * Converts the released numeric ids/routes of main/v0.1.0 to the target contract of [BindersApi]. What main does
- * not do yet is simulated on this phone and said so in backend-integration.md: the colour and the revision are kept
- * in the mock state of the account (a conflict is only detected between changes made from this phone), one entry
- * per card is checked before adding, and the order is still saved link by link (a failure leaves it partial).
+ * not do yet is simulated on this phone and said so in docs/integration/backend-integration.md: the colour and the
+ * revision are kept in the mock state of the account (a conflict is only detected between changes made from this
+ * phone), one entry per card is checked before adding, and the order is still saved link by link (a failure leaves
+ * it partial).
  */
 @Suppress("TooManyFunctions")
 class CoreV1BindersApi(
@@ -171,7 +172,7 @@ class CoreV1BindersApi(
         )
     }
 
-    // Core main requires `complete`: false is sent, at the PO's request (backend-integration.md).
+    // Core main requires `complete`: false is sent, at the PO's request (docs/integration/backend-integration.md).
     override suspend fun createBinder(body: CreateBinderDto): Response<BinderSummaryDto> =
         scopedResponse {
             val binder = remote.create(CoreV1BinderCreate(body.name, false)).requiredBody()

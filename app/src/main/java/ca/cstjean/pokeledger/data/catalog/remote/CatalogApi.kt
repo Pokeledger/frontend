@@ -9,7 +9,7 @@ import retrofit2.http.Query
 
 /**
  * Android catalog surface. main/v0.1.0 supplies /catalog/cards; CoreV1CatalogApi adapts
- * the remaining views while the missing endpoints stay simulated. See backend-integration.md.
+ * the remaining views while the missing endpoints stay simulated. See docs/integration/backend-integration.md.
  */
 interface CatalogApi {
     @Suppress("LongParameterList") // One parameter per filter of the route.

@@ -28,7 +28,10 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
 
-/** The simulated binders service applies the rules of binders-contract.md, and refuses what the server would. */
+/**
+ * The simulated binders service applies the rules of docs/api/binders-contract.md, and refuses what the server
+ * would.
+ */
 class MockBindersApiTest {
     private val test = TestServer(TestServer::emptySeed)
     private val inventory = MockInventoryApi(test.json, test.server, latencyMillis = 0)

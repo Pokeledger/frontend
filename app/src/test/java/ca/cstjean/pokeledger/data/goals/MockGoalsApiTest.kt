@@ -21,7 +21,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 
-/** The simulated goals service applies the rules of goals-contract.md, and refuses what the server would. */
+/** The simulated goals service applies the rules of docs/api/goals-contract.md, and refuses what the server would. */
 class MockGoalsApiTest {
     private val test = TestServer(TestServer::emptySeed)
     private val inventory = MockInventoryApi(test.json, test.server, latencyMillis = 0)

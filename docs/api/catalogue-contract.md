@@ -2,7 +2,7 @@
 
 > **Mise à jour du 13 novembre 2026 (plan O1/A3)** : `GET /sets?name=&sort=release_date_desc|name_asc` avec `releaseDate`; `GET /pokemon?name=&nationalPokedexNumber=`; `GET /catalog/cards` accepte `secret`, `type`, `sort`, et `Card.isSecret`; « Secrètes » = `secret=true`. Vérification `POST /catalog/verify` `{type:"card",criteria:{setId,name,number}}` → `{status,id?}`, puis `POST /collection/items/local` (mock compris).
 
-> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 ## État et périmètre
 
@@ -14,7 +14,7 @@ catalogue (« Résultats dans tout le catalogue »). Toucher une carte ouvre la 
 l'application : l'écran, l'ajout de cartes, l'inventaire et les objectifs lisent tous `CatalogRepository`
 (`domain/catalog`), branché sur l'API Retrofit `CatalogApi` ou sur son mock `MockCatalogApi`.
 
-Les routes, les champs et les écarts avec Core sont dans [`docs/api/inventory.md`](docs/api/inventory.md) :
+Les routes, les champs et les écarts avec Core sont dans [`docs/api/inventory.md`](inventory.md) :
 `GET /cards` (chemin et filtres de la route existante de Core), `GET /cards/{cardId}` (proposé par Core),
 `GET /sets` (proposé), `GET /pokemon` (proposé, P2A26E1-147). Aucun appel direct à Cardex.
 

@@ -35,7 +35,7 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated binders service (O3 and N1 of the plan, binders-contract.md), enabled by
+ * Simulated binders service (O3 and N1 of the plan, docs/api/binders-contract.md), enabled by
  * `pokeledger.mock.binders=true` (debug builds only). The binders belong to the signed-in account and are kept by
  * [MockServer]; the possessions placed in them are those of the simulated inventory, whose quantities are never
  * touched (RM-BND-03). Rules: one entry per card whatever the finish (N1.3), a colour of the palette or null, a

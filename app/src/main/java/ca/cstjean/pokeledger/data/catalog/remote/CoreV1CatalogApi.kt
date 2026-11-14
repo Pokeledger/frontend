@@ -157,7 +157,7 @@ class CoreV1CatalogApi(
     }
 
     // Main has no /sets: the extensions are derived from the cards, without dates (sorted by name), filtered
-    // by name here. An extension without card cannot appear this way (backend-integration.md).
+    // by name here. An extension without card cannot appear this way (docs/integration/backend-integration.md).
     override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> =
         coreV1Response {
             val sets = allCards().filter { it.setId != null && it.setName != null }

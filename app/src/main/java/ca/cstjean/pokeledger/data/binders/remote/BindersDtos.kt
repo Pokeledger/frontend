@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.data.binders.remote
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import kotlinx.serialization.Serializable
 
-// JSON shapes of the binders contract (C1 of the plan, binders-contract.md). Colours are `#RRGGBB` or null
+// JSON shapes of the binders contract (C1 of the plan, docs/api/binders-contract.md). Colours are `#RRGGBB` or null
 // (the default colour); the revision grows with every change of the binder.
 
 /** A binder in the list. [possessionIds] is only filled with the `cardId` filter of `GET /binders`. */

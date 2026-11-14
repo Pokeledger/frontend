@@ -20,7 +20,7 @@ Suit la tâche **N2** du plan commun du 13 novembre 2026. **Aucune de ces routes
 | `POST /collection/imports/{importId}/confirm` | `{previewRevision}` | `200 ImportResult`; rejeu = même résultat sans nouvel ajout |
 | `GET /collection/statistics` | `setId`, `rarity`, `finish` facultatifs (`setId=personal` pour les cartes personnelles) | `200 CollectionStatistics` sur tout l'ensemble filtré |
 
-Formats `ImportPreview`, `ImportResult`, `CollectionStatistics` : ceux de `backend-a-completer.md` (N2).
+Formats `ImportPreview`, `ImportResult`, `CollectionStatistics` : ceux du plan backend du 13 novembre 2026 (N2).
 Erreurs : `400 INVALID_IMPORT` (en-tête illisible), `413 IMPORT_TOO_LARGE`, `415 UNSUPPORTED_IMPORT_FORMAT`,
 `409 IMPORT_PREVIEW_STALE` (inventaire changé depuis l'aperçu, ou révision différente), `410 IMPORT_PREVIEW_EXPIRED`.
 

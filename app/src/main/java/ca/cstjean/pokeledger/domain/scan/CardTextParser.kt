@@ -21,7 +21,7 @@ sealed interface ScanReading {
 
 /**
  * Turns the text lines of an English Pokémon card into a [MatchQuery]. Nothing is guaranteed to be
- * printed or readable, so every field is optional (see docs/ocr-prototype.md):
+ * printed or readable, so every field is optional (see docs/prototypes/ocr-prototype.md):
  * - the name is the largest text in the top quarter of the photo, without the stage label, the HP and
  *   the "Evolves from" line;
  * - the collector number is the `133/165` pattern, looked for first in the lower part of the card;
