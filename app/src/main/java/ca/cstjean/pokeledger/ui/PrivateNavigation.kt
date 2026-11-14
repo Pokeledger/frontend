@@ -116,7 +116,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
     var detailVisit by rememberSaveable { mutableIntStateOf(0) }
-    var detailFromCatalogue by rememberSaveable { mutableStateOf(false) }
+    var detailCanAdd by rememberSaveable { mutableStateOf(false) }
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
@@ -168,9 +168,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
     val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")
 
-    // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
-    fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
-        detailFromCatalogue = fromCatalogue
+    // The detail opened from the catalogue, or on a missing card of a goal, offers « Ajouter à ma collection »;
+    // from the collection it does not.
+    fun openCard(card: CatalogCard, canAdd: Boolean = false) {
+        detailCanAdd = canAdd
         detailVisit++
         detailCard = card
         detailCardId = card.id
@@ -305,7 +306,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     viewModel = detail,
                     bindersViewModel = cardBinders,
                     photoViewModel = cardPhoto,
-                    onAdd = if (detailFromCatalogue) {
+                    onAdd = if (detailCanAdd) {
                         { card, finish -> openAdd(card, finish = finish) }
                     } else {
                         null
@@ -357,7 +358,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                     MainTab.CATALOGUE -> CatalogueRoute(
                         catalogue,
-                        onOpenCard = { openCard(it, fromCatalogue = true) }
+                        onOpenCard = { openCard(it, canAdd = true) }
                     )
 
                     MainTab.SCAN -> ScanRoute(
@@ -382,7 +383,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                 viewModel = goalDetail,
                                 goalId = goalId,
                                 onEdit = { edit(goalId) },
-                                onOpenCard = ::openCard
+                                // A missing card can be added to the collection from its detail.
+                                onOpenCard = { card ->
+                                    openCard(
+                                        card,
+                                        canAdd = goalDetail.state.value.isMissing(card.id)
+                                    )
+                                }
                             )
                         } else {
                             LaunchedEffect(Unit) { goals.open(goalSaved) }
