@@ -56,8 +56,7 @@ import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
-import ca.cstjean.pokeledger.ui.collection.ImportPill
-import ca.cstjean.pokeledger.ui.collection.ImportRoute
+import ca.cstjean.pokeledger.ui.collection.ImportButton
 import ca.cstjean.pokeledger.ui.collection.ImportTags
 import ca.cstjean.pokeledger.ui.collection.ImportViewModel
 import ca.cstjean.pokeledger.ui.collection.StatisticsRoute
@@ -148,13 +147,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var friendsOpen by rememberSaveable { mutableStateOf(false) }
     var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
-    // N2: the import (whole screen, from Collection) and Plus › Statistiques.
-    var importOpen by rememberSaveable { mutableStateOf(false) }
+    // N2: Plus › Statistiques (the import is a dialog of the Collection).
     var statisticsOpen by rememberSaveable { mutableStateOf(false) }
     var toolsVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
+    val importer = hiltViewModel<ImportViewModel>(key = "import-$session")
     val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
@@ -226,7 +225,6 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openGoalId != null) {
         openGoalId = null
     }
-    BackHandler(enabled = importOpen) { importOpen = false }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && statisticsOpen) {
         statisticsOpen = false
     }
@@ -278,11 +276,6 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                 goalSaved = openGoalId == null
                 editorOpen = false
             }
-        )
-
-        importOpen -> ImportRoute(
-            viewModel = hiltViewModel<ImportViewModel>(key = "import-$session-$toolsVisit"),
-            onClose = { importOpen = false }
         )
 
         addOpen -> AddCardRoute(
@@ -349,10 +342,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     openSetKey = it.key
                                 },
                                 exportAction = {
-                                    ImportPill(onClick = {
-                                        toolsVisit++
-                                        importOpen = true
-                                    })
+                                    ImportButton(importer)
                                     InventoryExportButton(export)
                                 },
                                 exportStatus = { InventoryExportStatus(export) },

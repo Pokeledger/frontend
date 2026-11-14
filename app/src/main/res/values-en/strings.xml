@@ -800,7 +800,7 @@
     <!-- N2 import and statistics -->
     <string name="import_open">Import</string>
     <string name="import_title">Import a CSV</string>
-    <string name="import_back">‹ Collection</string>
+    <string name="import_close">Close</string>
     <string name="import_explanation">CSV file in the PokeLedger export format (pokeledger_csv_v1), 1 MiB and 10,000 lines at most. A preview comes first: nothing is added before “Confirm import”.</string>
     <string name="import_choose">Choose a file</string>
     <string name="import_choose_other">Choose another file</string>

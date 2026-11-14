@@ -51,6 +51,13 @@ class ImportViewModel @Inject constructor(private val repository: CollectionTool
         }
     }
 
+    /** Forgets the file and what the server answered (the dialog is closed). */
+    fun reset() {
+        if (mutableState.value.isConfirming) return
+        content = null
+        mutableState.value = ImportUiState()
+    }
+
     /** Sends the same file again for a new preview (after a stale or expired one, or a failure). */
     fun preview() {
         val bytes = content
