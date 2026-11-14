@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="valuation_title">Valeur de la collection</string>
+    <string name="valuation_back">Retour</string>
+    <string name="valuation_refresh">Actualiser</string>
+    <string name="valuation_loading">Estimation en cours…</string>
+    <string name="valuation_approximate">Estimation approximative, sans garantie de prix de vente. Seuls les exemplaires avec un prix sont inclus dans le total; les autres ne valent pas zéro.</string>
+    <string name="valuation_demo">Démonstration : prix fictifs en CAD, sans fournisseur de prix confirmé. Ces montants ne sont pas des valeurs marchandes.</string>
+    <string name="valuation_total">Total des prix connus : %1$s</string>
+    <string name="valuation_no_total">indisponible</string>
+    <string name="valuation_as_of">Estimation du %1$s</string>
+    <string name="valuation_unpriced">Cartes sans prix : %1$d · exemplaires exclus du total : %2$d</string>
+    <string name="valuation_source_unavailable">La source de prix est indisponible pour certains exemplaires. Votre inventaire reste consultable.</string>
+    <string name="valuation_stale">Actualisation impossible. Les estimations précédentes restent affichées avec leur date et peuvent être périmées.</string>
+    <string name="valuation_empty_title">Collection vide</string>
+    <string name="valuation_empty_message">Ajoutez des cartes à votre collection pour en consulter une estimation.</string>
+    <string name="valuation_quantity">Exemplaires : %1$d</string>
+    <string name="valuation_unit">Prix unitaire estimé : %1$s</string>
+    <string name="valuation_subtotal">Sous-total estimé : %1$s</string>
+    <string name="valuation_reference">Source : %1$s · référence du %2$s</string>
+    <string name="valuation_price_unknown">Prix inconnu · exclu du total</string>
+    <string name="valuation_price_unavailable">Source indisponible · exclu du total</string>
+</resources>

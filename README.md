@@ -30,6 +30,13 @@ Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est 
 Le profil utilise les champs modifiables et les routes proposées dans [`profile-contract.md`](profile-contract.md); courriel et nom d'utilisateur restent en lecture seule.
 Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
+**Plus › Valeur de la collection** (P2A26E1-113) affiche les prix unitaires, leur source/date,
+le total des prix connus et les exemplaires sans prix. Les montants sont **fictifs** tant que le
+service de prix n'est pas livré; aucune source commerciale n'est confirmée.
+`pokeledger.mock.valuation=true` garde cette simulation indépendante de l'inventaire réel.
+Le [contrat d'estimation](valuation-contract.md) décrit les données, les scénarios de panne
+(`pokeledger.mock.valuationScenario`), les tests et la bascule vers la route Core proposée.
+
 ## Prérequis
 
 | Outil | Version |
@@ -71,6 +78,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
 | `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
+| `pokeledger.mock.valuation` | `true` | Prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](valuation-contract.md). Forcé à `false` en release |
 | `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PUT /auth/profile`, route absente du backend) est simulé, même avec Auth réel; le nom d'utilisateur vient alors de la session et le courriel n'est pas affiché. Même règle que `mock.auth` |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 

@@ -76,6 +76,8 @@ import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
+import ca.cstjean.pokeledger.ui.valuation.ValuationRoute
+import ca.cstjean.pokeledger.ui.valuation.ValuationViewModel
 import java.util.UUID
 import kotlin.random.Random
 
@@ -119,6 +121,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
     // The history, open over the « Plus » tab (read only: there is no restoration).
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var valuationOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
 
@@ -133,6 +136,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
+    val valuation = hiltViewModel<ValuationViewModel>(key = "valuation-$session")
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
 
     // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
@@ -162,6 +166,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         binderId = null
         openSetKey = null
         historyOpen = false
+        valuationOpen = false
         profileOpen = false
         openGoalId = null
         goalSaved = false
@@ -196,6 +201,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && profileOpen) {
         profileOpen = false
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && valuationOpen) {
+        valuationOpen = false
     }
 
     when {
@@ -328,6 +336,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     }
 
                     MainTab.MORE -> when {
+                        valuationOpen -> ValuationRoute(
+                            viewModel = valuation,
+                            onBack = { valuationOpen = false }
+                        )
+
                         profileOpen -> ProfileRoute(
                             viewModel = profile,
                             onBack = { profileOpen = false }
@@ -342,6 +355,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             user = user,
                             onSignOut = onSignOut,
                             onOpenHistory = { historyOpen = true },
+                            onOpenValuation = { valuationOpen = true },
                             onOpenProfile = {
                                 profileVisit++
                                 profileOpen = true

@@ -38,15 +38,24 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
 import java.net.URI
 
+// Android 17 (API 37) introduced ACCESS_LOCAL_NETWORK; older versions need no runtime request.
+private const val LOCAL_NETWORK_SDK = 37
+
 @Composable
 fun LocalBackendAccess(content: @Composable () -> Unit) {
     val localHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
     val localAuth = !BuildConfig.MOCK_AUTH && URI(BuildConfig.AUTH_BASE_URL).host in localHosts
-    val realCore = !BuildConfig.MOCK_CATALOG || !BuildConfig.MOCK_INVENTORY ||
-        !BuildConfig.MOCK_BINDERS || !BuildConfig.MOCK_GOALS || !BuildConfig.MOCK_HISTORY
+    val realCore = listOf(
+        BuildConfig.MOCK_CATALOG,
+        BuildConfig.MOCK_INVENTORY,
+        BuildConfig.MOCK_BINDERS,
+        BuildConfig.MOCK_GOALS,
+        BuildConfig.MOCK_HISTORY,
+        BuildConfig.MOCK_VALUATION
+    ).any { !it }
     val localCore = realCore && URI(BuildConfig.CORE_BASE_URL).host in localHosts
     val localBackend = localAuth || localCore
-    if (!BuildConfig.DEBUG || Build.VERSION.SDK_INT < 37 || !localBackend) {
+    if (!BuildConfig.DEBUG || Build.VERSION.SDK_INT < LOCAL_NETWORK_SDK || !localBackend) {
         content()
         return
     }

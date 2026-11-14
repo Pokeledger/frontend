@@ -43,6 +43,7 @@ import ca.cstjean.pokeledger.ui.register.RegisterTags
 import ca.cstjean.pokeledger.ui.register.RegisterViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import ca.cstjean.pokeledger.ui.valuation.ValuationTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -114,6 +115,33 @@ class MainActivityTest {
         activityRule.onNodeWithTag(MainTab.COLLECTION.tag).assertIsSelected()
         waitForTag(InventoryTags.card(EEVEE))
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").assertIsDisplayed()
+    }
+
+    @Test
+    fun valuationRefreshesOverMore_andBackOrChangingTabsKeepsInventoryAvailable() {
+        signInAsAsh()
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.TOTAL)
+        activityRule.onNodeWithTag(AppTags.BOTTOM_BAR).assertIsDisplayed()
+        activityRule.onNodeWithTag(ValuationTags.REFRESH).performClick()
+        waitForTag(ValuationTags.TOTAL)
+        back()
+        waitForTag(MoreTags.VALUATION)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.TOTAL)
+        open(MainTab.COLLECTION)
+        waitForTag(InventoryTags.SEARCH)
+        open(MainTab.MORE)
+        waitForTag(MoreTags.VALUATION)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performScrollTo().performClick()
+        waitForTag(LoginTags.SUBMIT)
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.EMPTY)
+        assertEquals(0, count(ValuationTags.TOTAL))
     }
 
     @Test
