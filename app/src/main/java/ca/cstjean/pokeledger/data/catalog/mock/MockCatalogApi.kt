@@ -51,20 +51,17 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         failureFor<CatalogPageDto>(word)?.let { return it }
         val set = setId?.let { id -> MockCatalogData.sets.firstOrNull { it.id == id } }
         return when {
-            page < 1 || pageSize < 1 || word.length > NAME_MAX -> responses.invalid(
-                "page",
-                "INVALID"
-            )
+            page < 1 -> responses.invalidQuery("page")
 
-            setId != null && set == null -> responses.invalid("setId", "NOT_FOUND")
+            pageSize < 1 || pageSize > MAX_PAGE_SIZE -> responses.invalidQuery("pageSize")
+
+            word.length > NAME_MAX -> responses.invalidQuery("name")
+
+            setId != null && set == null -> responses.invalidQuery("setId")
 
             set?.supported == false -> responses.error(HTTP_FORBIDDEN, "SET_NOT_SUPPORTED")
 
-            sort != null && sort !in CARD_SORTS -> responses.error(
-                MockResponses.HTTP_BAD_REQUEST,
-                "INVALID_QUERY",
-                "sort" to "INVALID"
-            )
+            sort != null && sort !in CARD_SORTS -> responses.invalidQuery("sort")
 
             else -> {
                 val filter = Filter(setId, rarity, supertype, number, nationalPokedexNumber, finish)
@@ -206,6 +203,10 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         return when {
             name.isEmpty() && body.pokedexNumber == null -> responses.invalid("name", "REQUIRED")
 
+            page < 1 -> responses.invalidQuery("page")
+
+            pageSize !in 1..MATCH_PAGE_SIZE -> responses.invalidQuery("pageSize")
+
             else -> failureFor<CatalogPageDto>(name)
                 ?: Response.success(matchPage(body, name, page, pageSize, MockCatalogData.cards))
         }
@@ -237,7 +238,8 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
                     { it.name.lowercase() }
                 )
             )
-        val size = pageSize.coerceIn(1, MAX_PAGE_SIZE)
+        // A3.5: ten candidates per page at most, then the next pages.
+        val size = pageSize.coerceIn(1, MATCH_PAGE_SIZE)
         val skipped = (
             (page.toLong() - 1).coerceAtLeast(
                 0L
@@ -302,7 +304,10 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
 
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 450L
-        const val MAX_PAGE_SIZE = 50
+
+        // C0: pageSize at most 100.
+        const val MAX_PAGE_SIZE = 100
+        const val MATCH_PAGE_SIZE = 10
         val CARD_SORTS = setOf("relevance", "name_asc")
         val SET_SORTS = setOf("release_date_desc", "name_asc")
         const val NAME_MAX = 100

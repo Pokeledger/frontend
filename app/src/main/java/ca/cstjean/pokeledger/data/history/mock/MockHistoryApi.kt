@@ -47,12 +47,13 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
     ): Response<HistoryPageDto> {
         val identity = server.currentIdentity()
         delay(latencyMillis)
-        val size = (limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+        val size = limit ?: DEFAULT_LIMIT
         val kind = type?.let { HistoryType.fromApi(it) }
         val sorting = order?.let { HistoryOrder.fromApi(it) }
         val unknownType = type != null && kind == null
         val unknownOrder = order != null && sorting == null
-        if (unknownType || unknownOrder) return invalidQuery()
+        // C0, A2.1: a limit outside 1..50 is refused, never adjusted silently.
+        if (unknownType || unknownOrder || size !in 1..MAX_LIMIT) return invalidQuery()
         return server.asUser(identity, persist = false) { data ->
             val shown = if (identity is MockIdentity.Remote && data.history.isEmpty()) {
                 MockUserData(history = MockSeed.demoHistory())

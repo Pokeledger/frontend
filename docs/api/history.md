@@ -32,7 +32,7 @@ Les événements du compte connecté, **du plus récent au plus ancien**, par **
 
 | Paramètre | Description |
 | --- | --- |
-| `limit` | Nombre d'événements demandés (défaut 20, 50 au plus). Absent : le défaut |
+| `limit` | Nombre d'événements demandés (défaut 20, de 1 à 50). Absent : le défaut; hors limites : `400 INVALID_QUERY` (C0 du plan du 13 novembre) |
 | `cursor` | Valeur `nextCursor` de la page précédente. Absent : le début (selon `order`) |
 | `type` | Filtre : `acquisition`, `removal`, `correction` ou `import`. Absent : tous les types |
 | `order` | `desc` (défaut : du plus récent au plus ancien) ou `asc` (du plus ancien au plus récent) |

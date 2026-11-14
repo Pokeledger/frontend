@@ -252,13 +252,15 @@ class MockHistoryApiTest {
     }
 
     @Test
-    fun theLimit_isKeptBetween1And50() = runTest {
+    fun aLimitOutside1To50_isRefused_neverAdjusted() = runTest {
         test.signIn()
 
-        assertEquals(1, history.events(null, 0).body()!!.items.size)
-        assertEquals(1, history.events(null, -4).body()!!.items.size)
+        // C0, A2.1: an invalid value answers 400 INVALID_QUERY.
+        assertEquals(400, history.events(null, 0).code())
+        assertEquals(400, history.events(null, -4).code())
+        assertEquals(400, history.events(null, 51).code())
         assertEquals(20, history.events(null, null).body()!!.items.size)
-        assertEquals(26, history.events(null, 500).body()!!.items.size)
+        assertEquals(26, history.events(null, 50).body()!!.items.size)
     }
 
     @Test
