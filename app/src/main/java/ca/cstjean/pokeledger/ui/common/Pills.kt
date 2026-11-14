@@ -8,20 +8,18 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -102,33 +100,38 @@ private fun Pill(
     }
 }
 
-/** « ‹ » before the title of a screen opened over another one: one round button, the same everywhere. */
+/**
+ * « ‹ » before the title of a screen opened over another one: a small pill (the shape of the other buttons) with a
+ * chevron icon, drawn as a vector so it sits exactly in the middle — the same everywhere.
+ */
 @Composable
 fun BackPill(onClick: () -> Unit, modifier: Modifier = Modifier, tag: String = BACK_TAG) {
     val description = stringResource(R.string.action_back)
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .size(40.dp)
+            .size(width = BackPillWidth, height = BackPillHeight)
             .testTag(tag)
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+            }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.onSurface
-            ) {
-                Text(
-                    "‹",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Icon(
+                painter = painterResource(R.drawable.ic_back),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
+
+private val BackPillWidth = 48.dp
+private val BackPillHeight = 40.dp
 
 /** Test tag of every [BackPill]. */
 const val BACK_TAG = "screen_back"
