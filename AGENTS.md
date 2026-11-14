@@ -40,6 +40,15 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
+- **Estimation de valeur** (P2A26E1-113) : Plus › Valeur de la collection, avec prix unitaire par
+  possession/finition, devise explicite, source et date; total des seuls exemplaires avec prix, cartes
+  et exemplaires sans prix distincts. Aucune source commerciale ni devise n'est confirmée par le client :
+  `pokeledger.mock.valuation=true` affiche des prix **fictifs**, même avec Core réel, et ne modifie
+  jamais la collection. Chaque ouverture et rafraîchissement relit l'estimation; une panne garde
+  l'inventaire accessible, et un rafraîchissement échoué marque les anciens montants comme périmés.
+  Contrat proposé, scénarios et tests dans [`valuation-contract.md`](valuation-contract.md);
+  `GET /collection/valuation` n'est pas livré par main/v0.1.0.
+
 - **Intégration main / v0.1.0 (12 novembre 2026)** : les versions main des quatre services sont figées et détaillées dans [`backend-integration.md`](backend-integration.md), avec les routes branchées, adaptations temporaires autorisées et besoins backend. Cette section remplace les anciennes mentions ci-dessous « Core n’a aucune route » pour les fonctionnalités livrées. Debug normal : Auth, catalogue, inventaire et classeurs réels. Récupération, correspondances du scan, objectifs/progression, historique, photos/couverture et export restent simulés avec des interrupteurs distincts. Les vues sans route (extensions, Pokémon, rayons et totaux) lisent temporairement **toutes** les pages nécessaires; jamais de total partiel. Les numéros Pokémon ne donnent pas lieu à des noms inventés. Les tris de classeurs sont temporairement des projections Android; les déplacements unitaires de Core ne sont pas atomiques : une erreur entraîne un avertissement et une relecture. Carte hors catalogue : extension de vérification et numéro requis, catégorie/rareté masquées en mode réel; création de la carte et de la possession dans un seul POST à la confirmation. Les photos sont locales au téléphone tant que leur backend manque; la récupération simulée ne réinitialise aucun compte Auth réel. Les scénarios de parcours et la couverture utilisent `-Ppokeledger.testMocks=true`; cette option ne sert pas aux essais du serveur. Les décisions serveur et les contournements remplacent temporairement les passages correspondants de la table technique ci-dessous, sans modifier les règles client.
 
 - **Écrans selon la maquette Évoli (P2A26E1-143)** : après la connexion, une barre du bas (`MainTab`) mène à

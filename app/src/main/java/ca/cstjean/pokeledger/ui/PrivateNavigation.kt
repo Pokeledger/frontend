@@ -92,6 +92,8 @@ import ca.cstjean.pokeledger.ui.trades.TradesTab
 import ca.cstjean.pokeledger.ui.trades.TradesTabCallbacks
 import ca.cstjean.pokeledger.ui.trades.TradesTabState
 import ca.cstjean.pokeledger.ui.trades.TradesViewModel
+import ca.cstjean.pokeledger.ui.valuation.ValuationRoute
+import ca.cstjean.pokeledger.ui.valuation.ValuationViewModel
 import java.util.UUID
 import kotlin.random.Random
 
@@ -135,6 +137,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var openSetName by rememberSaveable { mutableStateOf<String?>(null) }
     // The history, open over the « Plus » tab (read only: there is no restoration).
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var valuationOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
     // Échanges (N3): the offer, proposal or profile open over the tab, « Nouvelle offre », and Plus › Amis.
@@ -160,6 +163,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val binderState by binderDetail.state.collectAsStateWithLifecycle()
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
+    val valuation = hiltViewModel<ValuationViewModel>(key = "valuation-$session")
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
     val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
     val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")
@@ -191,6 +195,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         binderId = null
         openSetKey = null
         historyOpen = false
+        valuationOpen = false
         profileOpen = false
         tradeOfferId = null
         tradeProposalId = null
@@ -253,6 +258,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         if (offer != null) tradeOfferId = offer
         if (proposal != null) tradeProposalId = proposal
         if (profileId != null) publicProfileId = profileId
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && valuationOpen) {
+        valuationOpen = false
     }
 
     when {
@@ -431,6 +439,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     )
 
                     MainTab.MORE -> when {
+                        valuationOpen -> ValuationRoute(
+                            viewModel = valuation,
+                            onBack = { valuationOpen = false }
+                        )
+
                         publicProfileId != null -> {
                             val viewModel =
                                 hiltViewModel<PublicProfileViewModel>(
@@ -472,6 +485,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             actions = MoreActions(
                                 onSignOut = onSignOut,
                                 onOpenHistory = { historyOpen = true },
+                                onOpenValuation = { valuationOpen = true },
                                 onOpenStatistics = {
                                     toolsVisit++
                                     statisticsOpen = true

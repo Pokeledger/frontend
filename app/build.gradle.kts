@@ -40,6 +40,24 @@ fun mockSwitch(feature: String): String = (
 
 fun quoted(value: String): String = "\"$value\""
 
+val valuationScenario = (optionalSetting("pokeledger.mock.valuationScenario") ?: "success").also {
+    require(
+        it in
+            setOf(
+                "success",
+                "empty",
+                "unknown",
+                "source-unavailable",
+                "offline",
+                "servererror",
+                "refused",
+                "toomany"
+            )
+    ) {
+        "Invalid pokeledger.mock.valuationScenario: $it"
+    }
+}
+
 // Host of a service URL; a forbidden character (a space, for example) gets a readable error.
 fun hostOf(name: String, url: String): String? = try {
     URI(url).host
@@ -131,6 +149,8 @@ android {
             buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
             buildConfigField("boolean", "MOCK_BINDERS", mockSwitch("binders"))
             buildConfigField("boolean", "MOCK_HISTORY", mockSwitch("history"))
+            buildConfigField("boolean", "MOCK_VALUATION", mockSwitch("valuation"))
+            buildConfigField("String", "VALUATION_SCENARIO", quoted(valuationScenario))
         }
         release {
             // A release build always talks to the real services, over HTTPS.
@@ -157,6 +177,8 @@ android {
             buildConfigField("boolean", "MOCK_GOALS", "false")
             buildConfigField("boolean", "MOCK_BINDERS", "false")
             buildConfigField("boolean", "MOCK_HISTORY", "false")
+            buildConfigField("boolean", "MOCK_VALUATION", "false")
+            buildConfigField("String", "VALUATION_SCENARIO", quoted("success"))
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

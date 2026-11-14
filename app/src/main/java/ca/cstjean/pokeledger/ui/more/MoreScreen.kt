@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -22,14 +24,16 @@ import ca.cstjean.pokeledger.domain.auth.UserRole
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** « Plus » account hub: profile, friends, collection history and sign-out. */
+/** « Plus » account hub: profile, friends, history, statistics, valuation, language and sign-out. */
 @Composable
 @Suppress("LongMethod") // One block per entry of the hub.
 fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(
+                rememberScrollState()
+            ).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -76,6 +80,12 @@ fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Mod
                 modifier = Modifier.fillMaxWidth().testTag(MoreTags.STATISTICS)
             ) {
                 Text(stringResource(R.string.more_statistics))
+            }
+            OutlinedButton(
+                onClick = actions.onOpenValuation,
+                modifier = Modifier.fillMaxWidth().testTag(MoreTags.VALUATION)
+            ) {
+                Text(stringResource(R.string.valuation_title))
             }
             LanguageChoice()
             OutlinedButton(

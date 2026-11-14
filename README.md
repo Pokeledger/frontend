@@ -30,6 +30,13 @@ Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est 
 Le profil (visibilité, message de contact), les amis et les échanges suivent [`profile-contract.md`](profile-contract.md) et [`trades-contract.md`](trades-contract.md); l'import CSV et les statistiques, [`collection-tools-contract.md`](collection-tools-contract.md). Les changements du plan du 13 novembre sont résumés à la fin de [backend-integration.md](backend-integration.md).
 Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
+**Plus › Valeur de la collection** (P2A26E1-113) affiche les prix unitaires, leur source/date,
+le total des prix connus et les exemplaires sans prix. Les montants sont **fictifs** tant que le
+service de prix n'est pas livré; aucune source commerciale n'est confirmée.
+`pokeledger.mock.valuation=true` garde cette simulation indépendante de l'inventaire réel.
+Le [contrat d'estimation](valuation-contract.md) décrit les données, les scénarios de panne
+(`pokeledger.mock.valuationScenario`), les tests et la bascule vers la route Core proposée.
+
 ## Prérequis
 
 | Outil | Version |
@@ -74,6 +81,7 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PATCH /profiles/me`, `GET /profiles/{id}` sur Core, routes absentes de main) est simulé, avec Auth simulé ou réel. Voir [`profile-contract.md`](profile-contract.md) |
 | `pokeledger.mock.trades` | `true` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`trades-contract.md`](trades-contract.md) |
 | `pokeledger.mock.import` | `true` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`collection-tools-contract.md`](collection-tools-contract.md) |
+| `pokeledger.mock.valuation` | `true` | Prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](valuation-contract.md). Forcé à `false` en release |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`

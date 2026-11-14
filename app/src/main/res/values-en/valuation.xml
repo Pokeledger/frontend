@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="valuation_title">Collection value</string>
+    <string name="valuation_back">Back</string>
+    <string name="valuation_refresh">Refresh</string>
+    <string name="valuation_loading">Estimating…</string>
+    <string name="valuation_approximate">Approximate estimate, not a guaranteed sale price. Only priced copies are included in the total; other copies are not worth zero.</string>
+    <string name="valuation_demo">Demo: fictional CAD prices, with no confirmed pricing provider. These amounts are not market values.</string>
+    <string name="valuation_total">Known prices total: %1$s</string>
+    <string name="valuation_no_total">unavailable</string>
+    <string name="valuation_as_of">Estimated on %1$s</string>
+    <string name="valuation_unpriced">Cards without prices: %1$d · copies excluded from total: %2$d</string>
+    <string name="valuation_source_unavailable">The price source is unavailable for some copies. You can still browse your inventory.</string>
+    <string name="valuation_stale">Could not refresh. Previous estimates remain visible with their dates and may be outdated.</string>
+    <string name="valuation_empty_title">Empty collection</string>
+    <string name="valuation_empty_message">Add cards to your collection to see an estimate.</string>
+    <string name="valuation_quantity">Copies: %1$d</string>
+    <string name="valuation_unit">Estimated unit price: %1$s</string>
+    <string name="valuation_subtotal">Estimated subtotal: %1$s</string>
+    <string name="valuation_reference">Source: %1$s · reference date: %2$s</string>
+    <string name="valuation_price_unknown">Unknown price · excluded from total</string>
+    <string name="valuation_price_unavailable">Source unavailable · excluded from total</string>
+</resources>
