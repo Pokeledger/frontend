@@ -276,11 +276,11 @@ class MainActivityTest {
     }
 
     @Test
-    fun theInventoryAddButton_opensTheAddition_andBackReturns() {
+    fun theInventoryAddButton_opensTheCatalogue_andBackReturns() {
         signInAsAsh()
         waitForTag(InventoryTags.ADD)
         activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
-        waitForTag(AddCardTags.QUERY)
+        waitForTag(CatalogueTags.set("sv3pt5"))
 
         back()
 
