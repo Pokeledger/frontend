@@ -664,7 +664,6 @@
     <string name="filter_set_search">Rechercher une extension</string>
     <string name="filter_set_all">Tout le catalogue</string>
     <string name="filter_set_clear_search">Effacer la recherche</string>
-    <string name="history_demo_notice">Données de démonstration — historique simulé.</string>
     <string name="local_backend_title">Serveur de développement</string>
     <string name="local_backend_rationale">Cette version de développement utilise un serveur local. Autorisez l’accès au réseau local pour vous y connecter.</string>
     <string name="local_backend_denied">Accès au réseau local refusé. Autorisez cet accès pour vous connecter au serveur de développement. Si nécessaire, ouvrez les paramètres de l’application.</string>

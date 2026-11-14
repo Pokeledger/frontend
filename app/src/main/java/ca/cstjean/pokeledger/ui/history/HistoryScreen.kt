@@ -137,14 +137,6 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modi
             Text(stringResource(R.string.history_back), color = MaterialTheme.colorScheme.secondary)
         }
         ScreenTitle(stringResource(R.string.history_title))
-        if (BuildConfig.MOCK_HISTORY) {
-            Text(
-                stringResource(R.string.history_demo_notice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        }
         FilterBar(state.query, actions)
         val failure = state.failure
         when {

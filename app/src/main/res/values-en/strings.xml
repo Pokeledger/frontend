@@ -648,7 +648,6 @@
     <string name="filter_set_search">Search for an expansion</string>
     <string name="filter_set_all">Entire catalogue</string>
     <string name="filter_set_clear_search">Clear search</string>
-    <string name="history_demo_notice">Demo data — simulated history.</string>
     <string name="local_backend_title">Development server</string>
     <string name="local_backend_rationale">This development build uses a local server. Allow local network access to connect to it.</string>
     <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
