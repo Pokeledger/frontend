@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +47,8 @@ import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** Test tags of the scan screen. */
@@ -166,14 +166,14 @@ private fun PermissionPanel(permission: CameraPermission, actions: ScanActions) 
             )
         }
         if (permission == CameraPermission.BLOCKED) {
-            Button(
+            PrimaryPill(
                 onClick = actions.onOpenSettings,
                 modifier = Modifier.fillMaxWidth().testTag(ScanTags.PERMISSION_SETTINGS)
             ) {
                 Text(stringResource(R.string.scan_permission_settings))
             }
         } else {
-            Button(
+            PrimaryPill(
                 onClick = actions.onAllowCamera,
                 modifier = Modifier.fillMaxWidth().testTag(ScanTags.PERMISSION_ALLOW)
             ) {
@@ -235,7 +235,7 @@ private fun ColumnScope.CameraContent(
         )
     }
     if (!reading) {
-        Button(
+        PrimaryPill(
             onClick = actions.onCapture,
             enabled = problem != ScanProblem.CAMERA_UNAVAILABLE,
             modifier = Modifier.fillMaxWidth().testTag(ScanTags.CAPTURE)
@@ -270,7 +270,7 @@ private fun ResultsPanel(state: ScanUiState, actions: ScanActions) {
             modifier = Modifier.testTag(ScanTags.FAILURE)
         ) {
             ErrorBanner(stringResource(requestFailureMessage(failure)))
-            OutlinedButton(
+            SecondaryPill(
                 onClick = if (state.candidates.isEmpty()) actions.onRetry else actions.onLoadMore,
                 modifier = Modifier.testTag(ScanTags.RETRY)
             ) {
@@ -302,7 +302,7 @@ private fun ResultsPanel(state: ScanUiState, actions: ScanActions) {
             modifier = Modifier.testTag(ScanTags.MORE)
         )
     }
-    OutlinedButton(
+    SecondaryPill(
         onClick = actions.onScanAgain,
         modifier = Modifier.fillMaxWidth().testTag(ScanTags.SCAN_AGAIN)
     ) {
@@ -313,7 +313,7 @@ private fun ResultsPanel(state: ScanUiState, actions: ScanActions) {
 
 @Composable
 private fun ManualSearchButton(actions: ScanActions) {
-    OutlinedButton(
+    SecondaryPill(
         onClick = actions.onManualSearch,
         modifier = Modifier.fillMaxWidth().testTag(ScanTags.MANUAL)
     ) {

@@ -168,13 +168,21 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // No « Retour »: Android's back (gesture or button) goes back a step, then leaves.
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
-            )
+            // « ‹ » does what Android's back does: back a step, then leaves.
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                ca.cstjean.pokeledger.ui.common.BackPill(
+                    actions.onBack,
+                    Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             when (state.step) {
                 AddStep.SEARCH -> SearchStep(state, actions)
                 AddStep.DETAILS -> DetailsStep(state, actions)

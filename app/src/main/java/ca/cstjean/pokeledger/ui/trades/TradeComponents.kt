@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishBadge
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
@@ -140,7 +140,7 @@ fun <T> ListFooter(list: TradeList<T>, onMore: () -> Unit, tag: String) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ProblemBanner(list.problem)
         if (list.hasMore || list.problem != null) {
-            OutlinedButton(
+            SecondaryPill(
                 onClick = onMore,
                 enabled = !list.isLoading,
                 modifier = Modifier.testTag(tag)

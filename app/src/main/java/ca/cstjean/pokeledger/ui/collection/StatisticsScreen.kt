@@ -124,8 +124,7 @@ fun StatisticsRoute(viewModel: StatisticsViewModel, onBack: () -> Unit) {
             rememberScrollState()
         ).padding(bottom = 16.dp)
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
-        ScreenTitle(stringResource(R.string.statistics_title))
+        ScreenTitle(stringResource(R.string.statistics_title), onBack = onBack)
         CardFilterRow(
             values = CardFilterValues(
                 sets = state.sets,

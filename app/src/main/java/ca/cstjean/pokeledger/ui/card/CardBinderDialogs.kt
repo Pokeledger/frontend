@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import ca.cstjean.pokeledger.ui.binders.placeErrorMessage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.FinishSelector
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SearchPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
@@ -237,7 +237,7 @@ private fun BinderChoice(
                 modifier = Modifier.testTag(CardBinderTags.inBinder(binder.id))
             )
         } else {
-            Button(
+            PrimaryPill(
                 onClick = { actions.onPlace(binder, possession) },
                 enabled = state.placingIn == null,
                 modifier = Modifier.testTag(CardBinderTags.place(binder.id))

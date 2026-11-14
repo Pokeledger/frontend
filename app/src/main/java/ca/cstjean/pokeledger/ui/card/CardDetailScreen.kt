@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,12 +47,14 @@ import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.LocalBadge
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.categoryLabel
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.ownedSummary
 import ca.cstjean.pokeledger.ui.common.rarityLabel
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** Test tags of the card detail. */
@@ -240,7 +241,7 @@ fun CardDetailScreen(
     }
     Column(modifier = modifier.fillMaxSize()) {
         // No « Retour »: Android's back closes the picker, then leaves the card.
-        ScreenTitle(stringResource(R.string.card_detail_title))
+        ScreenTitle(stringResource(R.string.card_detail_title), onBack = rememberSystemBack())
         val card = state.card
         val failure = state.failure
         when {
@@ -410,10 +411,9 @@ private fun bindersSummary(state: CardBindersUiState): String = when {
 private fun CardButtons(onAdd: (() -> Unit)?, enabled: Boolean, binder: BinderButton) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (onAdd != null) {
-            Button(
+            PrimaryPill(
                 onClick = onAdd,
                 enabled = enabled,
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp)
@@ -428,14 +428,9 @@ private fun CardButtons(onAdd: (() -> Unit)?, enabled: Boolean, binder: BinderBu
             UnownedNote(binder.onOpenGoals)
             return@Column
         }
-        Button(
+        PrimaryPill(
             onClick = binder.onOpenPicker,
             enabled = binder.enabled,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)

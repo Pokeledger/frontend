@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +37,8 @@ import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishSelector
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.quantityErrorMessage
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import coil3.compose.AsyncImage
@@ -78,7 +78,7 @@ internal fun DetailsStep(state: AddCardUiState, actions: AddCardActions) {
                     )
                 }
                 // An outlined button lines up with the text above it (a text button has an inner margin).
-                OutlinedButton(
+                SecondaryPill(
                     onClick = actions.onBack,
                     enabled = !busy,
                     modifier = Modifier.testTag(AddCardTags.CHANGE_CARD)
@@ -133,7 +133,7 @@ private fun QuantityStepper(state: AddCardUiState, actions: AddCardActions) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top
     ) {
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onDecrease,
             enabled = !busy,
             modifier = Modifier
@@ -158,7 +158,7 @@ private fun QuantityStepper(state: AddCardUiState, actions: AddCardActions) {
             onDone = actions.onConfirm,
             modifier = Modifier.weight(1f)
         )
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onIncrease,
             enabled = !busy,
             modifier = Modifier
@@ -227,13 +227,13 @@ private fun PhotoFailure(error: PhotoError, actions: AddCardActions) {
         text = stringResource(R.string.addcard_photo_failed, photoErrorMessage(error)),
         modifier = Modifier.testTag(AddCardTags.PHOTO_FAILURE)
     )
-    Button(
+    PrimaryPill(
         onClick = actions.onRetryPhoto,
         modifier = Modifier.fillMaxWidth().testTag(AddCardTags.PHOTO_RETRY)
     ) {
         Text(stringResource(R.string.addcard_photo_retry))
     }
-    OutlinedButton(
+    SecondaryPill(
         onClick = actions.onSkipPhoto,
         modifier = Modifier.fillMaxWidth().testTag(AddCardTags.PHOTO_SKIP)
     ) {

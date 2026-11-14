@@ -26,7 +26,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -71,6 +70,7 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
@@ -388,7 +388,7 @@ private fun BinderFormPanel(form: BinderForm, actions: BindersActions) {
 @Composable
 private fun FormButtons(form: BinderForm, actions: BindersActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        PrimaryPill(
             onClick = actions.onSave,
             enabled = !form.isSaving,
             modifier = Modifier.testTag(BindersTags.FORM_SAVE)
@@ -432,7 +432,7 @@ private fun BinderDeleteDialog(
             }
         },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onConfirmDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(BindersTags.DELETE_CONFIRM)

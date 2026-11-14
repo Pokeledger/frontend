@@ -18,7 +18,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 
 /**
  * The editor in three steps: the type of goal, its name (and extension), then its cards. A goal being edited
@@ -94,7 +94,7 @@ internal fun ColumnScope.GoalWizard(
     if (step == GoalEditorStep.CARDS) {
         SaveSection(state, actions)
     } else {
-        Button(
+        PrimaryPill(
             onClick = {
                 if (step != GoalEditorStep.DETAILS ||
                     actions.onCheckDetails()
@@ -292,7 +292,7 @@ private fun CardsStep(
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                PrimaryPill(
                     onClick = onAddCards,
                     enabled = !state.isSaving,
                     modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.ADD_CARDS)

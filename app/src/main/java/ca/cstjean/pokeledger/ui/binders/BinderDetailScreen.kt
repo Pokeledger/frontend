@@ -21,11 +21,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,9 +63,12 @@ import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import kotlinx.coroutines.delay
@@ -150,7 +151,10 @@ fun BinderDetailScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(state.name.ifEmpty { stringResource(R.string.binder_title_fallback) })
+        ScreenTitle(
+            state.name.ifEmpty { stringResource(R.string.binder_title_fallback) },
+            onBack = rememberSystemBack()
+        )
         if (state.isLoading && state.entries.isNotEmpty()) {
             LoadingLine(stringResource(R.string.binder_loading), BinderDetailTags.LOADING)
         }
@@ -254,7 +258,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                     modifier = Modifier.testTag(BinderDetailTags.EDIT_HINT)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    PrimaryPill(
                         onClick = actions.onSave,
                         enabled = !state.isSaving,
                         modifier = Modifier.testTag(BinderDetailTags.SAVE)
@@ -270,7 +274,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                             busy = state.isSaving
                         )
                     }
-                    OutlinedButton(
+                    SecondaryPill(
                         onClick = actions.onCancelEditing,
                         enabled = !state.isSaving,
                         modifier = Modifier.testTag(BinderDetailTags.CANCEL)
@@ -280,7 +284,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                 }
             }
 
-            state.sort == BinderSort.CUSTOM && state.entries.size > 1 -> OutlinedButton(
+            state.sort == BinderSort.CUSTOM && state.entries.size > 1 -> SecondaryPill(
                 onClick = actions.onStartEditing,
                 modifier = Modifier.testTag(BinderDetailTags.EDIT)
             ) {
@@ -506,7 +510,7 @@ private fun RemoveEntryDialog(
             }
         },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onConfirmRemove,
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(BinderDetailTags.REMOVE_CONFIRM)
@@ -544,7 +548,7 @@ private fun DiscardDialog(actions: BinderDetailActions) {
         title = { Text(stringResource(R.string.binder_discard_title)) },
         text = { Text(stringResource(R.string.binder_discard_message)) },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onDiscard,
                 modifier = Modifier.testTag(BinderDetailTags.DISCARD_CONFIRM)
             ) {

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="valuation_title">Valeur de la collection</string>
-    <string name="valuation_back">Retour</string>
     <string name="valuation_refresh">Actualiser</string>
     <string name="valuation_loading">Estimation en cours…</string>
     <string name="valuation_approximate">Estimation approximative, sans garantie de prix de vente. Seuls les exemplaires avec un prix sont inclus dans le total; les autres ne valent pas zéro.</string>

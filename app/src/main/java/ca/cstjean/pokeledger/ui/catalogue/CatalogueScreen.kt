@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,6 +66,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.SetSearchPanel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.common.searchErrorMessage
@@ -182,7 +182,12 @@ fun CatalogueScreen(
                 choosingSet = false
             }
         } else {
-            ScreenTitle(title, action = titleAction)
+            // An extension open: « ‹ » goes back to all the extensions, like Android's back.
+            ScreenTitle(
+                title,
+                onBack = actions.onReset.takeIf { !state.showsSets },
+                action = titleAction
+            )
         }
         Box(Modifier.weight(1f)) {
             if (choosingSet) {
@@ -502,7 +507,7 @@ private fun LazyListScope.catalogueContent(
 
 @Composable
 private fun ResetButton(onReset: () -> Unit) {
-    OutlinedButton(
+    SecondaryPill(
         onClick = onReset,
         modifier = Modifier.padding(horizontal = 16.dp).testTag(CatalogueTags.RESET)
     ) {

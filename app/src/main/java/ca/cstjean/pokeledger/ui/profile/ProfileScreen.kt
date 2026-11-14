@@ -10,10 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -34,7 +32,9 @@ import ca.cstjean.pokeledger.domain.profile.ProfileField
 import ca.cstjean.pokeledger.domain.profile.ProfileFieldError
 import ca.cstjean.pokeledger.domain.profile.ProfileRules
 import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 
 @Composable
 fun ProfileScreen(state: ProfileUiState, actions: ProfileActions) {
@@ -44,10 +44,7 @@ fun ProfileScreen(state: ProfileUiState, actions: ProfileActions) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 16.dp)
     ) {
-        TextButton(onClick = actions.onBack) {
-            Text(stringResource(R.string.profile_back))
-        }
-        ScreenTitle(stringResource(R.string.profile_title))
+        ScreenTitle(stringResource(R.string.profile_title), onBack = actions.onBack)
         when {
             state.profile != null -> ProfileContent(state, actions)
             state.isLoading -> LoadingProfile()
@@ -99,7 +96,7 @@ private fun AccountInformation(profile: OwnProfile) {
     ReadOnlyField(stringResource(R.string.profile_username), profile.username, ProfileTags.USERNAME)
     ReadOnlyField(stringResource(R.string.profile_id), profile.id, ProfileTags.PROFILE_ID)
     Text(stringResource(R.string.profile_id_hint), style = MaterialTheme.typography.bodySmall)
-    OutlinedButton(
+    SecondaryPill(
         onClick = { clipboard.setText(AnnotatedString(profile.id)) },
         modifier = Modifier.testTag(ProfileTags.COPY_ID)
     ) {
@@ -129,7 +126,7 @@ private fun ProfileReadOnly(profile: OwnProfile, state: ProfileUiState, actions:
         stringResource(R.string.profile_contact_explanation),
         style = MaterialTheme.typography.bodySmall
     )
-    OutlinedButton(
+    SecondaryPill(
         onClick = actions.onEdit,
         enabled = !state.isLoading,
         modifier = Modifier.fillMaxWidth().testTag(ProfileTags.EDIT)
@@ -178,7 +175,7 @@ private fun ProfileEditor(state: ProfileUiState, actions: ProfileActions) {
         style = MaterialTheme.typography.bodySmall
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        PrimaryPill(
             onClick = actions.onSave,
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f).testTag(ProfileTags.SAVE)
@@ -189,7 +186,7 @@ private fun ProfileEditor(state: ProfileUiState, actions: ProfileActions) {
                 )
             )
         }
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onCancel,
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f).testTag(ProfileTags.CANCEL)
@@ -277,7 +274,7 @@ private fun FailureMessage(failure: ProfileFailure?, onRetry: () -> Unit, saving
         )
         // After a conflict the current profile is already shown: nothing to retry.
         if (failure != ProfileFailure.CONFLICT) {
-            Button(onClick = onRetry, modifier = Modifier.testTag(ProfileTags.RETRY)) {
+            PrimaryPill(onClick = onRetry, modifier = Modifier.testTag(ProfileTags.RETRY)) {
                 Text(
                     stringResource(
                         if (saving) R.string.profile_retry_save else R.string.profile_retry

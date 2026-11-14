@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,7 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 
 /** Plus › Amis (N3.3–N3.4). */
 @Composable
@@ -39,8 +39,7 @@ fun FriendsRoute(viewModel: FriendsViewModel, onBack: () -> Unit, onOpenProfile:
             rememberScrollState()
         ).padding(bottom = 16.dp)
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
-        ScreenTitle(stringResource(R.string.friends_title))
+        ScreenTitle(stringResource(R.string.friends_title), onBack = onBack)
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -84,7 +83,7 @@ private fun AddByIdentifier(state: FriendsUiState, viewModel: FriendsViewModel) 
         enabled = !state.busy,
         modifier = Modifier.fillMaxWidth().testTag(TradeTags.RECIPIENT)
     )
-    Button(
+    PrimaryPill(
         onClick = viewModel::send,
         enabled = !state.busy,
         modifier = Modifier.testTag(TradeTags.SEND)
@@ -179,7 +178,7 @@ private fun FriendList(
                 TextButton(onClick = { onOpenProfile(friend.id) }) {
                     Text(stringResource(R.string.trade_open_profile))
                 }
-                OutlinedButton(
+                SecondaryPill(
                     onClick = { viewModel.askRemove(friend) },
                     modifier = Modifier.testTag("friends_remove_${friend.id}")
                 ) { Text(stringResource(R.string.friends_remove)) }
@@ -204,8 +203,7 @@ private fun Heading(text: Int) {
 fun PublicProfileRoute(viewModel: PublicProfileViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().padding(bottom = 16.dp)) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.trades_back)) }
-        ScreenTitle(stringResource(R.string.public_profile_title))
+        ScreenTitle(stringResource(R.string.public_profile_title), onBack = onBack)
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -223,7 +221,7 @@ fun PublicProfileRoute(viewModel: PublicProfileViewModel, onBack: () -> Unit) {
                         stringResource(R.string.public_profile_no_contact),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Button(
+                    PrimaryPill(
                         onClick = viewModel::addFriend,
                         enabled = !state.busy && !state.requestSent,
                         modifier = Modifier.testTag(TradeTags.ADD_FRIEND)

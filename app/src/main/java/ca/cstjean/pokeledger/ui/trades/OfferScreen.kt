@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +30,7 @@ import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
@@ -39,8 +39,7 @@ fun OfferRoute(viewModel: OfferViewModel, addFriend: AddFriendViewModel, actions
     val state by viewModel.state.collectAsStateWithLifecycle()
     val friend by addFriend.state.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TextButton(onClick = actions.onBack) { Text(stringResource(R.string.trades_back)) }
-        ScreenTitle(stringResource(R.string.offer_title))
+        ScreenTitle(stringResource(R.string.offer_title), onBack = actions.onBack)
         val offer = state.offer
         when {
             offer != null -> OfferContent(offer, state, viewModel, friend, addFriend, actions)
@@ -106,7 +105,7 @@ private fun OfferContent(
         } else {
             DetailRow(stringResource(R.string.offer_owner), profileLine(offer.owner))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                SecondaryPill(
                     onClick = { actions.onOpenProfile(offer.owner.id) },
                     modifier = Modifier.testTag(TradeTags.OPEN_PROFILE)
                 ) { Text(stringResource(R.string.trade_open_profile)) }
@@ -123,7 +122,7 @@ private fun OfferContent(
                 onClick = viewModel::saveQuantity,
                 modifier = Modifier.testTag(TradeTags.SAVE)
             )
-            OutlinedButton(
+            SecondaryPill(
                 onClick = viewModel::askWithdraw,
                 enabled = !state.isBusy && offer.status == OfferStatus.ACTIVE,
                 modifier = Modifier.fillMaxWidth().testTag(TradeTags.WITHDRAW)
@@ -174,7 +173,7 @@ fun QuantityField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
 fun AddFriendButton(profileId: String, state: AddFriendUiState, viewModel: AddFriendViewModel) {
     val sent = profileId in state.sentTo
     Column {
-        OutlinedButton(
+        SecondaryPill(
             onClick = { viewModel.send(profileId) },
             enabled = !sent && state.busyFor == null,
             modifier = Modifier.testTag(TradeTags.ADD_FRIEND)

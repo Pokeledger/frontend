@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** First step: look a card up in the catalog, or go to the form for a card the catalog lacks. */
@@ -54,7 +54,7 @@ internal fun SearchStep(state: AddCardUiState, actions: AddCardActions) {
             modifier = Modifier.testTag(AddCardTags.SEARCH_FAILURE)
         ) {
             ErrorBanner(stringResource(requestFailureMessage(failure)))
-            OutlinedButton(
+            SecondaryPill(
                 onClick = actions.onSearch,
                 modifier = Modifier.testTag(AddCardTags.SEARCH_RETRY)
             ) {
@@ -84,7 +84,7 @@ internal fun SearchStep(state: AddCardUiState, actions: AddCardActions) {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 8.dp)
     )
-    OutlinedButton(
+    SecondaryPill(
         onClick = actions.onOpenManual,
         modifier = Modifier.fillMaxWidth().testTag(AddCardTags.MANUAL_OPEN)
     ) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import java.net.URI
 
 // Android 17 (API 37) introduced ACCESS_LOCAL_NETWORK; older versions need no runtime request.
@@ -126,7 +126,7 @@ internal fun LocalBackendPermissionScreen(
                     if (denied) R.string.local_backend_denied else R.string.local_backend_rationale
                 )
             )
-            Button(onClick = if (blocked) onSettings else onAllow) {
+            PrimaryPill(onClick = if (blocked) onSettings else onAllow) {
                 Text(
                     stringResource(
                         if (blocked) {

@@ -69,7 +69,6 @@
 
     <!-- Profile customization (P2A26E1-71). -->
     <string name="profile_title">My profile</string>
-    <string name="profile_back">‹ More</string>
     <string name="profile_loading">Loading profile…</string>
     <string name="profile_account_heading">Account</string>
     <string name="profile_username">Username</string>
@@ -582,7 +581,6 @@
     <string name="history_order_newest">Newest first</string>
     <string name="history_order_oldest">Oldest first</string>
     <string name="history_empty_filtered_message">No event of this type yet.</string>
-    <string name="history_back">Back</string>
     <string name="history_loading">Loading history…</string>
     <string name="history_loading_more">Loading more…</string>
     <string name="history_empty_title">No events</string>
@@ -656,7 +654,6 @@
     <!-- Trades, friends (N3, trades-contract.md) -->
     <string name="tab_trades">Trades</string>
     <string name="trades_title">Trades</string>
-    <string name="trades_back">‹ Back</string>
     <string name="trades_busy">Sending…</string>
     <string name="trades_loading">Loading…</string>
     <string name="trade_more">Show more</string>
@@ -857,4 +854,5 @@
     <string name="more_theme_soon">Eevee · more themes coming soon</string>
     <string name="goal_set_search">Search a set</string>
     <string name="goal_set_search_empty">No set matches.</string>
+    <string name="action_back">Back</string>
 </resources>

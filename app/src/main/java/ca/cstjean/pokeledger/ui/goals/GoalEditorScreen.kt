@@ -20,7 +20,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 /** Test tags of the goal form. */
@@ -216,12 +216,21 @@ fun GoalEditorScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
-            )
+            // « ‹ » does what Android's back does: back a step, then leaves.
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                ca.cstjean.pokeledger.ui.common.BackPill(
+                    actions.onBack,
+                    Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             val loadFailure = state.loadFailure
             when {
                 state.isLoading -> LoadingMessage(
@@ -263,7 +272,7 @@ private fun NotFoundMessage(onBack: () -> Unit) {
         modifier = Modifier.testTag(GoalEditorTags.NOT_FOUND)
     ) {
         ErrorBanner(stringResource(R.string.goal_editor_not_found))
-        OutlinedButton(onClick = onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
+        SecondaryPill(onClick = onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
             Text(stringResource(R.string.goal_editor_back))
         }
     }
@@ -276,13 +285,13 @@ private fun LoadFailure(failure: RequestFailure, actions: GoalEditorActions) {
         modifier = Modifier.testTag(GoalEditorTags.LOAD_ERROR)
     ) {
         ErrorBanner(stringResource(requestFailureMessage(failure)))
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onRetryLoad,
             modifier = Modifier.testTag(GoalEditorTags.RETRY)
         ) {
             Text(stringResource(R.string.action_retry))
         }
-        OutlinedButton(onClick = actions.onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
+        SecondaryPill(onClick = actions.onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
             Text(stringResource(R.string.goal_editor_back))
         }
     }
@@ -303,7 +312,7 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             modifier = Modifier.testTag(GoalEditorTags.SET_ERROR)
         ) {
             ErrorBanner(stringResource(requestFailureMessage(failure)))
-            OutlinedButton(
+            SecondaryPill(
                 onClick = actions.onRetrySets,
                 modifier = Modifier.testTag(GoalEditorTags.SET_RETRY)
             ) {

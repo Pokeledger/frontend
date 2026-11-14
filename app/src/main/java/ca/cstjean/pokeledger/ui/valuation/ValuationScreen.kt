@@ -61,10 +61,11 @@ fun ValuationScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.testTag(ValuationTags.BACK)) {
-            Text(stringResource(R.string.valuation_back))
-        }
-        ScreenTitle(stringResource(R.string.valuation_title)) {
+        ScreenTitle(
+            stringResource(R.string.valuation_title),
+            onBack = onBack,
+            backTag = ValuationTags.BACK
+        ) {
             TextButton(
                 onClick = onRefresh,
                 enabled = !state.isLoading && !state.isRefreshing,

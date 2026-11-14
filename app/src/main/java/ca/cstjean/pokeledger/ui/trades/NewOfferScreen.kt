@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
@@ -47,8 +47,7 @@ fun NewOfferRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.published) { state.published?.let { onPublished(it.id) } }
     Column(modifier = Modifier.fillMaxSize()) {
-        TextButton(onClick = onClose) { Text(stringResource(R.string.trades_back)) }
-        ScreenTitle(stringResource(R.string.new_offer_title))
+        ScreenTitle(stringResource(R.string.new_offer_title), onBack = onClose)
         val chosen = state.chosen
         if (chosen != null) {
             ChosenPossession(chosen, state, viewModel)
@@ -87,7 +86,7 @@ private fun PossessionPicker(state: NewOfferUiState, viewModel: NewOfferViewMode
 
                     state.loadFailure != null -> {
                         ErrorBanner(stringResource(requestFailureMessage(state.loadFailure)))
-                        OutlinedButton(onClick = viewModel::loadMore) {
+                        SecondaryPill(onClick = viewModel::loadMore) {
                             Text(stringResource(R.string.action_retry))
                         }
                     }
@@ -98,7 +97,7 @@ private fun PossessionPicker(state: NewOfferUiState, viewModel: NewOfferViewMode
                             modifier = Modifier.testTag(TradeTags.EMPTY)
                         )
 
-                    state.hasMore -> OutlinedButton(onClick = viewModel::loadMore) {
+                    state.hasMore -> SecondaryPill(onClick = viewModel::loadMore) {
                         Text(stringResource(R.string.trade_more))
                     }
                 }
@@ -173,7 +172,7 @@ private fun ChosenPossession(
             onClick = viewModel::publish,
             modifier = Modifier.testTag(TradeTags.PUBLISH)
         )
-        OutlinedButton(
+        SecondaryPill(
             onClick = { viewModel.choose(null) },
             enabled = !state.isPublishing,
             modifier = Modifier.fillMaxWidth()

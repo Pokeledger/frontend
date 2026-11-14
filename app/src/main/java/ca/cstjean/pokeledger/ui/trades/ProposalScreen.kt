@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
 @Composable
@@ -39,8 +39,7 @@ fun ProposalRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val friend by addFriend.state.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.trades_back)) }
-        ScreenTitle(stringResource(R.string.proposal_title))
+        ScreenTitle(stringResource(R.string.proposal_title), onBack = onBack)
         val proposal = state.proposal
         when {
             proposal != null -> ProposalContent(
@@ -102,7 +101,7 @@ private fun ProposalContent(
                 stringResource(R.string.proposal_offer),
                 "${offer.card.name} · ${stringResource(finishLabel(offer.finish))}"
             )
-            OutlinedButton(onClick = { onOpenOffer(offer.id) }) {
+            SecondaryPill(onClick = { onOpenOffer(offer.id) }) {
                 Text(stringResource(R.string.proposal_open_offer))
             }
         }
@@ -116,7 +115,7 @@ private fun ProposalContent(
             style = MaterialTheme.typography.bodySmall
         )
         state.actions.forEach { action ->
-            OutlinedButton(
+            SecondaryPill(
                 onClick = { viewModel.ask(action) },
                 enabled = state.busy == null,
                 modifier = Modifier.fillMaxWidth().testTag(action.tag())

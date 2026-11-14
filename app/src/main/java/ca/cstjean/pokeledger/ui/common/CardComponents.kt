@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 
 /** Tag of the chip of [finish], shared by every screen that offers the finish choice. */
 fun finishChipTag(finish: Finish) = "finish_${finish.apiValue}"
@@ -147,7 +147,7 @@ fun BusyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Button(onClick = onClick, enabled = !busy, modifier = modifier.fillMaxWidth()) {
+    PrimaryPill(onClick = onClick, enabled = !busy, modifier = modifier.fillMaxWidth()) {
         BusyLabel(if (busy) busyText else text, busy)
     }
 }
