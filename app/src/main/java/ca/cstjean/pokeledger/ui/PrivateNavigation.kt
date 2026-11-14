@@ -56,6 +56,7 @@ import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.collection.ImportPill
 import ca.cstjean.pokeledger.ui.collection.ImportRoute
 import ca.cstjean.pokeledger.ui.collection.ImportTags
 import ca.cstjean.pokeledger.ui.collection.ImportViewModel
@@ -348,15 +349,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     openSetKey = it.key
                                 },
                                 exportAction = {
-                                    PillButton(
-                                        text = stringResource(R.string.import_open),
-                                        onClick = {
-                                            toolsVisit++
-                                            importOpen = true
-                                        },
-                                        tag = ImportTags.OPEN,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
+                                    ImportPill(onClick = {
+                                        toolsVisit++
+                                        importOpen = true
+                                    })
                                     InventoryExportButton(export)
                                 },
                                 exportStatus = { InventoryExportStatus(export) },

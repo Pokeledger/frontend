@@ -10,6 +10,7 @@ object MoreTags {
     const val FRIENDS = "more_friends"
     const val LANGUAGE = "more_language"
     const val STATISTICS = "more_statistics"
+    const val THEME = "more_theme"
     const val VALUATION = "more_valuation"
 }
 

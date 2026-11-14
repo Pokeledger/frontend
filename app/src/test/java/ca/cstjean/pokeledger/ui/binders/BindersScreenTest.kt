@@ -189,7 +189,7 @@ class BindersScreenTest {
             )
         )
 
-        composeRule.onNodeWithText("Renommer le classeur").assertIsDisplayed()
+        composeRule.onNodeWithText("Modifier le classeur").assertIsDisplayed()
         composeRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
         composeRule.onNodeWithTag(BindersTags.FORM_ERROR).assertIsDisplayed()
     }

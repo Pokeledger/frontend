@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -59,6 +60,7 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 /** Test tags of the goal form. */
 object GoalEditorTags {
     const val BACK = "goal_back"
+    const val SET_SEARCH = "goal_set_search"
     const val LOADING = "goal_loading"
     const val NOT_FOUND = "goal_not_found"
     const val LOAD_ERROR = "goal_load_error"
@@ -309,8 +311,34 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             }
         }
 
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.sets.forEach { option ->
+        else -> SearchableSets(state, actions)
+    }
+    state.setError?.let { ErrorBanner(stringResource(setErrorMessage(it))) }
+    SetHintAndPriority(state, actions)
+}
+
+/**
+ * The extensions of the catalog, narrowed as a name is typed (contains, whatever the case); the chosen one stays
+ * shown even when it does not match.
+ */
+@Composable
+private fun SearchableSets(state: GoalEditorUiState, actions: GoalEditorActions) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = state.sets.filter {
+        it.id == state.setId || query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.goal_set_search)) },
+            singleLine = true,
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.SET_SEARCH)
+        )
+        if (shown.isEmpty()) Text(stringResource(R.string.goal_set_search_empty))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { option ->
                 ChoiceChip(
                     label = option.name,
                     selected = option.id == state.setId,
@@ -321,7 +349,10 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             }
         }
     }
-    state.setError?.let { ErrorBanner(stringResource(setErrorMessage(it))) }
+}
+
+@Composable
+private fun SetHintAndPriority(state: GoalEditorUiState, actions: GoalEditorActions) {
     Text(
         text = stringResource(R.string.goal_set_hint),
         style = MaterialTheme.typography.bodyMedium,
