@@ -1,5 +1,7 @@
 # Catalogue — contrat frontend (P2A26E1-13, P2A26E1-77, P2A26E1-143, P2A26E1-147)
 
+> **Mise à jour du 13 novembre 2026 (plan O1/A3)** : `GET /sets?name=&sort=release_date_desc|name_asc` avec `releaseDate`; `GET /pokemon?name=&nationalPokedexNumber=`; `GET /catalog/cards` accepte `secret`, `type`, `sort`, et `Card.isSecret`; « Secrètes » = `secret=true`. Vérification `POST /catalog/verify` `{type:"card",criteria:{setId,name,number}}` → `{status,id?}`, puis `POST /collection/items/local` (mock compris).
+
 > Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 ## État et périmètre

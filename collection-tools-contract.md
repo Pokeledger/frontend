@@ -1,0 +1,49 @@
+# Import et statistiques — contrat frontend (N2)
+
+Suit la tâche **N2** du plan commun du 13 novembre 2026. **Aucune de ces routes n'existe sur Core main**
+(`25d1572`) : elles sont simulées par `MockCollectionToolsApi` tant que `pokeledger.mock.import` vaut `true`
+(défaut debug). Le Retrofit réel (`CollectionToolsApi`) vise le même contrat sur l'URL de Core.
+
+## Décisions de la PO (13 novembre 2026)
+
+| Point ouvert | Décision appliquée |
+| --- | --- |
+| Limites du fichier | 1 Mio et 10 000 lignes de données, vérifiées sur le téléphone avant l'envoi (et par le mock : `413 IMPORT_TOO_LARGE`) |
+| Point d'entrée de l'import | Bouton « Importer » à côté d'« Exporter » (Collection › Inventaire) |
+| Écran des statistiques | Plus › Statistiques, sans graphique |
+
+## Routes
+
+| Route | Entrée | Réponse |
+| --- | --- | --- |
+| `POST /collection/imports/preview` | multipart `file` (CSV) + `format=pokeledger_csv_v1` | `201 ImportPreview`; aucune écriture |
+| `POST /collection/imports/{importId}/confirm` | `{previewRevision}` | `200 ImportResult`; rejeu = même résultat sans nouvel ajout |
+| `GET /collection/statistics` | `setId`, `rarity`, `finish` facultatifs (`setId=personal` pour les cartes personnelles) | `200 CollectionStatistics` sur tout l'ensemble filtré |
+
+Formats `ImportPreview`, `ImportResult`, `CollectionStatistics` : ceux de `backend-a-completer.md` (N2).
+Erreurs : `400 INVALID_IMPORT` (en-tête illisible), `413 IMPORT_TOO_LARGE`, `415 UNSUPPORTED_IMPORT_FORMAT`,
+`409 IMPORT_PREVIEW_STALE` (inventaire changé depuis l'aperçu, ou révision différente), `410 IMPORT_PREVIEW_EXPIRED`.
+
+## Règles du mock
+
+- Format lu : l'en-tête de l'export (`pokeledger_card_id,finish,quantity,...`). Seules les trois premières colonnes
+  servent; les colonnes externes ne servent à aucun appariement (rien n'est inventé).
+- Ligne **reconnue** : carte connue du compte (catalogue ou carte personnelle du compte), finition existante pour la
+  carte, quantité entière positive. **Non reconnue** : carte inconnue (`CARD_NOT_FOUND`). **Invalide** :
+  `INVALID_FINISH`, `FINISH_NOT_AVAILABLE`, `INVALID_QUANTITY`, `MISSING_COLUMNS`.
+- Les lignes d'une même carte et finition s'additionnent dans l'aperçu (avant → après cumulés).
+- Confirmation : ajout cumulatif par carte et finition, jamais de remplacement ni de retrait; un **seul** événement
+  `import` dans l'historique (A2.4). `cardsCreated`/`cardsUpdated` comptent les possessions carte/finition, pas les
+  lignes; `unrecognized` compte toutes les lignes ignorées. L'aperçu expire après 30 minutes.
+- Avec l'inventaire réel (Core main), le mock relit le vrai stock puis écrit chaque ajout par `POST /collection/items`.
+  Core main n'offre pas d'import atomique : une erreur au milieu est rapportée (`500 IMPORT_PARTIAL`), jamais comme
+  un succès, et l'écran invite à vérifier l'inventaire.
+- Statistiques : `copies`, `distinctCards`, `references` (carte + finition), `duplicates` (au-delà du premier
+  exemplaire, par carte et finition), répartition par rareté. Complétion par extension selon une **règle provisoire**
+  (une carte compte dès un exemplaire, secrètes à part, cartes personnelles hors complétion), seulement quand le
+  total de l'extension est connu (catalogue simulé); sinon l'écran dit que la complétion est indisponible.
+
+## À valider avec le backend avant gel
+
+Dénominateurs de complétion et effet des filtres sur la complétion, alias de formats externes à l'import, durée de
+validité d'un aperçu, et atomicité/idempotence réelles de la confirmation.

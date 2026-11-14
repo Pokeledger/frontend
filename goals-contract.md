@@ -1,5 +1,7 @@
 # Contrat API — Objectifs et wishlist (`/goals/*`)
 
+> **Mise à jour du 13 novembre 2026 (plan A1)** : `GET /goals/{id}?sort=number` (extension, numéro, id; inconnus en dernier), `isSecret` nullable (null = non secrète), progression du serveur affichée sans recalcul contradictoire. Toutes les finitions sont additionnées (décision de la PO).
+
 Récits P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE-13, backend BE-12) et P2A26E1-40
 « Calculer la progression des objectifs » (RU12). Service : **Core**.
 

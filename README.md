@@ -27,7 +27,7 @@ Le détail du catalogue (ce qui reste des récits P2A26E1-13 et P2A26E1-77) est 
 [`catalogue-contract.md`](catalogue-contract.md); les routes et leurs écarts avec Core dans
 [`docs/api/inventory.md`](docs/api/inventory.md), [`docs/api/history.md`](docs/api/history.md),
 [`goals-contract.md`](goals-contract.md) et [`binders-contract.md`](binders-contract.md). Les routes proposées ne prouvent pas leur livraison : [backend-integration.md](backend-integration.md) précise les routes de main/v0.1.0 réellement branchées et les adaptations. Les mocks ne constituent pas un mode hors ligne de l'application finale.
-Le profil utilise les champs modifiables et les routes proposées dans [`profile-contract.md`](profile-contract.md); courriel et nom d'utilisateur restent en lecture seule.
+Le profil (visibilité, message de contact), les amis et les échanges suivent [`profile-contract.md`](profile-contract.md) et [`trades-contract.md`](trades-contract.md); l'import CSV et les statistiques, [`collection-tools-contract.md`](collection-tools-contract.md). Les changements du plan du 13 novembre sont résumés à la fin de [backend-integration.md](backend-integration.md).
 Le scan par caméra est réalisé (P2A26E1-19); la recherche de candidats est mesurée sur Galaxy, mais la durée complète photo/OCR/recherche reste à mesurer.
 
 ## Prérequis
@@ -71,7 +71,9 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
 | `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
 | `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
-| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PUT /auth/profile`, route absente du backend) est simulé, même avec Auth réel; le nom d'utilisateur vient alors de la session et le courriel n'est pas affiché. Même règle que `mock.auth` |
+| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PATCH /profiles/me`, `GET /profiles/{id}` sur Core, routes absentes de main) est simulé, avec Auth simulé ou réel. Voir [`profile-contract.md`](profile-contract.md) |
+| `pokeledger.mock.trades` | `true` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`trades-contract.md`](trades-contract.md) |
+| `pokeledger.mock.import` | `true` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`collection-tools-contract.md`](collection-tools-contract.md) |
 | `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
@@ -147,14 +149,26 @@ expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `se
 Le contrat et ses choix **proposés** au backend sont dans
 [`password-recovery-contract.md`](password-recovery-contract.md).
 
-### Profil personnalisé (P2A26E1-71)
+### Profil, amis et échanges (P2A26E1-71, N3)
 
-Depuis **Plus**, « Consulter ou modifier mon profil » affiche le courriel et le nom d'utilisateur en
-lecture seule. Le nom affiché et la description sont facultatifs; le compte Ash contient des exemples,
-et les nouveaux comptes partent d'un profil vide. Les sauvegardes sont persistées dans le mock commun.
-Le profil a son propre interrupteur (`pokeledger.mock.profile`) : avec Auth réel, il reste simulé pour le
-compte connecté, sans ligne Courriel puisque la session ne le donne pas.
-Les scénarios de panne et le contrat des routes proposées sont dans [`profile-contract.md`](profile-contract.md).
+Depuis **Plus**, « Consulter ou modifier mon profil » montre le nom d'utilisateur et l'**identifiant de profil**
+(à copier pour une demande d'ami), puis la **visibilité** (privé par défaut : amis seulement; ou public) et le
+**message de contact** facultatif (500 caractères au plus), montré seulement aux participants d'une proposition
+acceptée. **Plus › Amis** : ajout par identifiant, demandes reçues et envoyées, retrait. L'onglet **Échanges** de la
+barre du bas : offres visibles (recherche, « Ma wishlist »), « Mes offres » (« + Nouvelle offre » depuis une
+possession) et propositions reçues/envoyées. Aucun échange ne modifie l'inventaire.
+
+Comptes de démonstration (`Pikachu25`) : `ondine@pokeledger.test` (public), `pierre@pokeledger.test` (privé, ami
+d'Ash), `regis@pokeledger.test` (public, demande envoyée à Ash). Scénarios de panne du profil et règles détaillées :
+[`profile-contract.md`](profile-contract.md), [`trades-contract.md`](trades-contract.md).
+
+### Import, statistiques et langue (N2, A4)
+
+Collection › Inventaire › « Importer » : aperçu du CSV (lignes reconnues, refusées et motifs, quantités avant/après)
+puis confirmation; l'import ajoute des exemplaires, n'en retire jamais, et compte pour un seul événement d'historique.
+**Plus › Statistiques** : exemplaires, cartes, cartes/finitions, doubles, par rareté et complétion par extension.
+**Plus › Langue** : Système, Français ou English (sur le téléphone seulement). Contrat :
+[`collection-tools-contract.md`](collection-tools-contract.md).
 
 ### Scénarios des mocks Catalogue et Inventaire
 
@@ -404,8 +418,8 @@ Le profil de durée et les résultats XML des tests sont aussi conservés, même
 - Analyse statique : Android Lint et [detekt](https://detekt.dev/) (configuration dans
   [`config/detekt/detekt.yml`](config/detekt/detekt.yml)).
 - Code et identifiants en anglais. Tous les textes visibles vont dans les ressources :
-  `res/values/strings.xml` (français) et `res/values-en/strings.xml` (anglais). Seul le français est livré
-  pour l'instant (`localeFilters`); les traductions anglaises doivent quand même rester complètes.
+  `res/values/strings.xml` (français) et `res/values-en/strings.xml` (anglais). Les deux langues sont
+  livrées (A4) : toute clé ajoutée doit exister dans les deux fichiers.
 - Aucun secret dans le code ni dans les commits.
 
 ## Structure

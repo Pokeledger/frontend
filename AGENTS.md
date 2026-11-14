@@ -134,16 +134,26 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Le mock modifie les comptes existants de `MockServer`, sans toucher à la collection, et révoque leurs
   sessions; code de démonstration `123456`, expiration 15 minutes, cinq essais, renvoi après 60 secondes.
   Les secrets restent en mémoire et sont effacés à la sortie; seuls le courriel et l'étape survivent
-  à la mort du processus. Textes FR/EN présents, APK toujours français seulement.
-- **Profil personnalisé** (P2A26E1-71) : Plus › Profil affiche le courriel et le nom d'utilisateur en lecture
-  seule; nom affiché et description facultatifs modifiables, validation et annulation. Les routes Auth
-  (`GET/PUT /auth/profile`) sont proposées dans [`profile-contract.md`](profile-contract.md), faute de route
-  backend publiée. Le mock a son interrupteur (`pokeledger.mock.profile`, vrai par défaut), car Auth est
-  réel en debug et la route n'existe pas (l'écran affichait « Impossible de joindre le serveur »). Avec Auth
-  réel, le profil est gardé dans les données simulées du compte connecté; la session ne donne pas le
-  courriel, qui n'est alors pas affiché. Le mock persiste les changements et fournit les cas vide, réseau,
-  serveur et refus. Les valeurs d'identification restent obligatoires à l'inscription; le profil
-  ne règle pas le thème.
+  à la mort du processus. Textes FR/EN livrés (A4).
+- **Plan du 13 novembre 2026** (`frontend-a-completer.md`, PR de P2A26E1-156) : les contrats cibles O1–O3, A1–A4, N1–N3
+  sont appliqués côté Android; tout ce qui manque à Core/Auth main reste simulé (résumé à la fin de
+  [`backend-integration.md`](backend-integration.md)). Décisions de la PO prises pour ce plan :
+  - **Profil** (N3.1, refait depuis P2A26E1-71) : Core `GET/PATCH /profiles/me`, `GET /profiles/{id}`; strictement
+    `OwnProfile` (nom affiché, description et courriel retirés); privé par défaut = visible par les amis seulement;
+    message de contact de 500 points de code au plus, montré seulement après une proposition acceptée.
+  - **Échanges** (N3) : 6ᵉ onglet Échanges; Profil et Amis dans Plus; toutes les copies peuvent être offertes, jamais
+    une carte personnelle; offre publiée depuis Échanges › Mes offres seulement; proposition annulable par les deux
+    participants même acceptée (le contact est alors retiré); demande d'ami depuis une offre, une proposition ou un
+    identifiant de profil. N3.10 (échange physique) n'a aucun bouton. Mock : `pokeledger.mock.trades`.
+  - **Classeurs** (N1) : une entrée par carte (possession représentative), palette fixe de dix couleurs ou défaut;
+    les anciens classeurs gardent la copie de couverture, sinon la première dans l'ordre.
+  - **Catalogue** (O1) : « Secrètes » = `secret=true`. **Objectifs** (A1) : toutes les finitions additionnées; pas de
+    migration des objectifs locaux (Ash garde ses exemples du mock).
+  - **Import et statistiques** (N2) : à côté de l'export, 1 Mio / 10 000 lignes; Plus › Statistiques.
+    Mock : `pokeledger.mock.import`.
+  - **Langue** (A4) : APK FR/EN, choix Système/Français/English dans Plus. Les tests Robolectric sont fixés en `fr`
+    (`robolectric.properties`) : les pluriels suivent le français (« 0 carte »).
+  - **Marqueur `scanned`** (N4.3) : pas envoyé, en attente de validation.
 - **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
   classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
   dans les préférences privées de l'application debug. Avant, tout vivait en mémoire : un compte créé disparaissait
@@ -193,7 +203,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 | Build | AGP 9.5 (Kotlin intégré, pas de plugin `kotlin-android`), Kotlin 2.4, Gradle 9.8.2 | Dernières versions stables en novembre 2026 |
 | JDK | 21 | LTS, fourni avec Android Studio |
 | Versions | Toutes dans `gradle/libs.versions.toml` | Builds reproductibles |
-| Langues | `values/` = français, seule langue livrée (`localeFilters` = fr). Les traductions anglaises sont tenues à jour dans `values-en/` mais exclues de l'APK. Pas de sélecteur de langue ni de `generateLocaleConfig` | L'app est en français quelle que soit la langue du téléphone. Les textes des bibliothèques (descriptions d'accessibilité de Compose et Material) restent en anglais sur un téléphone qui n'est pas en français, faute de locale d'application. La tâche de choix de la langue ajoutera `"en"` à `localeFilters` et le sélecteur |
+| Langues | `values/` = français (défaut), `values-en/` = anglais, tous deux livrés (`localeFilters` = fr, en; A4). Choix Système/Français/English dans Plus, local au téléphone. Toute clé ajoutée doit exister dans les deux fichiers | L'app est en français quelle que soit la langue du téléphone. Les textes des bibliothèques (descriptions d'accessibilité de Compose et Material) restent en anglais sur un téléphone qui n'est pas en français, faute de locale d'application. La tâche de choix de la langue ajoutera `"en"` à `localeFilters` et le sélecteur |
 | Backup | `allowBackup=false` et `data_extraction_rules.xml` excluant tout | Les données de session ne doivent pas quitter l'appareil (standards de sécurité) |
 | Thème de fenêtre | `values/` clair et `values-night/` sombre | Pas de flash blanc au lancement en mode sombre |
 | Architecture | Packages par couche (`domain/`, `data/`, `di/`, `ui/`), puis par fonctionnalité | Choix d'équipe (P2A26E1-65) |

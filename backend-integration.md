@@ -11,13 +11,17 @@ Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` 
 | Vérification et carte personnelle | Réel, Core | `POST /catalog/verify`, puis `POST /collection/items/local` seulement à la confirmation |
 | Possessions, quantités, finitions, retrait | Réel, Core | `GET`, `POST /collection/items`; `PATCH`, `DELETE /collection/items/{id}` |
 | Extensions, rayons, totaux et doubles | Projections de données réelles | Toutes les pages nécessaires; les doubles de chaque possession viennent de Core. Aucune route `/sets`, `/collection/sets` ou `/collection/summary` prétendue livrée |
-| Classeurs | Réel avec adaptations Android | CRUD `/binders`; liens `/binders/{id}/items`; positions unitaires et tris projetés, sauvegarde non atomique |
+| Classeurs | Réel avec adaptations Android | CRUD `/binders`; liens `/binders/{id}/items`; positions unitaires et tris projetés, sauvegarde non atomique. Couleur, révision et unicité par carte (O3/N1) simulées sur le téléphone : un conflit n’est détecté qu’entre changements du même téléphone |
 | Correspondances après OCR | Simulé sur catalogue réel | Recherche Core par mots du nom et numéro Pokédex, classement du mock; aucun appel `/catalog/match` |
 | Objectifs, wishlist, progression | Simulés avec quantités réelles | État local du mock par compte; relecture Core avant calcul; aucune route d’objectifs livrée |
 | Historique | Simulé, exemples explicites | Mention « Données de démonstration — historique simulé ». Les exemples n’écrivent ni possessions ni objectifs; aucune lecture `/history/events` réelle |
 | Photos et couverture | Simulées sur ce téléphone | Fichiers privés locaux liés au compte et aux possessions réelles; aucun envoi de photo à Core |
 | Export CSV | Simulé depuis inventaire réel | Relecture complète puis génération locale; aucune route d’export livrée |
 | Mot de passe oublié | Parcours simulé | Ne réinitialise aucun compte Auth réel |
+| Profil (N3.1–N3.2) | Simulé | `GET/PATCH /profiles/me`, `GET /profiles/{id}` proposés sur Core; [profile-contract.md](profile-contract.md) |
+| Amis et échanges (N3.3–N3.9) | Simulés, stock réel relu | [trades-contract.md](trades-contract.md); aucune modification de stock par un échange |
+| Import CSV et statistiques (N2) | Simulés, stock réel relu et écrit par `POST /collection/items` | [collection-tools-contract.md](collection-tools-contract.md); import non atomique tant que Core n’a pas N2.2 |
+| Langue FR/EN (A4) | Local au téléphone | Aucune API; `LocaleManager` dès Android 13 |
 
 Les réglages et les limites de release sont détaillés plus bas. Le mode `-Ppokeledger.testMocks=true` est réservé aux tests de parcours/CI; ce n’est pas le build utilisé pour les mesures Galaxy.
 
@@ -63,7 +67,7 @@ Ces adaptations peuvent charger le catalogue ou l’inventaire entier et multipl
 - Export : génération simulée existante, après relecture complète de l’inventaire réel; aucune route d’export n’est prétendue disponible.
 - Mot de passe oublié : mock indépendant d’Auth. **Il ne peut pas changer le mot de passe d’un compte Auth réel.** Les comptes de démonstration de MockServer restent séparés des comptes distants.
 
-Interrupteurs debug : `pokeledger.mock.auth/catalog/inventory/binders=false`; `pokeledger.mock.goals/history/recovery/photos/scan/export/profile=true`. Les interrupteurs supplémentaires évitent de désactiver la récupération simulée en branchant Auth, ou les photos simulées en branchant l’inventaire. En release, tous les mocks restent forcés à false : les fonctionnalités non livrées ne sont pas rendues réelles pour autant; une release complète reste dépendante de ces livraisons.
+Interrupteurs debug : `pokeledger.mock.auth/catalog/inventory/binders=false`; `pokeledger.mock.goals/history/recovery/photos/scan/export/profile/trades/import=true`. Les interrupteurs supplémentaires évitent de désactiver la récupération simulée en branchant Auth, ou les photos simulées en branchant l’inventaire. En release, tous les mocks restent forcés à false : les fonctionnalités non livrées ne sont pas rendues réelles pour autant; une release complète reste dépendante de ces livraisons.
 
 Les routes administrateur de synchronisation sont livrées mais restent hors périmètre : aucun nouvel écran administrateur, à la demande explicite de la PO. Les parcours existants seulement sont branchés.
 
@@ -226,3 +230,21 @@ docker compose -p pokeledger-frontend-main-lf --profile auth --profile workers d
 ```
 
 Un ancien volume vide `pokeledger-frontend-main_pgdata`, issu de l’essai initial bloqué sur les fins de ligne, n’a pas été supprimé. La pile active utilise un volume distinct. Aucun volume préexistant n’a été effacé.
+
+## Plan du 13 novembre 2026 — changements Android
+
+Contrats cibles du plan (`frontend-a-completer.md`, `backend-a-completer.md`) appliqués côté Android; les routes
+absentes de main restent simulées, et activer leur Retrofit ne les livre pas.
+
+- **O1** : `GET /sets?name=&sort=release_date_desc|name_asc` (dates, récentes par défaut; dérivées des cartes et
+  sans date sur main), `GET /pokemon?name=&nationalPokedexNumber=`, `GET /catalog/cards` avec `secret` et `type`
+  (envoyés à main) et `sort` (appliqué localement sur main). « Secrètes » = `secret=true`.
+- **O2** : contrat déjà aligné (`/collection/sets`, `/collection/summary`, `/collection/items`); projections inchangées.
+- **O3 / N1** : `PUT /binders/{id}` `{name,color,expectedRevision}`, `POST/DELETE /binders/{id}/items` par possession
+  avec révision, `PUT /binders/{id}/order` `{entryIds,expectedRevision}`; une entrée par carte; palette fixe de dix
+  couleurs ou défaut. Les anciens classeurs du mock à plusieurs finitions gardent la couverture, sinon la première.
+- **A1** : `GET /goals/{id}?sort=number`; `isSecret` nullable; progression du serveur affichée.
+- **A3** : flux unique `POST /catalog/verify` `{type,criteria}` → `{status,id?}`, puis `POST /collection/items/local`
+  (mock compris); `/collection/local-cards` retiré. Coil n’envoie la session qu’à `GET /collection/items/{id}/photo`.
+- **A4** : APK FR/EN, choix Système/Français/English dans Plus.
+- **N2, N3** : voir les contrats ci-dessus.
