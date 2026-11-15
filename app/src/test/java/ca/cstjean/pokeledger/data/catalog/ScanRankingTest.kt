@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.catalog
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
+import ca.cstjean.pokeledger.data.catalog.remote.printedNumberForms
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -45,5 +46,15 @@ class ScanRankingTest {
             listOf(cards[0], card)
         )
         assertEquals("109/198", result.items.single().number)
+    }
+
+    @Test
+    fun theReadNumber_isAskedAsPrintedAndWithoutLeadingZeros() {
+        assertEquals(listOf("025", "25"), printedNumberForms("025/165"))
+        assertEquals(listOf("TG01"), printedNumberForms(" TG01 / TG30"))
+        assertEquals(listOf("000", "0"), printedNumberForms("000/100"))
+        assertEquals(listOf("133"), printedNumberForms("133"))
+        assertEquals(emptyList<String>(), printedNumberForms(" /165"))
+        assertEquals(emptyList<String>(), printedNumberForms(null))
     }
 }

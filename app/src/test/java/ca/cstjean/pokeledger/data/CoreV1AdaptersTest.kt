@@ -422,7 +422,8 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun numberOnlyScan_usesACoreNumberFilter_andDoesNotInventAPrintedDenominator() = runTest {
+    fun numberOnlyScan_asksBothNumberForms_andDoesNotInventAPrintedDenominator() = runTest {
+        http.enqueue(200, page(card, 1))
         http.enqueue(200, page(card, 1))
         val response = catalog.matchCards(
             ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto(collectorNumber = "0133/165"),
@@ -431,8 +432,10 @@ class CoreV1AdaptersTest {
         ).body()!!
         assertEquals(1, response.total)
         assertEquals(null, response.items.single().printedTotal)
+        // Core compares the number as stored: both forms are asked, the same card counts once.
+        assertEquals("0133", http.server.takeRequest().url.queryParameter("number"))
         assertEquals("133", http.server.takeRequest().url.queryParameter("number"))
-        assertEquals(1, http.server.requestCount)
+        assertEquals(2, http.server.requestCount)
     }
 
     @Test

@@ -246,12 +246,11 @@ class CoreV1CatalogApi(
                     ).requiredBody().withoutUnreliablePrintedTotal()
                 }
             }
-            body.collectorNumber?.substringBefore('/')?.trim()?.let { number ->
+            // Core main compares the number as stored: "025" and "25" are both asked for.
+            for (number in printedNumberForms(body.collectorNumber)) {
                 cards += readCatalogPages({ server.currentIdentity() == identity }) { page ->
                     remote.cards(
-                        number = number.trimStart('0').ifEmpty {
-                            "0"
-                        },
+                        number = number,
                         page = page,
                         pageSize = PAGE_SIZE
                     ).requiredBody().withoutUnreliablePrintedTotal()

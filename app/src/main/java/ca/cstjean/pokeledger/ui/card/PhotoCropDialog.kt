@@ -47,11 +47,15 @@ internal fun PhotoCropDialog(
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(upload) {
-        source = withContext(Dispatchers.Default) { PhotoReader.forCropping(upload) }
+        source = withContext(Dispatchers.Default) {
+            runCatching { PhotoReader.forCropping(upload) }.getOrNull()
+        }
         if (source == null) onConfirm(PhotoRead.Refused(PhotoError.Unreadable))
     }
     LaunchedEffect(source, crop) {
-        preview = source?.let { bitmap -> withContext(Dispatchers.Default) { crop.apply(bitmap) } }
+        preview = source?.let { bitmap ->
+            withContext(Dispatchers.Default) { runCatching { crop.apply(bitmap) }.getOrNull() }
+        }
     }
     AlertDialog(
         onDismissRequest = { if (!saving) onCancel() },
@@ -62,10 +66,12 @@ internal fun PhotoCropDialog(
                 saving = true
                 val bitmap = checkNotNull(source)
                 scope.launch {
-                    val result =
-                        withContext(Dispatchers.Default) {
-                            PhotoReader.fromBitmap(crop.apply(bitmap), 0)
-                        }
+                    // Out of memory or a failed encoding must not leave the dialog locked.
+                    val result = withContext(Dispatchers.Default) {
+                        runCatching { PhotoReader.fromBitmap(crop.apply(bitmap), 0) }
+                            .getOrElse { PhotoRead.Refused(PhotoError.Unreadable) }
+                    }
+                    saving = false
                     onConfirm(result)
                 }
             }) { Text(stringResource(R.string.photo_crop_save)) }
