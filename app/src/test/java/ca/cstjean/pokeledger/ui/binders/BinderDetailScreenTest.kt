@@ -342,6 +342,40 @@ class BinderDetailScreenTest {
     }
 
     @Test
+    fun savingDuringADrag_letsTheCardGoBackToItsPocket() {
+        var state by mutableStateOf(loaded().copy(isEditing = true, draft = entries))
+        var moves = 0
+        composeRule.setContent {
+            PokeLedgerTheme {
+                BinderDetailScreen(state, BinderDetailActions(onMove = { _, _ -> moves++ }))
+            }
+        }
+        val card = composeRule.onNodeWithTag(BinderDetailTags.entry("e1"))
+        val before = card.fetchSemanticsNode().boundsInRoot
+        val width = before.width
+
+        card.performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.3f, 0f))
+        }
+        composeRule.waitForIdle()
+        assertTrue(card.fetchSemanticsNode().boundsInRoot.left > before.left)
+
+        // « Enregistrer le placement » touched with another finger while the first one still drags.
+        state = state.copy(isSaving = true)
+        composeRule.waitForIdle()
+        // Only the horizontal place is compared: the save label may move the grid down.
+        assertEquals(before.left, card.fetchSemanticsNode().boundsInRoot.left)
+        card.performTouchInput {
+            moveBy(Offset(width, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertEquals(before.left, card.fetchSemanticsNode().boundsInRoot.left)
+        assertEquals(0, moves)
+    }
+
+    @Test
     fun draggingACardFromAnywhere_placesItWhereTheFingerGoes() {
         var state by mutableStateOf(loaded().copy(isEditing = true, draft = entries))
         composeRule.setContent {

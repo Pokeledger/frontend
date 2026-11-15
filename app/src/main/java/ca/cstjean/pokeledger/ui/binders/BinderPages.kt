@@ -55,6 +55,10 @@ internal fun EntryPages(state: BinderDetailUiState, actions: BinderDetailActions
     val grid = rememberLazyGridState()
     val onMove by rememberUpdatedState(actions.onMove)
     val reorder = remember(grid) { ReorderState(grid) { from, to -> onMove(from, to) } }
+    // Saving (or leaving the edit) removes the drag of the cards without cancelling their gesture: the card
+    // being dragged is let go here, so it never stays shifted nor keeps scrolling the grid.
+    val canDrag = state.isEditing && !state.isSaving
+    LaunchedEffect(reorder, canDrag) { if (!canDrag) reorder.stop() }
     LaunchedEffect(reorder) {
         while (true) {
             val step = reorder.edgeScroll()
