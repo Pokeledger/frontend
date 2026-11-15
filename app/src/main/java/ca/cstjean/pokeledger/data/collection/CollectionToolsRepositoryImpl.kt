@@ -29,6 +29,9 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -65,8 +68,14 @@ class CollectionToolsRepositoryImpl @Inject constructor(
 
     // A lost answer may have been applied: the inventory is read again either way (InventoryChanges).
     override suspend fun confirm(preview: ImportPreview): ImportConfirmResult {
-        val outcome = caller.execute { api.confirm(preview.id, ConfirmImportDto(preview.revision)) }
+        var partial = false
+        val outcome = caller.execute {
+            api.confirm(preview.id, ConfirmImportDto(preview.revision)).also {
+                partial = it.isPartialImport()
+            }
+        }
         changes.changed()
+        if (partial) return ImportConfirmResult.Partial
         return when (outcome) {
             is ApiOutcome.Success -> outcome.body.summary.let {
                 ImportConfirmResult.Success(
@@ -84,6 +93,16 @@ class CollectionToolsRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * `500 IMPORT_PARTIAL`: a 500 is a server error for [ApiCaller], which never reads its body; this one says
+     * that some lines may be in the inventory already, so its code is read here.
+     */
+    private fun retrofit2.Response<*>.isPartialImport(): Boolean =
+        code() == HTTP_INTERNAL_ERROR && runCatching {
+            Json.parseToJsonElement(errorBody()?.string().orEmpty())
+                .jsonObject["code"]?.jsonPrimitive?.content == CODE_IMPORT_PARTIAL
+        }.getOrDefault(false)
+
     override suspend fun statistics(
         setId: String?,
         rarity: String?,
@@ -98,6 +117,8 @@ class CollectionToolsRepositoryImpl @Inject constructor(
     private companion object {
         val CSV = "text/csv".toMediaType()
         val TEXT = "text/plain".toMediaType()
+        const val HTTP_INTERNAL_ERROR = 500
+        const val CODE_IMPORT_PARTIAL = "IMPORT_PARTIAL"
     }
 }
 

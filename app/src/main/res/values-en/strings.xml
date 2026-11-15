@@ -798,6 +798,7 @@
     <string name="import_problem_unsupported">This file format is not accepted.</string>
     <string name="import_problem_invalid">The file cannot be read: check the CSV header.</string>
     <string name="import_problem_stale">Your inventory changed since the preview. Preview again before confirming.</string>
+    <string name="import_problem_partial">The import stopped partway: some cards may have been added. Check your inventory before importing this file again, or those cards would be added twice.</string>
     <string name="import_problem_expired">The preview expired. Preview again before confirming.</string>
     <string name="import_problem_unreadable">The file could not be read on the phone.</string>
     <string name="more_statistics">Statistics</string>

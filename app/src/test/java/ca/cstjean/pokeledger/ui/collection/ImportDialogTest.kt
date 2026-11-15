@@ -69,6 +69,28 @@ class ImportDialogTest {
     }
 
     @Test
+    fun aPartialImport_onlyOffersToClose_andAsksToCheckTheInventory() {
+        val vm = ImportViewModel(repository)
+        composeRule.setContent { PokeLedgerTheme { ImportButton(vm) } }
+        composeRule.onNodeWithTag(ImportTags.OPEN).performClick()
+        composeRule.runOnIdle { vm.fileChosen("cards.csv", byteArrayOf(1)) }
+        composeRule.onNodeWithTag(ImportTags.CONFIRM).assertExists()
+        composeRule.runOnIdle {
+            confirmResult = ImportConfirmResult.Partial
+            vm.confirm()
+        }
+        composeRule.onNodeWithTag(ImportTags.CLOSE_AFTER).assertExists()
+        composeRule.onNodeWithText("Vérifiez votre inventaire", substring = true).assertExists()
+        composeRule.onNodeWithTag(ImportTags.CONFIRM).assertDoesNotExist()
+        composeRule.onNodeWithTag(ImportTags.PREVIEW_AGAIN).assertDoesNotExist()
+        assertEquals(ImportProblem.PARTIAL, vm.state.value.problem)
+        assertNull(vm.state.value.preview)
+        assertNull(vm.state.value.result)
+        composeRule.runOnIdle { vm.confirm() }
+        assertEquals(1, repository.confirmed)
+    }
+
+    @Test
     fun rejectedFilesAndExpiredPreviewsNeverShowASuccess() {
         val vm = ImportViewModel(repository)
         composeRule.setContent { PokeLedgerTheme { ImportButton(vm) } }

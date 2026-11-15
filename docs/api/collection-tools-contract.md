@@ -36,8 +36,10 @@ Erreurs : `400 INVALID_IMPORT` (en-tête illisible), `413 IMPORT_TOO_LARGE`, `41
   `import` dans l'historique (A2.4). `cardsCreated`/`cardsUpdated` comptent les possessions carte/finition, pas les
   lignes; `unrecognized` compte toutes les lignes ignorées. L'aperçu expire après 30 minutes.
 - Avec l'inventaire réel (Core main), le mock relit le vrai stock puis écrit chaque ajout par `POST /collection/items`.
-  Core main n'offre pas d'import atomique : une erreur au milieu est rapportée (`500 IMPORT_PARTIAL`), jamais comme
-  un succès, et l'écran invite à vérifier l'inventaire.
+  Core main n'offre pas d'import atomique : une erreur au milieu, y compris une écriture restée sans réponse, est
+  rapportée (`500 IMPORT_PARTIAL`), jamais comme un succès. Android en fait `ImportConfirmResult.Partial` : l'aperçu
+  est oublié, le dialogue n'offre plus que « Fermer » et demande de vérifier l'inventaire avant de réimporter le
+  fichier (sinon les lignes déjà écrites seraient ajoutées deux fois).
 - Statistiques : `copies`, `distinctCards`, `references` (carte + finition), `duplicates` (au-delà du premier
   exemplaire, par carte et finition), répartition par rareté. Complétion par extension selon une **règle provisoire**
   (une carte compte dès un exemplaire, secrètes à part, cartes personnelles hors complétion), seulement quand le

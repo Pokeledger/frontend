@@ -22,10 +22,12 @@ import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi.Companion.cardOf
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.collection.ImportLimits
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.delay
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -250,7 +252,14 @@ class MockCollectionToolsApi(
         if (remote != null) {
             val applied = stored.additions.all { (key, quantity) ->
                 val (cardId, finish) = key.split('|')
-                remote(cardId, finish, quantity)
+                // A write without an answer may have been applied: it counts as a partial import too.
+                try {
+                    remote(cardId, finish, quantity)
+                } catch (_: IOException) {
+                    false
+                } catch (_: SerializationException) {
+                    false
+                }
             }
             if (!applied) {
                 return responses.error(

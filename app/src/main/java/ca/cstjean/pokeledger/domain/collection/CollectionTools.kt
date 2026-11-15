@@ -78,6 +78,12 @@ sealed interface ImportConfirmResult {
     /** `410 IMPORT_PREVIEW_EXPIRED`: too old; a new preview is needed. */
     data object Expired : ImportConfirmResult
 
+    /**
+     * `500 IMPORT_PARTIAL`: the import stopped in the middle and some lines may have been added. The preview must
+     * not be confirmed again, nor the file imported again, before the inventory is checked: it would add them twice.
+     */
+    data object Partial : ImportConfirmResult
+
     data class Failed(val failure: RequestFailure) : ImportConfirmResult
 }
 

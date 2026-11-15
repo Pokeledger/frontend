@@ -217,6 +217,7 @@ private fun ImportProblem.message() = when (this) {
     ImportProblem.STALE -> R.string.import_problem_stale
     ImportProblem.EXPIRED -> R.string.import_problem_expired
     ImportProblem.UNREADABLE -> R.string.import_problem_unreadable
+    ImportProblem.PARTIAL -> R.string.import_problem_partial
 }
 
 /** Reads at most [limit] bytes (InputStream.readNBytes needs Android 13). */
@@ -298,7 +299,11 @@ private fun ImportMainButton(
     val busy = state.isPreviewing || state.isConfirming
     val stale = state.problem == ImportProblem.STALE || state.problem == ImportProblem.EXPIRED
     when {
-        state.result != null -> TextButton(onClick = onClose) {
+        // After a partial import, only « Fermer »: the user checks the inventory before anything else.
+        state.result != null || state.problem == ImportProblem.PARTIAL -> TextButton(
+            onClick = onClose,
+            modifier = Modifier.testTag(ImportTags.CLOSE_AFTER)
+        ) {
             Text(stringResource(R.string.import_close))
         }
 

@@ -48,6 +48,35 @@ class MockCollectionToolsApiTest {
         }?.quantity
 
     @Test
+    fun aRealInventoryWriteThatStopsMidway_isReportedAsPartial() = runTest {
+        val failures = listOf<suspend () -> Boolean>(
+            { false },
+            { throw java.io.IOException("lost") }
+        )
+        for (failure in failures) {
+            val written = mutableListOf<String>()
+            val api = MockCollectionToolsApi(test.json, test.server, 0, clock = { now })
+                .withInventory({}) { cardId, _, _ ->
+                    if (written.isEmpty()) {
+                        written += cardId
+                        true
+                    } else {
+                        failure()
+                    }
+                }
+            val tools = CollectionToolsRepositoryImpl(api, ApiCaller(test.json), InventoryChanges())
+            val preview = (
+                tools.preview(
+                    "import.csv",
+                    csv("sv3pt5-133,holo,1", "sv3pt5-134,normal,2")
+                ) as ImportPreviewResult.Success
+                ).preview
+            assertEquals(ImportConfirmResult.Partial, tools.confirm(preview))
+            assertEquals(1, written.size)
+        }
+    }
+
+    @Test
     fun repeatedRowsCannotOverflowStockAndTotalsUseLong() = runTest {
         val preview = preview(
             "sv3pt5-133,holo,${Int.MAX_VALUE}",

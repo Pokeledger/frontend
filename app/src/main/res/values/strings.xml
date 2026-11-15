@@ -814,6 +814,7 @@
     <string name="import_problem_unsupported">Ce format de fichier n’est pas accepté.</string>
     <string name="import_problem_invalid">Le fichier ne peut pas être lu : vérifiez l’en-tête du CSV.</string>
     <string name="import_problem_stale">Votre inventaire a changé depuis l’aperçu. Refaites l’aperçu avant de confirmer.</string>
+    <string name="import_problem_partial">L’import s’est arrêté en cours de route : une partie des cartes a peut-être été ajoutée. Vérifiez votre inventaire avant d’importer ce fichier de nouveau, sinon ces cartes seraient ajoutées deux fois.</string>
     <string name="import_problem_expired">L’aperçu a expiré. Refaites l’aperçu avant de confirmer.</string>
     <string name="import_problem_unreadable">Le fichier n’a pas pu être lu sur le téléphone.</string>
     <string name="more_statistics">Statistiques</string>

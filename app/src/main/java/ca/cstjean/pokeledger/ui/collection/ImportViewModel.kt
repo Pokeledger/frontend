@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Why the import cannot go on; the screen offers a new file or a new preview. */
-enum class ImportProblem { TOO_LARGE, UNSUPPORTED, INVALID, STALE, EXPIRED, UNREADABLE }
+enum class ImportProblem { TOO_LARGE, UNSUPPORTED, INVALID, STALE, EXPIRED, UNREADABLE, PARTIAL }
 
 data class ImportUiState(
     val fileName: String? = null,
@@ -122,6 +122,14 @@ class ImportViewModel @Inject constructor(private val repository: CollectionTool
                             problem = ImportProblem.EXPIRED
                         )
 
+                    // Some lines may be in the inventory already: no preview is left to confirm again.
+                    ImportConfirmResult.Partial ->
+                        it.copy(
+                            isConfirming = false,
+                            preview = null,
+                            problem = ImportProblem.PARTIAL
+                        )
+
                     // The answer may be lost after the server applied it: confirming the same preview again is
                     // safe (the server answers the same result without adding again, N2.2).
                     is ImportConfirmResult.Failed -> it.copy(
@@ -143,4 +151,5 @@ object ImportTags {
     const val PROBLEM = "import_problem"
     const val PREVIEW_AGAIN = "import_preview_again"
     const val OPEN = "import_open"
+    const val CLOSE_AFTER = "import_close_after"
 }
