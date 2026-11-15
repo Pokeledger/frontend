@@ -253,7 +253,6 @@
     <string name="binder_saving">Saving…</string>
     <string name="binder_move_up">Move the card up</string>
     <string name="binder_move_down">Move the card down</string>
-    <string name="binder_drag_handle">Handle to move the card</string>
     <string name="binder_remove">Remove</string>
     <string name="binder_remove_card">Remove %1$s from the binder</string>
     <string name="binder_remove_title">Remove from the binder?</string>

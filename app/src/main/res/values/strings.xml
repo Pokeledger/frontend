@@ -258,7 +258,6 @@
     <string name="binder_saving">Enregistrement…</string>
     <string name="binder_move_up">Monter la carte</string>
     <string name="binder_move_down">Descendre la carte</string>
-    <string name="binder_drag_handle">Poignée pour déplacer la carte</string>
     <string name="binder_remove">Retirer</string>
     <string name="binder_remove_card">Retirer %1$s du classeur</string>
     <string name="binder_remove_title">Retirer du classeur?</string>

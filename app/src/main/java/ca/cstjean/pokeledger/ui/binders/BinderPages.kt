@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 /**
  * The cards of a binder as its pages (P2A26E1-152): three pockets per line, each with the picture of the card,
  * its name and the copies placed. Pressing a pocket opens the card; « ✕ » takes it out of the binder (after a
- * confirmation). Editing keeps the same three-column grid, with drag handles.
+ * confirmation). Editing keeps the same three-column grid; a card moves by sliding it from anywhere on it.
  */
 @Composable
 internal fun EntryPages(state: BinderDetailUiState, actions: BinderDetailActions) {
@@ -113,7 +113,7 @@ private fun Pocket(
         ).moveActions(row.copy(editing = row.editing && !row.saving), actions.onMove)
             .then(
                 if (row.editing) {
-                    Modifier
+                    Modifier.dragToReorder(entry.id, reorder, enabled = !row.saving)
                 } else {
                     Modifier.clickable(enabled = !row.saving) {
                         actions.onOpenCard(card)
@@ -133,13 +133,7 @@ private fun Pocket(
                     photoUrl = possession.photoUrl,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (row.editing) {
-                    Box(Modifier.align(Alignment.TopEnd)) {
-                        DragHandle(entry.id, reorder, enabled = !row.saving)
-                    }
-                } else {
-                    RemoveBadge(entry, actions, Modifier.align(Alignment.TopEnd))
-                }
+                if (!row.editing) RemoveBadge(entry, actions, Modifier.align(Alignment.TopEnd))
             }
             PocketLabels(entry)
         }

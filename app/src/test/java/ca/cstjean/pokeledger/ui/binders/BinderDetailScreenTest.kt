@@ -188,11 +188,11 @@ class BinderDetailScreenTest {
     }
 
     @Test
-    fun whileEditing_everyCardHasAHandle_andNoRemoveButton() {
+    fun whileEditing_everyCardIsShown_withoutHandleOrRemoveButton() {
         show(loaded().copy(isEditing = true, draft = entries))
 
         entries.forEach {
-            composeRule.onNodeWithTag(BinderDetailTags.handle(it.id)).assertIsDisplayed()
+            composeRule.onNodeWithTag(BinderDetailTags.entry(it.id)).assertIsDisplayed()
             composeRule.onNodeWithTag(BinderDetailTags.remove(it.id)).assertDoesNotExist()
         }
     }
@@ -342,7 +342,7 @@ class BinderDetailScreenTest {
     }
 
     @Test
-    fun draggingACardByItsHandle_placesItWhereTheFingerGoes() {
+    fun draggingACardFromAnywhere_placesItWhereTheFingerGoes() {
         var state by mutableStateOf(loaded().copy(isEditing = true, draft = entries))
         composeRule.setContent {
             PokeLedgerTheme {
@@ -359,12 +359,12 @@ class BinderDetailScreenTest {
         val rowWidth = composeRule.onNodeWithTag(BinderDetailTags.entry("e2"))
             .fetchSemanticsNode().size.width.toFloat()
 
-        composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
+        composeRule.onNodeWithTag(BinderDetailTags.entry("e1")).performTouchInput {
             down(center)
             moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
+        composeRule.onNodeWithTag(BinderDetailTags.entry("e1")).performTouchInput {
             moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }

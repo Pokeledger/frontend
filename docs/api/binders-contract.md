@@ -226,7 +226,7 @@ qu'une (jamais de doublon, RM-BND-04). Proposition du frontend, à confirmer ave
   localement : tout est relu depuis le serveur, et aucun succès n'est annoncé avant la réponse `2xx`.
 - **Un classeur** : cartes avec finition et quantité, tri « Mon ordre » / « Numéro » / « Lignée » (un tri
   temporaire est une vue : « Mon ordre » rend l'ordre enregistré), bandeau de couverture pour la lignée, bouton
-  **« Modifier le placement »** : les cartes se déplacent en les faisant glisser par leur poignée (≡), ou avec les
+  **« Modifier le placement »** : les cartes se déplacent en les faisant glisser, touchées n’importe où (plus de poignée), ou avec les
   actions d'accessibilité « Monter » / « Descendre »; « Enregistrer le placement » envoie l'ordre, « Annuler »
   demande confirmation s'il y a des déplacements non enregistrés. Retirer une carte du classeur demande une
   confirmation et précise qu'elle reste dans l'inventaire.

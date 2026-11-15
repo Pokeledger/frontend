@@ -6,13 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -24,14 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -88,8 +84,6 @@ object BinderDetailTags {
     fun entry(id: String) = "binder_entry_$id"
 
     fun remove(id: String) = "binder_remove_$id"
-
-    fun handle(id: String) = "binder_handle_$id"
 }
 
 /** Callbacks of [BinderDetailScreen], grouped so the screen stays independent from the ViewModel. */
@@ -337,31 +331,23 @@ internal fun Modifier.moveActions(row: RowState, onMove: (Int, Int) -> Unit): Mo
     }
 }
 
-// Pressing the handle and sliding moves the card; the rest of the row still scrolls the list.
-@Composable
-internal fun DragHandle(id: String, reorder: ReorderState, enabled: Boolean = true) {
-    val label = stringResource(R.string.binder_drag_handle)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(HANDLE_SIZE.dp)
-            .testTag(BinderDetailTags.handle(id))
-            .semantics { contentDescription = label }
-            .pointerInput(id, enabled) {
-                detectDragGestures(
-                    onDragStart = { if (enabled) reorder.start(id) },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        reorder.drag(amount.x, amount.y)
-                    },
-                    onDragEnd = reorder::stop,
-                    onDragCancel = reorder::stop
-                )
-            }
-    ) {
-        Text(text = "≡", fontSize = HANDLE_GLYPH_SP.sp, color = MaterialTheme.colorScheme.secondary)
+// While editing, the whole card is the handle: pressing anywhere on it and sliding moves it.
+internal fun Modifier.dragToReorder(id: String, reorder: ReorderState, enabled: Boolean): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(id) {
+            detectDragGestures(
+                onDragStart = { reorder.start(id) },
+                onDrag = { change, amount ->
+                    change.consume()
+                    reorder.drag(amount.x, amount.y)
+                },
+                onDragEnd = reorder::stop,
+                onDragCancel = reorder::stop
+            )
+        }
     }
-}
 
 /** Asks before taking a card out of the binder, and says it stays in the inventory. */
 @Composable
@@ -446,9 +432,6 @@ private fun DiscardDialog(actions: BinderDetailActions) {
         }
     )
 }
-
-private const val HANDLE_SIZE = 48
-private const val HANDLE_GLYPH_SP = 28
 
 private val previewCard = CatalogCard(
     id = "sv3pt5-133",

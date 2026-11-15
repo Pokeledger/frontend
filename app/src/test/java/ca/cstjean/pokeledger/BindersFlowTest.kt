@@ -243,16 +243,16 @@ class BindersFlowTest {
         openAsAsh()
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
-        waitForTag(BinderDetailTags.handle("seed-entry-7"))
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
         val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
             .fetchSemanticsNode().size.width.toFloat()
 
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             down(center)
             moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
@@ -278,15 +278,15 @@ class BindersFlowTest {
         openAsAsh()
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
-        waitForTag(BinderDetailTags.handle("seed-entry-7"))
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
         val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
             .fetchSemanticsNode().size.width.toFloat()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             down(center)
             moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
