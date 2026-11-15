@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import ca.cstjean.pokeledger.domain.inventory.PhotoError
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,6 +48,7 @@ fun rememberPhotoPickers(callbacks: PhotoPickerCallbacks): PhotoPickers {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(callbacks)
+    var pendingCrop by remember { mutableStateOf<PhotoUpload?>(null) }
     var captureUri by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun deliver(uri: Uri, mimeType: String?) {
@@ -53,7 +56,7 @@ fun rememberPhotoPickers(callbacks: PhotoPickerCallbacks): PhotoPickers {
             val read = withContext(Dispatchers.IO) {
                 PhotoReader.read(context.contentResolver, uri, mimeType)
             }
-            current.onRead(read)
+            if (read is PhotoRead.Ready) pendingCrop = read.upload else current.onRead(read)
         }
     }
 
@@ -81,6 +84,19 @@ fun rememberPhotoPickers(callbacks: PhotoPickerCallbacks): PhotoPickers {
             if (granted) openCamera() else current.onFailed(PhotoError.PermissionDenied)
         }
 
+    pendingCrop?.let { upload ->
+        PhotoCropDialog(
+            upload = upload,
+            onConfirm = {
+                pendingCrop = null
+                current.onRead(it)
+            },
+            onCancel = {
+                pendingCrop = null
+                current.onCancelled()
+            }
+        )
+    }
     return PhotoPickers(
         takePhoto = {
             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==

@@ -77,7 +77,18 @@ object PhotoReader {
         PhotoRules.check(bytes.size.toLong(), mimeType) == null ->
             PhotoRead.Ready(PhotoUpload(bytes, checkNotNull(mimeType)))
 
-        else -> reduced(bytes, mimeType)
+        else -> {
+            val decoded = forCropping(PhotoUpload(bytes, mimeType.orEmpty()))
+            decoded?.let(::encode) ?: PhotoRead.Refused(
+                if (mimeType in
+                    PhotoRules.TYPES
+                ) {
+                    PhotoError.TooLarge
+                } else {
+                    PhotoError.UnsupportedType
+                }
+            )
+        }
     }
 
     /**
@@ -86,13 +97,6 @@ object PhotoReader {
      */
     fun fromBitmap(bitmap: Bitmap, rotation: Int): PhotoRead =
         encode(rotate(scaled(bitmap), rotation))
-
-    private fun reduced(bytes: ByteArray, mimeType: String?): PhotoRead {
-        val decoded = decode(bytes) ?: return PhotoRead.Refused(
-            if (mimeType in PhotoRules.TYPES) PhotoError.TooLarge else PhotoError.UnsupportedType
-        )
-        return encode(rotate(scaled(decoded), rotationOf(bytes)))
-    }
 
     private fun encode(bitmap: Bitmap): PhotoRead {
         val bytes = ByteArrayOutputStream().use { out ->
@@ -123,6 +127,11 @@ object PhotoReader {
             (bitmap.width * ratio).toInt().coerceAtLeast(1),
             (bitmap.height * ratio).toInt().coerceAtLeast(1)
         )
+    }
+
+    /** Bounded upright bitmap for the crop editor; decoding always happens off the UI thread. */
+    fun forCropping(upload: PhotoUpload): Bitmap? = decode(upload.bytes)?.let {
+        rotate(scaled(it), rotationOf(upload.bytes))
     }
 
     private fun rotationOf(bytes: ByteArray): Int = try {
