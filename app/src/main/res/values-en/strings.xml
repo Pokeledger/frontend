@@ -670,6 +670,7 @@
     <string name="offer_redacted">Only the card, its finish and the quantity offered are shared: not your inventory, not your photos.</string>
     <string name="offer_propose_explanation">Proposing commits to no transfer: if the proposal is accepted, you will each see the other’s contact message.</string>
     <string name="offer_propose">Propose a trade</string>
+    <string name="offer_proposed_without_cards">Proposal sent, but the server did not attach your cards in return. Do not send it again: follow it in Proposals › Sent.</string>
     <string name="offer_proposed_done">Proposal sent. Follow it in Proposals › Sent.</string>
     <string name="offer_save_quantity">Save quantity</string>
     <string name="offer_changed_done">Quantity saved.</string>

@@ -110,13 +110,7 @@ class TradeRepositoryImpl @Inject constructor(
                     }
                 )
             )
-        }) { body ->
-            // An older server must not silently turn a two-sided proposal into a plain request.
-            body.takeIf {
-                offeredItems.map { it.quantity }.sorted() ==
-                    body.offeredCards.map { it.quantity }.sorted()
-            }?.toDomain()
-        }
+        }) { it.toDomain() }
 
     override suspend fun proposals(direction: Direction, status: ProposalStatus?, page: Int) =
         call({ api.proposals(direction.apiValue, page, PAGE_SIZE, status?.apiValue) }) { body ->

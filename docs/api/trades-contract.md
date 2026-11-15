@@ -86,8 +86,10 @@ Les réponses de création, liste, détail et transition ajoutent `offeredCards`
 `{card,finish,quantity}` visibles seulement aux deux participants. Aucun identifiant de possession,
 photo personnelle, quantité totale de stock ou contenu de classeur n'est partagé. Les anciennes
 propositions sans ce champ restent lisibles avec une liste vide. Pour une création avec cartes en retour,
-Android exige les instantanés correspondants dans la réponse : un ancien serveur qui ignore
-`offeredItems` ne produit jamais un faux succès de proposition à deux côtés.
+Android compare les instantanés de la réponse aux quantités envoyées. Un ancien serveur qui ignore
+`offeredItems` a tout de même créé la proposition simple : Android ne la présente ni comme une proposition
+à deux côtés ni comme un échec (un nouvel envoi la dupliquerait). Il annonce « proposition envoyée, sans
+vos cartes en échange » et vide le brouillon.
 
 À l'envoi et à l'acceptation, le serveur doit vérifier les possessions des **deux** comptes : identité,
 carte, finition et quantité. Un retrait, une quantité devenue insuffisante ou une finition changée

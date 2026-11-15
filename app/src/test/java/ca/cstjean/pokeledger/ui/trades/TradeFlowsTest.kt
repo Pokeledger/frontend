@@ -211,6 +211,12 @@ class TradeFlowsTest {
             vm.propose()
         }
         assertEquals(OfferOutcome.PROPOSED, vm.state.value.outcome)
+        // The fake server ignores the cards in return, like a server without the extension: the proposal
+        // exists, so it is reported as sent without them, never as a failure inviting to send it again.
+        act { vm.propose(listOf(ca.cstjean.pokeledger.domain.trades.ProposalItem("my-copy", 2))) }
+        assertEquals(OfferOutcome.PROPOSED_WITHOUT_CARDS, vm.state.value.outcome)
+        assertNull(vm.state.value.actionProblem)
+        compose.onNodeWithText("Ne la renvoyez pas", substring = true).assertExists()
         act {
             api.currentOffer = api.currentOffer.copy(owner = api.me)
             vm.open("offer")

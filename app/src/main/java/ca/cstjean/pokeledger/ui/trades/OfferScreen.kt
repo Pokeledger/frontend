@@ -46,7 +46,14 @@ fun OfferRoute(
     inventoryContent: @Composable () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.outcome) { if (state.outcome == OfferOutcome.PROPOSED) picker.clear() }
+    // Sent, with or without its cards: the draft is emptied, so that it is never sent a second time.
+    LaunchedEffect(state.outcome) {
+        if (state.outcome == OfferOutcome.PROPOSED ||
+            state.outcome == OfferOutcome.PROPOSED_WITHOUT_CARDS
+        ) {
+            picker.clear()
+        }
+    }
     val selection by picker.state.collectAsStateWithLifecycle()
     if (selection.open) {
         inventoryContent()
@@ -172,7 +179,12 @@ private fun OfferContent(
                 stringResource(
                     when (it) {
                         OfferOutcome.PROPOSED -> R.string.offer_proposed_done
+
+                        OfferOutcome.PROPOSED_WITHOUT_CARDS ->
+                            R.string.offer_proposed_without_cards
+
                         OfferOutcome.CHANGED -> R.string.offer_changed_done
+
                         OfferOutcome.WITHDRAWN -> R.string.offer_withdrawn_done
                     }
                 ),

@@ -70,6 +70,14 @@ data class ProposalItem(val itemId: String, val quantity: Int)
 /** The redacted snapshot shown only to the proposal's participants. */
 data class ProposalCard(val card: CatalogCard, val finish: Finish, val quantity: Int)
 
+/**
+ * Whether the server attached the cards offered in return. A server without the extension creates the plain
+ * proposal and drops them: the proposal exists all the same, and sending it again would duplicate it.
+ * The snapshots carry no possession id, so their quantities are compared.
+ */
+fun TradeProposal.carries(items: List<ProposalItem>): Boolean =
+    items.map { it.quantity }.sorted() == offeredCards.map { it.quantity }.sorted()
+
 /** A request on an offer: [quantity] copies of it. Seen by its two participants only. */
 data class TradeProposal(
     val id: String,

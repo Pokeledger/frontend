@@ -9,6 +9,7 @@ import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.domain.trades.TradeRepository
 import ca.cstjean.pokeledger.domain.trades.TradeResult
+import ca.cstjean.pokeledger.domain.trades.carries
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the last action on the offer did, shown once under it. */
-enum class OfferOutcome { PROPOSED, CHANGED, WITHDRAWN }
+enum class OfferOutcome {
+    PROPOSED,
+
+    /** The proposal was created, but the server did not attach the cards offered in return. */
+    PROPOSED_WITHOUT_CARDS,
+    CHANGED,
+    WITHDRAWN
+}
 
 data class OfferUiState(
     val offer: TradeOffer? = null,
@@ -85,8 +93,9 @@ class OfferViewModel @Inject constructor(
     }
 
     fun propose(offeredItems: List<ProposalItem> = emptyList()) = act { offer, quantity ->
-        trades.propose(offer.id, quantity, offeredItems) to
-            OfferOutcome.PROPOSED
+        val result = trades.propose(offer.id, quantity, offeredItems)
+        val dropped = (result as? TradeResult.Success)?.value?.carries(offeredItems) == false
+        result to if (dropped) OfferOutcome.PROPOSED_WITHOUT_CARDS else OfferOutcome.PROPOSED
     }
 
     fun saveQuantity() = act { offer, quantity ->

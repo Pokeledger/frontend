@@ -686,6 +686,7 @@
     <string name="offer_redacted">Seuls la carte, sa finition et la quantité offerte sont partagés : ni votre inventaire, ni vos photos.</string>
     <string name="offer_propose_explanation">Proposer n’engage aucun transfert : si la proposition est acceptée, vous verrez chacun le message de contact de l’autre.</string>
     <string name="offer_propose">Proposer un échange</string>
+    <string name="offer_proposed_without_cards">Proposition envoyée, mais le serveur n’a pas joint vos cartes en échange. Ne la renvoyez pas : suivez-la dans Propositions › Envoyées.</string>
     <string name="offer_proposed_done">Proposition envoyée. Suivez-la dans Propositions › Envoyées.</string>
     <string name="offer_save_quantity">Enregistrer la quantité</string>
     <string name="offer_changed_done">Quantité enregistrée.</string>

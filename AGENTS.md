@@ -400,3 +400,7 @@ change.
   ni de classeur. Extension **proposée** de `POST /trade-proposals` (`offeredItems`) et des réponses
   (`offeredCards`), sans nouvelle route. Réalisée dans le mock et Android; non livrée par Core.
   Les instantanés visibles aux deux participants ne contiennent ni identifiant de possession ni photo privée.
+  Un serveur qui ignore `offeredItems` crée quand même la proposition simple : Android l'annonce envoyée
+  sans les cartes (`PROPOSED_WITHOUT_CARDS`), jamais comme un échec, pour éviter un doublon au réessai.
+- Classeurs : enregistrer pendant un glisser (deuxième doigt) relâche la carte glissée; elle ne reste ni
+  décalée ni à faire défiler la grille.
