@@ -356,16 +356,16 @@ class BinderDetailScreenTest {
                 )
             }
         }
-        val rowHeight = composeRule.onNodeWithTag(BinderDetailTags.entry("e2"))
-            .fetchSemanticsNode().size.height.toFloat()
+        val rowWidth = composeRule.onNodeWithTag(BinderDetailTags.entry("e2"))
+            .fetchSemanticsNode().size.width.toFloat()
 
         composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         composeRule.waitForIdle()

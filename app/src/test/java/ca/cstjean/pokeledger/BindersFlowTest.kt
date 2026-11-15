@@ -244,16 +244,16 @@ class BindersFlowTest {
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
         waitForTag(BinderDetailTags.handle("seed-entry-7"))
-        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
-            .fetchSemanticsNode().size.height.toFloat()
+        val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.width.toFloat()
 
         activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
         activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         activityRule.waitForIdle()
@@ -279,15 +279,15 @@ class BindersFlowTest {
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
         waitForTag(BinderDetailTags.handle("seed-entry-7"))
-        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
-            .fetchSemanticsNode().size.height.toFloat()
+        val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.width.toFloat()
         activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
         activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         activityRule.waitForIdle()
