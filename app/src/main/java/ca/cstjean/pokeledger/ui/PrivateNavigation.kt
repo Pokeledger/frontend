@@ -368,6 +368,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         // « Rechercher à la main » opens the catalogue, like « + Ajouter » of the collection,
                         // searching for the name that was read, if any.
                         onManualSearch = { name ->
+                            catalogue.reset()
                             if (name.isNotBlank()) catalogue.onTextChange(name)
                             select(MainTab.CATALOGUE)
                         }
@@ -413,7 +414,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             tradeProposalId,
                             newOfferOpen,
                             publicProfileId,
-                            tradeVisit
+                            tradeVisit,
+                            session
                         ),
                         trades = trades,
                         addFriend = addFriend,

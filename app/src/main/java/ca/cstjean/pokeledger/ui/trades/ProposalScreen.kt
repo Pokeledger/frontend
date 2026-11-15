@@ -109,6 +109,16 @@ private fun ProposalContent(
                 stringResource(R.string.proposal_offer_hidden),
                 style = MaterialTheme.typography.bodySmall
             )
+        if (proposal.offeredCards.isNotEmpty()) {
+            Text(stringResource(R.string.proposal_cards_in_return))
+            proposal.offeredCards.forEach { offered ->
+                Text(
+                    "${offered.card.name} · ${stringResource(
+                        finishLabel(offered.finish)
+                    )} ×${offered.quantity}"
+                )
+            }
+        }
         AddFriendButton(other.id, friend, addFriend)
         Text(
             stringResource(R.string.proposal_no_stock_change),

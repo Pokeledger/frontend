@@ -183,4 +183,48 @@ class MockTradesApiTest {
         testServer.signIn(MockSocialSeed.ONDINE_ID)
         assertTrue(offer.id in offerIds())
     }
+
+    @Test
+    fun cardsInReturn_arePrivateSnapshots_checkedAgainAtAcceptance_withoutMovingStock() = runTest {
+        testServer.signIn(MockSeed.ASH_ID)
+        val item = ca.cstjean.pokeledger.domain.trades.ProposalItem("seed-possession-2", 2)
+        val proposal = trades.propose("seed-offer-1", 1, listOf(item)).value()
+        assertEquals(2, proposal.offeredCards.single().quantity)
+        assertEquals("Pikachu", proposal.offeredCards.single().card.name)
+        testServer.server.asUser { data ->
+            assertEquals(3, data.possessions.single { it.id == item.itemId }.quantity)
+            data.possessions.replaceAll { if (it.id == item.itemId) it.copy(quantity = 1) else it }
+        }
+        testServer.signIn(MockSocialSeed.ONDINE_ID)
+        assertEquals(2, trades.proposal(proposal.id).value().offeredCards.single().quantity)
+        assertEquals(TradeResult.Refused(TradeRefusal.OFFER_UNAVAILABLE), trades.accept(proposal))
+        testServer.signIn(MockSocialSeed.REGIS_ID)
+        assertEquals(TradeResult.Refused(TradeRefusal.NOT_FOUND), trades.proposal(proposal.id))
+    }
+
+    @Test
+    fun invalidOrForeignCardsInReturn_areRefused() = runTest {
+        testServer.signIn(MockSeed.ASH_ID)
+        val item = ca.cstjean.pokeledger.domain.trades.ProposalItem("seed-possession-2", 1)
+        assertEquals(
+            TradeResult.Refused(TradeRefusal.INVALID),
+            trades.propose("seed-offer-1", 1, listOf(item, item))
+        )
+        assertEquals(
+            TradeResult.Refused(TradeRefusal.INVALID),
+            trades.propose("seed-offer-1", 1, listOf(item.copy(quantity = 0)))
+        )
+        assertEquals(
+            TradeResult.Refused(TradeRefusal.OFFER_UNAVAILABLE),
+            trades.propose("seed-offer-1", 1, listOf(item.copy(itemId = "foreign")))
+        )
+        val legacy = testServer.legacyCard("Legacy trade")
+        assertEquals(
+            TradeResult.Refused(TradeRefusal.OFFER_UNAVAILABLE),
+            trades.propose("seed-offer-1", 1, listOf(item.copy(itemId = legacy.id)))
+        )
+        val proposal = trades.propose("seed-offer-1", 1, listOf(item)).value()
+        testServer.signIn(MockSocialSeed.ONDINE_ID)
+        assertEquals(ProposalStatus.ACCEPTED, trades.accept(proposal).value().status)
+    }
 }

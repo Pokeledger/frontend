@@ -51,7 +51,17 @@ data class StoredProposal(
     val quantity: Int,
     val status: String = "pending",
     val revision: Int = 0,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    val offeredItems: List<StoredProposalItem> = emptyList(),
+    val requesterUserKey: String? = null
+)
+
+@Serializable
+data class StoredProposalItem(
+    val itemId: String,
+    val card: CatalogCardDto,
+    val finish: String,
+    val quantity: Int
 )
 
 /** Everything the simulated social routes share. */

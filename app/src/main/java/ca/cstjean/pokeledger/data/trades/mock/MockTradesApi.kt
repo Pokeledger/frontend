@@ -10,6 +10,7 @@ import ca.cstjean.pokeledger.data.common.mock.StoredFriendRequest
 import ca.cstjean.pokeledger.data.common.mock.StoredOffer
 import ca.cstjean.pokeledger.data.common.mock.StoredProfile
 import ca.cstjean.pokeledger.data.common.mock.StoredProposal
+import ca.cstjean.pokeledger.data.common.mock.StoredProposalItem
 import ca.cstjean.pokeledger.data.common.mock.nextSocialId
 import ca.cstjean.pokeledger.data.common.mock.socialIdentity
 import ca.cstjean.pokeledger.data.common.mock.userKey
@@ -29,6 +30,7 @@ import ca.cstjean.pokeledger.data.trades.remote.OfferDto
 import ca.cstjean.pokeledger.data.trades.remote.OfferPageDto
 import ca.cstjean.pokeledger.data.trades.remote.OfferedCardDto
 import ca.cstjean.pokeledger.data.trades.remote.ProfilePageDto
+import ca.cstjean.pokeledger.data.trades.remote.ProposalCardDto
 import ca.cstjean.pokeledger.data.trades.remote.ProposalDto
 import ca.cstjean.pokeledger.data.trades.remote.ProposalPageDto
 import ca.cstjean.pokeledger.data.trades.remote.TradesApi
@@ -315,33 +317,51 @@ class MockTradesApi(
 
     // Proposals ------------------------------------------------------------------------------------------
 
-    override suspend fun createProposal(body: CreateProposalDto) = answer { state, me ->
-        val offer = state.social.offers.firstOrNull { it.id == body.offerId }
-            ?.takeIf { state.social.canSee(me.id, it.ownerId) }
-        when {
-            body.quantity < 1 -> responses.invalid("quantity", "NOT_POSITIVE")
+    override suspend fun createProposal(body: CreateProposalDto) =
+        answer(sync = body.offeredItems.isNotEmpty()) {
+                state,
+                me
+            ->
+            val offer = state.social.offers.firstOrNull { it.id == body.offerId }
+                ?.takeIf { state.social.canSee(me.id, it.ownerId) }
+            when {
+                body.quantity < 1 -> responses.invalid("quantity", "NOT_POSITIVE")
 
-            offer == null -> responses.notFound("OFFER_NOT_FOUND")
+                body.offeredItems.any { it.quantity < 1 } ||
+                    body.offeredItems.map { it.itemId }.distinct().size != body.offeredItems.size ->
+                    responses.invalid("offeredItems", "INVALID")
 
-            offer.ownerId == me.id -> responses.invalid("offerId", "OWN_OFFER")
+                body.offeredItems.any { item ->
+                    val stock = state.stockOf(item.itemId)
+                    stock == null || stock.card.isLocal || item.quantity > stock.quantity
+                } -> responses.conflict("OFFER_UNAVAILABLE")
 
-            offer.status != ACTIVE || body.quantity > offer.quantity ->
-                responses.conflict("OFFER_UNAVAILABLE")
+                offer == null -> responses.notFound("OFFER_NOT_FOUND")
 
-            else -> {
-                val proposal = StoredProposal(
-                    id = state.nextSocialId("proposal"),
-                    offerId = offer.id,
-                    requesterId = me.id,
-                    ownerId = offer.ownerId,
-                    quantity = body.quantity,
-                    createdAtMillis = clock()
-                )
-                state.social.proposals += proposal
-                Response.success(HTTP_CREATED, proposal.toDto(state.social))
+                offer.ownerId == me.id -> responses.invalid("offerId", "OWN_OFFER")
+
+                offer.status != ACTIVE || body.quantity > offer.quantity ->
+                    responses.conflict("OFFER_UNAVAILABLE")
+
+                else -> {
+                    val proposal = StoredProposal(
+                        id = state.nextSocialId("proposal"),
+                        offerId = offer.id,
+                        requesterId = me.id,
+                        ownerId = offer.ownerId,
+                        quantity = body.quantity,
+                        createdAtMillis = clock(),
+                        requesterUserKey = state.userKey(server.currentIdentity()),
+                        offeredItems = body.offeredItems.map { item ->
+                            val stock = checkNotNull(state.stockOf(item.itemId))
+                            StoredProposalItem(item.itemId, stock.card, stock.finish, item.quantity)
+                        }
+                    )
+                    state.social.proposals += proposal
+                    Response.success(HTTP_CREATED, proposal.toDto(state.social))
+                }
             }
         }
-    }
 
     override suspend fun proposals(direction: String, page: Int, pageSize: Int, status: String?) =
         answer { state, me ->
@@ -453,7 +473,14 @@ class MockTradesApi(
         val offer = social.offers.firstOrNull { it.id == proposal.offerId }
         val stock = offer?.let { stockOf(it.possessionId) }
         return offer != null && stock != null && offer.status == ACTIVE &&
-            proposal.quantity <= offer.quantity && proposal.quantity <= stock.quantity
+            proposal.quantity <= offer.quantity && proposal.quantity <= stock.quantity &&
+            stock.card.id == offer.card.id && stock.finish == offer.finish && !stock.card.isLocal &&
+            proposal.offeredItems.all { item ->
+                val data = proposal.requesterUserKey?.let { users[it] }
+                val owned = data?.possessions?.firstOrNull { it.id == item.itemId }
+                owned != null && owned.cardId == item.card.id && owned.finish == item.finish &&
+                    owned.quantity >= item.quantity
+            }
     }
 
     private fun MockState.participating(me: StoredProfile, proposalId: String): StoredProposal? =
@@ -547,7 +574,8 @@ class MockTradesApi(
             owner = social.publicOf(ownerId),
             quantity = quantity,
             status = status,
-            revision = revision
+            revision = revision,
+            offeredCards = offeredItems.map { ProposalCardDto(it.card, it.finish, it.quantity) }
         )
     }
 }

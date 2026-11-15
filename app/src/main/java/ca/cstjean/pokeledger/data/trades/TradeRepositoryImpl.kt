@@ -13,6 +13,7 @@ import ca.cstjean.pokeledger.data.trades.remote.FriendRequestBodyDto
 import ca.cstjean.pokeledger.data.trades.remote.FriendRequestDto
 import ca.cstjean.pokeledger.data.trades.remote.OfferDto
 import ca.cstjean.pokeledger.data.trades.remote.ProposalDto
+import ca.cstjean.pokeledger.data.trades.remote.ProposalItemDto
 import ca.cstjean.pokeledger.data.trades.remote.TradesApi
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -22,6 +23,8 @@ import ca.cstjean.pokeledger.domain.trades.FriendRequest
 import ca.cstjean.pokeledger.domain.trades.FriendRequestStatus
 import ca.cstjean.pokeledger.domain.trades.OfferQuery
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
+import ca.cstjean.pokeledger.domain.trades.ProposalCard
+import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeContact
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
@@ -96,8 +99,24 @@ class TradeRepositoryImpl @Inject constructor(
 
     override suspend fun offer(id: String) = call({ api.offer(id) }) { it.toDomain() }
 
-    override suspend fun propose(offerId: String, quantity: Int) =
-        call({ api.createProposal(CreateProposalDto(offerId, quantity)) }) { it.toDomain() }
+    override suspend fun propose(offerId: String, quantity: Int, offeredItems: List<ProposalItem>) =
+        call({
+            api.createProposal(
+                CreateProposalDto(
+                    offerId,
+                    quantity,
+                    offeredItems.map {
+                        ProposalItemDto(it.itemId, it.quantity)
+                    }
+                )
+            )
+        }) { body ->
+            // An older server must not silently turn a two-sided proposal into a plain request.
+            body.takeIf {
+                offeredItems.map { it.quantity }.sorted() ==
+                    body.offeredCards.map { it.quantity }.sorted()
+            }?.toDomain()
+        }
 
     override suspend fun proposals(direction: Direction, status: ProposalStatus?, page: Int) =
         call({ api.proposals(direction.apiValue, page, PAGE_SIZE, status?.apiValue) }) { body ->
@@ -181,6 +200,7 @@ private fun OfferDto.toDomain(): TradeOffer? {
     }
 }
 
+@Suppress("ReturnCount") // Invalid participants, finishes or quantities cannot form a proposal.
 private fun ProposalDto.toDomain(): TradeProposal? {
     val from = requester.toDomain()
     val to = owner.toDomain()
@@ -188,6 +208,11 @@ private fun ProposalDto.toDomain(): TradeProposal? {
     return if (from == null || to == null || state == null) {
         null
     } else {
-        TradeProposal(id, offerId, from, to, quantity, state, revision)
+        val cards = offeredCards.map { offered ->
+            val finish = Finish.fromApi(offered.finish) ?: return null
+            if (offered.quantity < 1) return null
+            ProposalCard(offered.card.toDomain(), finish, offered.quantity)
+        }
+        TradeProposal(id, offerId, from, to, quantity, state, revision, cards)
     }
 }

@@ -64,6 +64,12 @@ enum class ProposalStatus(val apiValue: String) {
     }
 }
 
+/** A possession offered in return; private ids are sent only to the server. */
+data class ProposalItem(val itemId: String, val quantity: Int)
+
+/** The redacted snapshot shown only to the proposal's participants. */
+data class ProposalCard(val card: CatalogCard, val finish: Finish, val quantity: Int)
+
 /** A request on an offer: [quantity] copies of it. Seen by its two participants only. */
 data class TradeProposal(
     val id: String,
@@ -72,7 +78,8 @@ data class TradeProposal(
     val owner: PublicProfile,
     val quantity: Int,
     val status: ProposalStatus,
-    val revision: Int
+    val revision: Int,
+    val offeredCards: List<ProposalCard> = emptyList()
 )
 
 /** What a participant chose to share, once the server allows it (accepted proposal). */
@@ -152,7 +159,11 @@ interface TradeRepository {
 
     suspend fun offer(id: String): TradeResult<TradeOffer>
 
-    suspend fun propose(offerId: String, quantity: Int): TradeResult<TradeProposal>
+    suspend fun propose(
+        offerId: String,
+        quantity: Int,
+        offeredItems: List<ProposalItem> = emptyList()
+    ): TradeResult<TradeProposal>
 
     suspend fun proposals(
         direction: Direction,

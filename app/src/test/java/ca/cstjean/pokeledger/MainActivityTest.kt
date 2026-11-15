@@ -21,13 +21,16 @@ import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
 import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.SessionManager
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
@@ -43,6 +46,8 @@ import ca.cstjean.pokeledger.ui.register.RegisterTags
 import ca.cstjean.pokeledger.ui.register.RegisterViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import ca.cstjean.pokeledger.ui.trades.NewOfferViewModel
+import ca.cstjean.pokeledger.ui.trades.TradeTags
 import ca.cstjean.pokeledger.ui.valuation.ValuationTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -69,6 +74,8 @@ class MainActivityTest {
     }
 
     private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun modelKeys() = activityRule.activity.viewModelStore.keys().filterIsInstance<String>()
 
     private fun back() = activityRule.activity.onBackPressedDispatcher.onBackPressed()
 
@@ -263,11 +270,24 @@ class MainActivityTest {
     @Test
     fun theScanManualSearch_opensTheCatalogue_likeTheInventoryAddButton() {
         signInAsAsh()
+        val catalogueKey = modelKeys().single {
+            it.startsWith("catalogue-")
+        }
+        val catalogue = ViewModelProvider(
+            activityRule.activity
+        )[catalogueKey, CatalogueViewModel::class.java]
+        activityRule.runOnIdle {
+            catalogue.onFieldChange(SearchField.POKEDEX_NUMBER)
+            catalogue.onSetChange("sv8pt5")
+            catalogue.onFinishChange(Finish.HOLO)
+            catalogue.onTextChange("133")
+        }
         open(MainTab.SCAN)
         waitForTag(ScanTags.MANUAL)
 
         activityRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
         waitForTag(CatalogueTags.set("sv3pt5"))
+        assertEquals(CardQuery(), catalogue.state.value.query)
         back()
 
         waitForTag(InventoryTags.SEARCH)
@@ -317,6 +337,43 @@ class MainActivityTest {
         )
         activityRule.activity.onBackPressedDispatcher.onBackPressed()
         activityRule.waitUntil(WAIT_MILLIS) { activityRule.activity.isFinishing }
+    }
+
+    @Test
+    fun anotherAccountCannotReuseThePreviousNewOfferInventory() {
+        signInAsAsh()
+        open(MainTab.TRADES)
+        waitForTag(TradeTags.SECTION)
+        activityRule.onNodeWithTag("${TradeTags.SECTION}_mine").performClick()
+        waitForTag(TradeTags.NEW_OFFER)
+        activityRule.onNodeWithTag(TradeTags.NEW_OFFER).performClick()
+        waitForText("Eevee")
+        val firstKey = modelKeys().single {
+            it.startsWith("new-offer-")
+        }
+        back()
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.TRADES)
+        waitForTag(TradeTags.SECTION)
+        activityRule.onNodeWithTag("${TradeTags.SECTION}_mine").performClick()
+        waitForTag(TradeTags.NEW_OFFER)
+        activityRule.onNodeWithTag(TradeTags.NEW_OFFER).performClick()
+        waitForTag(TradeTags.EMPTY)
+        val nextKeys = modelKeys().filter {
+            it.startsWith("new-offer-") &&
+                it != firstKey
+        }
+        assertEquals(1, nextKeys.size)
+        val next = ViewModelProvider(
+            activityRule.activity
+        )[nextKeys.single(), NewOfferViewModel::class.java]
+        assertEquals(
+            emptyList<ca.cstjean.pokeledger.domain.inventory.Possession>(),
+            next.state.value.possessions
+        )
     }
 
     @Test

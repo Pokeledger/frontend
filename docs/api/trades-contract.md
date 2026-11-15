@@ -39,7 +39,7 @@ la couverture ni la photo du propriétaire. Pagination P : `page` défaut 1, `pa
 | `DELETE /trade-offers/{id}?expectedRevision=` | Propriétaire; statut `withdrawn`; aucune carte retirée |
 | `GET /trade-offers` + P + filtres | Actives et visibles (publiques, d'un ami, ou les siennes); filtres combinés par ET; `matchesMyWishlist` = cartes cibles des objectifs du compte; création décroissante puis id |
 | `GET /trade-offers/{id}` | Visible ou `404 OFFER_NOT_FOUND` |
-| `POST /trade-proposals` `{offerId,quantity}` | Offre visible, pas la sienne (`400 OWN_OFFER`), active, quantité ≤ offerte (`409 OFFER_UNAVAILABLE`) |
+| `POST /trade-proposals` `{offerId,quantity,offeredItems?:[{itemId,quantity}]}` | Offre visible, pas la sienne (`400 OWN_OFFER`), active, quantité ≤ offerte (`409 OFFER_UNAVAILABLE`) |
 | `GET /trade-proposals?direction=&status=` + P | Reçues (propriétaire) ou envoyées; participants seulement |
 | `POST /trade-proposals/{id}/accept\|reject\|cancel` `{expectedRevision}` | Accepter/refuser : propriétaire, en attente. Annuler : demandeur en attente, ou l'un ou l'autre une fois acceptée. Sinon `409 INVALID_TRANSITION`. L'acceptation relit l'offre et le stock du propriétaire. **Aucune décrémentation de stock** |
 | `GET /trade-proposals/{id}/contact` | Acceptée : `{participants:[{profileId,username,contactMessage}]}`; sinon `403 CONTACT_NOT_AVAILABLE`; non-participant `404` |
@@ -69,3 +69,29 @@ d'un échange sur deux téléphones. Ces données sont ajoutées aussi aux donn�
 Offres concurrentes et réservations, contre-offres ou troc carte contre carte, confirmation physique (N3.10), durée
 de conservation des demandes refusées, et publication de la visibilité réelle des collections : aucune route de
 lecture d'inventaire d'autrui n'est ajoutée.
+
+### Cartes proposées depuis l’inventaire — choix de la PO, 15 novembre 2026
+
+Extension **proposée et simulée**, absente du backend actuel. Aucune nouvelle route n'est nécessaire :
+le corps de `POST /trade-proposals` reçoit `offeredItems`, liste facultative des possessions du demandeur
+avec leur quantité. Android ouvre l’inventaire (recherche, filtres et pagination), puis la fiche
+limitée à « Ajouter à la proposition ». Chaque ajout revient à l’offre; le parcours peut être répété.
+Les lectures passent par les routes de collection existantes, sans lecture des classeurs.
+Une possession n’apparaît qu’une fois dans la proposition. Sa finition
+est celle de la possession choisie; la quantité doit être entière, positive et ne pas dépasser le stock.
+Les cartes personnelles, les possessions d'un autre compte et les doublons d'itemId sont refusés.
+L'absence de cartes en retour garde le comportement existant de demande simple.
+
+Les réponses de création, liste, détail et transition ajoutent `offeredCards`, instantanés
+`{card,finish,quantity}` visibles seulement aux deux participants. Aucun identifiant de possession,
+photo personnelle, quantité totale de stock ou contenu de classeur n'est partagé. Les anciennes
+propositions sans ce champ restent lisibles avec une liste vide. Pour une création avec cartes en retour,
+Android exige les instantanés correspondants dans la réponse : un ancien serveur qui ignore
+`offeredItems` ne produit jamais un faux succès de proposition à deux côtés.
+
+À l'envoi et à l'acceptation, le serveur doit vérifier les possessions des **deux** comptes : identité,
+carte, finition et quantité. Un retrait, une quantité devenue insuffisante ou une finition changée
+rend l'acceptation impossible (`409 OFFER_UNAVAILABLE`). Le mock conserve les références privées
+et les instantanés, vérifie à nouveau les deux côtés et ne décrémente aucun stock. Avec Core réel,
+les échanges restent simulés et le stock distant de l'autre participant n'est pas synchronisé en temps
+réel; seul le backend peut garantir une validation distante des deux comptes à l'acceptation.

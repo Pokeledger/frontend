@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,23 +27,45 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.ui.common.BusyButton
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
 @Composable
-fun OfferRoute(viewModel: OfferViewModel, addFriend: AddFriendViewModel, actions: OfferActions) {
+fun OfferRoute(
+    viewModel: OfferViewModel,
+    addFriend: AddFriendViewModel,
+    actions: OfferActions,
+    picker: ProposalCardsViewModel,
+    inventoryContent: @Composable () -> Unit = {}
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.outcome) { if (state.outcome == OfferOutcome.PROPOSED) picker.clear() }
+    val selection by picker.state.collectAsStateWithLifecycle()
+    if (selection.open) {
+        inventoryContent()
+        return
+    }
     val friend by addFriend.state.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenTitle(stringResource(R.string.offer_title), onBack = actions.onBack)
         val offer = state.offer
         when {
-            offer != null -> OfferContent(offer, state, viewModel, friend, addFriend, actions)
+            offer != null -> OfferContent(
+                offer,
+                state,
+                viewModel,
+                friend,
+                addFriend,
+                actions,
+                picker
+            )
 
             state.isLoading -> LoadingLine(stringResource(R.string.trades_loading), "offer_loading")
 
@@ -73,7 +96,8 @@ private fun OfferContent(
     viewModel: OfferViewModel,
     friend: AddFriendUiState,
     addFriend: AddFriendViewModel,
-    actions: OfferActions
+    actions: OfferActions,
+    picker: ProposalCardsViewModel
 ) {
     Column(
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -132,13 +156,15 @@ private fun OfferContent(
                 stringResource(R.string.offer_propose_explanation),
                 style = MaterialTheme.typography.bodySmall
             )
-            BusyButton(
-                text = stringResource(R.string.offer_propose),
-                busyText = stringResource(R.string.trades_busy),
-                busy = state.isBusy,
-                onClick = viewModel::propose,
-                modifier = Modifier.testTag(TradeTags.PROPOSE)
-            )
+            ProposalCardsPicker(picker, enabled = !state.isBusy)
+            val picked by picker.state.collectAsStateWithLifecycle()
+            PrimaryPill(
+                enabled = !state.isBusy && picked.valid && offer.status == OfferStatus.ACTIVE,
+                onClick = { viewModel.propose(picked.items) },
+                modifier = Modifier.fillMaxWidth().testTag(TradeTags.PROPOSE)
+            ) {
+                BusyLabel(stringResource(R.string.offer_propose), busy = state.isBusy)
+            }
         }
         ProblemBanner(state.actionProblem)
         state.outcome?.let {

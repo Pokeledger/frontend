@@ -60,7 +60,17 @@ data class OfferDto(
 data class OfferPageDto(val items: List<OfferDto>, val page: Int, val pageSize: Int, val total: Int)
 
 @Serializable
-data class CreateProposalDto(val offerId: String, val quantity: Int)
+data class CreateProposalDto(
+    val offerId: String,
+    val quantity: Int,
+    val offeredItems: List<ProposalItemDto> = emptyList()
+)
+
+@Serializable
+data class ProposalItemDto(val itemId: String, val quantity: Int)
+
+@Serializable
+data class ProposalCardDto(val card: CatalogCardDto, val finish: String, val quantity: Int)
 
 @Serializable
 data class ExpectedRevisionDto(val expectedRevision: Int)
@@ -73,7 +83,8 @@ data class ProposalDto(
     val owner: PublicProfileDto,
     val quantity: Int,
     val status: String,
-    val revision: Int
+    val revision: Int,
+    val offeredCards: List<ProposalCardDto> = emptyList()
 )
 
 @Serializable

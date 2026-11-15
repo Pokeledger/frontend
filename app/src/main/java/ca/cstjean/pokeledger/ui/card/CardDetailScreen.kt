@@ -121,7 +121,8 @@ data class CardDetailActions(
     val onDismissRemove: () -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     /** A card that is not owned is followed in the wishlist, which lives in the goals. */
-    val onOpenGoals: () -> Unit = {}
+    val onOpenGoals: () -> Unit = {},
+    val onPropose: ((Possession) -> Unit)? = null
 )
 
 /** Callbacks of the photo of a copy (P2A26E1-147). */
@@ -354,6 +355,10 @@ private fun CardContent(
                 stringResource(R.string.card_category),
                 stringResource(categoryLabel(card.category))
             )
+            if (actions.onPropose != null) {
+                ProposalCardAction(state, shownPossession, actions)
+                return@Column
+            }
             OwnedRows(state, actions, photo)
             if (bindersState.isLoading) {
                 ca.cstjean.pokeledger.ui.common.LoadingLine(
@@ -375,9 +380,10 @@ private fun CardContent(
                 )
             }
         }
+        if (actions.onPropose != null) return@Column
         val owned = state.owned
         CardButtons(
-            onAdd = actions.onAdd?.let { add -> { add(card, shown) } },
+            onAdd = actions.onAdd?.takeUnless { card.isLocal }?.let { add -> { add(card, shown) } },
             enabled = !state.isMutating,
             binder = BinderButton(
                 enabled = owned?.possessions?.isNotEmpty() == true && !state.isMutating,
@@ -387,6 +393,26 @@ private fun CardContent(
             )
         )
     }
+}
+
+/** The only action available when the detail is opened to compose a trade. */
+@Composable
+private fun ProposalCardAction(
+    state: CardDetailUiState,
+    possession: Possession?,
+    actions: CardDetailActions
+) {
+    DetailRow(stringResource(R.string.card_owned), state.owned?.let { ownedSummary(it) } ?: "")
+    if (state.isLoading) LoadingLine(stringResource(R.string.card_loading), CardDetailTags.LOADING)
+    state.failure?.let {
+        FailureWithRetry(it, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
+    }
+    PrimaryPill(
+        enabled = possession != null && possession.quantity > 0 && !possession.card.isLocal &&
+            !state.isLoading && state.failure == null,
+        onClick = { possession?.let { actions.onPropose?.invoke(it) } },
+        modifier = Modifier.fillMaxWidth().testTag("proposal_add_card")
+    ) { Text(stringResource(R.string.proposal_add_card)) }
 }
 
 /** The binder button of the mock-up: only for a card that is owned (RM-BND-07). */

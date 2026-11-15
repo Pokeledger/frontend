@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
+import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.domain.trades.TradeRepository
@@ -83,8 +84,8 @@ class OfferViewModel @Inject constructor(
         }
     }
 
-    fun propose() = act { offer, quantity ->
-        trades.propose(offer.id, quantity) to
+    fun propose(offeredItems: List<ProposalItem> = emptyList()) = act { offer, quantity ->
+        trades.propose(offer.id, quantity, offeredItems) to
             OfferOutcome.PROPOSED
     }
 
