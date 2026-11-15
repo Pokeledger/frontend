@@ -47,3 +47,7 @@ Erreurs : `400 INVALID_IMPORT` (en-tête illisible), `413 IMPORT_TOO_LARGE`, `41
 
 Dénominateurs de complétion et effet des filtres sur la complétion, alias de formats externes à l'import, durée de
 validité d'un aperçu, et atomicité/idempotence réelles de la confirmation.
+
+### Limites numériques et catalogue (13 novembre 2026)
+
+Chaque possession garde une quantité positive représentable sur 32 bits. L'aperçu refuse une ligne dont le cumul, y compris les lignes précédentes du même CSV, dépasserait cette limite. Les totaux `copiesToAdd` et `copiesAdded` utilisent des entiers 64 bits pour additionner plusieurs possessions sans débordement. Les cartes personnelles historiques ne sont pas importables : les nouveaux ajouts proviennent uniquement du catalogue.

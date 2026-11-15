@@ -113,7 +113,7 @@ class MockCollectionToolsApi(
             validRows = rows.count { it.status == RECOGNIZED },
             unrecognized = rows.count { it.status == UNRECOGNIZED },
             invalidRows = rows.count { it.status == INVALID },
-            copiesToAdd = additions.values.sum()
+            copiesToAdd = additions.values.sumOf { it.toLong() }
         )
         return Response.success(
             HTTP_CREATED,
@@ -138,15 +138,8 @@ class MockCollectionToolsApi(
         val cardId = columns.getOrNull(0)?.trim().orEmpty()
         val finish = columns.getOrNull(1)?.trim()?.lowercase().orEmpty()
         val quantity = columns.getOrNull(2)?.trim()?.toIntOrNull()
-        val card = cardId.takeIf { it.isNotEmpty() }?.let { cardOf(it) }
-        val reason = when {
-            columns.size < MIN_COLUMNS -> "MISSING_COLUMNS" to INVALID
-            Finish.fromApi(finish) == null -> "INVALID_FINISH" to INVALID
-            quantity == null || quantity <= 0 -> "INVALID_QUANTITY" to INVALID
-            card == null -> "CARD_NOT_FOUND" to UNRECOGNIZED
-            finish !in card.availableFinishes -> "FINISH_NOT_AVAILABLE" to INVALID
-            else -> null
-        }
+        val card = cardId.takeIf { it.isNotEmpty() }?.let { cardOf(it) }?.takeUnless { it.isLocal }
+        val reason = rowProblem(columns.size, finish, quantity, card)
         if (reason != null || card == null || quantity == null) {
             return ImportRowDto(
                 line,
@@ -159,9 +152,42 @@ class MockCollectionToolsApi(
         }
         val key = "${card.id}|$finish"
         val before = existing.getOrPut(key) { quantityOf(card.id, finish) }
-        val after = before + (additions[key] ?: 0) + quantity
-        additions[key] = (additions[key] ?: 0) + quantity
-        return ImportRowDto(line, card, finish, quantity, after - quantity, after, RECOGNIZED)
+        val after = before.toLong() + (additions[key] ?: 0) + quantity
+        return if (after > Int.MAX_VALUE) {
+            ImportRowDto(
+                line,
+                card,
+                finish,
+                quantity,
+                status = INVALID,
+                reasonCode = "INVALID_QUANTITY"
+            )
+        } else {
+            additions[key] = (additions[key] ?: 0) + quantity
+            ImportRowDto(
+                line,
+                card,
+                finish,
+                quantity,
+                (after - quantity).toInt(),
+                after.toInt(),
+                RECOGNIZED
+            )
+        }
+    }
+
+    private fun rowProblem(
+        columnCount: Int,
+        finish: String,
+        quantity: Int?,
+        card: CatalogCardDto?
+    ): Pair<String, String>? = when {
+        columnCount < MIN_COLUMNS -> "MISSING_COLUMNS" to INVALID
+        Finish.fromApi(finish) == null -> "INVALID_FINISH" to INVALID
+        quantity == null || quantity <= 0 -> "INVALID_QUANTITY" to INVALID
+        card == null -> "CARD_NOT_FOUND" to UNRECOGNIZED
+        finish !in card.availableFinishes -> "FINISH_NOT_AVAILABLE" to INVALID
+        else -> null
     }
 
     override suspend fun confirm(
@@ -215,7 +241,7 @@ class MockCollectionToolsApi(
 
     private suspend fun apply(stored: StoredImport): Response<ImportResultDto> {
         val summary = ImportSummaryDto(
-            copiesAdded = stored.additions.values.sum(),
+            copiesAdded = stored.additions.values.sumOf { it.toLong() },
             cardsCreated = stored.additions.keys.count { (stored.existing[it] ?: 0) == 0 },
             cardsUpdated = stored.additions.keys.count { (stored.existing[it] ?: 0) > 0 },
             unrecognized = stored.ignored

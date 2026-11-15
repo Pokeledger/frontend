@@ -398,7 +398,7 @@ private fun ImportDetails(event: ImportEvent) {
                 R.string.history_import_summary,
                 pluralStringResource(
                     R.plurals.history_import_copies,
-                    summary.copiesAdded,
+                    summary.copiesAdded.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                     summary.copiesAdded
                 ),
                 pluralStringResource(

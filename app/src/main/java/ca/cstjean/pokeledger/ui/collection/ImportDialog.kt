@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,6 +46,9 @@ import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * « Importer » (N2), a pill beside « Exporter » in the title of the Collection: its dialog explains the CSV, opens
@@ -233,16 +237,30 @@ private const val ROWS_HEIGHT = 280
 /** The system file picker; the chosen file is read here (at most one byte over the limit) and given over. */
 @Composable
 private fun rememberCsvPicker(viewModel: ImportViewModel) = LocalContext.current.let { context ->
+    val scope = rememberCoroutineScope()
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            val resolver = context.contentResolver
-            val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-                ?: "import.csv"
-            val bytes = runCatching {
-                resolver.openInputStream(uri)?.use { readAtMost(it, ImportLimits.MAX_BYTES + 1) }
-            }.getOrNull()
-            viewModel.fileChosen(name, bytes)
+            scope.launch {
+                val (name, bytes) = withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    val name = runCatching {
+                        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                            ?.use { cursor ->
+                                if (cursor.moveToFirst()) cursor.getString(0) else null
+                            }
+                    }.getOrNull() ?: "import.csv"
+                    val bytes = runCatching {
+                        resolver.openInputStream(uri)?.use {
+                            readAtMost(
+                                it,
+                                ImportLimits.MAX_BYTES + 1
+                            )
+                        }
+                    }.getOrNull()
+                    name to bytes
+                }
+                viewModel.fileChosen(name, bytes)
+            }
         }
     }
 }

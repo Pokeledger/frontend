@@ -50,19 +50,79 @@ class ImportDialogTest {
         summary = ImportPreviewSummary(0, 1, 0, 0)
     )
 
+    private var previewResult: ImportPreviewResult = ImportPreviewResult.Success(preview)
+    private var confirmResult: ImportConfirmResult = ImportConfirmResult.Success(
+        ImportSummary(0, 0, 0, 1)
+    )
     private val repository = object : CollectionToolsRepository {
         var confirmed = 0
 
-        override suspend fun preview(fileName: String, content: ByteArray) =
-            ImportPreviewResult.Success(preview)
+        override suspend fun preview(fileName: String, content: ByteArray) = previewResult
 
         override suspend fun confirm(preview: ImportPreview): ImportConfirmResult {
             confirmed++
-            return ImportConfirmResult.Success(ImportSummary(0, 0, 0, 1))
+            return confirmResult
         }
 
         override suspend fun statistics(setId: String?, rarity: String?, finish: Finish?) =
             StatisticsResult.Failed(RequestFailure.SERVER)
+    }
+
+    @Test
+    fun rejectedFilesAndExpiredPreviewsNeverShowASuccess() {
+        val vm = ImportViewModel(repository)
+        composeRule.setContent { PokeLedgerTheme { ImportButton(vm) } }
+        composeRule.onNodeWithTag(ImportTags.OPEN).performClick()
+        composeRule.runOnIdle { vm.fileChosen("bad.csv", null) }
+        composeRule.onNodeWithTag(ImportTags.PROBLEM).assertExists()
+        assertEquals(ImportProblem.UNREADABLE, vm.state.value.problem)
+        val refusals = listOf(
+            ImportPreviewResult.TooLarge to ImportProblem.TOO_LARGE,
+            ImportPreviewResult.UnsupportedFormat to ImportProblem.UNSUPPORTED,
+            ImportPreviewResult.Invalid to ImportProblem.INVALID
+        )
+        for ((result, problem) in refusals) {
+            composeRule.runOnIdle {
+                previewResult = result
+                vm.fileChosen("bad.csv", byteArrayOf(1))
+            }
+            composeRule.onNodeWithTag(ImportTags.PROBLEM).assertExists()
+            assertEquals(problem, vm.state.value.problem)
+            assertNull(vm.state.value.preview)
+        }
+        composeRule.runOnIdle {
+            previewResult = ImportPreviewResult.Failed(RequestFailure.NETWORK)
+            vm.preview()
+        }
+        composeRule.waitForIdle()
+        assertEquals(RequestFailure.NETWORK, vm.state.value.failure)
+        for ((result, problem) in listOf(
+            ImportConfirmResult.Stale to ImportProblem.STALE,
+            ImportConfirmResult.Expired to ImportProblem.EXPIRED
+        )) {
+            composeRule.runOnIdle {
+                previewResult = ImportPreviewResult.Success(preview)
+                vm.preview()
+            }
+            composeRule.onNodeWithTag(ImportTags.CONFIRM).assertExists()
+            composeRule.runOnIdle {
+                confirmResult = result
+                vm.confirm()
+            }
+            composeRule.onNodeWithTag(ImportTags.PREVIEW_AGAIN).assertExists()
+            assertEquals(problem, vm.state.value.problem)
+            assertNull(vm.state.value.preview)
+            assertNull(vm.state.value.result)
+        }
+        composeRule.runOnIdle { vm.preview() }
+        composeRule.onNodeWithTag(ImportTags.CONFIRM).assertExists()
+        composeRule.runOnIdle {
+            confirmResult = ImportConfirmResult.Failed(RequestFailure.NETWORK)
+            vm.confirm()
+        }
+        composeRule.waitForIdle()
+        assertEquals(preview, vm.state.value.preview)
+        assertNull(vm.state.value.result)
     }
 
     @Test

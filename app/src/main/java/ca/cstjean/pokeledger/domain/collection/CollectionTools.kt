@@ -35,7 +35,7 @@ data class ImportPreviewSummary(
     val validRows: Int,
     val unrecognized: Int,
     val invalidRows: Int,
-    val copiesToAdd: Int
+    val copiesToAdd: Long
 )
 
 data class ImportPreview(
@@ -48,7 +48,7 @@ data class ImportPreview(
 
 /** What a confirmed import added (also the single history event of the import, A2.4). */
 data class ImportSummary(
-    val copiesAdded: Int,
+    val copiesAdded: Long,
     val cardsCreated: Int,
     val cardsUpdated: Int,
     val unrecognized: Int

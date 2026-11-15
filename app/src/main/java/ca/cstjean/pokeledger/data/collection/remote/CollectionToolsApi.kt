@@ -61,7 +61,7 @@ data class ImportPreviewSummaryDto(
     val validRows: Int,
     val unrecognized: Int,
     val invalidRows: Int,
-    val copiesToAdd: Int
+    val copiesToAdd: Long
 )
 
 @Serializable

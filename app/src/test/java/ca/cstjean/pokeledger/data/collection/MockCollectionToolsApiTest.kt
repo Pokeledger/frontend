@@ -48,6 +48,31 @@ class MockCollectionToolsApiTest {
         }?.quantity
 
     @Test
+    fun repeatedRowsCannotOverflowStockAndTotalsUseLong() = runTest {
+        val preview = preview(
+            "sv3pt5-133,holo,${Int.MAX_VALUE}",
+            "sv3pt5-133,holo,1",
+            "sv3pt5-134,normal,${Int.MAX_VALUE}"
+        )
+        assertEquals(ImportRowStatus.INVALID, preview.rows[1].status)
+        assertEquals(2L * Int.MAX_VALUE, preview.summary.copiesToAdd)
+        val result = repository.confirm(preview) as ImportConfirmResult.Success
+        assertEquals(2L * Int.MAX_VALUE, result.summary.copiesAdded)
+        assertEquals(Int.MAX_VALUE, quantity("sv3pt5-133", "holo"))
+    }
+
+    @Test
+    fun legacyCardsRemainReadableButCannotBeAddedOrImported() = runTest {
+        val legacy = test.legacyCard("Ancienne carte")
+        assertEquals(404, inventory.addItem(AddItemRequestDto(legacy.card.id, "normal", 1)).code())
+        assertEquals(
+            ImportRowStatus.UNRECOGNIZED,
+            preview("${legacy.card.id},normal,1").rows.single().status
+        )
+        assertEquals(1, quantity(legacy.card.id, "normal"))
+    }
+
+    @Test
     fun thePreview_sortsTheLines_andWritesNothing() = runTest {
         inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 2))
 
@@ -75,7 +100,7 @@ class MockCollectionToolsApiTest {
         assertEquals(listOf(2, 5), preview.rows.take(2).map { it.existingQuantity })
         assertEquals(listOf(5, 6), preview.rows.take(2).map { it.resultingQuantity })
         assertEquals("FINISH_NOT_AVAILABLE", preview.rows[4].reasonCode)
-        assertEquals(4, preview.summary.copiesToAdd)
+        assertEquals(4L, preview.summary.copiesToAdd)
         assertEquals(2, quantity("sv3pt5-133", "holo"))
     }
 
@@ -155,6 +180,16 @@ class MockCollectionToolsApiTest {
         val none = (repository.statistics("sv1", null, null) as StatisticsResult.Success).statistics
         assertEquals(0L, none.copies)
         assertNull(none.sets.firstOrNull())
+    }
+
+    @Test
+    fun overflowingImport_isRefusedWithoutChangingStock() = runTest {
+        inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", Int.MAX_VALUE))
+        val preview = preview("sv3pt5-133,holo,1,,,,,,")
+        assertEquals(ImportRowStatus.INVALID, preview.rows.single().status)
+        assertEquals(0L, preview.summary.copiesToAdd)
+        repository.confirm(preview)
+        assertEquals(Int.MAX_VALUE, quantity("sv3pt5-133", "holo"))
     }
 
     private companion object {
