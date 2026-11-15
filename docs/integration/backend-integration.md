@@ -8,7 +8,7 @@ Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` 
 | --- | --- | --- |
 | Inscription, connexion, session, déconnexion | Réel, Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` |
 | Catalogue et fiche | Réel, Core | `GET /catalog/cards`, `GET /catalog/cards/{id}` |
-| Vérification et carte personnelle | Réel, Core | `POST /catalog/verify`, puis `POST /collection/items/local` seulement à la confirmation |
+| Ajout hors catalogue | Retiré du frontend | Décision de la PO du 13 novembre 2026; anciennes possessions conservées |
 | Possessions, quantités, finitions, retrait | Réel, Core | `GET`, `POST /collection/items`; `PATCH`, `DELETE /collection/items/{id}` |
 | Extensions, rayons, totaux et doubles | Projections de données réelles | Toutes les pages nécessaires; les doubles de chaque possession viennent de Core. Aucune route `/sets`, `/collection/sets` ou `/collection/summary` prétendue livrée |
 | Classeurs | Réel avec adaptations Android | CRUD `/binders`; liens `/binders/{id}/items`; positions unitaires et tris projetés, sauvegarde non atomique. Couleur, révision et unicité par carte (O3/N1) simulées sur le téléphone : un conflit n’est détecté qu’entre changements du même téléphone |
@@ -38,13 +38,13 @@ Les réglages et les limites de release sont détaillés plus bas. Le mode `-Ppo
 - Auth : inscription, connexion par courriel ou username, renouvellement, déconnexion. Contrat inchangé.
 - Catalogue : `GET /catalog/cards` et `GET /catalog/cards/{id}`. Les anciens chemins `/cards` ne sont plus utilisés.
 - Inventaire : lecture paginée, filtres disponibles, ajout cumulatif, modification quantité/finition, retrait. Les quantités et les doubles par possession viennent toujours de Core.
-- Carte hors catalogue : `POST /catalog/verify` avec `{type: card, criteria: {setId, name, number}}`; `status: found|absent|unavailable`. Un résultat `found` relit la carte réelle. `absent` prépare seulement le formulaire de confirmation. Aucun faux identifiant de carte n’est envoyé à Core. La confirmation seule appelle `POST /collection/items/local` avec finition et quantité; Core revérifie l’absence. Aucun ajout supplémentaire n’est envoyé après cette création atomique.
+- Ajout hors catalogue supprimé : aucun appel de vérification ni de création personnelle; ajout depuis le catalogue uniquement.
 - Classeurs : tableaux et identifiants numériques de v0.1.0 convertis à la frontière data; renommage par `PUT`, liens par `/binders/{id}/items`, retrait et déplacement par identifiant de possession, distinct de l’identifiant du lien. Les confirmations existantes et les quantités restent inchangées. Core impose `complete` à la création : `false` est envoyé à la demande explicite de la PO; le renommage ne change pas ce champ.
 - Placement : positions 0-based côté Core, 1-based dans le contrat Android. Contrôle de la liste avant les déplacements; une erreur après un envoi déclenche un avertissement de sauvegarde potentiellement partielle et une relecture. Une sauvegarde atomique n’est pas promise.
 
 ## Adaptations temporaires autorisées côté frontend
 
-Les écrans, les composants, les couleurs et la navigation sont conservés. Le formulaire hors catalogue ajoute seulement une extension à vérifier (elle n’est jamais enregistrée sur la carte personnelle). Catégorie et rareté y sont masquées en mode réel : la route livrée ne les conserve pas.
+Les écrans, les composants, les couleurs et la navigation sont conservés. Le formulaire hors catalogue et ses contrats Android sont supprimés.
 
 - Extensions du catalogue : déduites de toutes les pages des cartes réelles. Une extension sans carte n’est pas accessible par ce contournement.
 - Pokémon : saisie directe du numéro national dans Collection et Catalogue, avec validation et confirmation. Ces écrans ne lisent plus le catalogue complet pour proposer une liste de Pokémon. Aucun nom d’espèce n’est inventé à partir du nom d’une impression.
@@ -53,7 +53,7 @@ Les écrans, les composants, les couleurs et la navigation sont conservés. Le f
 - Tris des classeurs : réutilisent les règles de tri existantes d’Android, sur les possessions relues de Core. La lignée utilise exclusivement les données `evolvesFrom` disponibles.
 - Les agrégations arrêtent leur lecture si une page échoue ou si le compte change; aucun résultat partiel n’est présenté comme complet. La pagination par numéro de page de Core ne garantit pas un instantané pendant des modifications concurrentes.
 
-Les lecteurs d'extensions, de Pokémon (si un autre parcours le demande) et de correspondances du scan partagent désormais un instantané **en mémoire seulement, 30 secondes**, lié à la session. Un verrou partage les lectures concurrentes; seules les lectures complètes réussies entrent dans cet instantané. Une vérification `found` et une tentative de création de carte personnelle l’invalident, y compris si la réponse de création est perdue. Une génération empêche une lecture commencée avant cette invalidation de réactiver un instantané périmé. Les pages d’une recherche globale par finition ou numéro réutilisent aussi cet instantané complet; les autres critères restent envoyés au serveur. Les objectifs simulés forcent toujours leur relecture avant le calcul; cet instantané n'est ni un mode hors ligne ni un cache persistant de collection.
+Les lecteurs d'extensions, de Pokémon (si un autre parcours le demande) et de correspondances du scan partagent désormais un instantané **en mémoire seulement, 30 secondes**, lié à la session. Un verrou partage les lectures concurrentes; seules les lectures complètes réussies entrent dans cet instantané. Les relectures forcées invalident cet instantané. Une génération empêche une lecture commencée avant cette invalidation de réactiver un instantané périmé. Les pages d’une recherche globale par finition ou numéro réutilisent aussi cet instantané complet; les autres critères restent envoyés au serveur. Les objectifs simulés forcent toujours leur relecture avant le calcul; cet instantané n'est ni un mode hors ligne ni un cache persistant de collection.
 
 Le transport borne l'attente (connexion 15 s, lecture 45 s, appel HTTP 60 s). Les GET peuvent reprendre une connexion interrompue; les écritures gardent `retryOnConnectionFailure(false)` afin de ne pas doubler un ajout dont la réponse serait perdue. Ces limites s'appliquent à chaque appel HTTP, pas à toute une agrégation de 213 pages. Un rond accompagne les attentes, les listes restent présentes et les échecs conservent leur reprise.
 
@@ -77,7 +77,7 @@ Les routes administrateur de synchronisation sont livrées mais restent hors pé
 1. `GET /sets`, `GET /pokemon` (numéro et vrai nom d’espèce), inventaire par pages d’extensions et résumés filtrés : éviter les lectures complètes et inclure les extensions sans carte.
 2. Filtre catalogue `finish`, normalisation des numéros et pertinence de la recherche, pour garder le comportement sans filtrage complet local.
 3. Classeurs : clarifier ou rendre facultatif le champ `complete`, absent du modèle frontend; résumés avec nombre de possessions et liens d’une carte, projections de possession normalisées et tris serveur; sauvegarde atomique de l’ordre avec détection des conflits. Les écritures unitaires actuelles peuvent être partielles ou concurrencées.
-4. Carte personnelle : catégorie et rareté, éventuellement numéro facultatif, et vérification sans exiger une extension officielle si ce parcours est retenu. La v0.1.0 exige numéro et set de vérification.
+4. Création de carte personnelle retirée du périmètre frontend par la PO.
 5. Routes de photos protégées et couverture, y compris lecture d’images autorisée au propriétaire (le chargeur public actuel n’envoie aucun jeton aux domaines d’images).
 6. `/catalog/match`, objectifs/wishlist/progression, historique, export, récupération de mot de passe : garder les simulations jusqu’à livraison sur main et validation des contrats.
 7. Exposer la classification des secrètes sans la déduire de la rareté côté frontend.
@@ -245,7 +245,21 @@ absentes de main restent simulées, et activer leur Retrofit ne les livre pas.
   avec révision, `PUT /binders/{id}/order` `{entryIds,expectedRevision}`; une entrée par carte; palette fixe de dix
   couleurs ou défaut. Les anciens classeurs du mock à plusieurs finitions gardent la couverture, sinon la première.
 - **A1** : `GET /goals/{id}?sort=number`; `isSecret` nullable; progression du serveur affichée.
-- **A3** : flux unique `POST /catalog/verify` `{type,criteria}` → `{status,id?}`, puis `POST /collection/items/local`
-  (mock compris); `/collection/local-cards` retiré. Coil n’envoie la session qu’à `GET /collection/items/{id}/photo`.
+- **A3** : création hors catalogue retirée du frontend et des mocks par la PO le 13 novembre 2026. Coil n’envoie la session qu’à `GET /collection/items/{id}/photo`.
 - **A4** : APK FR/EN, choix Système/Français/English dans Plus.
 - **N2, N3** : voir les contrats ci-dessus.
+
+### Numéros imprimés et scan — 14 novembre 2026
+
+Diagnostic confirmé dans `origin/main:src/cards/card-view.ts` de Core : `printedTotal` est alimenté
+par `card.set?.total`. Ce total inclut les secrètes : Scarlet & Violet fournit ainsi 258 alors que
+Annihilape 109 porte 109/198. Le DTO CardexSet et la persistance du synchroniseur ne conservent
+actuellement que `total`. Il faut ajouter une métadonnée imprimée distincte depuis une source vérifiée,
+la stocker et la retourner dans `printedTotal`; ne pas remplacer `total`, nécessaire à la complétude
+et à la pagination. Android masque temporairement ce dénominateur dans l'adaptation Core, sans table
+locale de valeurs inventées. Le numéro de collection reste visible. Le matcher compare le dénominateur
+seulement quand il est fiable; avec Core actuel il classe nom + numéro avant le nom seul.
+
+Le scan n'extrait plus le Pokédex : nom partiel et/ou numéro XX/XX suffisent. Les requêtes Core ciblent
+les mots lisibles et le numéro avant `/`, avec pagination complète des seuls candidats et cache de
+30 secondes lié à la session. Aucun chargement intégral de catalogue pour une lecture de numéro seul.

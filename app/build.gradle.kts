@@ -203,6 +203,7 @@ android {
             // Robolectric keeps one simulated app per test: a bounded heap and a fresh JVM every
             // 50 test classes keep the CI container (see bitbucket-pipelines.yml) within its memory.
             it.maxHeapSize = "1g"
+            it.maxParallelForks = 2
             it.setForkEvery(50)
         }
     }
@@ -271,7 +272,7 @@ kover {
         }
         verify {
             rule("Line coverage") {
-                minBound(90)
+                minBound(95)
             }
         }
         variant("recovery") {

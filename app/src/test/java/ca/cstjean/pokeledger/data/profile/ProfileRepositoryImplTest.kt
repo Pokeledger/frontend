@@ -35,6 +35,29 @@ class ProfileRepositoryImplTest {
         ProfileRepositoryImpl(http.retrofit().create<ProfileApi>(), ApiCaller(http.json))
 
     @Test
+    fun publicProfileAndSaveDistinguishSessionExpiryFromServerErrors() = runTest {
+        for ((status, result) in listOf(
+            401 to PublicProfileResult.SessionExpired,
+            503 to PublicProfileResult.ServerError
+        )) {
+            http.enqueueError(status, "ERROR")
+            assertEquals(result, repository().profile("p2"))
+        }
+        val draft = ProfileDraft(ProfileVisibility.PRIVATE, "message")
+        for ((status, result) in listOf(
+            401 to ProfileSaveResult.SessionExpired,
+            503 to ProfileSaveResult.ServerError
+        )) {
+            http.enqueueError(status, "ERROR")
+            assertEquals(result, repository().save(draft, 1))
+        }
+        http.enqueue(200, """{"id":"p2","username":"Misty","visibility":"unknown"}""")
+        assertEquals(PublicProfileResult.ServerError, repository().profile("p2"))
+        http.enqueue(200, """{"id":"p1","username":"Ash","visibility":"unknown","revision":1}""")
+        assertEquals(ProfileSaveResult.ServerError, repository().save(draft, 1))
+    }
+
+    @Test
     fun getMe_readsTheOwnProfile() = runTest {
         http.enqueue(
             200,
