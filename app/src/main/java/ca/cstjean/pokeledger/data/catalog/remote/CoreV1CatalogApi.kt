@@ -17,7 +17,6 @@ import retrofit2.Response
 class CoreV1CatalogApi(
     private val remote: CatalogApi,
     private val pending: CatalogApi,
-    private val local: CoreV1LocalRoutes,
     private val server: MockServer,
     private val nanoTime: () -> Long = System::nanoTime
 ) : CatalogApi by pending {
@@ -28,7 +27,7 @@ class CoreV1CatalogApi(
     @Volatile private var snapshot: Snapshot? = null
     private val snapshotGeneration = AtomicLong()
 
-    /** A verification or local creation can change the catalogue, even if its response is lost. */
+    /** Generation of complete catalogue reads, including forced refreshes. */
     val revision: Long get() = snapshotGeneration.get()
 
     fun invalidateSnapshot() {
@@ -52,10 +51,13 @@ class CoreV1CatalogApi(
         // Core main filters secret and type itself; finish, the normalized number and the name order are not
         // on main yet (O1.3) and are applied here on complete reads.
         if (finish == null && number == null && sort == null) {
-            return remote.cards(
-                name, setId, rarity, supertype, number, nationalPokedexNumber, null, page, pageSize,
-                secret, type
-            )
+            return coreV1Response {
+                remote.cards(
+                    name, setId, rarity, supertype, number, nationalPokedexNumber, null,
+                    page, pageSize,
+                    secret, type
+                ).requiredBody().withoutUnreliablePrintedTotal()
+            }
         }
         return coreV1Response {
             val identity = server.currentIdentity()
@@ -72,7 +74,7 @@ class CoreV1CatalogApi(
                     remote.cards(
                         name, setId, rarity, supertype, null, nationalPokedexNumber,
                         null, next, PAGE_SIZE, secret, type
-                    ).requiredBody()
+                    ).requiredBody().withoutUnreliablePrintedTotal()
                 }
             }
             val filtered = candidates.filter { card ->
@@ -93,7 +95,9 @@ class CoreV1CatalogApi(
         }
     }
 
-    override suspend fun card(cardId: String): Response<CatalogCardDto> = remote.card(cardId)
+    override suspend fun card(cardId: String): Response<CatalogCardDto> = coreV1Response {
+        remote.card(cardId).requiredBody().withoutUnreliablePrintedTotal()
+    }
 
     suspend fun allCards(rememberForMocks: Boolean = false): List<CatalogCardDto> =
         snapshotLock.withLock {
@@ -109,7 +113,10 @@ class CoreV1CatalogApi(
             val cards = readCatalogPages(isCurrent = {
                 server.currentIdentity() == identity
             }) { page ->
-                remote.cards(page = page, pageSize = PAGE_SIZE).requiredBody()
+                remote.cards(
+                    page = page,
+                    pageSize = PAGE_SIZE
+                ).requiredBody().withoutUnreliablePrintedTotal()
             }
             snapshot = Snapshot(identity, cards, nanoTime(), version)
             if (rememberForMocks) {
@@ -135,7 +142,11 @@ class CoreV1CatalogApi(
             val found = mutableListOf<CatalogCardDto>()
             for (setId in setIds) {
                 found += readCatalogPages({ server.currentIdentity() == identity }) { page ->
-                    remote.cards(setId = setId, page = page, pageSize = PAGE_SIZE).requiredBody()
+                    remote.cards(
+                        setId = setId,
+                        page = page,
+                        pageSize = PAGE_SIZE
+                    ).requiredBody().withoutUnreliablePrintedTotal()
                 }
             }
             found
@@ -144,7 +155,7 @@ class CoreV1CatalogApi(
         for (window in (cardIds - foundIds).chunked(GOAL_READS)) {
             cards += kotlinx.coroutines.coroutineScope {
                 window.map { id ->
-                    async { remote.card(id).requiredBody() }
+                    async { remote.card(id).requiredBody().withoutUnreliablePrintedTotal() }
                 }.awaitAll()
             }
         }
@@ -200,7 +211,9 @@ class CoreV1CatalogApi(
     ): Response<CatalogPageDto> {
         val simulated =
             pending as? MockCatalogApi ?: return pending.matchCards(body, page, pageSize)
-        if (body.name.isNullOrBlank() && body.pokedexNumber == null) {
+        if (body.name.isNullOrBlank() && body.collectorNumber.isNullOrBlank() &&
+            body.pokedexNumber == null
+        ) {
             return pending.matchCards(body, page, pageSize)
         }
         return coreV1Response {
@@ -208,7 +221,7 @@ class CoreV1CatalogApi(
         }
     }
 
-    /** Rank the same name-or-Pokédex candidates, without transferring the whole catalog. */
+    /** Rank name and collector-number candidates, without transferring the whole catalog. */
     private suspend fun scanCandidates(body: MatchRequestDto): List<CatalogCardDto> =
         scanLock.withLock {
             val identity = server.currentIdentity()
@@ -230,29 +243,23 @@ class CoreV1CatalogApi(
                         nationalPokedexNumber = dex,
                         page = page,
                         pageSize = PAGE_SIZE
-                    ).requiredBody()
+                    ).requiredBody().withoutUnreliablePrintedTotal()
+                }
+            }
+            body.collectorNumber?.substringBefore('/')?.trim()?.let { number ->
+                cards += readCatalogPages({ server.currentIdentity() == identity }) { page ->
+                    remote.cards(
+                        number = number.trimStart('0').ifEmpty {
+                            "0"
+                        },
+                        page = page,
+                        pageSize = PAGE_SIZE
+                    ).requiredBody().withoutUnreliablePrintedTotal()
                 }
             }
             val complete = cards.distinctBy { it.id }
             scanSnapshot = ScanSnapshot(body, Snapshot(identity, complete, nanoTime(), version))
             complete
-        }
-
-    // Core main compares the printed number as stored: "025" and "25" are both tried before "absent".
-    override suspend fun verify(body: CardVerificationDto): Response<VerificationVerdictDto> =
-        coreV1Response {
-            val number = body.criteria.number.substringBefore('/').trim()
-            val numbers = listOf(number, number.trimStart('0').ifEmpty { "0" }).distinct()
-            var verdict = VerificationVerdictDto("absent")
-            for (candidate in numbers) {
-                verdict = local.verify(
-                    body.copy(criteria = body.criteria.copy(number = candidate))
-                ).requiredBody()
-                if (verdict.status != "absent") break
-            }
-            // Verification can import a card. Invalidate after it has completed.
-            if (verdict.status == "found") invalidateSnapshot()
-            verdict
         }
 
     private companion object {

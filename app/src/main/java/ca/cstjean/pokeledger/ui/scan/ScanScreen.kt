@@ -223,7 +223,6 @@ private fun ColumnScope.CameraContent(
             .clip(RoundedCornerShape(12.dp))
             .testTag(ScanTags.CAMERA)
     ) {
-        camera(Modifier.fillMaxSize())
         // A frame in the shape of a card helps keep a single card in view.
         Box(
             modifier = Modifier
@@ -231,8 +230,11 @@ private fun ColumnScope.CameraContent(
                 .padding(16.dp)
                 .fillMaxHeight()
                 .aspectRatio(ScanLayout.CARD_RATIO)
+                .clip(RoundedCornerShape(12.dp))
                 .border(2.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
-        )
+        ) {
+            camera(Modifier.fillMaxSize())
+        }
     }
     if (!reading) {
         PrimaryPill(

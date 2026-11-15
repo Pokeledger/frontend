@@ -1,7 +1,6 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
+import ca.cstjean.pokeledger.data.catalog.remote.withoutUnreliablePrintedTotal
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
@@ -21,9 +20,7 @@ class CoreV1InventoryApi(
     private val remote: InventoryApi,
     private val pending: InventoryApi,
     private val server: MockServer,
-    private val local: CoreV1LocalRoutes,
-    private val exporter: InventoryApi = pending,
-    private val catalog: CoreV1CatalogApi? = null
+    private val exporter: InventoryApi = pending
 ) : InventoryApi by pending {
     private val usesSimulation: Boolean get() = pending is MockInventoryApi ||
         exporter is MockInventoryApi
@@ -178,24 +175,6 @@ class CoreV1InventoryApi(
         )
     }
 
-    override suspend fun addLocal(body: LocalItemRequestDto): Response<PossessionDto> {
-        val identity = server.currentIdentity()
-        return try {
-            coreV1Response {
-                remember(
-                    listOf(
-                        local.add(
-                            body.copy(number = body.number.substringBefore('/').trim())
-                        ).requiredBody()
-                    ),
-                    identity
-                ).single()
-            }
-        } finally {
-            catalog?.invalidateSnapshot()
-        }
-    }
-
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
         val identity = server.currentIdentity()
         return coreV1Response {
@@ -230,13 +209,14 @@ class CoreV1InventoryApi(
 
     /** Local debug overlays attach to real ids, and can never write inventory quantities to Core. */
     private suspend fun remember(
-        items: List<PossessionDto>,
+        received: List<PossessionDto>,
         identity: MockIdentity?,
         forMock: Boolean = false
     ): List<PossessionDto> {
         if (server.currentIdentity() != identity) {
             throw kotlinx.coroutines.CancellationException("Session changed")
         }
+        val items = received.map { it.copy(card = it.card.withoutUnreliablePrintedTotal()) }
         if (!usesSimulation && !forMock) return items
         return server.asUser(identity, persist = false) { data ->
             val previousById = data.possessions.associateBy { it.id }

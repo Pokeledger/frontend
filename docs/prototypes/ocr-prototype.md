@@ -23,20 +23,19 @@ se rabat, et le protocole pour mesurer ce que l'OCR lit réellement sur le Galax
 
 | Information | Règle | Si absente |
 | --- | --- | --- |
-| Nom anglais | Le texte le **plus grand** du quart supérieur de la photo, sans l'étape (« Basic », « Stage 1/2 »), sans les PV (« HP 120 ») et sans la ligne « Evolves from … ». Une Énergie garde « Basic » (« Basic Fire Energy » est son nom) | Si le numéro Pokédex est lu, la recherche se fait avec lui seul; sinon « nom illisible » : reprise ou recherche manuelle |
-| Numéro de collection | Motif `133/165` (lettres admises : `TG05/TG30`), cherché d'abord dans la moitié basse | Envoyé sans numéro : le serveur propose toutes les impressions |
-| Numéro **national** du Pokédex | Début de la ligne d'espèce « No. 133 … » (confirmé prioritaire par le client). Valeur de 1 à 1500 | Repli sur le nom anglais |
+| Nom anglais | Le texte le **plus grand** du quart supérieur de la photo, sans l'étape (« Basic », « Stage 1/2 »), sans les PV (« HP 120 ») et sans la ligne « Evolves from … ». Une Énergie garde « Basic » (« Basic Fire Energy » est son nom) | Recherche avec le numéro de collection seul; sans numéro non plus, reprise ou recherche manuelle |
+| Numéro de collection | Motif `133/165` (lettres admises : `TG05/TG30`), cherché seulement dans le bas de la carte (à partir de 55 % de sa hauteur) | Envoyé sans numéro : le serveur propose toutes les impressions |
+| Numéro **national** du Pokédex et attaques | Ignorés : aucun critère de recherche n'en est extrait | Sans objet |
 
-Le numéro de collection (`133/165`) et le numéro national du Pokédex (`133`) sont deux informations différentes :
-le premier ne sert qu'à départager les impressions, jamais à trouver le Pokémon.
+Le nom peut être partiel : les noms connus contenant le fragment restent candidats. Le numéro de collection
+seul suffit aussi. Quand les deux sont lisibles, les candidats correspondant au nom et au numéro complet
+passent en premier. Le dénominateur imprimé est distinct du total du catalogue, qui inclut les secrètes.
 
-**Hypothèses à confirmer par les mesures** (le récit : « aucune extraction OCR n'est garantie sans prototype ») :
+**Hypothèses à confirmer par les mesures** :
 
-1. la ligne « No. xxx » est imprimée **et** lisible sur les cartes des extensions récentes (Écarlate et Violet,
-   Évolutions prismatiques, 151) — sinon seul le nom sert, et il faut dériver le numéro national côté serveur
-   à partir du nom (métadonnées du catalogue);
-2. le nom reste dans le quart supérieur de la photo quand la carte est cadrée dans le guide;
-3. les cartes holo, « full art » et à illustration spéciale ne cachent pas le nom au point de le rendre illisible.
+1. le nom reste dans le quart supérieur et le numéro de collection dans le bas du cadre;
+2. les cartes holo, « full art » et à illustration spéciale permettent encore de lire au moins un de ces éléments;
+3. les rebords du cadre de l'aperçu coïncident avec ceux de la photo et de la zone analysée (portrait et paysage).
 
 Si une hypothèse est fausse, on adapte `CardTextParser` (et ses tests) avant tout autre développement.
 
@@ -48,7 +47,7 @@ Si une hypothèse est fausse, on adapte `CardTextParser` (et ses tests) avant to
 | Permission refusée | Message + « Autoriser la caméra » encore possible | Recherche à la main |
 | Permission refusée pour de bon | « Ouvrir les réglages » | Recherche à la main |
 | Photo floue, sombre ou vide (aucun texte) | « Aucun texte lisible… » | Relire ou recherche à la main |
-| Du texte mais pas de nom | « Le nom de la carte n'a pas pu être lu » | Relire ou recherche à la main |
+| Du texte mais ni nom ni numéro de collection | « Ni le nom ni le numéro de collection n'ont pu être lus » | Relire ou recherche à la main |
 | Lecture interrompue (appli en arrière-plan, échec de capture ou de l'OCR) | « La lecture a été interrompue » | Relire ou recherche à la main |
 | Caméra indisponible | Message, bouton de capture désactivé | Recherche à la main |
 | Aucune correspondance | « Aucune carte du catalogue ne correspond… rien n'a été ajouté » | Scanner de nouveau, ou recherche à la main **préremplie avec le nom lu** (modifiable) |
@@ -62,29 +61,29 @@ l'ajout manuel des Énergies restent disponibles. La reconnaissance des cartes n
 
 À faire avec l'APK debug installé (`./gradlew installDebug`), le mock du catalogue pouvant rester actif : on
 mesure l'OCR, pas le serveur. Pour **voir ce que l'OCR a lu**, l'écran des résultats affiche « Lu sur la carte
-(à vérifier) » avec le nom, le numéro de collection et le numéro Pokédex trouvés.
+(à vérifier) » avec le nom et le numéro de collection trouvés.
 
 1. Réunir au moins 15 cartes anglaises : communes, rares, holo, reverse, « full art », Dresseur, Énergie, trois
    extensions différentes dont une ancienne et une récente.
 2. Pour chaque carte, sous chacune des **conditions d'éclairage** : lumière du jour près d'une fenêtre, lumière
    artificielle de bureau, lumière faible, reflet direct (carte holo inclinée), carte posée sur un fond sombre
    puis clair.
-3. Noter, par carte et par condition : nom lu (exact / erroné / absent), numéro de collection (idem), numéro
-   Pokédex (présent sur la carte? lu?), durée entre « Lire la carte » et l'affichage des candidats (cible :
+3. Noter, par carte et par condition : nom lu (exact / partiel / erroné / absent), numéro de collection (idem), durée entre « Lire la carte » et l'affichage des candidats (cible :
    moins de 5 secondes avec le vrai serveur), et si la bonne carte est dans les 10 premiers candidats.
 4. Refaire quelques cartes avec une photo volontairement floue, un doigt devant le texte, deux cartes dans le
    cadre, une carte française : vérifier les messages de repli du tableau ci-dessus.
-5. Vérifier dans les deux langues (français livré; anglais en changeant la langue du téléphone une fois la
-   langue anglaise remise dans `localeFilters`).
+5. Vérifier dans les deux langues avec le sélecteur Système / Français / English dans Plus.
+6. Conserver la photo du scan et vérifier ses quatre bords; choisir ensuite une photo de galerie, ajuster
+   son recadrage puis comparer l'aperçu à l'image enregistrée. Annuler ne doit rien envoyer.
 
 ### Résultats
 
-| Carte (extension, numéro) | Éclairage | Nom lu | N° de collection lu | N° Pokédex présent / lu | Durée | Dans les 10 premiers |
+| Carte (extension, numéro) | Éclairage | Nom lu | N° de collection lu | Cadrage identique | Durée | Dans les 10 premiers |
 | --- | --- | --- | --- | --- | --- | --- |
 | _à mesurer_ | | | | | | |
 
-**Conclusion et stratégie de repli retenue :** _à écrire d'après les mesures_ (le numéro Pokédex est-il
-exploitable? sinon, le nom anglais seul, et le serveur déduit le numéro national).
+**Conclusion des mesures :** _à remplir sur téléphone_. Repli décidé : nom et/ou numéro de collection;
+sans aucun de ces éléments, recherche manuelle. Aucune déduction de numéro Pokédex.
 
 ## Réponses simulées
 

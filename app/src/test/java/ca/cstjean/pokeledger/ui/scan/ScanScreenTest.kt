@@ -139,7 +139,7 @@ class ScanScreenTest {
         problemShows(ScanProblem.NO_TEXT, "Aucun texte lisible")
 
     @Test
-    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'a pas pu être lu")
+    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'ont pu être lus")
 
     @Test
     fun anInterruptedReading_canBeRetried() =
