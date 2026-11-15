@@ -104,21 +104,4 @@ class AddCardRouteTest {
 
         assertEquals(1, closed)
     }
-
-    @Test
-    fun anAbsentCard_isVerifiedThenCreatedAsAPersonalCard() {
-        show()
-
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_OPEN).performScrollTo().performClick()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).performTextInput("Pikachu des Alpes")
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NUMBER).performTextInput("25")
-        // A3.8: the extension to verify against is required (chosen here directly).
-        composeRule.runOnIdle { viewModel.onManualSetChange("sv3pt5") }
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        assertTrue(viewModel.state.value.selected!!.isLocal)
-        composeRule.onNodeWithText("Carte personnelle").assertIsDisplayed()
-        assertEquals("Pikachu des Alpes", inventory.created.single().first.name)
-    }
 }

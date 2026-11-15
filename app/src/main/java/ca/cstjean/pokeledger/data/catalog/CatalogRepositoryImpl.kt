@@ -1,17 +1,13 @@
 package ca.cstjean.pokeledger.data.catalog
 
-import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
-import ca.cstjean.pokeledger.data.catalog.remote.CardVerificationDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerificationVerdictDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
@@ -19,7 +15,6 @@ import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import javax.inject.Inject
@@ -61,7 +56,9 @@ class CatalogRepositoryImpl @Inject constructor(
         )
         // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
         // match, which is no correspondence, not a server error.
-        if (request.name == null && request.pokedexNumber == null) {
+        if (request.name == null && request.collectorNumber == null &&
+            request.pokedexNumber == null
+        ) {
             return SearchResult.Success(PagedResult(emptyList(), page, 0))
         }
         return toSearchResult(
@@ -124,41 +121,6 @@ class CatalogRepositoryImpl @Inject constructor(
 
             is ApiOutcome.Failed -> PokemonResult.Failed(outcome.failure)
         }
-
-    override suspend fun verify(draft: LocalCardDraft): VerifyResult {
-        // A3.8: the extension and the printed number are required by Core; the screen asks for them first.
-        val request = CardVerificationDto(
-            type = "card",
-            criteria = CardCriteriaDto(
-                setId = draft.verificationSetId.trim(),
-                name = draft.name.trim(),
-                number = draft.collectorNumber.trim()
-            )
-        )
-        return when (val outcome = caller.execute { api.verify(request) }) {
-            is ApiOutcome.Success -> outcome.body.toResult()
-            is ApiOutcome.Rejected -> VerifyResult.Rejected(outcome.error.localCardErrors())
-            is ApiOutcome.Failed -> VerifyResult.Failed(outcome.failure)
-        }
-    }
-
-    // "found" gives the id of the card to read again; an id that cannot be read, or an unknown verdict, is a
-    // server problem: it must never turn into "not listed".
-    private suspend fun VerificationVerdictDto.toResult(): VerifyResult = when (status) {
-        "found" -> id?.let { found ->
-            when (val card = card(found)) {
-                is CardResult.Success -> VerifyResult.Found(listOf(card.card))
-                is CardResult.Failed -> VerifyResult.Failed(card.failure)
-                CardResult.NotFound -> VerifyResult.Failed(RequestFailure.SERVER)
-            }
-        } ?: VerifyResult.Failed(RequestFailure.SERVER)
-
-        "absent" -> VerifyResult.Absent
-
-        "unavailable" -> VerifyResult.Unavailable
-
-        else -> VerifyResult.Failed(RequestFailure.SERVER)
-    }
 
     private companion object {
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"

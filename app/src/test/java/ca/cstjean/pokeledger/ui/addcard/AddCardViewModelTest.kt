@@ -4,14 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
-import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
-import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +59,16 @@ class AddCardViewModelTest {
     }
 
     // --- Search ---
+
+    @Test
+    fun legacyCardCannotStartAnAddition() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.startWith(card(isLocal = true))
+        vm.confirm()
+        advanceUntilIdle()
+        assertNull(vm.state.value.selected)
+        assertTrue(inventory.additions.isEmpty())
+    }
 
     @Test
     fun openingTheFlow_listsTheCatalog() = runTest(dispatcher) {
@@ -346,173 +352,12 @@ class AddCardViewModelTest {
     fun theTypedValues_surviveProcessDeath() = runTest(dispatcher) {
         val first = viewModel()
         first.onQueryChange("eev")
-        first.onManualNameChange("Mine")
-        first.onManualNumberChange("1/2")
-        first.onManualRarityChange("Rare")
         first.onQuantityChange("7")
 
         val restored = AddCardViewModel(catalog, inventory, savedState).state.value
 
         assertEquals("eev", restored.query)
         assertEquals("7", restored.quantityText)
-        assertEquals("Mine", restored.manual.draft.name)
-        assertEquals("1/2", restored.manual.draft.collectorNumber)
-        assertEquals("Rare", restored.manual.draft.rarity)
-    }
-
-    // --- A card the catalog does not have ---
-
-    // A3.8: the extension and the number are required before the verification, mock or real.
-    private fun TestScope.manual(name: String = "Pikachu des Alpes") = viewModel().also {
-        it.openManual()
-        it.onManualNameChange(name)
-        it.onManualSetChange("sv3pt5")
-        it.onManualNumberChange("25")
-    }
-
-    @Test
-    fun openingTheForm_proposesTheSearchWordsAsName() = runTest(dispatcher) {
-        val viewModel = viewModel()
-        viewModel.onQueryChange("pika")
-
-        viewModel.openManual()
-
-        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
-        assertEquals("pika", viewModel.state.value.manual.draft.name)
-
-        viewModel.onManualNameChange("Pikachu")
-        viewModel.openManual()
-        assertEquals("Pikachu", viewModel.state.value.manual.draft.name)
-    }
-
-    @Test
-    fun aBlankName_isNotSentToTheCatalog() = runTest(dispatcher) {
-        val viewModel = manual(name = " ")
-
-        viewModel.submitManual()
-        advanceUntilIdle()
-
-        assertEquals(
-            mapOf(LocalCardField.NAME to LocalCardError.REQUIRED),
-            viewModel.state.value.manual.errors
-        )
-        assertTrue(catalog.verified.isEmpty())
-
-        viewModel.onManualNameChange("x")
-        assertTrue(viewModel.state.value.manual.errors.isEmpty())
-    }
-
-    @Test
-    fun anAbsentVerdict_createsThePersonalCardAndGoesToTheDetails() = runTest(dispatcher) {
-        val viewModel = manual()
-        viewModel.onManualNumberChange("12/99")
-        viewModel.onManualCategoryChange(CardCategory.TRAINER)
-
-        viewModel.submitManual()
-        advanceUntilIdle()
-
-        val (draft, verificationId) = inventory.created.single()
-        assertEquals("Pikachu des Alpes", draft.name)
-        assertEquals("12/99", draft.collectorNumber)
-        assertEquals(CardCategory.TRAINER, draft.category)
-        assertEquals("prepared", verificationId)
-        val state = viewModel.state.value
-        assertEquals(AddStep.DETAILS, state.step)
-        assertTrue(state.selected!!.isLocal)
-        assertFalse(state.manual.isChecking)
-    }
-
-    @Test
-    fun aFoundVerdict_offersTheCatalogCardsAndCreatesNothing() = runTest(dispatcher) {
-        catalog.verifyResult = VerifyResult.Found(listOf(eevee))
-        val viewModel = manual("Eevee")
-
-        viewModel.submitManual()
-        advanceUntilIdle()
-
-        assertEquals(listOf(eevee), viewModel.state.value.manual.matches)
-        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
-        assertTrue(inventory.created.isEmpty())
-
-        viewModel.selectCard(eevee)
-        assertEquals(eevee, viewModel.state.value.selected)
-    }
-
-    @Test
-    fun anUnavailableCatalog_isNeverTreatedAsAbsent() = runTest(dispatcher) {
-        catalog.verifyResult = VerifyResult.Unavailable
-        val viewModel = manual()
-
-        viewModel.submitManual()
-        advanceUntilIdle()
-
-        assertEquals(ManualNotice.UNAVAILABLE, viewModel.state.value.manual.notice)
-        assertEquals("Pikachu des Alpes", viewModel.state.value.manual.draft.name)
-        assertTrue(inventory.created.isEmpty())
-        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
-    }
-
-    @Test
-    fun verificationProblems_keepTheForm() = runTest(dispatcher) {
-        val viewModel = manual()
-
-        fun submit() {
-            viewModel.submitManual()
-            advanceUntilIdle()
-        }
-
-        catalog.verifyResult =
-            VerifyResult.Rejected(mapOf(LocalCardField.NAME to LocalCardError.TOO_LONG))
-        submit()
-        assertEquals(
-            LocalCardError.TOO_LONG,
-            viewModel.state.value.manual.errors[LocalCardField.NAME]
-        )
-        catalog.verifyResult = VerifyResult.Failed(RequestFailure.TOO_MANY_REQUESTS)
-        submit()
-        assertEquals(RequestFailure.TOO_MANY_REQUESTS, viewModel.state.value.manual.failure)
-        assertTrue(viewModel.state.value.manual.errors.isEmpty())
-        assertEquals("Pikachu des Alpes", viewModel.state.value.manual.draft.name)
-        assertFalse(viewModel.state.value.manual.isChecking)
-    }
-
-    @Test
-    fun creationProblems_keepTheForm() = runTest(dispatcher) {
-        val viewModel = manual()
-
-        fun submit(result: CreateCardResult) {
-            inventory.createResult = result
-            viewModel.submitManual()
-            advanceUntilIdle()
-        }
-
-        submit(CreateCardResult.VerificationRequired)
-        assertEquals(ManualNotice.VERIFICATION_EXPIRED, viewModel.state.value.manual.notice)
-        submit(CreateCardResult.Rejected(mapOf(LocalCardField.RARITY to LocalCardError.TOO_LONG)))
-        assertEquals(
-            LocalCardError.TOO_LONG,
-            viewModel.state.value.manual.errors[LocalCardField.RARITY]
-        )
-        assertNull(viewModel.state.value.manual.notice)
-        submit(CreateCardResult.Failed(RequestFailure.SESSION_EXPIRED))
-        assertEquals(RequestFailure.SESSION_EXPIRED, viewModel.state.value.manual.failure)
-        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
-        assertEquals("Pikachu des Alpes", viewModel.state.value.manual.draft.name)
-    }
-
-    @Test
-    fun repeatedTapsOnTheForm_verifyOnce() = runTest(dispatcher) {
-        val viewModel = manual()
-        catalog.holdVerify()
-
-        viewModel.submitManual()
-        viewModel.submitManual()
-        advanceUntilIdle()
-        assertTrue(viewModel.state.value.manual.isChecking)
-        catalog.answerVerify(VerifyResult.Unavailable)
-        advanceUntilIdle()
-
-        assertEquals(1, catalog.verified.size)
     }
 
     @Test
@@ -543,16 +388,6 @@ class AddCardViewModelTest {
     }
 
     @Test
-    fun theCollectorNumber_keepsOnlyDigitsAndSlash() = runTest(dispatcher) {
-        val viewModel = viewModel()
-
-        viewModel.onManualNumberChange("1a3/1-6 5٣")
-
-        assertEquals("13/165", viewModel.state.value.manual.draft.collectorNumber)
-        assertEquals("13/165", savedState.get<String>("add_manual_number"))
-    }
-
-    @Test
     fun confirmingWithoutACard_doesNothing() = runTest(dispatcher) {
         val viewModel = viewModel()
 
@@ -574,18 +409,6 @@ class AddCardViewModelTest {
         advanceUntilIdle()
 
         assertEquals(2, catalog.searches.size)
-    }
-
-    @Test
-    fun back_isIgnoredWhileTheFormIsChecking() = runTest(dispatcher) {
-        val viewModel = manual()
-        catalog.holdVerify()
-        viewModel.submitManual()
-        advanceUntilIdle()
-
-        assertTrue(viewModel.onBack())
-
-        assertEquals(AddStep.MANUAL, viewModel.state.value.step)
     }
 
     @Test

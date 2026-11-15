@@ -7,19 +7,16 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.CardPhotoRepository
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
-import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
 import ca.cstjean.pokeledger.domain.inventory.InventoryResult
@@ -73,13 +70,11 @@ class Hold<T> {
 class FakeCatalogRepository : CatalogRepository {
     val searches = mutableListOf<Pair<String, Int>>()
     val queries = mutableListOf<Pair<CardQuery, Int>>()
-    val verified = mutableListOf<LocalCardDraft>()
     val matched = mutableListOf<Pair<MatchQuery, Int>>()
     var matchResult: SearchResult = SearchResult.Success(PagedResult(emptyList(), 1, 0))
     private val matchHold = Hold<SearchResult>()
     val cardCalls = mutableListOf<String>()
     var searchResult: SearchResult = SearchResult.Success(PagedResult(listOf(card()), 1, 1))
-    var verifyResult: VerifyResult = VerifyResult.Absent
     var cardResult: CardResult = CardResult.Success(card())
     var setsResult: SetsResult = SetsResult.Success(
         listOf(CardSet("sv3pt5", "151"), CardSet("old", "Old Set", supported = false))
@@ -87,7 +82,6 @@ class FakeCatalogRepository : CatalogRepository {
     var setsCalls = 0
         private set
     private val searchHold = Hold<SearchResult>()
-    private val verifyHold = Hold<VerifyResult>()
 
     fun holdSearch() = searchHold.arm()
 
@@ -96,10 +90,6 @@ class FakeCatalogRepository : CatalogRepository {
     fun holdMatch() = matchHold.arm()
 
     fun answerMatch(result: SearchResult) = matchHold.release(result)
-
-    fun holdVerify() = verifyHold.arm()
-
-    fun answerVerify(result: VerifyResult) = verifyHold.release(result)
 
     override suspend fun browse(query: CardQuery, page: Int): SearchResult {
         searches += query.text to page
@@ -120,11 +110,6 @@ class FakeCatalogRepository : CatalogRepository {
     override suspend fun sets(): SetsResult {
         setsCalls++
         return setsResult
-    }
-
-    override suspend fun verify(draft: LocalCardDraft): VerifyResult {
-        verified += draft
-        return verifyHold.awaitOr { verifyResult }
     }
 
     var pokemonResult: PokemonResult = PokemonResult.Success(
@@ -180,7 +165,6 @@ class FakeInventoryRepository : InventoryRepository {
     data class Addition(val cardId: String, val finish: Finish, val quantity: Int)
 
     val additions = mutableListOf<Addition>()
-    val created = mutableListOf<Pair<LocalCardDraft, String>>()
     val changes = mutableListOf<Pair<String, Finish>>()
     val listCalls = mutableListOf<Int>()
     val filters = mutableListOf<InventoryFilter>()
@@ -194,9 +178,7 @@ class FakeInventoryRepository : InventoryRepository {
     private val removeHold = Hold<RemoveResult>()
     var listResult: InventoryResult = InventoryResult.Success(PagedResult(emptyList(), 1, 0))
     var addResult: AddResult? = null
-    var createResult: CreateCardResult = CreateCardResult.Created(
-        card("local", "Mine", isLocal = true)
-    )
+
     var changeResult: ChangeFinishResult = ChangeFinishResult.NotFound
     private val addHold = Hold<AddResult>()
     private val changeHold = Hold<ChangeFinishResult>()
@@ -253,11 +235,6 @@ class FakeInventoryRepository : InventoryRepository {
     override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
         additions += Addition(cardId, finish, quantity)
         return addHold.awaitOr { checkNotNull(addResult) }
-    }
-
-    override suspend fun createLocalCard(draft: LocalCardDraft): CreateCardResult {
-        created += draft to "prepared"
-        return createResult
     }
 
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult {

@@ -73,8 +73,6 @@ interface InventoryApi {
     suspend fun addItem(@Body body: AddItemRequestDto): Response<PossessionDto>
 
     /** A3.7: a personal card and its possession at once (`201 Possession`); never before the confirmation. */
-    @POST("collection/items/local")
-    suspend fun addLocal(@Body body: LocalItemRequestDto): Response<PossessionDto>
 
     @PATCH("collection/items/{id}")
     suspend fun changeFinish(

@@ -47,9 +47,6 @@ interface CatalogApi {
         @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null
     ): Response<PokemonListDto>
 
-    @POST("catalog/verify")
-    suspend fun verify(@Body body: CardVerificationDto): Response<VerificationVerdictDto>
-
     /** Candidates for what the scan read on a physical card; same page shape as the search. */
     @POST("catalog/match")
     suspend fun matchCards(

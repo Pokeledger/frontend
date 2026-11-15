@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.mock.MockState
@@ -54,12 +53,12 @@ class ConnectedGoalsPerformanceTest {
         CoreV1CatalogApi(
             retrofit.create<CatalogApi>(),
             MockCatalogApi(http.json, 0),
-            retrofit.create<CoreV1LocalRoutes>(),
+
             server
         )
     }
     private val remote by lazy { retrofit.create<InventoryApi>() }
-    private val inventory by lazy { CoreV1InventoryApi(remote, remote, server, retrofit.create()) }
+    private val inventory by lazy { CoreV1InventoryApi(remote, remote, server) }
     private val goals by lazy {
         ConnectedMockGoalsApi(
             MockGoalsApi(http.json, server, 0),

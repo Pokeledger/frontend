@@ -29,7 +29,7 @@ import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** First step: look a card up in the catalog, or go to the form for a card the catalog lacks. */
+/** First step: look a card up in the catalog. */
 @Composable
 internal fun SearchStep(state: AddCardUiState, actions: AddCardActions) {
     CardTextField(
@@ -78,17 +78,6 @@ internal fun SearchStep(state: AddCardUiState, actions: AddCardActions) {
             onClick = actions.onLoadMore,
             modifier = Modifier.testTag(AddCardTags.MORE)
         )
-    }
-    Text(
-        text = stringResource(R.string.add_manual_prompt),
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-    SecondaryPill(
-        onClick = actions.onOpenManual,
-        modifier = Modifier.fillMaxWidth().testTag(AddCardTags.MANUAL_OPEN)
-    ) {
-        Text(stringResource(R.string.add_manual_button))
     }
 }
 

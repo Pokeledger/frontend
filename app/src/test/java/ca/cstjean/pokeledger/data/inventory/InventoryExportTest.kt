@@ -7,7 +7,6 @@ import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.inventoryCsv
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,8 +42,8 @@ class InventoryExportTest {
     fun customCardKeepsItsIdentityWithoutAnInventedExternalMatch() = runTest {
         test.signIn()
         val name = "Custom card"
-        val local = api.addLocal(LocalItemRequestDto(name, "1", "sv3pt5", "holo", 150))
-        val cardId = requireNotNull(local.body()).card.id
+        val local = test.legacyCard(name, "holo", 150)
+        val cardId = local.card.id
         assertEquals(
             fixture("empty.csv") + "$cardId,holo,150,,,,,,\r\n",
             api.exportInventory().body()?.use { it.string() }

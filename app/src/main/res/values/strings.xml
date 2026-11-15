@@ -321,8 +321,6 @@
     <string name="add_search_empty">Aucune carte du catalogue ne correspond à cette recherche.</string>
     <string name="add_search_more">Voir la suite</string>
     <string name="add_pick_card">Choisir %1$s</string>
-    <string name="add_manual_prompt">Votre carte n\'est pas dans la liste?</string>
-    <string name="add_manual_button">Saisir une carte hors catalogue</string>
 
     <!-- Ajout : finition et quantité. -->
     <string name="add_details_title">Ajouter à ma collection</string>
@@ -342,22 +340,6 @@
     <string name="add_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : carte hors catalogue. Argument : %1$d = nombre maximal de caractères. -->
-    <string name="manual_title">Carte hors catalogue</string>
-    <string name="manual_notice">Cette carte est personnelle : elle n\'est pas validée par Cardex et n\'appartient à aucune extension officielle.</string>
-    <string name="manual_label_name">Nom de la carte</string>
-    <string name="manual_label_number">Numéro de collection (facultatif)</string>
-    <string name="manual_hint_number">Tel qu\'imprimé sur la carte, par exemple 133/165</string>
-    <string name="manual_label_category">Catégorie</string>
-    <string name="manual_label_rarity">Rareté (facultatif)</string>
-    <string name="manual_submit">Vérifier et continuer</string>
-    <string name="manual_checking">Vérification…</string>
-    <string name="manual_error_required">Le nom de la carte est obligatoire.</string>
-    <string name="manual_error_too_long">Trop long : %1$d caractères au plus.</string>
-    <string name="manual_error_invalid">Cette valeur n\'est pas acceptée.</string>
-    <string name="manual_found_title">Cette carte existe dans le catalogue</string>
-    <string name="manual_found_message">Choisissez-la plutôt que de créer une carte personnelle.</string>
-    <string name="manual_unavailable">Le catalogue ne répond pas pour le moment : impossible de savoir si cette carte y figure. Réessayez plus tard.</string>
-    <string name="manual_verification_expired">La vérification a expiré. Vérifiez la carte à nouveau.</string>
     <string name="register_sign_in">Vous avez déjà un compte? Se connecter</string>
 
     <!-- Connexion (P2A26E1-68). -->
@@ -412,7 +394,7 @@
     <string name="scan_reading">Lecture de la carte…</string>
     <string name="scan_matching">Recherche des correspondances…</string>
     <string name="scan_problem_no_text">Aucun texte lisible. La photo est peut-être floue ou trop sombre : réessayez, ou cherchez la carte à la main.</string>
-    <string name="scan_problem_unreadable">Le nom de la carte n\'a pas pu être lu. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_unreadable">Ni le nom ni le numéro de collection n\'ont pu être lus. Réessayez, ou cherchez la carte à la main.</string>
     <string name="scan_problem_capture_failed">La lecture a été interrompue. Réessayez, ou cherchez la carte à la main.</string>
     <string name="scan_problem_camera_unavailable">La caméra n\'est pas disponible pour le moment. Cherchez la carte à la main.</string>
     <string name="scan_reading_label">Lu sur la carte (à vérifier)</string>
@@ -648,16 +630,9 @@
     <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
     <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
     <string name="binder_order_partial">Le placement peut avoir été enregistré en partie. Le classeur est relu avant un nouvel essai.</string>
-    <string name="manual_verification_set_hint">Cette extension sert uniquement à vérifier le catalogue. Votre carte personnelle restera sans extension officielle.</string>
-    <string name="manual_verification_set">Extension à vérifier</string>
-    <string name="manual_reload_sets">Recharger les extensions</string>
-    <string name="manual_loading_sets">Chargement…</string>
-    <string name="manual_set_required">Choisissez une extension pour vérifier le catalogue.</string>
     <string name="category_unknown">Non renseignée</string>
     <string name="recovery_demo_notice">Parcours de démonstration : il ne change pas le mot de passe de votre compte sur le serveur.</string>
     <string name="more_local_photos_notice">Les photos personnelles restent pour le moment sur ce téléphone. Les objectifs, l’historique et l’export sont encore en démonstration.</string>
-    <string name="manual_label_number_required">Numéro de collection</string>
-    <string name="manual_number_required">Le numéro de collection est obligatoire.</string>
     <string name="filter_pokemon_number">Numéro national du Pokémon</string>
     <string name="filter_set_search">Rechercher une extension</string>
     <string name="filter_set_all">Tout le catalogue</string>
@@ -871,4 +846,14 @@
     <string name="goal_set_search">Rechercher une extension</string>
     <string name="goal_set_search_empty">Aucune extension ne correspond.</string>
     <string name="action_back">Retour</string>
+    <string name="photo_crop_title">Recadrer la photo</string>
+    <string name="photo_crop_zoom">Zoom</string>
+    <string name="photo_crop_horizontal">Position horizontale</string>
+    <string name="photo_crop_vertical">Position verticale</string>
+    <string name="photo_crop_save">Utiliser ce cadrage</string>
+    <string name="proposal_choose_inventory_cards">Choisir dans mon inventaire</string>
+    <string name="proposal_available">Disponible : %1$d</string>
+    <string name="proposal_remove_card">Retirer cette carte</string>
+    <string name="proposal_cards_in_return">Cartes proposées en échange</string>
+    <string name="proposal_add_card">Ajouter à la proposition</string>
 </resources>

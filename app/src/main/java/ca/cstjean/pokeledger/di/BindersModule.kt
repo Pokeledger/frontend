@@ -45,7 +45,7 @@ object BindersModule {
             remote.create<CoreV1BinderRoutes>(),
             inventory,
             catalog as? CoreV1CatalogApi
-                ?: CoreV1CatalogApi(remote.create(), catalog, remote.create(), server),
+                ?: CoreV1CatalogApi(remote.create(), catalog, server),
             server
         )
     }

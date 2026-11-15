@@ -71,12 +71,6 @@ internal fun DetailsStep(state: AddCardUiState, actions: AddCardActions) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CardSummary(card)
-                if (card.isLocal) {
-                    Text(
-                        text = stringResource(R.string.manual_notice),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
                 // An outlined button lines up with the text above it (a text button has an inner margin).
                 SecondaryPill(
                     onClick = actions.onBack,

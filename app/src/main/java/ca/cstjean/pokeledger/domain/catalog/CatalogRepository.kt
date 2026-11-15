@@ -23,30 +23,15 @@ sealed interface SetsResult {
     data class Failed(val failure: RequestFailure) : SetsResult
 }
 
-/** Answer of the catalog verification (RM-CAT-14). */
-sealed interface VerifyResult {
-    /** The provider knows the card: the user should pick it instead of creating one. */
-    data class Found(val cards: List<CatalogCard>) : VerifyResult
-
-    /** The provider answered and does not know the card: it may be created at the confirmation (A3.7). */
-    data object Absent : VerifyResult
-
-    /** The provider did not answer. Never the same as "not listed". */
-    data object Unavailable : VerifyResult
-
-    data class Rejected(val errors: Map<LocalCardField, LocalCardError>) : VerifyResult
-
-    data class Failed(val failure: RequestFailure) : VerifyResult
-}
-
 /**
  * What was read on a physical card, sent to the match service (P2A26E1-19). Any field can be missing:
- * the national Pokédex number is not printed on every card, and the name can be unreadable.
+ * the scan uses only the name and printed collector number; either may be unreadable.
  */
 data class MatchQuery(
     val name: String? = null,
     /** Number printed in the set, such as `133/165`. Not the Pokédex number. */
     val collectorNumber: String? = null,
+    /** Legacy compatibility field, never extracted by the Android scanner. */
     val pokedexNumber: Int? = null
 )
 
@@ -67,8 +52,6 @@ interface CatalogRepository {
 
     /** Every Pokémon the catalog has cards of, by national Pokédex number (the Pokémon filter). */
     suspend fun pokemon(): PokemonResult
-
-    suspend fun verify(draft: LocalCardDraft): VerifyResult
 
     /**
      * Candidate cards for what was read on a physical card, best first, page [page] starting at 1.

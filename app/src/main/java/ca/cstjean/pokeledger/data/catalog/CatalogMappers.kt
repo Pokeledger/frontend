@@ -7,8 +7,6 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 
 // Missing categories stay unknown; unknown finishes are ignored.
 internal fun CatalogCardDto.toDomain(): CatalogCard {
@@ -44,22 +42,3 @@ internal fun CardSetDto.toDomain() = CardSet(
     supported = supported,
     releaseDate = releaseDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
 )
-
-/** First error of each personal-card field in a 400 answer; codes the app does not know are INVALID. */
-internal fun ApiErrorDto.localCardErrors(): Map<LocalCardField, LocalCardError> = buildMap {
-    errors.forEach { fieldError ->
-        val field = when (fieldError.field) {
-            "name" -> LocalCardField.NAME
-            "collectorNumber", "number" -> LocalCardField.COLLECTOR_NUMBER
-            "rarity" -> LocalCardField.RARITY
-            else -> return@forEach
-        }
-        if (field !in this) {
-            put(
-                field,
-                LocalCardError.entries.firstOrNull { it.name == fieldError.code }
-                    ?: LocalCardError.INVALID
-            )
-        }
-    }
-}

@@ -2,9 +2,6 @@ package ca.cstjean.pokeledger.domain.inventory
 
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 
@@ -51,17 +48,6 @@ sealed interface AddResult {
     data class Failed(val failure: RequestFailure) : AddResult
 }
 
-sealed interface CreateCardResult {
-    data class Created(val card: CatalogCard) : CreateCardResult
-
-    data class Rejected(val errors: Map<LocalCardField, LocalCardError>) : CreateCardResult
-
-    /** The "absent" verdict is missing or too old: the card has to be verified again. */
-    data object VerificationRequired : CreateCardResult
-
-    data class Failed(val failure: RequestFailure) : CreateCardResult
-}
-
 sealed interface ChangeFinishResult {
     /** [possession] is the result, merged with an existing one when the target finish was owned. */
     data class Success(val possession: Possession) : ChangeFinishResult
@@ -103,12 +89,6 @@ sealed interface RemoveResult {
 }
 
 interface InventoryRepository {
-    /** Released Core creates a local card and its possession together, only at confirmation. */
-    val preparesLocalCards: Boolean get() = true
-
-    suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult =
-        AddResult.Failed(RequestFailure.SERVER)
-
     /**
      * One page of [pageSize] possessions (50 at most). [PagedResult.hasMore] counts pages of
      * [PagedResult.PAGE_SIZE]: with another size, compare the items read with the total.
@@ -131,9 +111,6 @@ interface InventoryRepository {
 
     /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
     suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult
-
-    /** The personal card shown until the confirmation; nothing is created before [addLocal] (A3.7). */
-    suspend fun createLocalCard(draft: LocalCardDraft): CreateCardResult
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
 

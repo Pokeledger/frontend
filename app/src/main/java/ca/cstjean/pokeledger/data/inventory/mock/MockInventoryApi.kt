@@ -1,7 +1,6 @@
 package ca.cstjean.pokeledger.data.inventory.mock
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
-import ca.cstjean.pokeledger.data.catalog.remote.CardCriteriaDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
 import ca.cstjean.pokeledger.data.common.mock.MockServer
@@ -11,7 +10,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.CollectionSummaryDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
-import ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
@@ -19,7 +17,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
 import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
 import ca.cstjean.pokeledger.domain.history.MovementKind
 import ca.cstjean.pokeledger.domain.inventory.PhotoRules
 import java.io.IOException
@@ -248,6 +245,7 @@ class MockInventoryApi(
             ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
         val finish = Finish.fromApi(body.finish)
         return when {
+            card.isLocal -> responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
             body.quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
             finish == null -> responses.invalid("finish", "INVALID")
             body.finish !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
@@ -290,57 +288,6 @@ class MockInventoryApi(
         val updated = possessions[index].copy(quantity = total.toInt())
         possessions[index] = updated
         return Response.success(dtoOf(updated, card))
-    }
-
-    /**
-     * A3.7 like Core main: the personal card and its possession at once, after checking again that the catalog
-     * does not know the card (extension, name, number). The extension only serves the check: it is not kept on the
-     * personal card. Nothing is created when any check fails.
-     */
-    override suspend fun addLocal(body: LocalItemRequestDto): Response<PossessionDto> {
-        delay(latencyMillis)
-        val name = body.name.trim()
-        val number = body.number.substringBefore('/').trim()
-        val criteria = CardCriteriaDto(body.setId, name, number)
-        val finish = Finish.fromApi(body.finish)
-        return when {
-            name.isEmpty() -> responses.invalid("name", "REQUIRED")
-
-            name.length > LocalCardRules.NAME_MAX -> responses.invalid("name", "TOO_LONG")
-
-            number.isEmpty() -> responses.invalid("number", "REQUIRED")
-
-            number.length > LocalCardRules.COLLECTOR_NUMBER_MAX -> responses.invalid(
-                "number",
-                "TOO_LONG"
-            )
-
-            MockCatalogData.sets.none {
-                it.id == body.setId
-            } -> responses.invalid("setId", "NOT_FOUND")
-
-            finish == null -> responses.invalid("finish", "INVALID")
-
-            body.quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
-
-            name.equals(MockCatalogData.UNAVAILABLE_NAME, ignoreCase = true) ->
-                responses.error(HTTP_UNAVAILABLE, "CATALOG_UNAVAILABLE")
-
-            MockCatalogData.find(criteria) != null ->
-                responses.error(MockResponses.HTTP_CONFLICT, "CARD_IN_CATALOG")
-
-            else -> server.asUser { data ->
-                val card = CatalogCardDto(
-                    id = UUID.randomUUID().toString(),
-                    name = name,
-                    number = number,
-                    availableFinishes = Finish.entries.map { it.apiValue },
-                    isLocal = true
-                )
-                data.localCards += card
-                data.accumulate(card, finish, body.quantity)
-            } ?: unauthorized()
-        }
     }
 
     override suspend fun changeFinish(
@@ -583,7 +530,6 @@ class MockInventoryApi(
         private val REMOVAL = MovementKind.REMOVAL.apiValue
 
         private const val HTTP_CREATED = 201
-        private const val HTTP_UNAVAILABLE = 503
         private const val HTTP_PAYLOAD_TOO_LARGE = 413
         private const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
         private val SHELF_SORTS = setOf("name", "cards", "cards_asc")

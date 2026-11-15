@@ -190,13 +190,10 @@ décrit le CSV, ses limites et les fichiers d’exemple.
 
 | Saisie | Réponse simulée |
 | --- | --- |
-| Recherche (catalogue, ajout, objectifs) ou nom vérifié `offline` | Erreur réseau |
-| Recherche ou nom vérifié `servererror` | 500, erreur serveur |
-| Recherche ou nom vérifié `toomany` | 429, trop de tentatives |
-| Recherche ou nom vérifié `unauthorized` | 401, session perdue |
-| Nom vérifié `unavailable` | Verdict `unavailable` : le catalogue ne répond pas (création refusée) |
-| Nom vérifié égal à celui d'une carte du catalogue (par exemple `Eevee`) | Verdict `found` : la carte du catalogue est proposée |
-| Tout autre nom vérifié | Verdict `absent` : la carte personnelle peut être créée |
+| Recherche (catalogue, ajout, objectifs) `offline` | Erreur réseau |
+| Recherche `servererror` | 500, erreur serveur |
+| Recherche `toomany` | 429, trop de tentatives |
+| Recherche `unauthorized` | 401, session perdue |
 | Ajout des cartes `Offline Test Card`, `ServerError Test Card`, `TooMany Test Card`, `Unauthorized Test Card` | Mêmes échecs que ci-dessus |
 | Ajout de `Charizard ex` en `normal` | 400, finition non offerte (cette carte n'existe qu'en holo) |
 | Filtre sur l'extension `Unsupported Set` | Proposée « (non prise en charge) », impossible à choisir; le serveur répond 403 |
@@ -219,7 +216,7 @@ n'a pas réussi.
 | `Eevee`, `Umbreon`, `Glaceon` | Quelques candidats : toutes les impressions du nom (`Eevee` trouve aussi `Eevee ex`) |
 | `Pikachu` | **12 candidats** : 10 au premier affichage, puis « Plus… » donne les 2 suivants |
 | `Basic Water Energy` | La carte Énergie du catalogue simulé |
-| Numéro Pokédex lu (`No. 133`) | Les cartes de ce numéro d'abord, même si le nom lu est différent |
+| Nom partiel et/ou numéro de collection (`133/165`) | Suggestions avec les éléments lisibles; nom + numéro complet en premier. Le numéro Pokédex et les attaques sont ignorés |
 | Tout autre nom (`Missingno`) | Aucune correspondance : message, « Scanner une autre carte », ou recherche à la main préremplie avec le nom |
 | `offline`, `servererror`, `toomany`, `unauthorized` | Erreur réseau, 500, 429, 401 (« Réessayer » reste possible) |
 
@@ -235,7 +232,7 @@ fusion avec la finition cible (proposition à confirmer avec le backend).
 Pour en conserver une partie, modifier la quantité. Les données restent sur le serveur simulé commun,
 persistantes et séparées par compte. Une erreur conserve la saisie sans annoncer de succès.
 
-Créer une carte personnelle avec l'un des noms ci-dessous, l'ajouter, puis tenter une édition ou un retrait :
+L'ajout est limité aux cartes du catalogue. Les tests chargent des possessions historiques avec les noms ci-dessous pour vérifier l'édition et le retrait; aucun formulaire ne crée ces cartes :
 
 | Nom | Résultat simulé |
 | --- | --- |
@@ -367,7 +364,7 @@ Toutes les commandes s'exécutent à la racine du dépôt; la CI utilise exactem
 | Compiler l'APK debug | `./gradlew assembleDebug` |
 | Tests unitaires et Compose (JVM, Robolectric) | `./gradlew -Ppokeledger.testMocks=true testDebugUnitTest` |
 | Couverture (rapport HTML/XML) | `./gradlew -Ppokeledger.testMocks=true koverHtmlReportDebug koverXmlReportDebug` |
-| Vérifier le seuil de couverture (90 % des lignes) | `./gradlew -Ppokeledger.testMocks=true koverVerifyDebug` |
+| Vérifier le seuil de couverture (95 % des lignes) | `./gradlew -Ppokeledger.testMocks=true koverVerifyDebug` |
 | Récupération du mot de passe : 100 % des lignes par classe | `./gradlew :app:koverVerifyRecovery :app:koverLogRecovery` |
 | Android Lint | `./gradlew lintDebug` |
 | Style Kotlin (ktlint) | `./gradlew ktlintCheck` |
@@ -394,7 +391,7 @@ explicitement au lieu de tronquer le contenu.
 - `app/src/androidTest/` : tests instrumentés, exécutés sur un appareil réel ou un émulateur.
 
 La couverture est mesurée avec [Kover](https://github.com/Kotlin/kotlinx-kover). Une couverture des lignes
-inférieure à 90 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
+inférieure à 95 % fait échouer `koverVerifyDebug` et bloque la pull request. Les classes générées
 (`BuildConfig`, `ComposableSingletons`), les fonctions `@Preview` et le code qui exige une caméra ou ML Kit
 (`CameraScannerKt`, `ScanRouteKt`, voir `docs/prototypes/ocr-prototype.md`) sont exclus du calcul.
 
@@ -440,7 +437,7 @@ app/
     PokeLedgerApplication.kt  Application Hilt
     MainActivity.kt           Point d'entrée : AppRoot (connexion, ou écrans privés selon la session)
     domain/auth/              Modèles, règles de validation, interface AuthRepository
-    domain/catalog/           Carte, extension, critères de recherche, carte personnelle, interface CatalogRepository
+    domain/catalog/           Carte, extension, critères de recherche, interface CatalogRepository
     domain/inventory/         Possession, carte possédée (finitions regroupées), filtres, interface InventoryRepository
     domain/goals/             Objectif, progression, cartes manquantes, interface GoalRepository
     domain/binders/           Classeur, entrée, tris (numéro, lignée), règles du nom, interface BinderRepository
@@ -459,7 +456,7 @@ app/
     ui/goals/                 Objectifs : liste, progression, cartes manquantes, formulaire
     ui/binders/               Classeurs : liste, formulaire, un classeur (tris, placement par glisser), sélecteur de la fiche
     ui/more/                 Onglet Plus (profil, déconnexion)
-    ui/addcard/               Choix de la carte, finition et quantité, carte hors catalogue
+    ui/addcard/               Choix dans le catalogue, finition et quantité
     ui/scan/                  Scan d'une carte : permission, caméra (CameraX), OCR (ML Kit), candidats
     ui/common/                Composants partagés (carte, finitions, champ, messages)
     ui/PrivateNavigation.kt   Barre du bas (MainTab) et écrans privés, sans bibliothèque de navigation

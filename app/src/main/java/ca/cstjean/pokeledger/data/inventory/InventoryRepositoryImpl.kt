@@ -9,17 +9,14 @@ import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
-import ca.cstjean.pokeledger.data.inventory.remote.LocalItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
-import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
@@ -43,31 +40,6 @@ class InventoryRepositoryImpl @Inject constructor(
     private val caller: ApiCaller,
     private val changes: InventoryChanges
 ) : InventoryRepository {
-
-    // A3.7–A3.9: the mock follows the real flow too: verification, then one atomic creation at the confirmation.
-    override val preparesLocalCards: Boolean get() = true
-
-    override suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult {
-        val outcome = changing {
-            api.addLocal(
-                LocalItemRequestDto(
-                    draft.name.trim(),
-                    draft.collectorNumber.trim(),
-                    draft.verificationSetId,
-                    finish.apiValue,
-                    quantity
-                )
-            )
-        }
-        return when (outcome) {
-            is ApiOutcome.Success -> outcome.body.toDomain()?.let { AddResult.Success(it) }
-                ?: AddResult.Failed(RequestFailure.SERVER)
-
-            is ApiOutcome.Rejected -> outcome.error.toAddResult()
-
-            is ApiOutcome.Failed -> AddResult.Failed(outcome.failure)
-        }
-    }
 
     override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
         // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
@@ -189,18 +161,6 @@ class InventoryRepositoryImpl @Inject constructor(
             is ApiOutcome.Failed -> AddResult.Failed(outcome.failure)
         }
     }
-
-    // Nothing is sent: the card shown until the confirmation, created with its possession by [addLocal].
-    override suspend fun createLocalCard(draft: LocalCardDraft): CreateCardResult =
-        CreateCardResult.Created(
-            CatalogCardDto(
-                id = "pending-local-card",
-                name = draft.name.trim(),
-                number = draft.collectorNumber.trim(),
-                isLocal = true,
-                availableFinishes = Finish.entries.map { it.apiValue }
-            ).toDomain()
-        )
 
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult =
         patch(possessionId, ChangeFinishRequestDto(finish.apiValue))

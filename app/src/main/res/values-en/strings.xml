@@ -316,8 +316,6 @@
     <string name="add_search_empty">No catalog card matches this search.</string>
     <string name="add_search_more">Show more</string>
     <string name="add_pick_card">Choose %1$s</string>
-    <string name="add_manual_prompt">Is your card not in the list?</string>
-    <string name="add_manual_button">Enter a card that is not in the catalog</string>
 
     <!-- Adding: finish and quantity. -->
     <string name="add_details_title">Add to my collection</string>
@@ -337,22 +335,6 @@
     <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
-    <string name="manual_title">Card not in the catalog</string>
-    <string name="manual_notice">This is a personal card: it is not validated by Cardex and belongs to no official set.</string>
-    <string name="manual_label_name">Card name</string>
-    <string name="manual_label_number">Collector number (optional)</string>
-    <string name="manual_hint_number">As printed on the card, for example 133/165</string>
-    <string name="manual_label_category">Category</string>
-    <string name="manual_label_rarity">Rarity (optional)</string>
-    <string name="manual_submit">Verify and continue</string>
-    <string name="manual_checking">Verifying…</string>
-    <string name="manual_error_required">The card name is required.</string>
-    <string name="manual_error_too_long">Too long: %1$d characters at most.</string>
-    <string name="manual_error_invalid">This value is not accepted.</string>
-    <string name="manual_found_title">This card exists in the catalog</string>
-    <string name="manual_found_message">Choose it instead of creating a personal card.</string>
-    <string name="manual_unavailable">The catalog is not answering right now: we cannot tell whether this card is listed. Try again later.</string>
-    <string name="manual_verification_expired">The verification has expired. Verify the card again.</string>
     <string name="register_sign_in">Already have an account? Sign in</string>
 
     <!-- Sign-in (P2A26E1-68). -->
@@ -407,7 +389,7 @@
     <string name="scan_reading">Reading the card…</string>
     <string name="scan_matching">Looking for matches…</string>
     <string name="scan_problem_no_text">No readable text. The picture may be blurred or too dark: try again, or search for the card by hand.</string>
-    <string name="scan_problem_unreadable">The card name could not be read. Try again, or search for the card by hand.</string>
+    <string name="scan_problem_unreadable">Neither the card name nor the collector number could be read. Try again, or search for the card by hand.</string>
     <string name="scan_problem_capture_failed">The reading was interrupted. Try again, or search for the card by hand.</string>
     <string name="scan_problem_camera_unavailable">The camera is not available right now. Search for the card by hand.</string>
     <string name="scan_reading_label">Read on the card (please check)</string>
@@ -632,16 +614,9 @@
     <string name="inventory_export_write_error">Could not save the file. Try again.</string>
     <string name="inventory_export_picker_error">The document picker is unavailable. Try again.</string>
     <string name="binder_order_partial">The order may have been partially saved. The binder is reloaded before another attempt.</string>
-    <string name="manual_verification_set_hint">This set is only used to check the catalog. Your personal card will not belong to an official set.</string>
-    <string name="manual_verification_set">Set to check</string>
-    <string name="manual_reload_sets">Reload sets</string>
-    <string name="manual_loading_sets">Loading…</string>
-    <string name="manual_set_required">Choose a set to check the catalog.</string>
     <string name="category_unknown">Not provided</string>
     <string name="recovery_demo_notice">Demo flow: it does not change the password of your server account.</string>
     <string name="more_local_photos_notice">Personal photos currently stay on this phone. Goals, history and export are still demos.</string>
-    <string name="manual_label_number_required">Collector number</string>
-    <string name="manual_number_required">The collector number is required.</string>
     <string name="filter_pokemon_number">National Pokédex number</string>
     <string name="filter_set_search">Search for an expansion</string>
     <string name="filter_set_all">Entire catalogue</string>
@@ -855,4 +830,14 @@
     <string name="goal_set_search">Search a set</string>
     <string name="goal_set_search_empty">No set matches.</string>
     <string name="action_back">Back</string>
+    <string name="photo_crop_title">Crop photo</string>
+    <string name="photo_crop_zoom">Zoom</string>
+    <string name="photo_crop_horizontal">Horizontal position</string>
+    <string name="photo_crop_vertical">Vertical position</string>
+    <string name="photo_crop_save">Use this crop</string>
+    <string name="proposal_choose_inventory_cards">Choose from my inventory</string>
+    <string name="proposal_available">Available: %1$d</string>
+    <string name="proposal_remove_card">Remove this card</string>
+    <string name="proposal_cards_in_return">Cards offered in return</string>
+    <string name="proposal_add_card">Add to proposal</string>
 </resources>
