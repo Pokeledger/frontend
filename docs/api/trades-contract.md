@@ -1,6 +1,6 @@
 # Amis et échanges — contrat frontend (N3.3–N3.9)
 
-> Mise à jour Social (15 novembre 2026) : [contrat et décisions](../../SOCIAL-BACKEND-NOTES.md). Le pseudo Auth est maintenant l’identifiant public recherché; nom affiché, avatar et lecture des classeurs autorisés complètent ce contrat. Les sections antérieures ci-dessous restent la référence pour les routes inchangées.
+> Mise à jour Social (15 novembre 2026) : [décisions de la PO](../../AGENTS.md) (section « Social — décisions de la PO du 15 novembre 2026 »). Le pseudo Auth est maintenant l’identifiant public recherché; nom affiché, avatar et lecture des classeurs autorisés complètent ce contrat. Les sections antérieures ci-dessous restent la référence pour les routes inchangées.
 
 Suit la tâche **N3** du plan commun du 13 novembre 2026. **Aucune de ces routes n'existe sur Core main**
 (`25d1572`) : elles sont simulées par `MockTradesApi` tant que `pokeledger.mock.trades` vaut `true` (défaut debug).

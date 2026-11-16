@@ -1,6 +1,6 @@
 # Profil — contrat frontend (P2A26E1-10, P2A26E1-71, N3.1–N3.2)
 
-> Mise à jour Social (15 novembre 2026) : [contrat et décisions](../../SOCIAL-BACKEND-NOTES.md). Le pseudo Auth est maintenant l’identifiant public recherché; nom affiché, avatar et lecture des classeurs autorisés complètent ce contrat. Les sections antérieures ci-dessous restent la référence pour les routes inchangées.
+> Mise à jour Social (15 novembre 2026) : [décisions de la PO](../../AGENTS.md) (section « Social — décisions de la PO du 15 novembre 2026 »). Le pseudo Auth est maintenant l’identifiant public recherché; nom affiché, avatar et lecture des classeurs autorisés complètent ce contrat. Les sections antérieures ci-dessous restent la référence pour les routes inchangées.
 
 Le profil suit la tâche **N3.1–N3.2** du plan commun du 13 novembre 2026. Aucune route de profil n'existe sur les `main` d'Auth (`0e5aef6`) ni de Core (`25d1572`) :
 les routes ci-dessous sont **proposées**, simulées par `MockProfileApi` tant que `pokeledger.mock.profile`
