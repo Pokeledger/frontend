@@ -63,6 +63,17 @@ class SocialPanelsTest {
     }
 
     @Test
+    fun tradesInSocial_haveNoSecondTitle_butKeepNewOffer() {
+        val vm = TradesViewModel(api, api)
+        var opened = 0
+        show { TradesRoute(vm, TradesActions({}, {}, { opened++ }), embedded = true) }
+        compose.onNodeWithText("Échanges").assertDoesNotExist()
+        compose.runOnIdle { vm.select(TradesSection.MINE) }
+        compose.onNodeWithTag(TradeTags.NEW_OFFER).performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun emptyFriendLists_showTheirQuietPanels() {
         api.empty = true
         val vm = FriendsViewModel(api)

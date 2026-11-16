@@ -85,7 +85,8 @@ fun TradesTab(
                     onOpenOffer = callbacks.openOffer,
                     onOpenProposal = callbacks.openProposal,
                     onNewOffer = callbacks.openNewOffer
-                )
+                ),
+                embedded = true
             )
         }
     }

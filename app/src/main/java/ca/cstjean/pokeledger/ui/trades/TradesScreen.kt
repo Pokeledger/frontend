@@ -35,30 +35,42 @@ import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SearchPill
 
+/** [embedded]: under the title and sections of Social, which already name the screen. */
 @Composable
-fun TradesRoute(viewModel: TradesViewModel, actions: TradesActions) {
+fun TradesRoute(viewModel: TradesViewModel, actions: TradesActions, embedded: Boolean = false) {
     LaunchedEffect(viewModel) { viewModel.open() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TradesScreen(state, viewModel, actions)
+    TradesScreen(state, viewModel, actions, embedded)
 }
 
 @Composable
-private fun TradesScreen(state: TradesUiState, viewModel: TradesViewModel, actions: TradesActions) {
+private fun TradesScreen(
+    state: TradesUiState,
+    viewModel: TradesViewModel,
+    actions: TradesActions,
+    embedded: Boolean
+) {
+    val newOffer: (@Composable () -> Unit)? = if (state.section == TradesSection.MINE) {
+        {
+            PillButton(
+                stringResource(R.string.trades_new_offer),
+                actions.onNewOffer,
+                TradeTags.NEW_OFFER
+            )
+        }
+    } else {
+        null
+    }
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenTitle(
-            stringResource(R.string.trades_title),
-            action = if (state.section == TradesSection.MINE) {
-                {
-                    PillButton(
-                        stringResource(R.string.trades_new_offer),
-                        actions.onNewOffer,
-                        TradeTags.NEW_OFFER
-                    )
-                }
-            } else {
-                null
-            }
-        )
+        // In Social, no second « Échanges » title: only its action, at the right.
+        if (!embedded) {
+            ScreenTitle(stringResource(R.string.trades_title), action = newOffer)
+        } else if (newOffer != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End
+            ) { newOffer() }
+        }
         SingleChoiceSegmentedButtonRow(
             modifier = Modifier.fillMaxWidth().padding(
                 horizontal = 16.dp

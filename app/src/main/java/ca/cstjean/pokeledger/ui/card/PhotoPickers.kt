@@ -147,13 +147,9 @@ private fun rememberPendingCrop(
             val kept = withContext(Dispatchers.IO) {
                 runCatching { pendingCropFile(context).writeBytes(upload.bytes) }.isSuccess
             }
-            if (kept) {
-                pendingCrop = upload.mimeType
-            } else {
-                callbacks().onRead(
-                    PhotoRead.Refused(PhotoError.Unreadable)
-                )
-            }
+            // Without the file (storage full), the crop still happens, from memory: only a stop of the
+            // application by Android would lose it then.
+            if (kept) pendingCrop = upload.mimeType else cropUpload = upload
         }
     }
 }
