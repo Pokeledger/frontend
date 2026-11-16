@@ -889,6 +889,7 @@
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
     </plurals>
+    <string name="social_relationship_checking">Checking the friendship status…</string>
     <string name="social_relationship_unknown">The friendship status could not be checked right now.</string>
     <string name="social_demo">Social profiles and binders: local demonstration.</string>
 </resources>

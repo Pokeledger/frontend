@@ -287,7 +287,12 @@ private fun PublicHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             val relationship = if (state.requestSent) "outgoing" else state.relationship
-            if (relationship == null) {
+            if (state.checkingRelationship && !state.requestSent) {
+                HintText(
+                    stringResource(R.string.social_relationship_checking),
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            } else if (relationship == null) {
                 UnknownRelationship(onCheck)
             } else {
                 RelationshipAction(

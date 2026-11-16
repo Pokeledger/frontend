@@ -108,8 +108,14 @@ class SocialViewModelTest {
         social.person = Person(trades.other, true, "friend")
         val vm = PublicProfileViewModel(trades, trades, social)
         vm.open(trades.other.id)
+        advanceTimeBy(100)
+        // While the link is read, nothing offers « Ajouter en ami ».
+        assertEquals(trades.other, vm.state.value.profile)
+        assertEquals(null, vm.state.value.relationship)
+        assertTrue(vm.state.value.checkingRelationship)
         advanceUntilIdle()
         assertEquals("friend", vm.state.value.relationship)
+        assertFalse(vm.state.value.checkingRelationship)
         social.failed = true
         vm.open(trades.other.id)
         advanceUntilIdle()

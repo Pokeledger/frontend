@@ -181,6 +181,8 @@ data class PublicProfileUiState(
     val requestSent: Boolean = false,
     /** `none`, `friend`, `incoming`, `outgoing`; null while it could not be checked. */
     val relationship: String? = "none",
+    /** The link is being read: no friend action is offered meanwhile. */
+    val checkingRelationship: Boolean = false,
     val problem: TradeProblem? = null
 )
 
@@ -200,7 +202,12 @@ class PublicProfileViewModel @Inject constructor(
     fun open(profileId: String) = viewModelScope.launch {
         mutableState.value = PublicProfileUiState(isLoading = true)
         mutableState.value = when (val result = profiles.profile(profileId)) {
-            is PublicProfileResult.Success -> PublicProfileUiState(profile = result.profile)
+            // With a search to read the link, it starts unknown: no « Ajouter en ami » before it is known.
+            is PublicProfileResult.Success -> PublicProfileUiState(
+                profile = result.profile,
+                relationship = if (social == null) "none" else null,
+                checkingRelationship = social != null
+            )
 
             PublicProfileResult.NotFound -> PublicProfileUiState(missing = true)
 
@@ -221,7 +228,7 @@ class PublicProfileViewModel @Inject constructor(
     fun checkRelationship() = viewModelScope.launch {
         val profile = mutableState.value.profile ?: return@launch
         val lookup = social ?: return@launch
-        mutableState.update { it.copy(relationship = null) }
+        mutableState.update { it.copy(relationship = null, checkingRelationship = true) }
         val relation = when (val result = lookup.search(profile.username, 1)) {
             is SocialResult.Success -> result.value.items.firstOrNull {
                 it.profile.id == profile.id
@@ -229,7 +236,7 @@ class PublicProfileViewModel @Inject constructor(
 
             is SocialResult.Failure -> null
         }
-        mutableState.update { it.copy(relationship = relation) }
+        mutableState.update { it.copy(relationship = relation, checkingRelationship = false) }
     }
 
     private fun failed(failure: RequestFailure) =
