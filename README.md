@@ -157,18 +157,27 @@ expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `se
 Le contrat et ses choix **proposés** au backend sont dans
 [`docs/api/password-recovery-contract.md`](docs/api/password-recovery-contract.md).
 
-### Profil, amis et échanges (P2A26E1-71, N3)
+### Profil, amis, échanges et Social (P2A26E1-71, N3)
 
-Depuis **Plus**, « Consulter ou modifier mon profil » montre le nom d'utilisateur et l'**identifiant de profil**
-(à copier pour une demande d'ami), puis la **visibilité** (privé par défaut : amis seulement; ou public) et le
-**message de contact** facultatif (500 caractères au plus), montré seulement aux participants d'une proposition
-acceptée. **Plus › Amis** : ajout par identifiant, demandes reçues et envoyées, retrait. L'onglet **Échanges** de la
-barre du bas : offres visibles (recherche, « Ma wishlist »), « Mes offres » (« + Nouvelle offre » depuis une
-possession) et propositions reçues/envoyées. Aucun échange ne modifie l'inventaire.
+L'onglet **Social** de la barre du bas regroupe :
+
+- **Échanges** : offres visibles (recherche, « Ma wishlist »), « Mes offres » (« + Nouvelle offre » depuis une
+  possession) et propositions reçues/envoyées. Aucun échange ne modifie l'inventaire.
+- **Amis** : demandes reçues et envoyées, amis, retrait; le profil d'un ami montre ses classeurs en lecture seule
+  (jamais son inventaire).
+- **Rechercher** : recherche par **pseudo** (en entier ou en partie, jamais par nom affiché), avec photo, nom affiché
+  et « Ajouter en ami ». Un profil privé apparaît, mais ne s'ouvre que pour ses amis.
+
+**Mon profil** (depuis Social ou Plus) : photo de profil (galerie ou caméra, recadrage rond par gestes), pseudo unique
+choisi à l'inscription (« Copier mon pseudo »), **nom affiché** modifiable (1 à 20 caractères), **visibilité** (privé
+par défaut : amis seulement; ou public) et **message de contact** facultatif (500 caractères au plus), montré seulement
+aux participants d'une proposition acceptée. La carte de compte de **Plus** affiche la photo. **Plus › Amis** ajoute
+aussi un ami par pseudo exact.
 
 Comptes de démonstration (`Pikachu25`) : `ondine@pokeledger.test` (public), `pierre@pokeledger.test` (privé, ami
 d'Ash), `regis@pokeledger.test` (public, demande envoyée à Ash). Scénarios de panne du profil et règles détaillées :
-[`docs/api/profile-contract.md`](docs/api/profile-contract.md), [`docs/api/trades-contract.md`](docs/api/trades-contract.md).
+[`docs/api/profile-contract.md`](docs/api/profile-contract.md), [`docs/api/trades-contract.md`](docs/api/trades-contract.md),
+[`docs/api/social-contract.md`](docs/api/social-contract.md).
 
 ### Import, statistiques et langue (N2, A4)
 

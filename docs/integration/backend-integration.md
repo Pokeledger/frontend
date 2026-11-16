@@ -20,6 +20,7 @@ Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` 
 | Mot de passe oublié | Parcours simulé | Ne réinitialise aucun compte Auth réel |
 | Profil (N3.1–N3.2) | Simulé | `GET/PATCH /profiles/me`, `GET /profiles/{id}` proposés sur Core; [profile-contract.md](../api/profile-contract.md) |
 | Amis et échanges (N3.3–N3.9) | Simulés, stock réel relu | [trades-contract.md](../api/trades-contract.md); aucune modification de stock par un échange |
+| Social : recherche par pseudo, nom affiché, avatar, classeurs d’amis | Simulés (`pokeledger.mock.profile`) | `GET /profiles?username=`, `GET /profiles/{id}/binders[/{binderId}]`, `PUT/DELETE /profiles/me/avatar` proposés sur Core; [social-contract.md](../api/social-contract.md). Avec Core réel, les classeurs d’autres comptes restent une démonstration locale |
 | Import CSV et statistiques (N2) | Simulés, stock réel relu et écrit par `POST /collection/items` | [collection-tools-contract.md](../api/collection-tools-contract.md); import non atomique tant que Core n’a pas N2.2 |
 | Langue FR/EN (A4) | Local au téléphone | Aucune API; `LocaleManager` dès Android 13 |
 | Estimation de valeur | Prix fictifs sur possessions réelles | Plus › Valeur de la collection; source/date, inconnus exclus du total; aucune route de prix livrée ([contrat proposé](../api/valuation-contract.md)) |
