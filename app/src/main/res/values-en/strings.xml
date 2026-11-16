@@ -647,4 +647,24 @@
     <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
     <string name="local_backend_settings">Open settings</string>
     <string name="local_backend_allow">Allow local network access</string>
+
+    <!-- Theme chooser (RU23) -->
+    <string name="theme_title">Choose a theme</string>
+    <string name="theme_back">‹ Back</string>
+    <string name="more_theme">App theme</string>
+    <string name="theme_current">Current theme: %1$s</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_label">Appearance</string>
+    <string name="theme_apply">Apply theme</string>
+    <string name="theme_save_failed">Theme applied but not saved: it will not be kept after a restart.</string>
+    <string name="theme_eevee">Eevee</string>
+    <string name="theme_vaporeon">Vaporeon</string>
+    <string name="theme_jolteon">Jolteon</string>
+    <string name="theme_flareon">Flareon</string>
+    <string name="theme_espeon">Espeon</string>
+    <string name="theme_umbreon">Umbreon</string>
+    <string name="theme_leafeon">Leafeon</string>
+    <string name="theme_glaceon">Glaceon</string>
+    <string name="theme_sylveon">Sylveon</string>
 </resources>

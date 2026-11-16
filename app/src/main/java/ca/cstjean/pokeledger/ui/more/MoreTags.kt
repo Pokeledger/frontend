@@ -8,4 +8,5 @@ object MoreTags {
     const val HISTORY = "more_history"
     const val PROFILE = "more_profile"
     const val VALUATION = "more_valuation"
+    const val THEME = "more_theme"
 }

@@ -76,6 +76,8 @@ import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
+import ca.cstjean.pokeledger.ui.theme.ThemeRoute
+import ca.cstjean.pokeledger.ui.theme.ThemeViewModel
 import ca.cstjean.pokeledger.ui.valuation.ValuationRoute
 import ca.cstjean.pokeledger.ui.valuation.ValuationViewModel
 import java.util.UUID
@@ -123,6 +125,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var valuationOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var themeOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
@@ -137,6 +140,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val setInventory = hiltViewModel<SetInventoryViewModel>(key = "set-inventory-$session")
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
     val valuation = hiltViewModel<ValuationViewModel>(key = "valuation-$session")
+    // The theme is not tied to the session: the activity's instance is shared with the theme applied to the app.
+    val theme = hiltViewModel<ThemeViewModel>()
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
 
     // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
@@ -168,6 +173,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         historyOpen = false
         valuationOpen = false
         profileOpen = false
+        themeOpen = false
         openGoalId = null
         goalSaved = false
         tab = next
@@ -201,6 +207,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && profileOpen) {
         profileOpen = false
+    }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && themeOpen) {
+        themeOpen = false
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && valuationOpen) {
         valuationOpen = false
@@ -336,6 +345,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     }
 
                     MainTab.MORE -> when {
+                        themeOpen -> ThemeRoute(
+                            viewModel = theme,
+                            onBack = { themeOpen = false }
+                        )
+
                         valuationOpen -> ValuationRoute(
                             viewModel = valuation,
                             onBack = { valuationOpen = false }
@@ -356,6 +370,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             onSignOut = onSignOut,
                             onOpenHistory = { historyOpen = true },
                             onOpenValuation = { valuationOpen = true },
+                            onOpenTheme = { themeOpen = true },
                             onOpenProfile = {
                                 profileVisit++
                                 profileOpen = true

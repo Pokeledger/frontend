@@ -663,4 +663,24 @@
     <string name="local_backend_denied">Accès au réseau local refusé. Autorisez cet accès pour vous connecter au serveur de développement. Si nécessaire, ouvrez les paramètres de l’application.</string>
     <string name="local_backend_settings">Ouvrir les paramètres</string>
     <string name="local_backend_allow">Autoriser le réseau local</string>
+
+    <!-- Theme chooser (RU23) -->
+    <string name="theme_title">Choix du thème</string>
+    <string name="theme_back">‹ Retour</string>
+    <string name="more_theme">Thème de l’application</string>
+    <string name="theme_current">Thème actuel : %1$s</string>
+    <string name="theme_mode_light">Clair</string>
+    <string name="theme_mode_dark">Sombre</string>
+    <string name="theme_mode_label">Apparence</string>
+    <string name="theme_apply">Appliquer le thème</string>
+    <string name="theme_save_failed">Thème appliqué, mais non enregistré : il ne sera pas retrouvé au redémarrage.</string>
+    <string name="theme_eevee">Évoli</string>
+    <string name="theme_vaporeon">Aquali</string>
+    <string name="theme_jolteon">Voltali</string>
+    <string name="theme_flareon">Pyroli</string>
+    <string name="theme_espeon">Mentali</string>
+    <string name="theme_umbreon">Noctali</string>
+    <string name="theme_leafeon">Phyllali</string>
+    <string name="theme_glaceon">Givrali</string>
+    <string name="theme_sylveon">Nymphali</string>
 </resources>

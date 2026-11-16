@@ -33,7 +33,8 @@ fun MoreScreen(
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
-    onOpenValuation: () -> Unit = {}
+    onOpenValuation: () -> Unit = {},
+    onOpenTheme: () -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
@@ -58,37 +59,45 @@ fun MoreScreen(
                     modifier = Modifier.testTag(MoreTags.ADMIN)
                 )
             }
-            OutlinedButton(
+            MoreButton(
                 onClick = onOpenProfile,
-                modifier = Modifier.fillMaxWidth().testTag(MoreTags.PROFILE)
-            ) {
-                Text(stringResource(R.string.more_edit_profile))
-            }
+                tag = MoreTags.PROFILE,
+                text = stringResource(R.string.more_edit_profile)
+            )
             if (!BuildConfig.MOCK_AUTH && BuildConfig.MOCK_PHOTOS) {
                 Text(
                     stringResource(R.string.more_local_photos_notice),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            OutlinedButton(
+            MoreButton(
                 onClick = onOpenHistory,
-                modifier = Modifier.fillMaxWidth().testTag(MoreTags.HISTORY)
-            ) {
-                Text(stringResource(R.string.more_history))
-            }
-            OutlinedButton(
+                tag = MoreTags.HISTORY,
+                text = stringResource(R.string.more_history)
+            )
+            MoreButton(
                 onClick = onOpenValuation,
-                modifier = Modifier.fillMaxWidth().testTag(MoreTags.VALUATION)
-            ) {
-                Text(stringResource(R.string.valuation_title))
-            }
-            OutlinedButton(
+                tag = MoreTags.VALUATION,
+                text = stringResource(R.string.valuation_title)
+            )
+            MoreButton(
+                onClick = onOpenTheme,
+                tag = MoreTags.THEME,
+                text = stringResource(R.string.more_theme)
+            )
+            MoreButton(
                 onClick = onSignOut,
-                modifier = Modifier.fillMaxWidth().testTag(MoreTags.SIGN_OUT)
-            ) {
-                Text(stringResource(R.string.home_sign_out))
-            }
+                tag = MoreTags.SIGN_OUT,
+                text = stringResource(R.string.home_sign_out)
+            )
         }
+    }
+}
+
+@Composable
+private fun MoreButton(onClick: () -> Unit, tag: String, text: String) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        Text(text)
     }
 }
 
