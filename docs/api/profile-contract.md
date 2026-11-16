@@ -1,21 +1,26 @@
 # Profil — contrat frontend (P2A26E1-10, P2A26E1-71, N3.1–N3.2)
 
+> Mise à jour Social (15 novembre 2026) : [contrat Social](social-contract.md). Le pseudo Auth est maintenant l’identifiant public recherché; nom affiché, avatar et lecture des classeurs autorisés y sont décrits. Les sections antérieures ci-dessous restent la référence pour les routes inchangées.
+
 Le profil suit la tâche **N3.1–N3.2** du plan commun du 13 novembre 2026. Aucune route de profil n'existe sur les `main` d'Auth (`0e5aef6`) ni de Core (`25d1572`) :
 les routes ci-dessous sont **proposées**, simulées par `MockProfileApi` tant que `pokeledger.mock.profile`
 vaut `true` (défaut debug). Le Retrofit réel vise le même contrat, sur l'URL de **Core** (choix de la PO).
 
-La première version de develop (nom affiché, description, `GET/PUT /auth/profile`) est remplacée : ces champs
-et la ligne Courriel n'existent pas dans `OwnProfile` et ont été retirés (choix de la PO : « strictement la doc »).
+La première version de develop (nom affiché, description, `GET/PUT /auth/profile`) est remplacée : la description,
+la ligne Courriel et `/auth/profile` n'existent pas (choix de la PO : « strictement la doc »). Le nom affiché revient
+le 15 novembre 2026 sous la forme `displayName` modifiable, avec `avatarUrl` : voir [contrat Social](social-contract.md).
 
 ## Données
 
 ```typescript
-type PublicProfile = {id:string; username:string; visibility:"public"|"private"};
+type PublicProfile = {id:string; username:string; visibility:"public"|"private"; displayName:string; avatarUrl:string|null};
 type OwnProfile = PublicProfile & {contactMessage:string|null; revision:number};
 ```
 
-- `id` : identifiant opaque du profil, montré dans « Mon profil » pour être donné à quelqu'un qui veut envoyer
-  une demande d'ami (aucune recherche par nom n'existe).
+- `id` : identifiant opaque du profil. Depuis le 15 novembre 2026, on partage le **pseudo** (`username`), que la
+  recherche résout en `id` pour la demande d'ami; elle ne cherche jamais le nom affiché.
+- `displayName`, `avatarUrl` : nom affiché modifiable (1 à 20 points de code) et photo de profil; détails dans le
+  [contrat Social](social-contract.md).
 - `visibility` : **privé par défaut** (comptes existants et nouveaux). Privé = profil et offres d'échange visibles
   par les **amis seulement**; public = par tous les comptes. Choix de la PO.
 - `contactMessage` : facultatif, **500 points de code Unicode au plus** (limite proposée par le frontend, le plan la
@@ -37,10 +42,12 @@ Le plan accepte « au moins un champ » dans le PATCH; Android envoie toujours l
 
 ## Comportement Android
 
-Plus › « Consulter ou modifier mon profil » : nom d'utilisateur, identifiant (bouton « Copier mon identifiant »),
-visibilité et message de contact en lecture, puis Modifier / Enregistrer / Annuler. Un conflit relit le profil et
+Mon profil (depuis Plus ou Social) : photo (galerie, caméra, retrait), pseudo (bouton « Copier mon pseudo »), nom
+affiché, visibilité et message de contact en lecture, puis Modifier / Enregistrer / Annuler; le nom affiché se modifie
+avec la visibilité et le contact. Un conflit relit le profil et
 l'explique; une erreur réseau ou serveur garde la saisie. Le profil d'un autre compte (depuis une offre ou Amis)
-n'affiche que `PublicProfile` et « Ajouter en ami »; un 404 n'affiche rien de lui.
+n'affiche que `PublicProfile`, le lien d'amitié ou « Ajouter en ami » et ses classeurs autorisés; un 404 n'affiche
+rien de lui.
 
 ## Mock
 

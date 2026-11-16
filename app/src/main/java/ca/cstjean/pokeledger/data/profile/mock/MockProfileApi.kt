@@ -41,6 +41,13 @@ class MockProfileApi(json: Json, private val server: MockServer, private val lat
             scenario(me.id) == MockProfileScenarios.REFUSED_ID ->
                 responses.invalid("contactMessage", "REFUSED")
 
+            body.displayName != null &&
+                body.displayName.trim().codePointCount(
+                    0,
+                    body.displayName.trim().length
+                ) !in 1..ProfileRules.DISPLAY_NAME_MAX_LENGTH ->
+                responses.invalid("displayName", "INVALID_LENGTH")
+
             body.visibility !in VISIBILITIES -> responses.invalid("visibility", "INVALID")
 
             message != null && message.codePointCount(0, message.length) >
@@ -53,6 +60,7 @@ class MockProfileApi(json: Json, private val server: MockServer, private val lat
             else -> {
                 val updated = me.copy(
                     visibility = body.visibility,
+                    displayName = body.displayName?.trim() ?: me.displayName,
                     contactMessage = message?.takeIf { it.isNotBlank() },
                     revision = me.revision + 1
                 )
@@ -68,7 +76,16 @@ class MockProfileApi(json: Json, private val server: MockServer, private val lat
         ->
         val other = state.social.profile(profileId)
         if (other != null && state.social.canSee(me.id, other.id)) {
-            Response.success(HTTP_OK, PublicProfileDto(other.id, other.username, other.visibility))
+            Response.success(
+                HTTP_OK,
+                PublicProfileDto(
+                    other.id,
+                    other.username,
+                    other.visibility,
+                    other.displayName,
+                    other.avatarUrl
+                )
+            )
         } else {
             responses.error(MockResponses.HTTP_NOT_FOUND, "PROFILE_NOT_FOUND")
         }
@@ -97,7 +114,7 @@ class MockProfileApi(json: Json, private val server: MockServer, private val lat
     private fun scenario(id: String): String? = id.takeIf { it in MockProfileScenarios.IDS }
 
     private fun StoredProfile.toOwn() =
-        OwnProfileDto(id, username, visibility, contactMessage, revision)
+        OwnProfileDto(id, username, visibility, contactMessage, revision, displayName, avatarUrl)
 
     private companion object {
         val VISIBILITIES = setOf("public", "private")

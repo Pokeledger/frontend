@@ -13,7 +13,9 @@ data class StoredProfile(
     val username: String,
     val visibility: String = "private",
     val contactMessage: String? = null,
-    val revision: Int = 0
+    val revision: Int = 0,
+    val displayName: String = username,
+    val avatarUrl: String? = null
 )
 
 @Serializable
@@ -71,7 +73,8 @@ data class MockSocialState(
     val friendRequests: MutableList<StoredFriendRequest> = mutableListOf(),
     val offers: MutableList<StoredOffer> = mutableListOf(),
     val proposals: MutableList<StoredProposal> = mutableListOf(),
-    var nextId: Int = 1
+    var nextId: Int = 1,
+    var sharedBindersSeeded: Boolean = false
 ) {
     fun profile(id: String): StoredProfile? = profiles.firstOrNull { it.id == id }
 

@@ -14,7 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +36,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -66,7 +66,7 @@ fun ValuationScreen(
             onBack = onBack,
             backTag = ValuationTags.BACK
         ) {
-            TextButton(
+            SecondaryPill(
                 onClick = onRefresh,
                 enabled = !state.isLoading && !state.isRefreshing,
                 modifier = Modifier.testTag(ValuationTags.REFRESH)

@@ -43,7 +43,8 @@ class ProfileRepositoryImpl @Inject constructor(
         val body = UpdateProfileDto(
             visibility = draft.visibility.apiValue,
             contactMessage = draft.contactMessage.ifEmpty { null },
-            expectedRevision = expectedRevision
+            expectedRevision = expectedRevision,
+            displayName = draft.displayName
         )
         return when (val outcome = caller.execute { api.updateMe(body) }) {
             is ApiOutcome.Success -> outcome.body.toDomain()
@@ -98,8 +99,10 @@ class ProfileRepositoryImpl @Inject constructor(
 
 /** An unknown visibility is a broken answer, not a guess: the caller shows a server error. */
 internal fun OwnProfileDto.toDomain(): OwnProfile? = ProfileVisibility.fromApi(visibility)?.let {
-    OwnProfile(id, username, it, contactMessage, revision)
+    OwnProfile(id, username, it, contactMessage, revision, displayName, avatarUrl)
 }
 
 internal fun PublicProfileDto.toDomain(): PublicProfile? =
-    ProfileVisibility.fromApi(visibility)?.let { PublicProfile(id, username, it) }
+    ProfileVisibility.fromApi(visibility)?.let {
+        PublicProfile(id, username, it, displayName, avatarUrl)
+    }

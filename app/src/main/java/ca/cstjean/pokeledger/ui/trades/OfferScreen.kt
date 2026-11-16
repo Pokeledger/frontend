@@ -13,13 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +30,7 @@ import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.DetailRow
+import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
@@ -120,9 +121,10 @@ private fun OfferContent(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(offer.card.name, style = MaterialTheme.typography.titleLarge)
                 Text(cardReference(offer.card), style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { actions.onOpenCard(offer.card) }) {
-                    Text(stringResource(R.string.offer_open_card))
-                }
+                LinkButton(
+                    stringResource(R.string.offer_open_card),
+                    onClick = { actions.onOpenCard(offer.card) }
+                )
             }
         }
         DetailRow(stringResource(R.string.offer_finish), stringResource(finishLabel(offer.finish)))
@@ -188,7 +190,8 @@ private fun OfferContent(
                         OfferOutcome.WITHDRAWN -> R.string.offer_withdrawn_done
                     }
                 ),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
             )
         }
     }

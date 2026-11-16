@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -12,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
@@ -39,9 +39,11 @@ internal fun ProposalCardsPicker(model: ProposalCardsViewModel, enabled: Boolean
                 enabled = enabled,
                 singleLine = true
             )
-            TextButton(enabled = enabled, onClick = { model.remove(chosen.possession.id) }) {
-                Text(stringResource(R.string.proposal_remove_card))
-            }
+            LinkButton(
+                stringResource(R.string.proposal_remove_card),
+                onClick = { model.remove(chosen.possession.id) },
+                enabled = enabled
+            )
         }
     }
 }

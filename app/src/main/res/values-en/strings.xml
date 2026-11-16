@@ -71,10 +71,10 @@
     <string name="profile_title">My profile</string>
     <string name="profile_loading">Loading profile…</string>
     <string name="profile_account_heading">Account</string>
-    <string name="profile_username">Username</string>
-    <string name="profile_id">Profile ID</string>
-    <string name="profile_id_hint">Give this ID to someone so they can send you a friend request.</string>
-    <string name="profile_copy_id">Copy my ID</string>
+    <string name="profile_username">Unique username</string>
+    <string name="profile_id">Unique username</string>
+    <string name="profile_id_hint">Your unique username is chosen at sign-up and cannot be changed.</string>
+    <string name="profile_copy_id">Copy my username</string>
     <string name="profile_visibility_heading">Visibility</string>
     <string name="profile_visibility">Profile</string>
     <string name="profile_visibility_private">Private</string>
@@ -628,7 +628,6 @@
 
     <!-- Theme chooser (RU23) -->
     <string name="theme_title">Choose a theme</string>
-    <string name="theme_back">‹ Back</string>
     <string name="theme_current">Current theme: %1$s</string>
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
@@ -645,7 +644,7 @@
     <string name="theme_glaceon">Glaceon</string>
     <string name="theme_sylveon">Sylveon</string>
     <!-- Trades, friends (N3, docs/api/trades-contract.md) -->
-    <string name="tab_trades">Trades</string>
+    <string name="tab_trades">Social</string>
     <string name="trades_title">Trades</string>
     <string name="trades_busy">Sending…</string>
     <string name="trades_loading">Loading…</string>
@@ -741,7 +740,7 @@
     <string name="more_friends">Friends</string>
     <string name="friends_title">Friends</string>
     <string name="friends_add_heading">Add a friend</string>
-    <string name="friends_add_explanation">Type the profile ID the person gave you (More › Profile). There is no search by name.</string>
+    <string name="friends_add_explanation">Enter the person’s full unique username.</string>
     <string name="friends_send">Send request</string>
     <string name="friends_add">Add as friend</string>
     <string name="friends_request_sent">Request sent</string>
@@ -851,13 +850,46 @@
     <string name="goal_set_search_empty">No set matches.</string>
     <string name="action_back">Back</string>
     <string name="photo_crop_title">Crop photo</string>
-    <string name="photo_crop_zoom">Zoom</string>
-    <string name="photo_crop_horizontal">Horizontal position</string>
-    <string name="photo_crop_vertical">Vertical position</string>
+    <string name="photo_crop_reset">Reset</string>
+    <string name="photo_crop_hint">Pinch to zoom, drag to move, double-tap to enlarge.</string>
+    <string name="photo_crop_zoom_in">Zoom in</string>
+    <string name="photo_crop_zoom_out">Zoom out</string>
+    <string name="photo_crop_left">Move left</string>
+    <string name="photo_crop_right">Move right</string>
+    <string name="photo_crop_up">Move up</string>
+    <string name="photo_crop_down">Move down</string>
     <string name="photo_crop_save">Use this crop</string>
     <string name="proposal_choose_inventory_cards">Choose from my inventory</string>
     <string name="proposal_available">Available: %1$d</string>
     <string name="proposal_remove_card">Remove this card</string>
     <string name="proposal_cards_in_return">Cards offered in return</string>
     <string name="proposal_add_card">Add to proposal</string>
+    <string name="social_title">Social</string>
+    <string name="social_search">Search</string>
+    <string name="social_search_hint">Search by username</string>
+    <string name="social_display_name">Display name</string>
+    <string name="social_name_rule">1 to 20 characters; spaces and accents allowed.</string>
+    <string name="social_friend">Friend</string>
+    <string name="social_received">Request received</string>
+    <string name="social_private">Private profile: binders are visible to friends only.</string>
+    <string name="social_no_results">No matching usernames.</string>
+    <string name="social_error">Unable to load this data. Please try again.</string>
+    <string name="social_more">Load more / Retry</string>
+    <string name="social_binders">Binders</string>
+    <string name="social_all_binders">‹ All binders</string>
+    <string name="social_read_only">Read only</string>
+    <string name="social_empty_binders">No content to display.</string>
+    <string name="social_refresh">Refresh</string>
+    <string name="social_remove_avatar">Remove profile photo</string>
+    <string name="social_avatar_error">Photo not saved. Check the format or reload the profile before trying again.</string>
+    <string name="social_avatar_gallery">Gallery</string>
+    <string name="social_avatar_camera">Camera</string>
+    <string name="social_search_explanation">Type a username, in full or in part. Private profiles are listed too, so you can send them a friend request.</string>
+    <plurals name="social_binder_cards">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+    <string name="social_relationship_checking">Checking the friendship status…</string>
+    <string name="social_relationship_unknown">The friendship status could not be checked right now.</string>
+    <string name="social_demo">Social profiles and binders: local demonstration.</string>
 </resources>

@@ -4,7 +4,13 @@ import kotlinx.serialization.Serializable
 
 /** `PublicProfile` of the plan (N3): what any allowed account sees. */
 @Serializable
-data class PublicProfileDto(val id: String, val username: String, val visibility: String)
+data class PublicProfileDto(
+    val id: String,
+    val username: String,
+    val visibility: String,
+    val displayName: String = username,
+    val avatarUrl: String? = null
+)
 
 /** `OwnProfile` of the plan (N3.1): the public part, the contact message and the revision. */
 @Serializable
@@ -13,7 +19,9 @@ data class OwnProfileDto(
     val username: String,
     val visibility: String,
     val contactMessage: String?,
-    val revision: Int
+    val revision: Int,
+    val displayName: String = username,
+    val avatarUrl: String? = null
 )
 
 /**
@@ -24,5 +32,6 @@ data class OwnProfileDto(
 data class UpdateProfileDto(
     val visibility: String,
     val contactMessage: String?,
-    val expectedRevision: Int
+    val expectedRevision: Int,
+    val displayName: String? = null
 )

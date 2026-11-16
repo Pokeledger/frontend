@@ -74,10 +74,10 @@
     <string name="profile_title">Mon profil</string>
     <string name="profile_loading">Chargement du profil…</string>
     <string name="profile_account_heading">Compte</string>
-    <string name="profile_username">Nom d’utilisateur</string>
-    <string name="profile_id">Identifiant de profil</string>
-    <string name="profile_id_hint">Donnez cet identifiant à une personne pour qu’elle vous envoie une demande d’ami.</string>
-    <string name="profile_copy_id">Copier mon identifiant</string>
+    <string name="profile_username">Pseudo unique</string>
+    <string name="profile_id">Pseudo unique</string>
+    <string name="profile_id_hint">Votre pseudo unique est choisi à l’inscription et ne peut pas être modifié.</string>
+    <string name="profile_copy_id">Copier mon pseudo</string>
     <string name="profile_visibility_heading">Visibilité</string>
     <string name="profile_visibility">Profil</string>
     <string name="profile_visibility_private">Privé</string>
@@ -644,7 +644,6 @@
 
     <!-- Theme chooser (RU23) -->
     <string name="theme_title">Choix du thème</string>
-    <string name="theme_back">‹ Retour</string>
     <string name="theme_current">Thème actuel : %1$s</string>
     <string name="theme_mode_light">Clair</string>
     <string name="theme_mode_dark">Sombre</string>
@@ -661,7 +660,7 @@
     <string name="theme_glaceon">Givrali</string>
     <string name="theme_sylveon">Nymphali</string>
     <!-- Échanges, amis (N3, docs/api/trades-contract.md) -->
-    <string name="tab_trades">Échanges</string>
+    <string name="tab_trades">Social</string>
     <string name="trades_title">Échanges</string>
     <string name="trades_busy">Envoi…</string>
     <string name="trades_loading">Chargement…</string>
@@ -757,7 +756,7 @@
     <string name="more_friends">Amis</string>
     <string name="friends_title">Amis</string>
     <string name="friends_add_heading">Ajouter un ami</string>
-    <string name="friends_add_explanation">Saisissez l’identifiant de profil que la personne vous a donné (Plus › Profil). Il n’y a pas de recherche par nom.</string>
+    <string name="friends_add_explanation">Entrez le pseudo unique complet de la personne.</string>
     <string name="friends_send">Envoyer la demande</string>
     <string name="friends_add">Ajouter en ami</string>
     <string name="friends_request_sent">Demande envoyée</string>
@@ -867,13 +866,47 @@
     <string name="goal_set_search_empty">Aucune extension ne correspond.</string>
     <string name="action_back">Retour</string>
     <string name="photo_crop_title">Recadrer la photo</string>
-    <string name="photo_crop_zoom">Zoom</string>
-    <string name="photo_crop_horizontal">Position horizontale</string>
-    <string name="photo_crop_vertical">Position verticale</string>
+    <string name="photo_crop_reset">Réinitialiser</string>
+    <string name="photo_crop_hint">Pincez pour zoomer, glissez pour déplacer, touchez deux fois pour agrandir.</string>
+    <string name="photo_crop_zoom_in">Agrandir</string>
+    <string name="photo_crop_zoom_out">Réduire</string>
+    <string name="photo_crop_left">Déplacer vers la gauche</string>
+    <string name="photo_crop_right">Déplacer vers la droite</string>
+    <string name="photo_crop_up">Déplacer vers le haut</string>
+    <string name="photo_crop_down">Déplacer vers le bas</string>
     <string name="photo_crop_save">Utiliser ce cadrage</string>
     <string name="proposal_choose_inventory_cards">Choisir dans mon inventaire</string>
     <string name="proposal_available">Disponible : %1$d</string>
     <string name="proposal_remove_card">Retirer cette carte</string>
     <string name="proposal_cards_in_return">Cartes proposées en échange</string>
     <string name="proposal_add_card">Ajouter à la proposition</string>
+    <string name="social_title">Social</string>
+    <string name="social_search">Rechercher</string>
+    <string name="social_search_hint">Rechercher un pseudo</string>
+    <string name="social_display_name">Nom affiché</string>
+    <string name="social_name_rule">1 à 20 caractères, espaces et accents permis.</string>
+    <string name="social_friend">Ami</string>
+    <string name="social_received">Demande reçue</string>
+    <string name="social_private">Profil privé : ses classeurs sont réservés à ses amis.</string>
+    <string name="social_no_results">Aucun pseudo correspondant.</string>
+    <string name="social_error">Impossible de charger ces données. Réessayez.</string>
+    <string name="social_more">Voir la suite / Réessayer</string>
+    <string name="social_binders">Classeurs</string>
+    <string name="social_all_binders">‹ Tous les classeurs</string>
+    <string name="social_read_only">Lecture seule</string>
+    <string name="social_empty_binders">Aucun contenu à afficher.</string>
+    <string name="social_refresh">Rafraîchir</string>
+    <string name="social_remove_avatar">Retirer la photo de profil</string>
+    <string name="social_avatar_error">Photo non enregistrée. Vérifiez le format ou rechargez le profil avant de réessayer.</string>
+    <string name="social_avatar_gallery">Galerie</string>
+    <string name="social_avatar_camera">Caméra</string>
+    <string name="social_search_explanation">Tapez un pseudo, en entier ou en partie. Les profils privés apparaissent aussi, pour leur envoyer une demande d’ami.</string>
+    <plurals name="social_binder_cards">
+        <item quantity="one">%1$d carte</item>
+        <item quantity="many">%1$d cartes</item>
+        <item quantity="other">%1$d cartes</item>
+    </plurals>
+    <string name="social_relationship_checking">Vérification du lien d’amitié…</string>
+    <string name="social_relationship_unknown">Impossible de vérifier le lien d’amitié pour le moment.</string>
+    <string name="social_demo">Profils et classeurs sociaux : démonstration locale.</string>
 </resources>

@@ -234,6 +234,22 @@ class MainActivityTest {
         activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
     }
 
+    @Test
+    fun theSocialTab_switchesSections_findsOndine_andOpensMyProfile() {
+        signInAsAsh()
+        open(MainTab.TRADES)
+        waitForTag("social_section_2")
+        activityRule.onNodeWithTag("social_section_1").performClick()
+        waitForText("Mes amis")
+        activityRule.onNodeWithTag("social_section_2").performClick()
+        waitForTag("social_search_field")
+        activityRule.onNodeWithTag("social_search_field").performTextInput("ondi")
+        waitForText("@Ondine")
+        activityRule.onNodeWithText("Mon profil").performClick()
+        waitForText("Galerie")
+        activityRule.onNodeWithText("Caméra").assertIsDisplayed()
+    }
+
     private fun openEeveeFromTheCatalogue() {
         open(MainTab.CATALOGUE)
         waitForTag(CatalogueTags.set("sv3pt5"))
@@ -321,7 +337,7 @@ class MainActivityTest {
         signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
         waitForTag(AppTags.BOTTOM_BAR)
         open(MainTab.MORE)
-        waitForTag(MoreTags.USERNAME)
+        waitForTag(MoreTags.ACCOUNT)
         activityRule.onNodeWithText("Bonjour, Ash_Ketchum!").assertIsDisplayed()
 
         activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
@@ -390,7 +406,7 @@ class MainActivityTest {
         waitForTag(AppTags.BOTTOM_BAR)
         waitForTag(InventoryTags.EMPTY)
         open(MainTab.MORE)
-        activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
+        activityRule.onNodeWithTag(MoreTags.ADMIN, useUnmergedTree = true).assertIsDisplayed()
         open(MainTab.CATALOGUE)
 
         waitForTag(CatalogueTags.SETS)

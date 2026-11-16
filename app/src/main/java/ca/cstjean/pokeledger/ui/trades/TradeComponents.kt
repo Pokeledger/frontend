@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishBadge
+import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -137,7 +137,12 @@ private fun finishText(offer: TradeOffer) = stringResource(finishLabel(offer.fin
 /** « Voir plus » under a paginated list, or the failure of its next page with a retry. */
 @Composable
 fun <T> ListFooter(list: TradeList<T>, onMore: () -> Unit, tag: String) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Nothing to show: no empty gap under the list.
+    if (!list.hasMore && list.problem == null) return
+    Column(
+        modifier = Modifier.padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         ProblemBanner(list.problem)
         if (list.hasMore || list.problem != null) {
             SecondaryPill(
@@ -169,12 +174,10 @@ fun TradeConfirm(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(TradeTags.CONFIRM)) {
-                Text(confirm)
-            }
+            LinkButton(confirm, onClick = onConfirm, modifier = Modifier.testTag(TradeTags.CONFIRM))
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            LinkButton(stringResource(R.string.action_cancel), onClick = onDismiss)
         }
     )
 }

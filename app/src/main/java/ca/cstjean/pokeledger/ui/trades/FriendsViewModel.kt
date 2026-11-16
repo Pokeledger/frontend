@@ -6,6 +6,8 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
+import ca.cstjean.pokeledger.domain.profile.SocialRepository
+import ca.cstjean.pokeledger.domain.profile.SocialResult
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.FriendRequest
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
@@ -40,7 +42,10 @@ data class FriendsUiState(
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One function per action of the screen.
-class FriendsViewModel @Inject constructor(private val trades: TradeRepository) : ViewModel() {
+class FriendsViewModel @Inject constructor(
+    private val trades: TradeRepository,
+    private val social: SocialRepository? = null
+) : ViewModel() {
     private val mutableState = MutableStateFlow(FriendsUiState())
     val state: StateFlow<FriendsUiState> = mutableState.asStateFlow()
 
@@ -98,7 +103,30 @@ class FriendsViewModel @Inject constructor(private val trades: TradeRepository) 
             mutableState.update { it.copy(problem = TradeProblem.Refused(TradeRefusal.INVALID)) }
             return
         }
-        act(FriendOutcome.SENT, clearRecipient = true) { trades.sendFriendRequest(id) }
+        act(FriendOutcome.SENT, clearRecipient = true) {
+            val lookup = social
+            if (lookup == null) {
+                trades.sendFriendRequest(id)
+            } else {
+                when (val found = lookup.search(id, 1)) {
+                    is SocialResult.Success -> {
+                        val person = found.value.items.firstOrNull {
+                            it.profile.username.equals(id, true)
+                        }
+                        if (person == null) {
+                            TradeResult.Refused(TradeRefusal.NOT_FOUND)
+                        } else {
+                            trades.sendFriendRequest(person.profile.id)
+                        }
+                    }
+
+                    // A missing search route is the server's lack, not the user's typing.
+                    is SocialResult.Failure -> TradeResult.Failed(
+                        if (found.unavailable) RequestFailure.SERVER else found.failure
+                    )
+                }
+            }
+        }
     }
 
     fun accept(request: FriendRequest) = act(FriendOutcome.ACCEPTED) {
@@ -151,6 +179,10 @@ data class PublicProfileUiState(
     val loadProblem: TradeProblem? = null,
     val busy: Boolean = false,
     val requestSent: Boolean = false,
+    /** `none`, `friend`, `incoming`, `outgoing`; null while it could not be checked. */
+    val relationship: String? = "none",
+    /** The link is being read: no friend action is offered meanwhile. */
+    val checkingRelationship: Boolean = false,
     val problem: TradeProblem? = null
 )
 
@@ -161,7 +193,8 @@ data class PublicProfileUiState(
 @HiltViewModel
 class PublicProfileViewModel @Inject constructor(
     private val profiles: ProfileRepository,
-    private val trades: TradeRepository
+    private val trades: TradeRepository,
+    private val social: SocialRepository? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PublicProfileUiState())
     val state: StateFlow<PublicProfileUiState> = mutableState.asStateFlow()
@@ -169,7 +202,12 @@ class PublicProfileViewModel @Inject constructor(
     fun open(profileId: String) = viewModelScope.launch {
         mutableState.value = PublicProfileUiState(isLoading = true)
         mutableState.value = when (val result = profiles.profile(profileId)) {
-            is PublicProfileResult.Success -> PublicProfileUiState(profile = result.profile)
+            // With a search to read the link, it starts unknown: no « Ajouter en ami » before it is known.
+            is PublicProfileResult.Success -> PublicProfileUiState(
+                profile = result.profile,
+                relationship = if (social == null) "none" else null,
+                checkingRelationship = social != null
+            )
 
             PublicProfileResult.NotFound -> PublicProfileUiState(missing = true)
 
@@ -180,6 +218,25 @@ class PublicProfileViewModel @Inject constructor(
 
             PublicProfileResult.ServerError -> failed(RequestFailure.SERVER)
         }
+        checkRelationship()
+    }
+
+    /**
+     * Reads the link with this person (the search gives it). When it cannot be read, it stays unknown rather
+     * than « none »: offering « Ajouter en ami » to a friend would only end in a refusal.
+     */
+    fun checkRelationship() = viewModelScope.launch {
+        val profile = mutableState.value.profile ?: return@launch
+        val lookup = social ?: return@launch
+        mutableState.update { it.copy(relationship = null, checkingRelationship = true) }
+        val relation = when (val result = lookup.search(profile.username, 1)) {
+            is SocialResult.Success -> result.value.items.firstOrNull {
+                it.profile.id == profile.id
+            }?.relationship ?: "none"
+
+            is SocialResult.Failure -> null
+        }
+        mutableState.update { it.copy(relationship = relation, checkingRelationship = false) }
     }
 
     private fun failed(failure: RequestFailure) =

@@ -47,6 +47,8 @@ import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.SessionUser
 import ca.cstjean.pokeledger.domain.auth.UserRole
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
+import ca.cstjean.pokeledger.ui.common.ProfileAvatar
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
@@ -55,7 +57,12 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
  * the Évoli mock-up, each with its icon, a short explanation and a chevron; « Se déconnecter » last, apart.
  */
 @Composable
-fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Modifier) {
+fun MoreScreen(
+    user: SessionUser,
+    actions: MoreActions,
+    modifier: Modifier = Modifier,
+    account: OwnProfile? = null
+) {
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.more_title))
         Column(
@@ -66,7 +73,7 @@ fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Mod
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AccountCard(user)
+            AccountCard(user, account, actions.onOpenProfile)
             AccountSection(actions)
             CollectionSection(actions)
             if (!BuildConfig.MOCK_AUTH && BuildConfig.MOCK_PHOTOS) {
@@ -139,47 +146,52 @@ private fun CollectionSection(actions: MoreActions) = Section(R.string.more_sect
     )
 }
 
-/** The account: an initial in the accent colour, the greeting, the administrator mark. */
+/**
+ * The account: the profile photo (or the initial), the display name, « @pseudo » and the administrator mark.
+ * Touching it opens the profile, where the photo is changed.
+ */
 @Composable
-private fun AccountCard(user: SessionUser) {
+private fun AccountCard(user: SessionUser, account: OwnProfile?, onOpenProfile: () -> Unit) {
+    val name = account?.displayName ?: user.username
     Surface(
+        onClick = onOpenProfile,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().testTag(MoreTags.ACCOUNT)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-            ) {
-                Text(
-                    text = user.username.take(1).uppercase(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
+            ProfileAvatar(
+                name = name,
+                url = account?.avatarUrl,
+                size = 64.dp,
+                modifier = Modifier.testTag(MoreTags.AVATAR)
+            )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.home_greeting, user.username),
+                    text = stringResource(R.string.home_greeting, name),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag(MoreTags.USERNAME)
                 )
+                Text(
+                    text = "@${user.username}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (user.role == UserRole.ADMIN) AdminBadge()
             }
+            Chevron()
         }
     }
 }

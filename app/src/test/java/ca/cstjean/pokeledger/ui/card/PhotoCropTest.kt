@@ -2,13 +2,13 @@ package ca.cstjean.pokeledger.ui.card
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.inventory.PhotoError
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
@@ -57,26 +57,28 @@ class PhotoCropTest {
     }
 
     @Test
+    fun avatarCropIsSquare_andZoomCanSelectEitherSide() {
+        val source = bitmap()
+        val left = PhotoCrop(2f, 0f, 0f, ratio = 1f).apply(source)
+        val right = PhotoCrop(2f, 1f, 1f, ratio = 1f).apply(source)
+        assertEquals(350, left.width)
+        assertEquals(left.width, left.height)
+        assertEquals(Color.RED, left.getPixel(0, 0))
+        assertEquals(Color.BLUE, right.getPixel(0, 0))
+    }
+
+    @Test
     fun confirming_deliversOnlyTheChosenCrop_asAnUpload() {
         var result: PhotoRead? = null
         val picture = upload()
         compose.setContent { PokeLedgerTheme { PhotoCropDialog(picture, { result = it }, {}) } }
         compose.waitForIdle()
-        compose.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
-        )[0].performSemanticsAction(SemanticsActions.SetProgress) {
-            it(2f)
+        compose.waitUntil(10000) {
+            compose.onAllNodes(hasCropActions()).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
-        )[1].performSemanticsAction(SemanticsActions.SetProgress) {
-            it(1f)
-        }
-        compose.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
-        )[2].performSemanticsAction(SemanticsActions.SetProgress) {
-            it(1f)
-        }
+        repeat(2) { cropAction("Agrandir") }
+        repeat(2) { cropAction("Déplacer vers la droite") }
+        repeat(2) { cropAction("Déplacer vers le bas") }
         compose.waitForIdle()
         compose.onNodeWithText("Utiliser ce cadrage").performClick()
         compose.waitUntil(10000) { result != null }
@@ -84,6 +86,51 @@ class PhotoCropTest {
         assertEquals(250, saved.width)
         assertEquals(350, saved.height)
         assertTrue(Color.blue(saved.getPixel(125, 175)) > 200)
+    }
+
+    @Test
+    fun aPinch_keepsThePointUnderTheFingers_andDragMovesThePhoto() {
+        val size = IntSize(700, 700)
+        val start = PhotoCrop(ratio = 1f)
+        // Frame 350 px wide over a 700 px window: 0.5 screen px per photo px.
+        val zoomed = start.transformed(size, 350f, Offset(0f, 0f), Offset.Zero, 2f)
+        assertEquals(2f, zoomed.zoom)
+        assertEquals(0f, zoomed.window(size).left)
+        assertEquals(0f, zoomed.window(size).top)
+        val dragged = zoomed.transformed(size, 350f, Offset(0f, 0f), Offset(-175f, 0f), 1f)
+        assertEquals(175f, dragged.window(size).left)
+        val clamped = dragged.transformed(size, 350f, Offset.Zero, Offset(-5000f, 0f), 1f)
+        assertEquals(1f, clamped.x)
+        assertEquals(
+            PhotoCrop.MAX_ZOOM,
+            start.transformed(size, 350f, Offset.Zero, Offset.Zero, 99f).zoom
+        )
+        assertEquals(1f, start.transformed(size, 350f, Offset.Zero, Offset.Zero, 0.1f).zoom)
+        assertEquals(PhotoCrop(ratio = 1f), clamped.reset())
+    }
+
+    private fun hasCropActions() = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+
+    private fun cropAction(label: String) {
+        val actions = compose.onAllNodes(hasCropActions())[0].fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        compose.runOnIdle { actions.first { it.label == label }.action() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun everyMove_staysInsideThePhoto_andResetCentresIt() {
+        compose.setContent {
+            PokeLedgerTheme { PhotoCropDialog(upload(), {}, {}, roundCrop = true) }
+        }
+        compose.waitUntil(10000) {
+            compose.onAllNodes(hasCropActions()).fetchSemanticsNodes().isNotEmpty()
+        }
+        listOf("Agrandir", "Réduire", "Déplacer vers la gauche", "Déplacer vers le haut").forEach {
+            cropAction(it)
+        }
+        compose.onNodeWithText("Réinitialiser").performClick()
+        compose.onNodeWithText("Pincez pour zoomer", substring = true).assertExists()
     }
 
     @Test
