@@ -15,7 +15,13 @@ enum class ProfileVisibility(val apiValue: String) {
 }
 
 /** What another account may see of a profile (`PublicProfile`): never the contact message. */
-data class PublicProfile(val id: String, val username: String, val visibility: ProfileVisibility)
+data class PublicProfile(
+    val id: String,
+    val username: String,
+    val visibility: ProfileVisibility,
+    val displayName: String = username,
+    val avatarUrl: String? = null
+)
 
 /**
  * The profile of the signed-in account (`OwnProfile`). [contactMessage] is given by the user to reach them
@@ -27,13 +33,19 @@ data class OwnProfile(
     val username: String,
     val visibility: ProfileVisibility,
     val contactMessage: String?,
-    val revision: Int
+    val revision: Int,
+    val displayName: String = username,
+    val avatarUrl: String? = null
 )
 
 /** The fields being edited; an empty [contactMessage] clears it. */
-data class ProfileDraft(val visibility: ProfileVisibility, val contactMessage: String)
+data class ProfileDraft(
+    val visibility: ProfileVisibility,
+    val contactMessage: String,
+    val displayName: String? = null
+)
 
-enum class ProfileField { CONTACT_MESSAGE }
+enum class ProfileField { CONTACT_MESSAGE, DISPLAY_NAME }
 
 enum class ProfileFieldError { TOO_LONG }
 

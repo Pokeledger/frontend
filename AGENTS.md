@@ -406,3 +406,12 @@ change.
   sans les cartes (`PROPOSED_WITHOUT_CARDS`), jamais comme un échec, pour éviter un doublon au réessai.
 - Classeurs : enregistrer pendant un glisser (deuxième doigt) relâche la carte glissée; elle ne reste ni
   décalée ni à faire défiler la grille.
+
+
+### Social — décisions de la PO du 15 novembre 2026
+
+- Échanges devient **Social**, avec Échanges, Amis et Rechercher, selon la maquette validée. Les échanges existants restent disponibles; Mon profil est aussi accessible depuis Social.
+- Le pseudo `username` choisi à l’inscription est l’identifiant public unique et immuable (règles Auth actuelles). La clé interne `id` reste opaque. `displayName`, initialisé au pseudo, est librement modifiable (1–20 points de code après trim, espaces et accents permis). La recherche trouve les pseudos partiels ou complets, sans distinction de casse, jamais les noms affichés; chaque résultat montre nom affiché, pseudo et avatar.
+- Même un profil privé peut apparaître dans la recherche avec son identité minimale; seul un profil public ou ami est ouvrable. Tous les classeurs suivent la visibilité du profil et sont consultables en lecture seule; **aucun inventaire d’autrui**, ni stock, doubles ou valeur. Les photos personnelles des cartes restent visibles dans les classeurs autorisés.
+- Avatar depuis galerie ou caméra, recadrage carré avec zoom/repositionnement et aperçu rond. Routes et corps précis dans [SOCIAL-BACKEND-NOTES.md](SOCIAL-BACKEND-NOTES.md). Services supplémentaires simulés par l’interrupteur profil, sans modification backend. Avec Core réel, les classeurs sociaux restent une démonstration locale et ne représentent pas les classeurs distants d’autres comptes.
+- Cette décision remplace les restrictions précédentes qui retiraient le nom affiché et limitaient l’ajout d’amis à un identifiant opaque. Les routes de demande d’amis gardent `recipientId` après résolution du pseudo. Le contact conserve ses restrictions aux propositions acceptées.

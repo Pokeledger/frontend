@@ -550,7 +550,8 @@ class MockTradesApi(
         private val FINISHES = setOf("normal", "holo", "reverse")
         private val PROPOSAL_STATUSES = setOf(PENDING, ACCEPTED, REJECTED, CANCELLED, "completed")
 
-        private fun StoredProfile.toPublic() = PublicProfileDto(id, username, visibility)
+        private fun StoredProfile.toPublic() =
+            PublicProfileDto(id, username, visibility, displayName, avatarUrl)
 
         private fun MockSocialState.publicOf(id: String) =
             profile(id)?.toPublic() ?: PublicProfileDto(id, "", "private")

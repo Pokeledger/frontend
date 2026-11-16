@@ -40,6 +40,24 @@ internal object MockSocialSeed {
         }
     }
 
+    fun addSharedBinders(state: MockState) {
+        if (state.social.sharedBindersSeeded) return
+        listOf(ONDINE_ID, PIERRE_ID, REGIS_ID).forEach { id ->
+            state.users[id]?.let { data ->
+                if (data.binders.isEmpty() && data.possessions.isNotEmpty()) {
+                    data.binders += StoredBinder(
+                        "social-$id",
+                        "Favoris",
+                        data.possessions.map {
+                            StoredBinderEntry("shared-${it.id}", it.id)
+                        }
+                    )
+                }
+            }
+        }
+        state.social.sharedBindersSeeded = true
+    }
+
     fun accounts(): List<MockAccount> = listOf(
         MockSeed.account(
             ONDINE_ID,
