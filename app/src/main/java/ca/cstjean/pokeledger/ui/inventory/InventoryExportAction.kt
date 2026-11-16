@@ -103,11 +103,12 @@ private fun ExportPill(busy: Boolean, onClick: () -> Unit) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            // Icon only (its name is read by screen readers): the title « Collection » keeps its line.
+            modifier = Modifier.padding(10.dp)
         ) {
             if (busy) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
                     color = LocalContentColor.current
                 )
@@ -115,13 +116,9 @@ private fun ExportPill(busy: Boolean, onClick: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_download),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Text(
-                text = stringResource(R.string.inventory_export_short),
-                style = MaterialTheme.typography.labelLarge
-            )
         }
     }
 }

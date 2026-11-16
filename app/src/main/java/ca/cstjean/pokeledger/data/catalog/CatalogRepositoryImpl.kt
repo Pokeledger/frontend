@@ -3,21 +3,18 @@ package ca.cstjean.pokeledger.data.catalog
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogPageDto
 import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyResponseDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import javax.inject.Inject
@@ -37,13 +34,15 @@ class CatalogRepositoryImpl @Inject constructor(
                 api.cards(
                     name = text.takeIf { query.field == SearchField.NAME },
                     setId = query.setId,
-                    rarity = query.rarity,
+                    rarity = query.rarity.takeUnless { it == CardQuery.SECRET },
                     supertype = query.category?.apiValue,
                     number = text.takeIf { query.field == SearchField.COLLECTOR_NUMBER },
                     nationalPokedexNumber = query.pokedexFilter,
                     finish = query.finish?.apiValue,
                     page = page,
-                    pageSize = PagedResult.PAGE_SIZE
+                    pageSize = PagedResult.PAGE_SIZE,
+                    // « Secrètes » is every secret card (secret=true), not one provider rarity (PO).
+                    secret = true.takeIf { query.rarity == CardQuery.SECRET }
                 )
             }
         )
@@ -57,7 +56,9 @@ class CatalogRepositoryImpl @Inject constructor(
         )
         // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
         // match, which is no correspondence, not a server error.
-        if (request.name == null && request.pokedexNumber == null) {
+        if (request.name == null && request.collectorNumber == null &&
+            request.pokedexNumber == null
+        ) {
             return SearchResult.Success(PagedResult(emptyList(), page, 0))
         }
         return toSearchResult(
@@ -95,7 +96,11 @@ class CatalogRepositoryImpl @Inject constructor(
             is ApiOutcome.Failed -> CardResult.Failed(outcome.failure)
         }
 
-    override suspend fun sets(): SetsResult = when (val outcome = caller.execute { api.sets() }) {
+    override suspend fun sets(): SetsResult = sets(SetSort.RECENT)
+
+    override suspend fun sets(sort: SetSort): SetsResult = when (
+        val outcome = caller.execute { api.sets(sort = sort.apiValue) }
+    ) {
         is ApiOutcome.Success -> SetsResult.Success(outcome.body.items.map { it.toDomain() })
         is ApiOutcome.Rejected -> SetsResult.Failed(RequestFailure.SERVER)
         is ApiOutcome.Failed -> SetsResult.Failed(outcome.failure)
@@ -116,33 +121,6 @@ class CatalogRepositoryImpl @Inject constructor(
 
             is ApiOutcome.Failed -> PokemonResult.Failed(outcome.failure)
         }
-
-    override suspend fun verify(draft: LocalCardDraft): VerifyResult {
-        val request = VerifyRequestDto(
-            name = draft.name.trim(),
-            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
-            setId = draft.verificationSetId.ifBlank { null }
-        )
-        return when (val outcome = caller.execute { api.verify(request) }) {
-            is ApiOutcome.Success -> outcome.body.toResult()
-            is ApiOutcome.Rejected -> VerifyResult.Rejected(outcome.error.localCardErrors())
-            is ApiOutcome.Failed -> VerifyResult.Failed(outcome.failure)
-        }
-    }
-
-    // An "absent" verdict without a verification id, or an unknown verdict, is a server problem:
-    // it must never turn into "not listed".
-    private fun VerifyResponseDto.toResult(): VerifyResult = when (verdict) {
-        "found" -> VerifyResult.Found(matches.map { it.toDomain() })
-
-        "absent" ->
-            verificationId?.let { VerifyResult.Absent(it) }
-                ?: VerifyResult.Failed(RequestFailure.SERVER)
-
-        "unavailable" -> VerifyResult.Unavailable
-
-        else -> VerifyResult.Failed(RequestFailure.SERVER)
-    }
 
     private companion object {
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"

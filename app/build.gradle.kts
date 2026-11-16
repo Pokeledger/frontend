@@ -125,13 +125,10 @@ android {
     }
 
     androidResources {
-        // French only for now (values/), whatever the phone language. The English translations stay in
-        // values-en/ and ship once the language choice task adds "en" back here.
-        // Libraries' other translations are dropped too. On a phone that is not in French, library
-        // texts (Compose and Material accessibility descriptions, for example) fall back to their
-        // English defaults: they mix with the French app until the language choice task sets the
-        // app locale.
-        localeFilters += listOf("fr")
+        // French (values/, the default) and English (values-en/), A4 of the plan: the language follows the
+        // phone, or the choice made in Plus › Langue (res/xml/locales_config.xml). The other
+        // translations of the libraries are dropped.
+        localeFilters += listOf("fr", "en")
     }
 
     // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
@@ -145,6 +142,8 @@ android {
             buildConfigField("boolean", "MOCK_SCAN", mockSwitch("scan"))
             buildConfigField("boolean", "MOCK_EXPORT", mockSwitch("export"))
             buildConfigField("boolean", "MOCK_PROFILE", mockSwitch("profile"))
+            buildConfigField("boolean", "MOCK_TRADES", mockSwitch("trades"))
+            buildConfigField("boolean", "MOCK_IMPORT", mockSwitch("import"))
             buildConfigField("boolean", "MOCK_CATALOG", mockSwitch("catalog"))
             buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
             buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
@@ -171,6 +170,8 @@ android {
             buildConfigField("boolean", "MOCK_SCAN", "false")
             buildConfigField("boolean", "MOCK_EXPORT", "false")
             buildConfigField("boolean", "MOCK_PROFILE", "false")
+            buildConfigField("boolean", "MOCK_TRADES", "false")
+            buildConfigField("boolean", "MOCK_IMPORT", "false")
             buildConfigField("boolean", "MOCK_CATALOG", "false")
             buildConfigField("boolean", "MOCK_INVENTORY", "false")
             buildConfigField("boolean", "MOCK_GOALS", "false")
@@ -202,6 +203,7 @@ android {
             // Robolectric keeps one simulated app per test: a bounded heap and a fresh JVM every
             // 50 test classes keep the CI container (see bitbucket-pipelines.yml) within its memory.
             it.maxHeapSize = "1g"
+            it.maxParallelForks = 2
             it.setForkEvery(50)
         }
     }
@@ -242,7 +244,7 @@ kover {
                     // Needs the Android Keystore, absent from the JVM: checked by androidTest.
                     "*.AndroidKeystoreKey",
                     // Need a camera, CameraX and ML Kit, absent from the JVM: checked on a real phone
-                    // (docs/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
+                    // (docs/prototypes/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
                     "*.CameraScanner",
                     "*.CameraScannerKt",
                     "*.ScanRouteKt",
@@ -270,7 +272,7 @@ kover {
         }
         verify {
             rule("Line coverage") {
-                minBound(90)
+                minBound(95)
             }
         }
         variant("recovery") {

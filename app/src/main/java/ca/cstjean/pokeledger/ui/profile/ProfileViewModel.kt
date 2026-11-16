@@ -2,13 +2,14 @@ package ca.cstjean.pokeledger.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ca.cstjean.pokeledger.domain.profile.Profile
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.ProfileDraft
 import ca.cstjean.pokeledger.domain.profile.ProfileField
 import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import ca.cstjean.pokeledger.domain.profile.ProfileRules
 import ca.cstjean.pokeledger.domain.profile.ProfileSaveResult
+import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * « Mon profil » (N3.1): visibility and contact message, saved with the revision read. A conflict (changed from
+ * another phone) reads the profile again and says so; the draft is kept after a network or server failure.
+ */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(private val repository: ProfileRepository) :
     ViewModel() {
@@ -25,14 +30,21 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
 
     fun load() {
         if (mutableState.value.isSaving) return
-        viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, failure = null, saved = false) }
-            when (val result = repository.load()) {
-                is ProfileLoadResult.Success -> mutableState.value = result.profile.toUiState()
-                ProfileLoadResult.NetworkError -> fail(ProfileFailure.NETWORK)
-                ProfileLoadResult.SessionExpired -> fail(ProfileFailure.SESSION_EXPIRED)
-                ProfileLoadResult.ServerError -> fail(ProfileFailure.SERVER)
-            }
+        viewModelScope.launch { read(after = null) }
+    }
+
+    private suspend fun read(after: ProfileFailure?) {
+        mutableState.update { it.copy(isLoading = true, failure = null, saved = false) }
+        when (val result = repository.load()) {
+            is ProfileLoadResult.Success ->
+                mutableState.value =
+                    result.profile.toUiState().copy(failure = after)
+
+            ProfileLoadResult.NetworkError -> fail(ProfileFailure.NETWORK)
+
+            ProfileLoadResult.SessionExpired -> fail(ProfileFailure.SESSION_EXPIRED)
+
+            ProfileLoadResult.ServerError -> fail(ProfileFailure.SERVER)
         }
     }
 
@@ -46,11 +58,20 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
         }
     }
 
-    fun changeDisplayName(value: String) = changeDraft(ProfileField.DISPLAY_NAME) {
-        copy(displayName = value)
+    fun changeVisibility(value: ProfileVisibility) {
+        mutableState.update { it.copy(visibility = value, failure = null, saved = false) }
     }
 
-    fun changeBio(value: String) = changeDraft(ProfileField.BIO) { copy(bio = value) }
+    fun changeContactMessage(value: String) {
+        mutableState.update {
+            it.copy(
+                contactMessage = value,
+                fieldErrors = it.fieldErrors - ProfileField.CONTACT_MESSAGE,
+                failure = null,
+                saved = false
+            )
+        }
+    }
 
     fun retry() {
         if (mutableState.value.isEditing) save() else load()
@@ -58,8 +79,9 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
 
     fun save() {
         val current = mutableState.value
-        if (!current.isEditing || current.isSaving) return
-        val draft = ProfileRules.normalize(ProfileDraft(current.displayName, current.bio))
+        val profile = current.profile
+        if (!current.isEditing || current.isSaving || profile == null) return
+        val draft = ProfileRules.normalize(ProfileDraft(current.visibility, current.contactMessage))
         val errors = ProfileRules.validate(draft)
         if (errors.isNotEmpty()) {
             mutableState.update { it.copy(fieldErrors = errors, failure = null, saved = false) }
@@ -69,9 +91,14 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
             mutableState.update {
                 it.copy(isSaving = true, fieldErrors = emptyMap(), failure = null, saved = false)
             }
-            when (val result = repository.save(draft)) {
+            when (val result = repository.save(draft, profile.revision)) {
                 is ProfileSaveResult.Success ->
                     mutableState.value = result.profile.toUiState().copy(saved = true)
+
+                ProfileSaveResult.Conflict -> {
+                    mutableState.update { it.copy(isSaving = false) }
+                    read(after = ProfileFailure.CONFLICT)
+                }
 
                 ProfileSaveResult.Rejected -> fail(ProfileFailure.REJECTED)
 
@@ -84,23 +111,13 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
         }
     }
 
-    private fun changeDraft(field: ProfileField, update: ProfileUiState.() -> ProfileUiState) {
-        mutableState.update {
-            it.update().copy(
-                fieldErrors = it.fieldErrors - field,
-                failure = null,
-                saved = false
-            )
-        }
-    }
-
     private fun fail(failure: ProfileFailure) {
         mutableState.update { it.copy(isLoading = false, isSaving = false, failure = failure) }
     }
 
-    private fun Profile.toUiState() = ProfileUiState(
+    private fun OwnProfile.toUiState() = ProfileUiState(
         profile = this,
-        displayName = displayName.orEmpty(),
-        bio = bio.orEmpty()
+        visibility = visibility,
+        contactMessage = contactMessage.orEmpty()
     )
 }

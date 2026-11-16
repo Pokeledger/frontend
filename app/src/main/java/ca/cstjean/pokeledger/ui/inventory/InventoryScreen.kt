@@ -134,7 +134,7 @@ data class InventoryActions(
     val duplicates: CollectionListActions = CollectionListActions()
 )
 
-private fun CollectionListViewModel.actions(
+internal fun CollectionListViewModel.actions(
     onOpenCard: (OwnedCard) -> Unit,
     onOpenSet: (SetShelf) -> Unit = {}
 ) = CollectionListActions(
@@ -291,7 +291,7 @@ private fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) ->
 }
 
 @Composable
-private fun InventoryTab(
+internal fun InventoryTab(
     state: InventoryUiState,
     actions: CollectionListActions,
     exportStatus: @Composable () -> Unit

@@ -1,119 +1,141 @@
 package ca.cstjean.pokeledger.data.profile
 
+import ca.cstjean.pokeledger.data.CoreHttpTestSupport
+import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.profile.remote.ProfileApi
-import ca.cstjean.pokeledger.di.NetworkModule
-import ca.cstjean.pokeledger.domain.profile.Profile
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.ProfileDraft
 import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.profile.ProfileSaveResult
+import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
+import ca.cstjean.pokeledger.domain.profile.PublicProfile
+import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
+/** The HTTP contract of N3.1–N3.2 (docs/api/profile-contract.md), on Core. */
 class ProfileRepositoryImplTest {
-    private val server = MockWebServer()
-    private val json = NetworkModule.json()
+    private val http = CoreHttpTestSupport()
 
     @Before
-    fun setUp() {
-        server.start()
-    }
+    fun setUp() = http.start()
 
     @After
-    fun tearDown() {
-        server.close()
-    }
+    fun tearDown() = http.close()
 
-    private fun repository(): ProfileRepositoryImpl {
-        val api = Retrofit.Builder()
-            .baseUrl(server.url("/"))
-            .client(OkHttpClient())
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create<ProfileApi>()
-        return ProfileRepositoryImpl(api)
-    }
+    private fun repository() =
+        ProfileRepositoryImpl(http.retrofit().create<ProfileApi>(), ApiCaller(http.json))
 
-    private fun enqueue(code: Int, body: String) {
-        server.enqueue(
-            MockResponse.Builder()
-                .code(code)
-                .addHeader("Content-Type", "application/json")
-                .body(body)
-                .build()
-        )
+    @Test
+    fun publicProfileAndSaveDistinguishSessionExpiryFromServerErrors() = runTest {
+        for ((status, result) in listOf(
+            401 to PublicProfileResult.SessionExpired,
+            503 to PublicProfileResult.ServerError
+        )) {
+            http.enqueueError(status, "ERROR")
+            assertEquals(result, repository().profile("p2"))
+        }
+        val draft = ProfileDraft(ProfileVisibility.PRIVATE, "message")
+        for ((status, result) in listOf(
+            401 to ProfileSaveResult.SessionExpired,
+            503 to ProfileSaveResult.ServerError
+        )) {
+            http.enqueueError(status, "ERROR")
+            assertEquals(result, repository().save(draft, 1))
+        }
+        http.enqueue(200, """{"id":"p2","username":"Misty","visibility":"unknown"}""")
+        assertEquals(PublicProfileResult.ServerError, repository().profile("p2"))
+        http.enqueue(200, """{"id":"p1","username":"Ash","visibility":"unknown","revision":1}""")
+        assertEquals(ProfileSaveResult.ServerError, repository().save(draft, 1))
     }
 
     @Test
-    fun getProfile_mapsThePrivateAndOptionalFields() = runTest {
-        enqueue(
+    fun getMe_readsTheOwnProfile() = runTest {
+        http.enqueue(
             200,
-            """{"email":"ash@example.com","username":"Ash","displayName":null,"bio":null}"""
+            """{"id":"p1","username":"Ash","visibility":"private","contactMessage":null,"revision":3}"""
         )
 
         assertEquals(
-            ProfileLoadResult.Success(Profile("ash@example.com", "Ash", null, null)),
+            ProfileLoadResult.Success(OwnProfile("p1", "Ash", ProfileVisibility.PRIVATE, null, 3)),
             repository().load()
         )
-        val request = server.takeRequest()
+        val request = http.server.takeRequest()
         assertEquals("GET", request.method)
-        assertEquals("/auth/profile", request.url.encodedPath)
+        assertEquals("/profiles/me", request.url.encodedPath)
     }
 
     @Test
-    fun putProfile_sendsOnlyEditableFieldsAndMapsTheSavedValues() = runTest {
-        enqueue(
+    fun patchMe_sendsBothFieldsWithTheRevision_andAnEmptyMessageAsNull() = runTest {
+        http.enqueue(
             200,
-            """{"email":"ash@example.com","username":"Ash","displayName":"Ash K.","bio":"Trainer"}"""
+            """{"id":"p1","username":"Ash","visibility":"public","contactMessage":null,"revision":4}"""
         )
 
         assertEquals(
-            ProfileSaveResult.Success(
-                Profile("ash@example.com", "Ash", "Ash K.", "Trainer")
-            ),
-            repository().save(ProfileDraft("Ash K.", "Trainer"))
+            ProfileSaveResult.Success(OwnProfile("p1", "Ash", ProfileVisibility.PUBLIC, null, 4)),
+            repository().save(ProfileDraft(ProfileVisibility.PUBLIC, ""), expectedRevision = 3)
         )
-        val request = server.takeRequest()
-        assertEquals("PUT", request.method)
-        assertEquals("/auth/profile", request.url.encodedPath)
-        assertEquals(
-            setOf("displayName", "bio"),
-            Json.parseToJsonElement(request.body!!.utf8()).jsonObject.keys
-        )
+        val request = http.server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/profiles/me", request.url.encodedPath)
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(setOf("visibility", "contactMessage", "expectedRevision"), body.keys)
+        assertEquals("public", body.getValue("visibility").jsonPrimitive.content)
+        assertEquals(JsonNull, body.getValue("contactMessage"))
+        assertEquals("3", body.getValue("expectedRevision").jsonPrimitive.content)
     }
 
     @Test
-    fun aRefusedWriteDoesNotReturnSuccess() = runTest {
-        enqueue(400, """{"statusCode":400,"code":"VALIDATION_FAILED"}""")
+    fun aStaleRevisionIsAConflict_andAValidationErrorARefusal() = runTest {
+        http.enqueueError(409, "REVISION_CONFLICT")
+        http.enqueueError(400, "VALIDATION_FAILED", "contactMessage" to "TOO_LONG")
+        val draft = ProfileDraft(ProfileVisibility.PRIVATE, "Discord")
+
+        assertEquals(ProfileSaveResult.Conflict, repository().save(draft, 1))
+        assertEquals(ProfileSaveResult.Rejected, repository().save(draft, 1))
+    }
+
+    @Test
+    fun anUnknownVisibilityIsAServerError_notAGuess() = runTest {
+        http.enqueue(
+            200,
+            """{"id":"p1","username":"Ash","visibility":"friends","contactMessage":null,"revision":0}"""
+        )
+
+        assertEquals(ProfileLoadResult.ServerError, repository().load())
+    }
+
+    @Test
+    fun anotherProfile_isReadWithoutContact_or404() = runTest {
+        http.enqueue(
+            200,
+            """{"id":"p2","username":"Misty","visibility":"public","contactMessage":"x"}"""
+        )
+        http.enqueueError(404, "PROFILE_NOT_FOUND")
 
         assertEquals(
-            ProfileSaveResult.Rejected,
-            repository().save(ProfileDraft("Ash", ""))
+            PublicProfileResult.Success(PublicProfile("p2", "Misty", ProfileVisibility.PUBLIC)),
+            repository().profile("p2")
         )
+        assertEquals("/profiles/p2", http.server.takeRequest().url.encodedPath)
+        assertEquals(PublicProfileResult.NotFound, repository().profile("p3"))
     }
 
     @Test
     fun anExpiredSessionIsDistinctFromOtherServerErrors() = runTest {
-        enqueue(401, """{"statusCode":401,"code":"UNAUTHORIZED"}""")
+        http.enqueueError(401, "UNAUTHORIZED")
+        http.enqueueError(503, "UNAVAILABLE")
 
         assertEquals(ProfileLoadResult.SessionExpired, repository().load())
-    }
-
-    @Test
-    fun anUnexpectedStatusIsAServerError() = runTest {
-        enqueue(503, """{"statusCode":503,"code":"UNAVAILABLE"}""")
-
-        assertEquals(ProfileSaveResult.ServerError, repository().save(ProfileDraft("", "")))
+        assertEquals(ProfileLoadResult.ServerError, repository().load())
     }
 }

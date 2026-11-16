@@ -31,7 +31,7 @@ class ScanViewModelTest {
         OcrLine("No. 133 Evolution Pokémon", 0.5f, 0.02f),
         OcrLine("133/165", 0.95f, 0.02f)
     )
-    private val eeveeQuery = MatchQuery("Eevee", "133/165", 133)
+    private val eeveeQuery = MatchQuery("Eevee", "133/165")
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())

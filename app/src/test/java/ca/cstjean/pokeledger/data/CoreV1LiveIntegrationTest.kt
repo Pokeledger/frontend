@@ -11,7 +11,6 @@ import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
@@ -24,6 +23,7 @@ import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.binders.AddToBinderResult
 import ca.cstjean.pokeledger.domain.binders.BinderResult
+import ca.cstjean.pokeledger.domain.binders.BindersResult
 import ca.cstjean.pokeledger.domain.binders.ReorderResult
 import ca.cstjean.pokeledger.domain.binders.SaveBinderResult
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
@@ -86,13 +86,12 @@ class CoreV1LiveIntegrationTest {
             }, { MockState() })
         val caller = ApiCaller(json)
         val catalogApi =
-            CoreV1CatalogApi(core.create(), MockCatalogApi(json, 0), core.create(), server)
+            CoreV1CatalogApi(core.create(), MockCatalogApi(json, 0), server)
         val inventoryApi =
             CoreV1InventoryApi(
                 core.create(),
                 MockInventoryApi(json, server, 0),
-                server,
-                core.create()
+                server
             )
         val catalog = CatalogRepositoryImpl(catalogApi, caller)
         val inventory = InventoryRepositoryImpl(inventoryApi, caller, InventoryChanges())
@@ -139,18 +138,32 @@ class CoreV1LiveIntegrationTest {
             )
 
             val binder = (binders.create("Integration") as SaveBinderResult.Saved).binder
-            assertEquals(AddToBinderResult.Added, binders.add(binder.id, added.id))
-            assertEquals(AddToBinderResult.AlreadyIn, binders.add(binder.id, added.id))
-            assertEquals(AddToBinderResult.Added, binders.add(binder.id, another.id))
+            suspend fun revision() =
+                (binders.get(binder.id) as BinderResult.Success).binder.revision
+            assertEquals(AddToBinderResult.Added, binders.add(binder.id, added.id, revision()))
+            assertEquals(AddToBinderResult.AlreadyIn, binders.add(binder.id, added.id, revision()))
+            assertEquals(AddToBinderResult.Added, binders.add(binder.id, another.id, revision()))
             val detail = (binders.get(binder.id) as BinderResult.Success).binder
             val order = detail.entries.map { it.id }.reversed()
             assertEquals(
                 order,
-                (binders.reorder(binder.id, order) as ReorderResult.Saved).binder.entries.map {
+                (
+                    binders.reorder(
+                        binder.id,
+                        order,
+                        detail.revision
+                    ) as ReorderResult.Saved
+                    ).binder.entries.map {
                     it.id
                 }
             )
-            assertTrue(binders.rename(binder.id, "Integration renamed") is SaveBinderResult.Saved)
+            val summary = (binders.list() as BindersResult.Success).binders.single {
+                it.id ==
+                    binder.id
+            }
+            assertTrue(
+                binders.update(summary, "Integration renamed", null) is SaveBinderResult.Saved
+            )
             val fused = (
                 inventory.update(
                     holo.id,
@@ -167,59 +180,9 @@ class CoreV1LiveIntegrationTest {
                     binder.id
                 ) is ca.cstjean.pokeledger.domain.binders.DeleteBinderResult.Deleted
             )
-            if (System.getenv("POKELEDGER_LIVE_CARDEX") == "true") {
-                verifyProviderAndPersonalCard(catalog, inventory)
-            }
         } finally {
             assertEquals(204, auth.logout("Bearer ${session.token}").code())
         }
         assertEquals(401, core.create<InventoryApi>().listItems(1, 10).code())
-    }
-    private suspend fun verifyProviderAndPersonalCard(
-        catalog: CatalogRepositoryImpl,
-        inventory: InventoryRepositoryImpl
-    ) {
-        val officialDraft = ca.cstjean.pokeledger.domain.catalog.LocalCardDraft(
-            name = "Alakazam",
-            collectorNumber = "01/102",
-            verificationSetId = "base1"
-        )
-        val found = catalog.verify(
-            officialDraft
-        ) as ca.cstjean.pokeledger.domain.catalog.VerifyResult.Found
-        val card = found.cards.single()
-        assertEquals("base1-1", card.id)
-        val owned = (
-            inventory.add(
-                card.id,
-                card.availableFinishes.first(),
-                1
-            ) as AddResult.Success
-            ).possession
-        assertTrue(!owned.card.isLocal)
-        assertEquals(RemoveResult.Success, inventory.remove(owned.id))
-
-        val personalDraft = ca.cstjean.pokeledger.domain.catalog.LocalCardDraft(
-            name = "Integration local ${UUID.randomUUID().toString().take(8)}",
-            collectorNumber = "999999",
-            verificationSetId = "base1"
-        )
-        val absent = catalog.verify(
-            personalDraft
-        ) as ca.cstjean.pokeledger.domain.catalog.VerifyResult.Absent
-        inventory.createLocalCard(personalDraft, absent.verificationId)
-        assertEquals(0L, (inventory.summary() as SummaryResult.Success).summary.copies)
-        val local = (
-            inventory.addLocal(
-                personalDraft,
-                Finish.NORMAL,
-                2
-            ) as AddResult.Success
-            ).possession
-        assertEquals(2, local.quantity)
-        assertTrue(local.card.isLocal)
-        assertEquals(null, local.card.setId)
-        assertEquals(ca.cstjean.pokeledger.domain.catalog.CardCategory.UNKNOWN, local.card.category)
-        assertEquals(RemoveResult.Success, inventory.remove(local.id))
     }
 }

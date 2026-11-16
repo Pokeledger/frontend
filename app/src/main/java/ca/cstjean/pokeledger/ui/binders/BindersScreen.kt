@@ -3,6 +3,7 @@
 package ca.cstjean.pokeledger.ui.binders
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +16,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -46,6 +48,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +60,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.binders.BinderColors
 import ca.cstjean.pokeledger.domain.binders.BinderRules
 import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.ui.common.BusyLabel
@@ -65,6 +70,7 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
@@ -83,6 +89,7 @@ object BindersTags {
     const val FORM_SAVE = "binders_form_save"
     const val FORM_CANCEL = "binders_form_cancel"
     const val FORM_ERROR = "binders_form_error"
+    const val FORM_COLOR = "binders_form_color"
     const val DELETE_DIALOG = "binders_delete_dialog"
     const val DELETE_CONFIRM = "binders_delete_confirm"
     const val DELETE_CANCEL = "binders_delete_cancel"
@@ -105,6 +112,7 @@ data class BindersActions(
     val onRename: (BinderSummary) -> Unit = {},
     val onAskDelete: (BinderSummary) -> Unit = {},
     val onNameChange: (String) -> Unit = {},
+    val onColorChange: (String?) -> Unit = {},
     val onSave: () -> Unit = {},
     val onCancelForm: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
@@ -124,6 +132,7 @@ fun BindersRoute(viewModel: BindersViewModel, onOpenBinder: (BinderSummary) -> U
             onRename = viewModel::startRename,
             onAskDelete = viewModel::askDelete,
             onNameChange = viewModel::onNameChange,
+            onColorChange = viewModel::onColorChange,
             onSave = viewModel::saveForm,
             onCancelForm = viewModel::cancelForm,
             onConfirmDelete = viewModel::confirmDelete,
@@ -212,7 +221,7 @@ private fun BindersContent(state: BindersUiState, actions: BindersActions) {
  */
 @Composable
 private fun BinderCover(binder: BinderSummary, actions: BindersActions) {
-    val accent = coverAccent(binder.id)
+    val accent = binder.color?.let(::parseBinderColor) ?: coverAccent(binder.id)
     Surface(
         onClick = { actions.onOpen(binder) },
         shape = RoundedCornerShape(16.dp),
@@ -361,6 +370,11 @@ private fun BinderFormPanel(form: BinderForm, actions: BindersActions) {
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onDone = actions.onSave
             )
+            BinderColorPicker(
+                form.color,
+                enabled = !form.isSaving,
+                onChange = actions.onColorChange
+            )
             form.failure?.let {
                 Column(modifier = Modifier.testTag(BindersTags.FORM_ERROR)) {
                     ErrorBanner(stringResource(requestFailureMessage(it)))
@@ -374,7 +388,7 @@ private fun BinderFormPanel(form: BinderForm, actions: BindersActions) {
 @Composable
 private fun FormButtons(form: BinderForm, actions: BindersActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        PrimaryPill(
             onClick = actions.onSave,
             enabled = !form.isSaving,
             modifier = Modifier.testTag(BindersTags.FORM_SAVE)
@@ -418,7 +432,7 @@ private fun BinderDeleteDialog(
             }
         },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onConfirmDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(BindersTags.DELETE_CONFIRM)
@@ -476,3 +490,99 @@ private const val COVER_COLUMNS = 2
 private const val POCKETS = 3
 private const val CARD_RATIO = 5f / 7f
 private const val POCKET_ALPHA = 0.35f
+
+/** `#RRGGBB` of the palette as a colour; null when it cannot be read (the default accent is used). */
+internal fun parseBinderColor(hex: String): Color? = hex.removePrefix("#").takeIf {
+    it.length ==
+        HEX_DIGITS
+}
+    ?.toLongOrNull(radix = HEX_RADIX)?.let { Color(OPAQUE or it) }
+
+private const val HEX_DIGITS = 6
+private const val HEX_RADIX = 16
+private const val OPAQUE = 0xFF000000
+
+/**
+ * The colours of a binder (N1, palette chosen by the PO) and « Par défaut »: one choice at a time, each named for
+ * screen readers, the chosen one ringed.
+ */
+@Composable
+private fun BinderColorPicker(selected: String?, enabled: Boolean, onChange: (String?) -> Unit) {
+    val names = androidx.compose.ui.res.stringArrayResource(R.array.binder_color_names)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.binder_color_label),
+            style = MaterialTheme.typography.labelLarge
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.testTag(BindersTags.FORM_COLOR)
+        ) {
+            ColorSwatch(
+                color = null,
+                name = stringResource(R.string.binder_color_default),
+                selected = selected == null,
+                enabled = enabled,
+                onClick = { onChange(null) }
+            )
+            BinderColors.palette.forEachIndexed { index, hex ->
+                ColorSwatch(
+                    color = hex,
+                    name = names.getOrElse(index) { hex },
+                    selected = selected == hex,
+                    enabled = enabled,
+                    onClick = { onChange(hex) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorSwatch(
+    color: String?,
+    name: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val fill = color?.let(::parseBinderColor) ?: MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+                shape = androidx.compose.foundation.shape.CircleShape
+            )
+            .background(fill)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .semantics { contentDescription = name }
+            .testTag("${BindersTags.FORM_COLOR}_${color ?: "default"}")
+    ) {
+        if (selected) {
+            Text(
+                "✓",
+                color = if (color ==
+                    null
+                ) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    Color.White
+                }
+            )
+        }
+    }
+}

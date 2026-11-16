@@ -1,9 +1,7 @@
 package ca.cstjean.pokeledger.data.inventory
 
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
-import ca.cstjean.pokeledger.data.catalog.localCardErrors
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem
 import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
@@ -11,17 +9,14 @@ import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.ChangeFinishResult
 import ca.cstjean.pokeledger.domain.inventory.CollectionSummary
-import ca.cstjean.pokeledger.domain.inventory.CreateCardResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventoryRepository
@@ -45,31 +40,6 @@ class InventoryRepositoryImpl @Inject constructor(
     private val caller: ApiCaller,
     private val changes: InventoryChanges
 ) : InventoryRepository {
-
-    override val preparesLocalCards: Boolean get() = api is CoreV1InventoryApi
-
-    override suspend fun addLocal(draft: LocalCardDraft, finish: Finish, quantity: Int): AddResult {
-        val real = api as? CoreV1InventoryApi ?: return AddResult.Failed(RequestFailure.SERVER)
-        val outcome = changing {
-            real.addLocal(
-                CoreV1LocalItem(
-                    draft.name.trim(),
-                    draft.collectorNumber.trim(),
-                    draft.verificationSetId,
-                    finish.apiValue,
-                    quantity
-                )
-            )
-        }
-        return when (outcome) {
-            is ApiOutcome.Success -> outcome.body.toDomain()?.let { AddResult.Success(it) }
-                ?: AddResult.Failed(RequestFailure.SERVER)
-
-            is ApiOutcome.Rejected -> outcome.error.toAddResult()
-
-            is ApiOutcome.Failed -> AddResult.Failed(outcome.failure)
-        }
-    }
 
     override suspend fun list(page: Int, filter: InventoryFilter, pageSize: Int): InventoryResult =
         // Two different Pokédex numbers (the filter and the search) match nothing: no request is needed.
@@ -192,43 +162,6 @@ class InventoryRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun createLocalCard(
-        draft: LocalCardDraft,
-        verificationId: String
-    ): CreateCardResult {
-        if (preparesLocalCards) {
-            return CreateCardResult.Created(
-                CatalogCardDto(
-                    id = "pending-local-card",
-                    name = draft.name.trim(),
-                    number = draft.collectorNumber.trim(),
-                    isLocal = true,
-                    availableFinishes = Finish.entries.map { it.apiValue }
-                ).toDomain()
-            )
-        }
-        val request = LocalCardRequestDto(
-            name = draft.name.trim(),
-            collectorNumber = draft.collectorNumber.trim().ifEmpty { null },
-            supertype = draft.category.apiValue,
-            rarity = draft.rarity.trim().ifEmpty { null },
-            verificationId = verificationId
-        )
-        return when (val outcome = caller.execute { api.createLocalCard(request) }) {
-            is ApiOutcome.Success -> CreateCardResult.Created(outcome.body.toDomain())
-
-            is ApiOutcome.Rejected -> when (outcome.error.code) {
-                CODE_VERIFICATION_REQUIRED -> CreateCardResult.VerificationRequired
-
-                else -> outcome.error.localCardErrors().takeIf { it.isNotEmpty() }
-                    ?.let { CreateCardResult.Rejected(it) }
-                    ?: CreateCardResult.Failed(RequestFailure.SERVER)
-            }
-
-            is ApiOutcome.Failed -> CreateCardResult.Failed(outcome.failure)
-        }
-    }
-
     override suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult =
         patch(possessionId, ChangeFinishRequestDto(finish.apiValue))
 
@@ -318,7 +251,6 @@ class InventoryRepositoryImpl @Inject constructor(
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
         const val CODE_ITEM_NOT_FOUND = "ITEM_NOT_FOUND"
         const val CODE_QUANTITY_OVERFLOW = "QUANTITY_OVERFLOW"
-        const val CODE_VERIFICATION_REQUIRED = "VERIFICATION_REQUIRED"
     }
 }
 

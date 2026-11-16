@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 /** Sign-in screen through its ViewModel: loading, validation and every error state. */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class LoginScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

@@ -46,6 +46,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PriorityPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 
 /** Test tags of the page of a goal. */
 object GoalDetailTags {
@@ -105,6 +106,7 @@ fun GoalDetailScreen(
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(
             text = goal?.name ?: stringResource(R.string.goals_title),
+            onBack = rememberSystemBack(),
             action = if (goal != null) {
                 {
                     PillButton(

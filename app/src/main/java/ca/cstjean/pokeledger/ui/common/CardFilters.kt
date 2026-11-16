@@ -44,7 +44,9 @@ data class CardFilterValues(
     /** The Pokémon offered by the Pokémon filter, and the one chosen (its Pokédex number). */
     val pokemon: List<PokemonSpecies> = emptyList(),
     val pokemonNumber: Int? = null,
-    val setsReady: Boolean = true
+    val setsReady: Boolean = true,
+    /** Offers « Secrètes » (every secret card) among the rarities: the catalogue only (O1). */
+    val secretOption: Boolean = false
 )
 
 data class CardFilterActions(
@@ -131,7 +133,11 @@ fun CardFilterRow(
                 label = stringResource(R.string.filter_rarity),
                 selected = values.rarity,
                 options = listOf(FilterOption<String>(null, all)) +
-                    CardQuery.KNOWN_RARITIES.map { FilterOption(it, rarityLabel(it)) },
+                    CardQuery.KNOWN_RARITIES.map { FilterOption(it, rarityLabel(it)) } +
+                    listOfNotNull(
+                        FilterOption(CardQuery.SECRET, rarityLabel(CardQuery.SECRET))
+                            .takeIf { values.secretOption }
+                    ),
                 onSelect = actions.onRarity,
                 tag = FilterTags.RARITY,
                 modifier = chip,

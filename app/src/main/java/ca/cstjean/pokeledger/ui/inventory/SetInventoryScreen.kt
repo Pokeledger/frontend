@@ -30,6 +30,7 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
@@ -72,7 +73,10 @@ fun SetInventoryScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(state.setName ?: stringResource(R.string.inventory_set_personal))
+        ScreenTitle(
+            state.setName ?: stringResource(R.string.inventory_set_personal),
+            onBack = rememberSystemBack()
+        )
         val failure = state.failure
         if (state.isLoading && state.items.isNotEmpty()) {
             LoadingLine(stringResource(R.string.inventory_loading), SetInventoryTags.LOADING)

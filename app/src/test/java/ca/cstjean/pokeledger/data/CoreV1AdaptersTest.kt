@@ -9,7 +9,6 @@ import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.InventoryRepositoryImpl
@@ -20,7 +19,6 @@ import ca.cstjean.pokeledger.domain.binders.BinderSort
 import ca.cstjean.pokeledger.domain.binders.ReorderResult
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.AddResult
@@ -46,14 +44,14 @@ class CoreV1AdaptersTest {
     private val catalog get() = CoreV1CatalogApi(
         retrofit.create<CatalogApi>(),
         MockCatalogApi(http.json, 0),
-        retrofit.create<CoreV1LocalRoutes>(),
+
         simulation.server
     )
     private val inventory get() = CoreV1InventoryApi(
         retrofit.create<InventoryApi>(),
         MockInventoryApi(http.json, simulation.server, 0),
-        simulation.server,
-        retrofit.create<CoreV1LocalRoutes>()
+        simulation.server
+
     )
     private val binders get() = CoreV1BindersApi(
         retrofit.create<CoreV1BinderRoutes>(),
@@ -90,7 +88,7 @@ class CoreV1AdaptersTest {
         val api = CoreV1CatalogApi(
             retrofit.create<CatalogApi>(),
             MockCatalogApi(http.json, 0),
-            retrofit.create<CoreV1LocalRoutes>(),
+
             simulation.server,
             { now }
         )
@@ -120,24 +118,16 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun forcedMockReadAndSuccessfulVerificationInvalidateSnapshots() = runTest {
+    fun forcedMockReadAndExplicitInvalidationRefreshSnapshots() = runTest {
         val api = catalog
         http.enqueue(200, page(card, 1))
         api.allCards()
         http.enqueue(200, page(card, 1))
         api.allCards(rememberForMocks = true)
-        http.enqueue(200, """{"status":"found","id":"c1"}""")
-        http.enqueue(200, card)
-        api.verify(
-            ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto(
-                name = "Eevee",
-                collectorNumber = "133",
-                setId = "sv3pt5"
-            )
-        )
+        api.invalidateSnapshot()
         http.enqueue(200, page(card.replace("c1", "c2"), 1))
         assertEquals("c2", api.allCards().single().id)
-        assertEquals(5, http.server.requestCount)
+        assertEquals(3, http.server.requestCount)
     }
 
     @Test
@@ -190,33 +180,6 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun localCreationInvalidatesTheCatalogSnapshot() = runTest {
-        val api = catalog
-        val real = CoreV1InventoryApi(
-            retrofit.create<InventoryApi>(),
-            MockInventoryApi(http.json, simulation.server, 0),
-            simulation.server,
-            retrofit.create<CoreV1LocalRoutes>(),
-            catalog = api
-        )
-        http.enqueue(200, page(card, 1))
-        api.allCards()
-        http.enqueue(201, item())
-        real.addLocal(
-            ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem(
-                "Personal",
-                "7",
-                "sv3pt5",
-                "normal",
-                1
-            )
-        )
-        http.enqueue(200, page(card.replace("c1", "c2"), 1))
-        assertEquals("c2", api.allCards().single().id)
-        assertEquals(3, http.server.requestCount)
-    }
-
-    @Test
     fun aggregatesUseAllPossessionsAndTheServersDuplicateCounts() = runTest {
         http.enqueue(200, page(item(quantity = 4), 2))
         http.enqueue(200, page(item("13", 3), 2, 2))
@@ -245,21 +208,6 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun localPreparationDoesNotWriteUntilConfirmation() = runTest {
-        val repository =
-            InventoryRepositoryImpl(inventory, ApiCaller(http.json), InventoryChanges())
-        val draft = LocalCardDraft("Personal", "7", verificationSetId = "sv3pt5")
-        repository.createLocalCard(draft, "core-v1-recheck-on-add")
-        assertEquals(0, http.server.requestCount)
-        http.enqueue(201, item(quantity = 3))
-        assertTrue(repository.addLocal(draft, Finish.HOLO, 3) is AddResult.Success)
-        val request = http.server.takeRequest()
-        assertEquals("/collection/items/local", request.url.encodedPath)
-        assertTrue(request.body!!.utf8().contains("\"quantity\":3"))
-        assertEquals(1, http.server.requestCount)
-    }
-
-    @Test
     fun binderSummariesJoinReleasedArraysAndUseNumericPossessionIds() = runTest {
         http.enqueue(200, page(item(), 1))
         http.enqueue(200, """[{"id":7,"name":"Collection"}]""")
@@ -285,7 +233,7 @@ class CoreV1AdaptersTest {
     fun removingABinderEntryAddressesThePossessionNotTheLinkId() = runTest {
         http.enqueue(200, """[{"id":3,"itemId":12,"position":0}]""")
         http.enqueue(200, """{"deleted":true}""")
-        assertTrue(binders.removeCard("7", "3").isSuccessful)
+        assertTrue(binders.removeItem("7", "12", 0).isSuccessful)
         http.server.takeRequest()
         val request = http.server.takeRequest()
         assertEquals("DELETE", request.method)
@@ -296,7 +244,7 @@ class CoreV1AdaptersTest {
     fun incompleteOrderIsRejectedBeforeAnyMove() = runTest {
         http.enqueue(200, """[{"id":3,"itemId":12,"position":0}]""")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.OutOfDate, repository.reorder("7", emptyList()))
+        assertEquals(ReorderResult.OutOfDate, repository.reorder("7", emptyList(), 0))
         assertEquals(1, http.server.requestCount)
     }
 
@@ -309,7 +257,7 @@ class CoreV1AdaptersTest {
         http.enqueue(200, """{"id":4,"itemId":13,"position":0}""")
         http.enqueueError(500, "INTERNAL_ERROR")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3")))
+        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3"), 0))
         http.server.takeRequest()
         assertEquals("/binders/7/items/13", http.server.takeRequest().url.encodedPath)
         assertEquals("/binders/7/items/12", http.server.takeRequest().url.encodedPath)
@@ -324,7 +272,7 @@ class CoreV1AdaptersTest {
         http.enqueue(200, """{"id":4,"itemId":13,"position":0}""")
         http.enqueue(200, "{}")
         val repository = BinderRepositoryImpl(binders, ApiCaller(http.json))
-        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3")))
+        assertEquals(ReorderResult.PartiallySaved, repository.reorder("7", listOf("4", "3"), 0))
         assertEquals(3, http.server.requestCount)
     }
 
@@ -376,45 +324,15 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun verificationUsesTheReleasedCriteriaAndRereadsTheFoundCard() = runTest {
-        http.enqueue(200, """{"status":"found","id":"c1"}""")
-        http.enqueue(200, card)
-        val result = catalog.verify(
-            ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto("Eevee", "133", "sv3pt5")
-        ).body()!!
-        assertEquals("found", result.verdict)
-        assertEquals("c1", result.matches.single().id)
-        val request = http.server.takeRequest()
-        assertEquals("/catalog/verify", request.url.encodedPath)
-        val body = request.body!!.utf8()
-        assertTrue(body.contains("\"criteria\""))
-        assertTrue(body.contains("\"type\":\"card\""))
-        assertEquals("/catalog/cards/c1", http.server.takeRequest().url.encodedPath)
-    }
-
-    @Test
-    fun absentAndUnavailableVerificationDoNotCreateAnything() = runTest {
-        val request = ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto(
-            "Personal",
-            "7",
-            "sv3pt5"
-        )
-        http.enqueue(200, """{"status":"absent"}""")
-        assertEquals("absent", catalog.verify(request).body()!!.verdict)
-        http.enqueue(200, """{"status":"unavailable"}""")
-        assertEquals("unavailable", catalog.verify(request).body()!!.verdict)
-        assertEquals(2, http.server.requestCount)
-    }
-
-    @Test
     fun binderCreationSendsTheRequiredFalseFlagAndRenameDoesNotOverwriteIt() = runTest {
         http.enqueue(201, """{"id":7,"name":"New","complete":false}""")
-        val name = ca.cstjean.pokeledger.data.binders.remote.BinderNameRequestDto("New")
-        assertEquals("7", binders.createBinder(name).body()!!.id)
+        val create = ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto("New", null)
+        assertEquals("7", binders.createBinder(create).body()!!.id)
         assertTrue(http.server.takeRequest().body!!.utf8().contains("\"complete\":false"))
         http.enqueue(200, """{"id":7,"name":"New","complete":true}""")
         http.enqueue(200, "[]")
-        assertTrue(binders.renameBinder("7", name).isSuccessful)
+        val update = ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto("New", null, 0)
+        assertTrue(binders.updateBinder("7", update).isSuccessful)
         val rename = http.server.takeRequest()
         assertEquals("PUT", rename.method)
         assertFalse(rename.body!!.utf8().contains("complete"))
@@ -471,7 +389,7 @@ class CoreV1AdaptersTest {
     @Test
     fun realServicesDoNotPersistTheInventoryInTheSimulatedStore() = runTest {
         val remote = retrofit.create<InventoryApi>()
-        val real = CoreV1InventoryApi(remote, remote, simulation.server, retrofit.create())
+        val real = CoreV1InventoryApi(remote, remote, simulation.server)
         val before = simulation.storage.read()
         http.enqueue(200, page(item(), 1))
         assertEquals(1, real.listItems(1, 10).body()!!.items.size)
@@ -501,5 +419,35 @@ class CoreV1AdaptersTest {
         assertEquals("real-card", result.body()!!.targets.single().card.id)
         assertEquals(0, result.body()!!.targets.single().owned)
         assertEquals(2, http.server.requestCount)
+    }
+
+    @Test
+    fun numberOnlyScan_asksBothNumberForms_andDoesNotInventAPrintedDenominator() = runTest {
+        http.enqueue(200, page(card, 1))
+        http.enqueue(200, page(card, 1))
+        val response = catalog.matchCards(
+            ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto(collectorNumber = "0133/165"),
+            1,
+            10
+        ).body()!!
+        assertEquals(1, response.total)
+        assertEquals(null, response.items.single().printedTotal)
+        // Core compares the number as stored: both forms are asked, the same card counts once.
+        assertEquals("0133", http.server.takeRequest().url.queryParameter("number"))
+        assertEquals("133", http.server.takeRequest().url.queryParameter("number"))
+        assertEquals(2, http.server.requestCount)
+    }
+
+    @Test
+    fun coreTotals_areNotPresentedAsPrintedCardNumbers() = runTest {
+        http.enqueue(200, card)
+        assertEquals(null, catalog.card("c1").body()!!.printedTotal)
+        http.enqueue(200, page(card, 1))
+        assertEquals(
+            null,
+            catalog.cards(page = 1, pageSize = 100).body()!!.items.single().printedTotal
+        )
+        http.enqueue(200, page(item(), 1))
+        assertEquals(null, inventory.listItems(1, 100).body()!!.items.single().card.printedTotal)
     }
 }

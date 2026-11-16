@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.catalog.mock
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.PokemonDto
+import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
 
 /**
  * The one simulated catalog, shared by every mock (catalogue, inventory, goals). Identifiers follow the
@@ -29,6 +30,7 @@ object MockCatalogData {
     const val SET_SCARLET_VIOLET = "sv1"
     const val SET_PROMOS = "svp"
     const val SET_UNSUPPORTED = "unsupported"
+    const val SET_EMPTY = "me1"
 
     /** Holds the failure scenarios only: never listed, never offered as an extension. */
     const val SET_SCENARIOS = "mock"
@@ -42,9 +44,21 @@ object MockCatalogData {
     val SECRET_RARITIES = setOf("Special Illustration Rare", "Hyper Rare", "Rare Secret")
 
     val sets: List<CardSetDto> = listOf(
-        CardSetDto(SET_151, "151", printedTotal = 165),
-        CardSetDto(SET_PRISMATIC, "Prismatic Evolutions", printedTotal = 131),
-        CardSetDto(SET_SCARLET_VIOLET, "Scarlet & Violet", printedTotal = 198),
+        CardSetDto(SET_151, "151", printedTotal = 165, releaseDate = "2023-09-22"),
+        CardSetDto(
+            SET_PRISMATIC,
+            "Prismatic Evolutions",
+            printedTotal = 131,
+            releaseDate = "2025-01-17"
+        ),
+        CardSetDto(
+            SET_SCARLET_VIOLET,
+            "Scarlet & Violet",
+            printedTotal = 198,
+            releaseDate = "2023-03-31"
+        ),
+        // No card imported, and the same date as Prismatic Evolutions: an empty extension, ties by name (O1.1).
+        CardSetDto(SET_EMPTY, "Mega Evolution", printedTotal = 132, releaseDate = "2025-01-17"),
         CardSetDto(SET_PROMOS, "Black Star Promos"),
         CardSetDto(SET_UNSUPPORTED, "Unsupported Set", supported = false)
     )
@@ -81,7 +95,8 @@ object MockCatalogData {
             supertype = supertype,
             nationalPokedexNumbers = listOfNotNull(pokedex),
             evolvesFrom = evolvesFrom,
-            availableFinishes = finishes
+            availableFinishes = finishes,
+            isSecret = rarity in SECRET_RARITIES
         )
     }
 
@@ -188,7 +203,4 @@ object MockCatalogData {
     fun find(id: String): CatalogCardDto? = cards.firstOrNull { it.id == id }
 
     fun CatalogCardDto.isSecret() = rarity in SECRET_RARITIES
-
-    /** The verification id the simulated verification gives for [name]; the creation checks it. */
-    fun verificationIdFor(name: String) = "mock-absent-${name.trim().lowercase()}"
 }

@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 
 /** The photo of the scan in the details step (P2A26E1-147): a choice, then a clear failure if it is not saved. */
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class AddCardScanPhotoScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

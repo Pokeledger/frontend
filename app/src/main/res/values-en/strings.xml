@@ -69,19 +69,24 @@
 
     <!-- Profile customization (P2A26E1-71). -->
     <string name="profile_title">My profile</string>
-    <string name="profile_back">‹ More</string>
     <string name="profile_loading">Loading profile…</string>
-    <string name="profile_private_heading">Account information</string>
-    <string name="profile_email">Email</string>
+    <string name="profile_account_heading">Account</string>
     <string name="profile_username">Username</string>
-    <string name="profile_public_heading">Editable information</string>
-    <string name="profile_empty">No profile details yet.</string>
-    <string name="profile_display_name">Display name</string>
-    <string name="profile_bio">Bio</string>
-    <string name="profile_not_set">Not set</string>
-    <string name="profile_name_limit">Up to %1$d characters.</string>
-    <string name="profile_bio_limit">Up to %1$d characters.</string>
-    <string name="profile_error_too_long">This value exceeds the allowed length.</string>
+    <string name="profile_id">Profile ID</string>
+    <string name="profile_id_hint">Give this ID to someone so they can send you a friend request.</string>
+    <string name="profile_copy_id">Copy my ID</string>
+    <string name="profile_visibility_heading">Visibility</string>
+    <string name="profile_visibility">Profile</string>
+    <string name="profile_visibility_private">Private</string>
+    <string name="profile_visibility_public">Public</string>
+    <string name="profile_visibility_private_explanation">Only your friends see your profile and your trade offers.</string>
+    <string name="profile_visibility_public_explanation">Every account sees your profile and your trade offers.</string>
+    <string name="profile_contact_heading">Contact after a trade</string>
+    <string name="profile_contact_message">Contact message</string>
+    <string name="profile_contact_explanation">Optional. Shown only to the other participant of an accepted proposal, never on your profile, your offers or to your friends. It disappears if the proposal is cancelled.</string>
+    <string name="profile_contact_limit">%1$d / %2$d characters</string>
+    <string name="profile_not_set">None</string>
+    <string name="profile_error_too_long">Up to %1$d characters.</string>
     <string name="profile_edit">Edit</string>
     <string name="profile_save">Save</string>
     <string name="profile_saving">Saving…</string>
@@ -90,6 +95,7 @@
     <string name="profile_error_network">Couldn’t reach the server. Your changes are still here.</string>
     <string name="profile_error_session">Your session expired. Sign in again.</string>
     <string name="profile_error_rejected">The server rejected these changes. Check the fields and try again.</string>
+    <string name="profile_error_conflict">The profile was changed elsewhere (another phone). Here is the current version: redo your changes if needed.</string>
     <string name="profile_error_server">The profile could not be loaded or saved. Try again.</string>
     <string name="profile_retry">Try again</string>
     <string name="profile_retry_save">Retry save</string>
@@ -196,7 +202,7 @@
     <string name="card_binder_search">Search for a binder</string>
     <string name="card_binder_searching">Searching…</string>
     <string name="card_binder_no_match">No binder matches this search.</string>
-    <string name="card_binder_error_already_in">This copy is already in this binder. Nothing changed.</string>
+    <string name="card_binder_error_already_in">This card is already in this binder, in this finish or another. Nothing changed.</string>
     <string name="card_binder_error_possession_gone">This copy is no longer in your collection. Nothing changed.</string>
     <string name="card_binder_error_binder_gone">This binder no longer exists. Nothing changed.</string>
     <string name="binders_title">My binders</string>
@@ -208,11 +214,11 @@
         <item quantity="one">%d card</item>
         <item quantity="other">%d cards</item>
     </plurals>
-    <string name="binders_rename">Rename</string>
+    <string name="binders_rename">Edit (name, colour)</string>
     <string name="binders_delete">Delete</string>
     <string name="binders_actions">Actions for binder %1$s</string>
     <string name="binders_new_title">New binder</string>
-    <string name="binders_rename_title">Rename the binder</string>
+    <string name="binders_rename_title">Edit the binder</string>
     <string name="binders_name_label">Binder name</string>
     <string name="binders_name_hint">%1$d characters at most</string>
     <string name="binders_name_required">Give the binder a name.</string>
@@ -247,7 +253,6 @@
     <string name="binder_saving">Saving…</string>
     <string name="binder_move_up">Move the card up</string>
     <string name="binder_move_down">Move the card down</string>
-    <string name="binder_drag_handle">Handle to move the card</string>
     <string name="binder_remove">Remove</string>
     <string name="binder_remove_card">Remove %1$s from the binder</string>
     <string name="binder_remove_title">Remove from the binder?</string>
@@ -310,8 +315,6 @@
     <string name="add_search_empty">No catalog card matches this search.</string>
     <string name="add_search_more">Show more</string>
     <string name="add_pick_card">Choose %1$s</string>
-    <string name="add_manual_prompt">Is your card not in the list?</string>
-    <string name="add_manual_button">Enter a card that is not in the catalog</string>
 
     <!-- Adding: finish and quantity. -->
     <string name="add_details_title">Add to my collection</string>
@@ -331,22 +334,6 @@
     <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
-    <string name="manual_title">Card not in the catalog</string>
-    <string name="manual_notice">This is a personal card: it is not validated by Cardex and belongs to no official set.</string>
-    <string name="manual_label_name">Card name</string>
-    <string name="manual_label_number">Collector number (optional)</string>
-    <string name="manual_hint_number">As printed on the card, for example 133/165</string>
-    <string name="manual_label_category">Category</string>
-    <string name="manual_label_rarity">Rarity (optional)</string>
-    <string name="manual_submit">Verify and continue</string>
-    <string name="manual_checking">Verifying…</string>
-    <string name="manual_error_required">The card name is required.</string>
-    <string name="manual_error_too_long">Too long: %1$d characters at most.</string>
-    <string name="manual_error_invalid">This value is not accepted.</string>
-    <string name="manual_found_title">This card exists in the catalog</string>
-    <string name="manual_found_message">Choose it instead of creating a personal card.</string>
-    <string name="manual_unavailable">The catalog is not answering right now: we cannot tell whether this card is listed. Try again later.</string>
-    <string name="manual_verification_expired">The verification has expired. Verify the card again.</string>
     <string name="register_sign_in">Already have an account? Sign in</string>
 
     <!-- Sign-in (P2A26E1-68). -->
@@ -401,7 +388,7 @@
     <string name="scan_reading">Reading the card…</string>
     <string name="scan_matching">Looking for matches…</string>
     <string name="scan_problem_no_text">No readable text. The picture may be blurred or too dark: try again, or search for the card by hand.</string>
-    <string name="scan_problem_unreadable">The card name could not be read. Try again, or search for the card by hand.</string>
+    <string name="scan_problem_unreadable">Neither the card name nor the collector number could be read. Try again, or search for the card by hand.</string>
     <string name="scan_problem_capture_failed">The reading was interrupted. Try again, or search for the card by hand.</string>
     <string name="scan_problem_camera_unavailable">The camera is not available right now. Search for the card by hand.</string>
     <string name="scan_reading_label">Read on the card (please check)</string>
@@ -575,7 +562,6 @@
     <string name="history_order_newest">Newest first</string>
     <string name="history_order_oldest">Oldest first</string>
     <string name="history_empty_filtered_message">No event of this type yet.</string>
-    <string name="history_back">Back</string>
     <string name="history_loading">Loading history…</string>
     <string name="history_loading_more">Loading more…</string>
     <string name="history_empty_title">No events</string>
@@ -627,24 +613,232 @@
     <string name="inventory_export_write_error">Could not save the file. Try again.</string>
     <string name="inventory_export_picker_error">The document picker is unavailable. Try again.</string>
     <string name="binder_order_partial">The order may have been partially saved. The binder is reloaded before another attempt.</string>
-    <string name="manual_verification_set_hint">This set is only used to check the catalog. Your personal card will not belong to an official set.</string>
-    <string name="manual_verification_set">Set to check</string>
-    <string name="manual_reload_sets">Reload sets</string>
-    <string name="manual_loading_sets">Loading…</string>
-    <string name="manual_set_required">Choose a set to check the catalog.</string>
     <string name="category_unknown">Not provided</string>
     <string name="recovery_demo_notice">Demo flow: it does not change the password of your server account.</string>
     <string name="more_local_photos_notice">Personal photos currently stay on this phone. Goals, history and export are still demos.</string>
-    <string name="manual_label_number_required">Collector number</string>
-    <string name="manual_number_required">The collector number is required.</string>
     <string name="filter_pokemon_number">National Pokédex number</string>
     <string name="filter_set_search">Search for an expansion</string>
     <string name="filter_set_all">Entire catalogue</string>
     <string name="filter_set_clear_search">Clear search</string>
-    <string name="history_demo_notice">Demo data — simulated history.</string>
     <string name="local_backend_title">Development server</string>
     <string name="local_backend_rationale">This development build uses a local server. Allow local network access to connect to it.</string>
     <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
     <string name="local_backend_settings">Open settings</string>
     <string name="local_backend_allow">Allow local network access</string>
+    <!-- Trades, friends (N3, docs/api/trades-contract.md) -->
+    <string name="tab_trades">Trades</string>
+    <string name="trades_title">Trades</string>
+    <string name="trades_busy">Sending…</string>
+    <string name="trades_loading">Loading…</string>
+    <string name="trade_more">Show more</string>
+    <string name="trades_section_offers">Offers</string>
+    <string name="trades_section_mine">My offers</string>
+    <string name="trades_section_proposals">Proposals</string>
+    <string name="trades_search">Card name</string>
+    <string name="trades_wishlist_filter">My wishlist</string>
+    <string name="trades_new_offer">+ New offer</string>
+    <string name="trades_offers_empty_title">No offers</string>
+    <string name="trades_offers_empty">No visible offer matches. Offers of a private profile are only visible to its friends.</string>
+    <string name="trades_mine_explanation">Your offers follow the visibility of your profile. Publishing an offer removes no card from your inventory.</string>
+    <string name="trades_mine_empty_title">No offers published</string>
+    <string name="trades_mine_empty">Nothing is published automatically. Tap “+ New offer” to offer a card.</string>
+    <string name="trades_received">Received</string>
+    <string name="trades_sent">Sent</string>
+    <string name="trades_proposals_empty_title">No proposals</string>
+    <string name="trades_proposals_empty">Proposals made on offers show here, for their two participants only.</string>
+    <string name="trades_quantity">Quantity</string>
+    <string name="trade_profile_line">%1$s · %2$s</string>
+    <string name="trade_open_profile">View profile</string>
+    <string name="trade_error_invalid">Check the quantity or the ID typed.</string>
+    <string name="trade_error_not_found">Not found, or not visible to your account.</string>
+    <string name="trade_error_already_friends">You are already friends, or a request is already pending.</string>
+    <string name="trade_error_offer_unavailable">This offer is no longer available for this quantity.</string>
+    <string name="trade_error_conflict">Changed meanwhile (another phone). The current version is shown.</string>
+    <string name="trade_error_transition">This proposal no longer allows this action. Its current state is shown.</string>
+    <string name="trade_error_contact">The contact is not available for this proposal.</string>
+    <string name="offer_title">Trade offer</string>
+    <string name="offer_mine">My offer</string>
+    <string name="offer_quantity_badge">%1$s ×%2$d</string>
+    <string name="offer_open_card">Card details</string>
+    <string name="offer_finish">Finish</string>
+    <string name="offer_quantity">Copies offered</string>
+    <string name="offer_status">Status</string>
+    <string name="offer_owner">Offered by</string>
+    <string name="offer_status_active">Active</string>
+    <string name="offer_status_withdrawn">Withdrawn</string>
+    <string name="offer_status_unavailable">Unavailable</string>
+    <string name="offer_redacted">Only the card, its finish and the quantity offered are shared: not your inventory, not your photos.</string>
+    <string name="offer_propose_explanation">Proposing commits to no transfer: if the proposal is accepted, you will each see the other’s contact message.</string>
+    <string name="offer_propose">Propose a trade</string>
+    <string name="offer_proposed_without_cards">Proposal sent, but the server did not attach your cards in return. Do not send it again: follow it in Proposals › Sent.</string>
+    <string name="offer_proposed_done">Proposal sent. Follow it in Proposals › Sent.</string>
+    <string name="offer_save_quantity">Save quantity</string>
+    <string name="offer_changed_done">Quantity saved.</string>
+    <string name="offer_withdraw">Withdraw offer</string>
+    <string name="offer_withdraw_title">Withdraw this offer?</string>
+    <string name="offer_withdraw_text">It will no longer be visible. Your cards stay in your inventory.</string>
+    <string name="offer_withdrawn_done">Offer withdrawn. Your cards stay in your inventory.</string>
+    <string name="new_offer_title">New offer</string>
+    <string name="new_offer_pick">Choose the copy to offer. Personal cards cannot be offered.</string>
+    <string name="new_offer_search">Search my inventory</string>
+    <string name="new_offer_empty">No card of your inventory matches.</string>
+    <string name="new_offer_local_refused">Personal card: cannot be offered.</string>
+    <string name="new_offer_quantity_hint">You own %1$d in this finish.</string>
+    <string name="new_offer_explanation">The offer follows the visibility of your profile. Nothing is removed from your inventory.</string>
+    <string name="new_offer_publish">Publish offer</string>
+    <string name="new_offer_other">Choose another card</string>
+    <string name="proposal_title">Proposal</string>
+    <string name="proposal_from">From %1$s</string>
+    <string name="proposal_to">To %1$s</string>
+    <string name="proposal_quantity">Copies requested: %1$d</string>
+    <string name="proposal_status">Status</string>
+    <string name="proposal_requester">Requested by</string>
+    <string name="proposal_owner">Offer by</string>
+    <string name="proposal_quantity_label">Copies requested</string>
+    <string name="proposal_offer">Offer</string>
+    <string name="proposal_open_offer">View offer</string>
+    <string name="proposal_offer_hidden">The offer is no longer visible to your account.</string>
+    <string name="proposal_no_stock_change">No quantity of your inventory is changed by a proposal, accepted or not. The trade in person is settled between you.</string>
+    <string name="proposal_status_pending">Pending</string>
+    <string name="proposal_status_accepted">Accepted</string>
+    <string name="proposal_status_rejected">Declined</string>
+    <string name="proposal_status_cancelled">Cancelled</string>
+    <string name="proposal_status_completed">Completed</string>
+    <string name="proposal_accept">Accept</string>
+    <string name="proposal_reject">Decline</string>
+    <string name="proposal_cancel">Cancel proposal</string>
+    <string name="proposal_accept_title">Accept this proposal?</string>
+    <string name="proposal_accept_text">You and the other participant will see your contact messages. Your inventory is not changed.</string>
+    <string name="proposal_reject_title">Decline this proposal?</string>
+    <string name="proposal_reject_text">The other participant will see it was declined. Your offer stays active.</string>
+    <string name="proposal_cancel_title">Cancel this proposal?</string>
+    <string name="proposal_cancel_text">If it was accepted, the contact messages will no longer be visible. No inventory is changed.</string>
+    <string name="proposal_contact_title">Contact</string>
+    <string name="proposal_contact_explanation">Visible to both participants while the proposal stays accepted.</string>
+    <string name="proposal_contact_none">No contact message given.</string>
+    <string name="public_profile_title">Profile</string>
+    <string name="public_profile_no_contact">The contact message is never shown on a profile.</string>
+    <string name="public_profile_missing">This profile does not exist or is not visible to your account.</string>
+    <string name="more_friends">Friends</string>
+    <string name="friends_title">Friends</string>
+    <string name="friends_add_heading">Add a friend</string>
+    <string name="friends_add_explanation">Type the profile ID the person gave you (More › Profile). There is no search by name.</string>
+    <string name="friends_send">Send request</string>
+    <string name="friends_add">Add as friend</string>
+    <string name="friends_request_sent">Request sent</string>
+    <string name="friends_incoming">Requests received</string>
+    <string name="friends_incoming_empty">No request received.</string>
+    <string name="friends_outgoing">Requests sent</string>
+    <string name="friends_outgoing_empty">No pending request.</string>
+    <string name="friends_pending">Pending</string>
+    <string name="friends_accept">Accept</string>
+    <string name="friends_reject">Decline</string>
+    <string name="friends_list">My friends</string>
+    <string name="friends_no_contact">Your friends see your private profile and your offers, never your contact message.</string>
+    <string name="friends_empty">No friends yet.</string>
+    <string name="friends_remove">Remove</string>
+    <string name="friends_remove_title">Remove this friend?</string>
+    <string name="friends_remove_text">%1$s will no longer see your private profile or your offers, and you will no longer see theirs.</string>
+    <string name="friends_accepted_done">Request accepted.</string>
+    <string name="friends_rejected_done">Request declined.</string>
+    <string name="friends_removed_done">Friend removed.</string>
+    <!-- O1 catalogue -->
+    <string name="rarity_secret">Secret</string>
+    <string name="catalogue_sort_recent">Newest</string>
+    <string name="catalogue_sort_name">A → Z</string>
+    <string name="catalogue_set_released">Released %1$s</string>
+    <string name="catalogue_set_date_unknown">Release date unknown</string>
+    <!-- O3 / N1 binders -->
+    <string name="binder_error_conflict">This binder was changed elsewhere (another phone). Its current version is shown.</string>
+    <string name="binder_color_label">Colour</string>
+    <string name="binder_color_default">Default colour</string>
+    <string-array name="binder_color_names">
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Amber</item>
+        <item>Green</item>
+        <item>Teal</item>
+        <item>Blue</item>
+        <item>Indigo</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Brown</item>
+    </string-array>
+    <!-- A4 language -->
+    <string name="more_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
+    <!-- N2 import and statistics -->
+    <string name="import_open">Import</string>
+    <string name="import_title">Import a CSV</string>
+    <string name="import_close">Close</string>
+    <string name="import_explanation">CSV file in the PokeLedger export format (pokeledger_csv_v1), 1 MiB and 10,000 lines at most. A preview comes first: nothing is added before “Confirm import”.</string>
+    <string name="import_choose">Choose a file</string>
+    <string name="import_choose_other">Choose another file</string>
+    <string name="import_file">File: %1$s</string>
+    <string name="import_previewing">Reading the file…</string>
+    <string name="import_summary">%1$d lines recognized (%2$d copies to add) · %3$d not recognized · %4$d invalid</string>
+    <string name="import_cumulative">The import adds copies to your inventory; it neither replaces nor removes anything. Refused lines are ignored.</string>
+    <string name="import_confirm">Confirm import</string>
+    <string name="import_confirming">Importing…</string>
+    <string name="import_done">Import done: %1$d copies added, %2$d new cards, %3$d completed, %4$d lines ignored. It shows once in the history.</string>
+    <string name="import_preview_again">Preview again</string>
+    <string name="import_line">Line %1$d</string>
+    <string name="import_row_change">+%1$d: %2$d → %3$d</string>
+    <string name="import_row_unrecognized">Not recognized: %1$s</string>
+    <string name="import_row_invalid">Invalid: %1$s</string>
+    <string name="import_reason_card">card unknown to PokeLedger</string>
+    <string name="import_reason_finish">unknown finish</string>
+    <string name="import_reason_finish_unavailable">finish that does not exist for this card</string>
+    <string name="import_reason_quantity">invalid quantity</string>
+    <string name="import_reason_columns">missing columns</string>
+    <string name="import_reason_other">refused by the server</string>
+    <string name="import_problem_too_large">The file is over 1 MiB or 10,000 lines.</string>
+    <string name="import_problem_unsupported">This file format is not accepted.</string>
+    <string name="import_problem_invalid">The file cannot be read: check the CSV header.</string>
+    <string name="import_problem_stale">Your inventory changed since the preview. Preview again before confirming.</string>
+    <string name="import_problem_partial">The import stopped partway: some cards may have been added. Check your inventory before importing this file again, or those cards would be added twice.</string>
+    <string name="import_problem_expired">The preview expired. Preview again before confirming.</string>
+    <string name="import_problem_unreadable">The file could not be read on the phone.</string>
+    <string name="more_statistics">Statistics</string>
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_copies">Copies</string>
+    <string name="statistics_distinct">Different cards</string>
+    <string name="statistics_references">Cards and finishes</string>
+    <string name="statistics_duplicates">Duplicates</string>
+    <string name="statistics_by_rarity">By rarity</string>
+    <string name="statistics_rarity_line">%1$d copies · %2$d cards</string>
+    <string name="statistics_rarity_unknown">Unknown rarity</string>
+    <string name="statistics_empty">No card matches.</string>
+    <string name="statistics_sets">Completion by set</string>
+    <string name="statistics_sets_rule">Provisional rule: a card counts from one copy; secret cards apart; personal cards out of completion.</string>
+    <string name="statistics_sets_unknown">Completion unavailable: the total number of cards of these sets is not known.</string>
+    <string name="statistics_base">Base cards</string>
+    <string name="statistics_secret">Secret</string>
+    <string name="statistics_progress">%1$s: %2$d of %3$d</string>
+    <!-- More, layout -->
+    <string name="more_section_account">Account</string>
+    <string name="more_section_collection">Collection</string>
+    <string name="more_section_preferences">Preferences</string>
+    <string name="more_profile_hint">Visibility, ID and contact message</string>
+    <string name="more_friends_hint">Requests received, sent and friends</string>
+    <string name="more_history_hint">Additions, removals, corrections and imports</string>
+    <string name="more_statistics_hint">Copies, rarities and completion</string>
+    <string name="more_valuation_hint">Estimate of what your cards are worth</string>
+    <string name="more_theme">Theme</string>
+    <string name="more_theme_soon">Eevee · more themes coming soon</string>
+    <string name="goal_set_search">Search a set</string>
+    <string name="goal_set_search_empty">No set matches.</string>
+    <string name="action_back">Back</string>
+    <string name="photo_crop_title">Crop photo</string>
+    <string name="photo_crop_zoom">Zoom</string>
+    <string name="photo_crop_horizontal">Horizontal position</string>
+    <string name="photo_crop_vertical">Vertical position</string>
+    <string name="photo_crop_save">Use this crop</string>
+    <string name="proposal_choose_inventory_cards">Choose from my inventory</string>
+    <string name="proposal_available">Available: %1$d</string>
+    <string name="proposal_remove_card">Remove this card</string>
+    <string name="proposal_cards_in_return">Cards offered in return</string>
+    <string name="proposal_add_card">Add to proposal</string>
 </resources>

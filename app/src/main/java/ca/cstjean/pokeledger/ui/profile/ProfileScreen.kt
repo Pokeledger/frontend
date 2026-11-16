@@ -7,26 +7,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
-import ca.cstjean.pokeledger.domain.profile.Profile
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.ProfileField
 import ca.cstjean.pokeledger.domain.profile.ProfileFieldError
 import ca.cstjean.pokeledger.domain.profile.ProfileRules
+import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 
 @Composable
 fun ProfileScreen(state: ProfileUiState, actions: ProfileActions) {
@@ -36,10 +44,7 @@ fun ProfileScreen(state: ProfileUiState, actions: ProfileActions) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 16.dp)
     ) {
-        TextButton(onClick = actions.onBack) {
-            Text(stringResource(R.string.profile_back))
-        }
-        ScreenTitle(stringResource(R.string.profile_title))
+        ScreenTitle(stringResource(R.string.profile_title), onBack = actions.onBack)
         when {
             state.profile != null -> ProfileContent(state, actions)
             state.isLoading -> LoadingProfile()
@@ -66,7 +71,11 @@ private fun ProfileContent(state: ProfileUiState, actions: ProfileActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AccountInformation(checkNotNull(state.profile))
-        ProfileDetails(state, actions)
+        if (state.isEditing) {
+            ProfileEditor(state, actions)
+        } else {
+            ProfileReadOnly(checkNotNull(state.profile), state, actions)
+        }
         if (state.failure != null) {
             FailureMessage(state.failure, actions.onRetry, saving = state.isEditing)
         }
@@ -81,76 +90,92 @@ private fun ProfileContent(state: ProfileUiState, actions: ProfileActions) {
 }
 
 @Composable
-private fun AccountInformation(profile: Profile) {
-    Text(
-        stringResource(R.string.profile_private_heading),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold
-    )
-    profile.email?.let {
-        ReadOnlyField(stringResource(R.string.profile_email), it, ProfileTags.EMAIL)
-    }
+private fun AccountInformation(profile: OwnProfile) {
+    val clipboard = LocalClipboardManager.current
+    Heading(R.string.profile_account_heading)
     ReadOnlyField(stringResource(R.string.profile_username), profile.username, ProfileTags.USERNAME)
+    ReadOnlyField(stringResource(R.string.profile_id), profile.id, ProfileTags.PROFILE_ID)
+    Text(stringResource(R.string.profile_id_hint), style = MaterialTheme.typography.bodySmall)
+    SecondaryPill(
+        onClick = { clipboard.setText(AnnotatedString(profile.id)) },
+        modifier = Modifier.testTag(ProfileTags.COPY_ID)
+    ) {
+        Text(stringResource(R.string.profile_copy_id))
+    }
 }
 
 @Composable
-private fun ProfileDetails(state: ProfileUiState, actions: ProfileActions) {
-    Text(
-        stringResource(R.string.profile_public_heading),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 8.dp)
+private fun ProfileReadOnly(profile: OwnProfile, state: ProfileUiState, actions: ProfileActions) {
+    Heading(R.string.profile_visibility_heading)
+    ReadOnlyField(
+        stringResource(R.string.profile_visibility),
+        stringResource(profile.visibility.label()),
+        ProfileTags.VISIBILITY
     )
-    if (state.isEmpty && !state.isEditing) {
-        Text(stringResource(R.string.profile_empty), modifier = Modifier.testTag("profile_empty"))
-    }
-    if (state.isEditing) {
-        ProfileEditor(state, actions)
-    } else {
-        ProfileReadOnly(state, actions)
+    Text(
+        stringResource(profile.visibility.explanation()),
+        style = MaterialTheme.typography.bodySmall
+    )
+    Heading(R.string.profile_contact_heading)
+    ReadOnlyField(
+        stringResource(R.string.profile_contact_message),
+        profile.contactMessage ?: stringResource(R.string.profile_not_set),
+        ProfileTags.CONTACT_MESSAGE
+    )
+    Text(
+        stringResource(R.string.profile_contact_explanation),
+        style = MaterialTheme.typography.bodySmall
+    )
+    SecondaryPill(
+        onClick = actions.onEdit,
+        enabled = !state.isLoading,
+        modifier = Modifier.fillMaxWidth().testTag(ProfileTags.EDIT)
+    ) {
+        Text(stringResource(R.string.profile_edit))
     }
 }
 
 @Composable
 private fun ProfileEditor(state: ProfileUiState, actions: ProfileActions) {
-    val nameError = state.fieldErrors[ProfileField.DISPLAY_NAME]
+    Heading(R.string.profile_visibility_heading)
+    Column(modifier = Modifier.selectableGroup()) {
+        ProfileVisibility.entries.forEach { visibility ->
+            VisibilityChoice(
+                visibility = visibility,
+                selected = state.visibility == visibility,
+                enabled = !state.isSaving,
+                onSelect = { actions.onVisibilityChange(visibility) }
+            )
+        }
+    }
+    Heading(R.string.profile_contact_heading)
+    val error = state.fieldErrors[ProfileField.CONTACT_MESSAGE]
+    val length = state.contactMessage.codePointCount(0, state.contactMessage.length)
     OutlinedTextField(
-        value = state.displayName,
-        onValueChange = actions.onDisplayNameChange,
-        label = { Text(stringResource(R.string.profile_display_name)) },
+        value = state.contactMessage,
+        onValueChange = actions.onContactMessageChange,
+        label = { Text(stringResource(R.string.profile_contact_message)) },
         supportingText = {
             Text(
-                nameError.messageOrNull()
-                    ?: stringResource(
-                        R.string.profile_name_limit,
-                        ProfileRules.DISPLAY_NAME_MAX_LENGTH
-                    )
+                error.messageOrNull() ?: stringResource(
+                    R.string.profile_contact_limit,
+                    length,
+                    ProfileRules.CONTACT_MESSAGE_MAX_LENGTH
+                )
             )
         },
-        isError = nameError != null,
-        singleLine = true,
-        enabled = !state.isSaving,
-        modifier = Modifier.fillMaxWidth().testTag(ProfileTags.DISPLAY_NAME)
-    )
-    val bioError = state.fieldErrors[ProfileField.BIO]
-    OutlinedTextField(
-        value = state.bio,
-        onValueChange = actions.onBioChange,
-        label = { Text(stringResource(R.string.profile_bio)) },
-        supportingText = {
-            Text(
-                bioError.messageOrNull()
-                    ?: stringResource(R.string.profile_bio_limit, ProfileRules.BIO_MAX_LENGTH)
-            )
-        },
-        isError = bioError != null,
+        isError = error != null,
         minLines = 3,
-        maxLines = 5,
+        maxLines = 6,
         enabled = !state.isSaving,
-        modifier = Modifier.fillMaxWidth().testTag(ProfileTags.BIO)
+        modifier = Modifier.fillMaxWidth().testTag(ProfileTags.CONTACT_MESSAGE)
+    )
+    Text(
+        stringResource(R.string.profile_contact_explanation),
+        style = MaterialTheme.typography.bodySmall
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        PrimaryPill(
             onClick = actions.onSave,
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f).testTag(ProfileTags.SAVE)
@@ -161,7 +186,7 @@ private fun ProfileEditor(state: ProfileUiState, actions: ProfileActions) {
                 )
             )
         }
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onCancel,
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f).testTag(ProfileTags.CANCEL)
@@ -172,25 +197,52 @@ private fun ProfileEditor(state: ProfileUiState, actions: ProfileActions) {
 }
 
 @Composable
-private fun ProfileReadOnly(state: ProfileUiState, actions: ProfileActions) {
-    val profile = checkNotNull(state.profile)
-    ReadOnlyField(
-        stringResource(R.string.profile_display_name),
-        profile.displayName ?: stringResource(R.string.profile_not_set),
-        ProfileTags.DISPLAY_NAME
-    )
-    ReadOnlyField(
-        stringResource(R.string.profile_bio),
-        profile.bio ?: stringResource(R.string.profile_not_set),
-        ProfileTags.BIO
-    )
-    OutlinedButton(
-        onClick = actions.onEdit,
-        enabled = !state.isLoading,
-        modifier = Modifier.fillMaxWidth().testTag(ProfileTags.EDIT)
+private fun VisibilityChoice(
+    visibility: ProfileVisibility,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onSelect
+            )
+            .padding(vertical = 4.dp)
+            .testTag(
+                if (visibility ==
+                    ProfileVisibility.PUBLIC
+                ) {
+                    ProfileTags.PUBLIC
+                } else {
+                    ProfileTags.PRIVATE
+                }
+            )
     ) {
-        Text(stringResource(R.string.profile_edit))
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Column(modifier = Modifier.padding(start = 8.dp)) {
+            Text(stringResource(visibility.label()), fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(visibility.explanation()),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
+}
+
+@Composable
+private fun Heading(text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -215,25 +267,20 @@ private fun FailureMessage(failure: ProfileFailure?, onRetry: () -> Unit, saving
                     ProfileFailure.NETWORK -> R.string.profile_error_network
                     ProfileFailure.SESSION_EXPIRED -> R.string.profile_error_session
                     ProfileFailure.REJECTED -> R.string.profile_error_rejected
+                    ProfileFailure.CONFLICT -> R.string.profile_error_conflict
                     ProfileFailure.SERVER, null -> R.string.profile_error_server
                 }
             )
         )
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.testTag(ProfileTags.RETRY)
-        ) {
-            Text(
-                stringResource(
-                    if (saving) R.string.profile_retry_save else R.string.profile_retry
+        // After a conflict the current profile is already shown: nothing to retry.
+        if (failure != ProfileFailure.CONFLICT) {
+            PrimaryPill(onClick = onRetry, modifier = Modifier.testTag(ProfileTags.RETRY)) {
+                Text(
+                    stringResource(
+                        if (saving) R.string.profile_retry_save else R.string.profile_retry
+                    )
                 )
-            )
+            }
         }
     }
-}
-
-@Composable
-private fun ProfileFieldError?.messageOrNull(): String? = when (this) {
-    ProfileFieldError.TOO_LONG -> stringResource(R.string.profile_error_too_long)
-    null -> null
 }

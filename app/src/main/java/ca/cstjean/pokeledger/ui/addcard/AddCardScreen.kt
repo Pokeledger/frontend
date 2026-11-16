@@ -40,7 +40,6 @@ object AddCardTags {
     const val SEARCH_RETRY = "add_search_retry"
     const val EMPTY = "add_empty"
     const val MORE = "add_more"
-    const val MANUAL_OPEN = "add_manual_open"
     const val CHANGE_CARD = "add_change_card"
     const val QUANTITY = "add_quantity"
     const val MINUS = "add_minus"
@@ -51,20 +50,8 @@ object AddCardTags {
     const val PHOTO_FAILURE = "add_photo_failure"
     const val PHOTO_RETRY = "add_photo_retry"
     const val PHOTO_SKIP = "add_photo_skip"
-    const val MANUAL_NOTICE = "manual_notice"
-    const val MANUAL_NAME = "manual_name"
-    const val MANUAL_NUMBER = "manual_number"
-    const val MANUAL_RARITY = "manual_rarity"
-    const val MANUAL_SUBMIT = "manual_submit"
-    const val MANUAL_FAILURE = "manual_failure"
-    const val MANUAL_UNAVAILABLE = "manual_unavailable"
-    const val MANUAL_FOUND = "manual_found"
 
     fun card(id: String) = "add_card_$id"
-
-    fun match(id: String) = "manual_match_$id"
-
-    fun category(category: CardCategory) = "manual_category_${category.apiValue}"
 }
 
 /** What the scan hands to the add flow: a candidate the user picked, or the name to search by hand. */
@@ -84,7 +71,6 @@ data class AddCardActions(
     val onSearch: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onSelectCard: (CatalogCard) -> Unit = {},
-    val onOpenManual: () -> Unit = {},
     val onSelectFinish: (Finish) -> Unit = {},
     val onQuantityChange: (String) -> Unit = {},
     val onIncrease: () -> Unit = {},
@@ -92,14 +78,7 @@ data class AddCardActions(
     val onConfirm: () -> Unit = {},
     val onUseScanPhotoChange: (Boolean) -> Unit = {},
     val onRetryPhoto: () -> Unit = {},
-    val onSkipPhoto: () -> Unit = {},
-    val onManualNameChange: (String) -> Unit = {},
-    val onManualNumberChange: (String) -> Unit = {},
-    val onManualRarityChange: (String) -> Unit = {},
-    val onManualCategoryChange: (CardCategory) -> Unit = {},
-    val onManualSetChange: (String) -> Unit = {},
-    val onReloadManualSets: () -> Unit = {},
-    val onSubmitManual: () -> Unit = {}
+    val onSkipPhoto: () -> Unit = {}
 )
 
 /**
@@ -131,7 +110,6 @@ fun AddCardRoute(
             onSearch = viewModel::search,
             onLoadMore = viewModel::loadMore,
             onSelectCard = viewModel::selectCard,
-            onOpenManual = viewModel::openManual,
             onSelectFinish = viewModel::selectFinish,
             onQuantityChange = viewModel::onQuantityChange,
             onIncrease = viewModel::increaseQuantity,
@@ -139,14 +117,7 @@ fun AddCardRoute(
             onConfirm = viewModel::confirm,
             onUseScanPhotoChange = viewModel::onUseScanPhotoChange,
             onRetryPhoto = viewModel::retryPhoto,
-            onSkipPhoto = viewModel::skipPhoto,
-            onManualNameChange = viewModel::onManualNameChange,
-            onManualNumberChange = viewModel::onManualNumberChange,
-            onManualRarityChange = viewModel::onManualRarityChange,
-            onManualCategoryChange = viewModel::onManualCategoryChange,
-            onManualSetChange = viewModel::onManualSetChange,
-            onReloadManualSets = viewModel::loadManualSets,
-            onSubmitManual = viewModel::submitManual
+            onSkipPhoto = viewModel::skipPhoto
         )
     )
 }
@@ -156,7 +127,6 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
     val title = when (state.step) {
         AddStep.SEARCH -> R.string.add_search_title
         AddStep.DETAILS -> R.string.add_details_title
-        AddStep.MANUAL -> R.string.manual_title
     }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -168,17 +138,24 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // No « Retour »: Android's back (gesture or button) goes back a step, then leaves.
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
-            )
+            // « ‹ » does what Android's back does: back a step, then leaves.
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                ca.cstjean.pokeledger.ui.common.BackPill(
+                    actions.onBack,
+                    Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             when (state.step) {
                 AddStep.SEARCH -> SearchStep(state, actions)
                 AddStep.DETAILS -> DetailsStep(state, actions)
-                AddStep.MANUAL -> ManualStep(state.manual, actions)
             }
         }
     }

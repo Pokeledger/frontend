@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.data.inventory
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.StoredPossession
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
@@ -165,8 +166,8 @@ class MockInventoryListingTest {
                 setName = null,
                 isLocal = true
             )
+            data.possessions += StoredPossession("legacy", "mine", "normal", 1)
         }
-        api.addItem(AddItemRequestDto("mine", "normal", 1))
 
         assertEquals("mine", list(sort = "set").last().card.id)
         assertEquals("mine", list(sort = "name").first().card.id)

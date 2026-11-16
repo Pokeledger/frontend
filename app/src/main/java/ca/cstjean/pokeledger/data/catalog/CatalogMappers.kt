@@ -7,8 +7,6 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 
 // Missing categories stay unknown; unknown finishes are ignored.
 internal fun CatalogCardDto.toDomain(): CatalogCard {
@@ -32,27 +30,15 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         setId = setId,
         pokedexNumbers = nationalPokedexNumbers,
         imageUrl = imageSmall?.takeIf { it.startsWith("https://") },
-        evolvesFrom = evolvesFrom?.trim()?.ifEmpty { null }
+        evolvesFrom = evolvesFrom?.trim()?.ifEmpty { null },
+        isSecret = isSecret
     )
 }
 
-internal fun CardSetDto.toDomain() = CardSet(id = id, name = name, supported = supported)
-
-/** First error of each personal-card field in a 400 answer; codes the app does not know are INVALID. */
-internal fun ApiErrorDto.localCardErrors(): Map<LocalCardField, LocalCardError> = buildMap {
-    errors.forEach { fieldError ->
-        val field = when (fieldError.field) {
-            "name" -> LocalCardField.NAME
-            "collectorNumber" -> LocalCardField.COLLECTOR_NUMBER
-            "rarity" -> LocalCardField.RARITY
-            else -> return@forEach
-        }
-        if (field !in this) {
-            put(
-                field,
-                LocalCardError.entries.firstOrNull { it.name == fieldError.code }
-                    ?: LocalCardError.INVALID
-            )
-        }
-    }
-}
+// An unreadable date is unknown, never guessed.
+internal fun CardSetDto.toDomain() = CardSet(
+    id = id,
+    name = name,
+    supported = supported,
+    releaseDate = releaseDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+)

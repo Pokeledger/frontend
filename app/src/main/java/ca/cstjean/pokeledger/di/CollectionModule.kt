@@ -44,7 +44,6 @@ object CollectionModule {
         CoreV1CatalogApi(
             remote,
             if (BuildConfig.MOCK_SCAN) mock.get() else remote,
-            retrofit.get().create(),
             server
         )
     }
@@ -58,8 +57,7 @@ object CollectionModule {
     fun inventoryApi(
         @CoreService retrofit: Provider<Retrofit>,
         mock: Provider<MockInventoryApi>,
-        server: MockServer,
-        catalog: Provider<CatalogApi>
+        server: MockServer
     ): InventoryApi = if (BuildConfig.MOCK_INVENTORY) {
         mock.get()
     } else {
@@ -68,9 +66,7 @@ object CollectionModule {
             remote,
             if (BuildConfig.MOCK_PHOTOS) mock.get() else remote,
             server,
-            retrofit.get().create(),
-            if (BuildConfig.MOCK_EXPORT) mock.get() else remote,
-            catalog.get() as? CoreV1CatalogApi
+            if (BuildConfig.MOCK_EXPORT) mock.get() else remote
         )
     }
 }

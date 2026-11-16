@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.domain.binders.AddToBinderResult
 import ca.cstjean.pokeledger.domain.binders.BinderNameError
 import ca.cstjean.pokeledger.domain.binders.BinderResult
 import ca.cstjean.pokeledger.domain.binders.BinderSort
+import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.domain.binders.BindersResult
 import ca.cstjean.pokeledger.domain.binders.DeleteBinderResult
 import ca.cstjean.pokeledger.domain.binders.LineageCoverage
@@ -29,7 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.create
 
-/** Real HTTP calls against a local server returning the payloads of binders-contract.md. */
+/** Real HTTP calls against a local server returning the payloads of docs/api/binders-contract.md. */
 // Robolectric records android.util.Log, used when the HTTP stack fails unexpectedly.
 @RunWith(AndroidJUnit4::class)
 class BinderRepositoryImplTest {
@@ -148,17 +149,28 @@ class BinderRepositoryImplTest {
     }
 
     @Test
-    fun rename_usesPatch_andSortsTheRefusals() = runTest {
-        http.enqueue(200, """{"id":"b1","name":"Nouveau","cardCount":2}""")
-        assertTrue(repository.rename("b1", "Nouveau") is SaveBinderResult.Saved)
+    fun update_usesPutWithTheColourAndRevision_andSortsTheRefusals() = runTest {
+        val b1 = BinderSummary("b1", "Ancien", 2, revision = 4)
+        http.enqueue(
+            200,
+            """{"id":"b1","name":"Nouveau","cardCount":2,"color":"#1565C0","revision":5}"""
+        )
+        val saved = repository.update(b1, "Nouveau", "#1565C0") as SaveBinderResult.Saved
+        assertEquals("#1565C0", saved.binder.color)
+        assertEquals(5, saved.binder.revision)
         val request = http.server.takeRequest()
-        assertEquals("PATCH", request.method)
+        assertEquals("PUT", request.method)
         assertEquals("/binders/b1", request.url.encodedPath)
+        val sent = http.json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals("4", sent.getValue("expectedRevision").jsonPrimitive.content)
+        assertEquals("#1565C0", sent.getValue("color").jsonPrimitive.content)
+        http.enqueueError(409, "REVISION_CONFLICT")
+        assertEquals(SaveBinderResult.Conflict, repository.update(b1, "x", null))
 
         http.enqueueError(400, "VALIDATION_FAILED", "name" to "REQUIRED")
         assertEquals(
             SaveBinderResult.Rejected(BinderNameError.REQUIRED),
-            repository.rename("b1", " ")
+            repository.update(BinderSummary("b1", "A", 0), " ", null)
         )
         http.enqueueError(400, "VALIDATION_FAILED", "name" to "TOO_LONG")
         assertEquals(
@@ -166,7 +178,10 @@ class BinderRepositoryImplTest {
             repository.create("x")
         )
         http.enqueueError(404, "BINDER_NOT_FOUND")
-        assertEquals(SaveBinderResult.NotFound, repository.rename("b9", "x"))
+        assertEquals(
+            SaveBinderResult.NotFound,
+            repository.update(BinderSummary("b9", "A", 0), "x", null)
+        )
         http.enqueueError(400, "VALIDATION_FAILED", "name" to "MYSTERY")
         assertEquals(SaveBinderResult.Failed(RequestFailure.SERVER), repository.create("x"))
         http.enqueueError(500, "INTERNAL_ERROR")
@@ -195,43 +210,51 @@ class BinderRepositoryImplTest {
     @Test
     fun add_sendsThePossession_andSortsTheRefusals() = runTest {
         http.enqueue(201, """{"id":"e1","possession":$possession,"position":1}""")
-        assertEquals(AddToBinderResult.Added, repository.add("b1", "p1"))
+        assertEquals(AddToBinderResult.Added, repository.add("b1", "p1", 2))
         val request = http.server.takeRequest()
-        assertEquals("/binders/b1/cards", request.url.encodedPath)
+        assertEquals("/binders/b1/items", request.url.encodedPath)
         val body = http.json.parseToJsonElement(request.body!!.utf8()).jsonObject
-        assertEquals("p1", body.getValue("possessionId").jsonPrimitive.content)
+        assertEquals("p1", body.getValue("itemId").jsonPrimitive.content)
+        assertEquals("2", body.getValue("expectedRevision").jsonPrimitive.content)
+        http.enqueueError(409, "CARD_ALREADY_IN_BINDER")
+        assertEquals(AddToBinderResult.AlreadyIn, repository.add("b1", "p1", 2))
+        http.enqueueError(409, "REVISION_CONFLICT")
+        assertEquals(AddToBinderResult.Conflict, repository.add("b1", "p1", 2))
 
         http.enqueueError(409, "ALREADY_IN_BINDER")
-        assertEquals(AddToBinderResult.AlreadyIn, repository.add("b1", "p1"))
+        assertEquals(AddToBinderResult.AlreadyIn, repository.add("b1", "p1", 2))
         http.enqueueError(404, "POSSESSION_NOT_FOUND")
-        assertEquals(AddToBinderResult.PossessionNotFound, repository.add("b1", "p1"))
+        assertEquals(AddToBinderResult.PossessionNotFound, repository.add("b1", "p1", 2))
         http.enqueueError(404, "BINDER_NOT_FOUND")
-        assertEquals(AddToBinderResult.BinderNotFound, repository.add("b1", "p1"))
+        assertEquals(AddToBinderResult.BinderNotFound, repository.add("b1", "p1", 2))
         http.enqueueError(400, "WHATEVER")
-        assertEquals(AddToBinderResult.Failed(RequestFailure.SERVER), repository.add("b1", "p1"))
+        assertEquals(AddToBinderResult.Failed(RequestFailure.SERVER), repository.add("b1", "p1", 2))
         http.enqueueError(401, "UNAUTHORIZED")
         assertEquals(
             AddToBinderResult.Failed(RequestFailure.SESSION_EXPIRED),
-            repository.add("b1", "p1")
+            repository.add("b1", "p1", 2)
         )
     }
 
     @Test
     fun remove_takesTheEntryOut_orItIsAlreadyOut() = runTest {
         http.enqueue(200, """{"id":"e1"}""")
-        assertEquals(RemoveFromBinderResult.Removed, repository.remove("b1", "e1"))
+        assertEquals(RemoveFromBinderResult.Removed, repository.remove("b1", "p1", 3))
         val request = http.server.takeRequest()
         assertEquals("DELETE", request.method)
-        assertEquals("/binders/b1/cards/e1", request.url.encodedPath)
+        assertEquals("/binders/b1/items/p1", request.url.encodedPath)
+        assertEquals("3", request.url.queryParameter("expectedRevision"))
 
         http.enqueueError(404, "ENTRY_NOT_FOUND")
-        assertEquals(RemoveFromBinderResult.NotFound, repository.remove("b1", "e1"))
+        assertEquals(RemoveFromBinderResult.NotFound, repository.remove("b1", "p1", 3))
         http.enqueueError(404, "BINDER_NOT_FOUND")
-        assertEquals(RemoveFromBinderResult.NotFound, repository.remove("b1", "e1"))
+        assertEquals(RemoveFromBinderResult.NotFound, repository.remove("b1", "p1", 3))
+        http.enqueueError(409, "REVISION_CONFLICT")
+        assertEquals(RemoveFromBinderResult.Conflict, repository.remove("b1", "p1", 3))
         http.enqueueError(409, "OTHER")
         assertEquals(
             RemoveFromBinderResult.Failed(RequestFailure.SERVER),
-            repository.remove("b1", "e1")
+            repository.remove("b1", "p1", 3)
         )
     }
 
@@ -239,7 +262,7 @@ class BinderRepositoryImplTest {
     fun reorder_sendsTheWholeOrder_andReadsTheSavedBinder() = runTest {
         http.enqueue(200, binderJson.replace("\"lineage\"", "\"custom\""))
 
-        val result = repository.reorder("b1", listOf("e2", "e1")) as ReorderResult.Saved
+        val result = repository.reorder("b1", listOf("e2", "e1"), 6) as ReorderResult.Saved
 
         val request = http.server.takeRequest()
         assertEquals("PUT", request.method)
@@ -249,24 +272,27 @@ class BinderRepositoryImplTest {
             listOf("e2", "e1"),
             body.getValue("entryIds").jsonArray.map { it.jsonPrimitive.content }
         )
+        assertEquals("6", body.getValue("expectedRevision").jsonPrimitive.content)
         assertEquals(BinderSort.CUSTOM, result.binder.sort)
     }
 
     @Test
     fun reorder_failures() = runTest {
-        http.enqueueError(409, "ORDER_MISMATCH")
-        assertEquals(ReorderResult.OutOfDate, repository.reorder("b1", listOf("e1")))
+        http.enqueueError(409, "REVISION_CONFLICT")
+        assertEquals(ReorderResult.OutOfDate, repository.reorder("b1", listOf("e1"), 0))
+        http.enqueueError(400, "INVALID_ORDER")
+        assertEquals(ReorderResult.OutOfDate, repository.reorder("b1", listOf("e1"), 0))
         http.enqueueError(404, "BINDER_NOT_FOUND")
-        assertEquals(ReorderResult.NotFound, repository.reorder("b1", listOf("e1")))
+        assertEquals(ReorderResult.NotFound, repository.reorder("b1", listOf("e1"), 0))
         http.enqueueError(400, "VALIDATION_FAILED")
         assertEquals(
             ReorderResult.Failed(RequestFailure.SERVER),
-            repository.reorder("b1", listOf("e1"))
+            repository.reorder("b1", listOf("e1"), 0)
         )
         http.enqueueError(429, "TOO_MANY_REQUESTS")
         assertEquals(
             ReorderResult.Failed(RequestFailure.TOO_MANY_REQUESTS),
-            repository.reorder("b1", listOf("e1"))
+            repository.reorder("b1", listOf("e1"), 0)
         )
     }
 

@@ -27,7 +27,11 @@ data class BinderSummary(
     val id: String,
     val name: String,
     val cardCount: Int,
-    val possessionIds: Set<String> = emptySet()
+    val possessionIds: Set<String> = emptySet(),
+    /** `#RRGGBB` from [BinderColors], or null for the default colour (N1). */
+    val color: String? = null,
+    /** Grows with every change; sent back with each change to detect another phone's (O3, N1). */
+    val revision: Int = 0
 )
 
 /**
@@ -48,5 +52,29 @@ data class Binder(
     val name: String,
     val sort: BinderSort,
     val entries: List<BinderEntry>,
-    val coverage: LineageCoverage? = null
+    val coverage: LineageCoverage? = null,
+    val color: String? = null,
+    val revision: Int = 0
 )
+
+/**
+ * The colours a binder can take (N1, choice of the PO: a fixed palette rather than a free picker). Each is dark
+ * enough to carry white text and bright enough to show on the dark theme's surfaces. Null is the default colour
+ * of the theme.
+ */
+object BinderColors {
+    val palette: List<String> = listOf(
+        "#C62828", // red
+        "#D84315", // orange
+        "#9E6A00", // amber
+        "#2E7D32", // green
+        "#00796B", // teal
+        "#1565C0", // blue
+        "#4527A0", // indigo
+        "#6A1B9A", // purple
+        "#AD1457", // pink
+        "#5D4037" // brown
+    )
+
+    fun isValid(color: String?): Boolean = color == null || color in palette
+}

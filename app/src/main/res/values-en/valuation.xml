@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="valuation_title">Collection value</string>
-    <string name="valuation_back">Back</string>
     <string name="valuation_refresh">Refresh</string>
     <string name="valuation_loading">Estimating…</string>
     <string name="valuation_approximate">Approximate estimate, not a guaranteed sale price. Only priced copies are included in the total; other copies are not worth zero.</string>

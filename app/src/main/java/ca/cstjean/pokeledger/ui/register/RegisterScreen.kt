@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -58,6 +57,7 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** Test tags of the sign-up screen. */
@@ -352,7 +352,7 @@ private fun FailureMessage(failure: RegisterFailure) {
 
 @Composable
 private fun SubmitButton(isSubmitting: Boolean, onSubmit: () -> Unit) {
-    Button(
+    PrimaryPill(
         onClick = onSubmit,
         enabled = !isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(RegisterTags.SUBMIT)
@@ -395,7 +395,7 @@ private fun RegisterSuccess(account: Account, onContinue: () -> Unit) {
         )
         // Shown only when the automatic sign-in after the creation did not work.
         Text(text = stringResource(R.string.register_sign_in_needed))
-        Button(
+        PrimaryPill(
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth().testTag(RegisterTags.CONTINUE)
         ) {

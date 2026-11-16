@@ -29,7 +29,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -65,19 +64,26 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.goals.priorityLabel
 
-/** Title of a main screen (« Collection », « Catalogue »…), with an optional action on the right. */
+/**
+ * Title of a screen (« Collection », « Catalogue »…), with an optional action on the right and, for a screen opened
+ * over another one, « ‹ » on the left ([onBack]): the same place and size everywhere, on the line of the title.
+ */
 @Composable
 fun ScreenTitle(
     text: String,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    backTag: String = BACK_TAG,
     action: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        onBack?.let { BackPill(it, Modifier.padding(end = 12.dp), backTag) }
         Text(
             text = text,
             style = MaterialTheme.typography.headlineSmall,
@@ -472,7 +478,7 @@ fun FailureWithRetry(
         modifier = modifier.padding(16.dp).testTag(tag)
     ) {
         ErrorBanner(stringResource(requestFailureMessage(failure)))
-        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(retryTag)) {
+        SecondaryPill(onClick = onRetry, modifier = Modifier.testTag(retryTag)) {
             Text(stringResource(R.string.action_retry))
         }
     }

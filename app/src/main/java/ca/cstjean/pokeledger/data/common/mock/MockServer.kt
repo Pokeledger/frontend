@@ -51,9 +51,7 @@ data class MockAccount(
     val email: String,
     val username: String,
     val passwordHash: String,
-    val role: String,
-    val displayName: String? = null,
-    val bio: String? = null
+    val role: String
 ) {
     fun matches(identifier: String) = email == identifier || username.lowercase() == identifier
 
@@ -81,6 +79,25 @@ data class StoredGoal(
     val targets: List<TargetRequestDto>
 )
 
+/**
+ * A simulated import preview (N2): the copies to add per `cardId|finish`, the quantities read at the preview (to
+ * detect a change before the confirmation), and the result once confirmed.
+ */
+@Serializable
+data class StoredImport(
+    val id: String,
+    val revision: Int,
+    val expiresAtMillis: Long,
+    val additions: Map<String, Int>,
+    val existing: Map<String, Int>,
+    val ignored: Int,
+    val result: ImportSummaryDto? = null
+)
+
+/** What Core main does not keep of a binder (see [MockUserData.binderMeta]). */
+@Serializable
+data class StoredBinderMeta(val color: String? = null, val revision: Int = 0)
+
 /** A possession placed in a binder; the order of the entries of a binder is the personal order. */
 @Serializable
 data class StoredBinderEntry(val id: String, val possessionId: String)
@@ -89,7 +106,10 @@ data class StoredBinderEntry(val id: String, val possessionId: String)
 data class StoredBinder(
     val id: String,
     val name: String,
-    val entries: List<StoredBinderEntry> = emptyList()
+    val entries: List<StoredBinderEntry> = emptyList(),
+    /** `#RRGGBB` of the palette, or null for the default colour (N1). */
+    val color: String? = null,
+    val revision: Int = 0
 )
 
 /**
@@ -120,9 +140,13 @@ data class MockUserData(
     val history: MutableList<StoredHistoryEvent> = mutableListOf(),
     /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
     val historyScenario: String? = null,
-    /** Profile of an account signed in with real Auth, which has no simulated [MockAccount]. */
-    val displayName: String? = null,
-    val bio: String? = null
+    /**
+     * Colour and revision of the binders of Core main, which keeps neither yet (N1, O3): simulated on this phone
+     * by CoreV1BindersApi, keyed by binder id.
+     */
+    val binderMeta: MutableMap<String, StoredBinderMeta> = mutableMapOf(),
+    /** Import previews of the account (N2), by id; a confirmed one keeps its result for a replay. */
+    val imports: MutableMap<String, StoredImport> = mutableMapOf()
 ) {
     /**
      * Records a validated movement (RM-HIS-01), in the same step as the change it describes, so a refused
@@ -204,7 +228,9 @@ data class MockState(
     /** Open sessions: token to account id. */
     val sessions: MutableMap<String, String> = mutableMapOf(),
     val users: MutableMap<String, MockUserData> = mutableMapOf(),
-    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf()
+    val recoveries: MutableMap<String, StoredRecovery> = mutableMapOf(),
+    /** Profiles, friends and trades, shared between accounts (MockSocial.kt). */
+    val social: MockSocialState = MockSocialState()
 ) {
     fun dataOf(userId: String): MockUserData = users.getOrPut(userId) { MockUserData() }
 }
@@ -265,8 +291,10 @@ class MockServer(
         val text = storage.read() ?: return seed()
         return try {
             json.decodeFromString(MockState.serializer(), text).also { state ->
+                val withoutSocial = state.social.profiles.isEmpty()
+                if (withoutSocial) MockSocialSeed.addTo(state)
                 // Discard the old persisted server projections, retaining goals, photos and mock accounts.
-                if (text.contains("\"remoteCards\"")) {
+                if (withoutSocial || text.contains("\"remoteCards\"")) {
                     storage.write(json.encodeToString(MockState.serializer(), state))
                 }
             }

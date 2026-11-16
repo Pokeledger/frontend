@@ -14,8 +14,8 @@ fun ProfileRoute(viewModel: ProfileViewModel, onBack: () -> Unit) {
             onBack = onBack,
             onEdit = viewModel::edit,
             onCancel = viewModel::cancel,
-            onDisplayNameChange = viewModel::changeDisplayName,
-            onBioChange = viewModel::changeBio,
+            onVisibilityChange = viewModel::changeVisibility,
+            onContactMessageChange = viewModel::changeContactMessage,
             onSave = viewModel::save,
             onRetry = viewModel::retry
         )

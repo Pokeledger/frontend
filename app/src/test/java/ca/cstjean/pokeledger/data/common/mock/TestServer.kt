@@ -21,6 +21,33 @@ class TestServer(
         server.transaction { it.sessions[TEST_TOKEN] = userId }
     }
 
+    /** A possession from an older version; production no longer creates personal cards. */
+    suspend fun legacyCard(
+        name: String,
+        finish: String = "normal",
+        quantity: Int = 1
+    ): ca.cstjean.pokeledger.data.inventory.remote.PossessionDto {
+        val card = ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto(
+            id = "legacy-$name",
+            name = name,
+            number = "1",
+            isLocal = true,
+            availableFinishes = listOf("normal", "holo", "reverse")
+        )
+        val id = "possession-${card.id}"
+        server.asUser {
+            it.localCards += card
+            it.possessions += StoredPossession(id, card.id, finish, quantity)
+        }
+        return ca.cstjean.pokeledger.data.inventory.remote.PossessionDto(
+            id,
+            card,
+            finish,
+            quantity,
+            quantity - 1
+        )
+    }
+
     companion object {
         /** The accounts of the seed, without any inventory or goal. */
         fun emptySeed(): MockState = MockSeed.initialState().also { it.users.clear() }

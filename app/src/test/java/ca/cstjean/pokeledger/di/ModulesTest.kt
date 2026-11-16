@@ -84,8 +84,7 @@ class ModulesTest {
                     core
                 },
                 Provider { MockInventoryApi(json, server, InMemoryMockPhotoFiles()) },
-                server,
-                Provider { catalog }
+                server
             )
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
