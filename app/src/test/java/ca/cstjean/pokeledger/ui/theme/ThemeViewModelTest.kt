@@ -53,4 +53,14 @@ class ThemeViewModelTest {
         assertEquals(ThemeChoice(AppTheme.GLACEON, false), vm.choice.value)
         assertTrue(vm.saveFailed.value)
     }
+
+    @Test
+    fun aNewInstance_afterALanguageChangeRecreatesTheActivity_keepsTheAppliedTheme() {
+        val store = FakeStore()
+        viewModel(store).apply(ThemeChoice(AppTheme.UMBREON, true))
+
+        val recreated = viewModel(store)
+
+        assertEquals(ThemeChoice(AppTheme.UMBREON, true), recreated.choice.value)
+    }
 }

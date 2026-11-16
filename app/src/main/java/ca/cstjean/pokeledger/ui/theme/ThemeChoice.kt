@@ -4,7 +4,10 @@ package ca.cstjean.pokeledger.ui.theme
  * The look chosen by the user: a [theme] and a [dark] mode. A null [dark] means "no choice yet": the
  * system mode applies, as before themes could be chosen.
  */
-data class ThemeChoice(val theme: AppTheme = AppTheme.EEVEE, val dark: Boolean? = null)
+data class ThemeChoice(val theme: AppTheme = AppTheme.EEVEE, val dark: Boolean? = null) {
+    /** The mode to draw, and to set the system bar icons for: the chosen one, else the phone's. */
+    fun isDark(systemDark: Boolean): Boolean = dark ?: systemDark
+}
 
 /** Keeps the [ThemeChoice] on this phone only: no backend service is involved. */
 interface ThemeStore {

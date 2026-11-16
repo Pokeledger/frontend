@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         paintWindow(themeViewModel.choice.value, systemDark)
         setContent {
             val choice by themeViewModel.choice.collectAsStateWithLifecycle()
-            val dark = choice.dark ?: isSystemInDarkTheme()
+            val dark = choice.isDark(isSystemInDarkTheme())
             // The system bars follow the chosen mode, not the phone's: icons stay visible on either background.
             DisposableEffect(choice, dark) {
                 enableEdgeToEdge(
@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun paintWindow(choice: ThemeChoice, dark: Boolean) {
-        val palette = if (choice.dark ?: dark) choice.theme.dark else choice.theme.light
+        val palette = if (choice.isDark(dark)) choice.theme.dark else choice.theme.light
         window.setBackgroundDrawable(ColorDrawable(palette.background.toArgb()))
     }
 
