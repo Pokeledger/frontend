@@ -2,6 +2,10 @@ package ca.cstjean.pokeledger.ui.trades
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 
@@ -36,6 +40,7 @@ fun TradesTab(
     addFriend: AddFriendViewModel,
     callbacks: TradesTabCallbacks
 ) {
+    var socialSection by rememberSaveable(state.session) { mutableStateOf(0) }
     when {
         state.profileId != null -> {
             val viewModel =
@@ -43,7 +48,9 @@ fun TradesTab(
                     key = "public-profile-${state.session}-${state.visit}"
                 )
             LaunchedEffect(state.profileId) { viewModel.open(state.profileId) }
-            PublicProfileRoute(viewModel, onBack = callbacks.closeProfile)
+            PublicProfileRoute(viewModel, onBack = callbacks.closeProfile, binders = {
+                SharedBinders(it, hiltViewModel(key = "shared-${state.session}-${it.id}"))
+            })
         }
 
         state.offerId != null -> OfferTab(state, addFriend, callbacks)
@@ -66,14 +73,18 @@ fun TradesTab(
             onPublished = callbacks.published
         )
 
-        else -> TradesRoute(
-            trades,
-            TradesActions(
-                onOpenOffer = callbacks.openOffer,
-                onOpenProposal = callbacks.openProposal,
-                onNewOffer = callbacks.openNewOffer
+        else -> SocialHome(state.session, callbacks.openProfile, socialSection, {
+            socialSection = it
+        }) {
+            TradesRoute(
+                trades,
+                TradesActions(
+                    onOpenOffer = callbacks.openOffer,
+                    onOpenProposal = callbacks.openProposal,
+                    onNewOffer = callbacks.openNewOffer
+                )
             )
-        )
+        }
     }
 }
 

@@ -9,5 +9,6 @@ data class ProfileActions(
     val onVisibilityChange: (ProfileVisibility) -> Unit,
     val onContactMessageChange: (String) -> Unit,
     val onSave: () -> Unit,
-    val onRetry: () -> Unit
+    val onRetry: () -> Unit,
+    val onDisplayNameChange: (String) -> Unit = {}
 )

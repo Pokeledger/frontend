@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
  * another phone) reads the profile again and says so; the draft is kept after a network or server failure.
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // One handler per editable profile field and screen action.
 class ProfileViewModel @Inject constructor(private val repository: ProfileRepository) :
     ViewModel() {
     private val mutableState = MutableStateFlow(ProfileUiState(isLoading = true))
@@ -58,6 +59,16 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
         }
     }
 
+    fun changeDisplayName(value: String) {
+        mutableState.update {
+            it.copy(
+                displayName = value,
+                fieldErrors =
+                    it.fieldErrors - ProfileField.DISPLAY_NAME
+            )
+        }
+    }
+
     fun changeVisibility(value: ProfileVisibility) {
         mutableState.update { it.copy(visibility = value, failure = null, saved = false) }
     }
@@ -81,7 +92,9 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
         val current = mutableState.value
         val profile = current.profile
         if (!current.isEditing || current.isSaving || profile == null) return
-        val draft = ProfileRules.normalize(ProfileDraft(current.visibility, current.contactMessage))
+        val draft = ProfileRules.normalize(
+            ProfileDraft(current.visibility, current.contactMessage, current.displayName)
+        )
         val errors = ProfileRules.validate(draft)
         if (errors.isNotEmpty()) {
             mutableState.update { it.copy(fieldErrors = errors, failure = null, saved = false) }
@@ -118,6 +131,7 @@ class ProfileViewModel @Inject constructor(private val repository: ProfileReposi
     private fun OwnProfile.toUiState() = ProfileUiState(
         profile = this,
         visibility = visibility,
-        contactMessage = contactMessage.orEmpty()
+        contactMessage = contactMessage.orEmpty(),
+        displayName = displayName
     )
 }

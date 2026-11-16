@@ -66,7 +66,10 @@ class ProfileViewModelTest {
         viewModel.save()
         advanceUntilIdle()
 
-        assertEquals(ProfileDraft(ProfileVisibility.PUBLIC, "Discord") to 2, repository.saved)
+        assertEquals(
+            ProfileDraft(ProfileVisibility.PUBLIC, "Discord", ash.displayName) to 2,
+            repository.saved
+        )
         assertTrue(viewModel.state.value.saved)
         assertFalse(viewModel.state.value.isEditing)
     }

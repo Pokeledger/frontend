@@ -80,6 +80,7 @@ import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.more.MoreActions
 import ca.cstjean.pokeledger.ui.more.MoreScreen
+import ca.cstjean.pokeledger.ui.profile.AvatarEditor
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
@@ -90,6 +91,7 @@ import ca.cstjean.pokeledger.ui.trades.FriendsRoute
 import ca.cstjean.pokeledger.ui.trades.FriendsViewModel
 import ca.cstjean.pokeledger.ui.trades.PublicProfileRoute
 import ca.cstjean.pokeledger.ui.trades.PublicProfileViewModel
+import ca.cstjean.pokeledger.ui.trades.SharedBinders
 import ca.cstjean.pokeledger.ui.trades.TradesTab
 import ca.cstjean.pokeledger.ui.trades.TradesTabCallbacks
 import ca.cstjean.pokeledger.ui.trades.TradesTabState
@@ -467,7 +469,14 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             LaunchedEffect(publicProfileId) {
                                 viewModel.open(checkNotNull(publicProfileId))
                             }
-                            PublicProfileRoute(viewModel, onBack = { publicProfileId = null })
+                            PublicProfileRoute(viewModel, onBack = {
+                                publicProfileId = null
+                            }, binders = {
+                                SharedBinders(
+                                    it,
+                                    hiltViewModel(key = "shared-$session-${it.id}")
+                                )
+                            })
                         }
 
                         statisticsOpen -> StatisticsRoute(
@@ -487,7 +496,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                         profileOpen -> ProfileRoute(
                             viewModel = profile,
-                            onBack = { profileOpen = false }
+                            onBack = { profileOpen = false },
+                            avatar = { p, enabled, saved ->
+                                AvatarEditor(p, enabled, saved)
+                            }
                         )
 
                         historyOpen -> HistoryRoute(
@@ -495,27 +507,33 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             onBack = { historyOpen = false }
                         )
 
-                        else -> MoreScreen(
-                            user = user,
-                            actions = MoreActions(
-                                onSignOut = onSignOut,
-                                onOpenHistory = { historyOpen = true },
-                                onOpenValuation = { valuationOpen = true },
-                                onOpenTheme = { themeOpen = true },
-                                onOpenStatistics = {
-                                    toolsVisit++
-                                    statisticsOpen = true
-                                },
-                                onOpenFriends = {
-                                    tradeVisit++
-                                    friendsOpen = true
-                                },
-                                onOpenProfile = {
-                                    profileVisit++
-                                    profileOpen = true
-                                }
+                        else -> {
+                            // Reloaded on every return to « Plus »: a photo just changed shows at once.
+                            LaunchedEffect(profile) { profile.load() }
+                            val account = profile.state.collectAsStateWithLifecycle().value.profile
+                            MoreScreen(
+                                user = user,
+                                account = account,
+                                actions = MoreActions(
+                                    onSignOut = onSignOut,
+                                    onOpenHistory = { historyOpen = true },
+                                    onOpenValuation = { valuationOpen = true },
+                                    onOpenTheme = { themeOpen = true },
+                                    onOpenStatistics = {
+                                        toolsVisit++
+                                        statisticsOpen = true
+                                    },
+                                    onOpenFriends = {
+                                        tradeVisit++
+                                        friendsOpen = true
+                                    },
+                                    onOpenProfile = {
+                                        profileVisit++
+                                        profileOpen = true
+                                    }
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }

@@ -6,6 +6,8 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
+import ca.cstjean.pokeledger.domain.profile.SocialRepository
+import ca.cstjean.pokeledger.domain.profile.SocialResult
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.FriendRequest
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
@@ -40,7 +42,10 @@ data class FriendsUiState(
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // One function per action of the screen.
-class FriendsViewModel @Inject constructor(private val trades: TradeRepository) : ViewModel() {
+class FriendsViewModel @Inject constructor(
+    private val trades: TradeRepository,
+    private val social: SocialRepository? = null
+) : ViewModel() {
     private val mutableState = MutableStateFlow(FriendsUiState())
     val state: StateFlow<FriendsUiState> = mutableState.asStateFlow()
 
@@ -98,7 +103,29 @@ class FriendsViewModel @Inject constructor(private val trades: TradeRepository) 
             mutableState.update { it.copy(problem = TradeProblem.Refused(TradeRefusal.INVALID)) }
             return
         }
-        act(FriendOutcome.SENT, clearRecipient = true) { trades.sendFriendRequest(id) }
+        act(FriendOutcome.SENT, clearRecipient = true) {
+            val lookup = social
+            if (lookup == null) {
+                trades.sendFriendRequest(id)
+            } else {
+                when (val found = lookup.search(id, 1)) {
+                    is SocialResult.Success -> {
+                        val person = found.value.items.firstOrNull {
+                            it.profile.username.equals(id, true)
+                        }
+                        if (person == null) {
+                            TradeResult.Refused(TradeRefusal.NOT_FOUND)
+                        } else {
+                            trades.sendFriendRequest(person.profile.id)
+                        }
+                    }
+
+                    is SocialResult.Failure -> TradeResult.Failed(
+                        RequestFailure.SERVER
+                    )
+                }
+            }
+        }
     }
 
     fun accept(request: FriendRequest) = act(FriendOutcome.ACCEPTED) {
@@ -151,6 +178,7 @@ data class PublicProfileUiState(
     val loadProblem: TradeProblem? = null,
     val busy: Boolean = false,
     val requestSent: Boolean = false,
+    val relationship: String = "none",
     val problem: TradeProblem? = null
 )
 
@@ -161,7 +189,8 @@ data class PublicProfileUiState(
 @HiltViewModel
 class PublicProfileViewModel @Inject constructor(
     private val profiles: ProfileRepository,
-    private val trades: TradeRepository
+    private val trades: TradeRepository,
+    private val social: SocialRepository? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PublicProfileUiState())
     val state: StateFlow<PublicProfileUiState> = mutableState.asStateFlow()
@@ -179,6 +208,16 @@ class PublicProfileViewModel @Inject constructor(
                 failed(RequestFailure.SESSION_EXPIRED)
 
             PublicProfileResult.ServerError -> failed(RequestFailure.SERVER)
+        }
+        val profile = mutableState.value.profile
+        if (profile != null && social != null) {
+            val result = social.search(profile.username, 1)
+            if (result is SocialResult.Success) {
+                val relation = result.value.items.firstOrNull {
+                    it.profile.id == profile.id
+                }?.relationship
+                mutableState.update { it.copy(relationship = relation ?: "none") }
+            }
         }
     }
 

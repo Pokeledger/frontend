@@ -19,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,10 +71,11 @@ fun ThemeScreen(
     var dark by rememberSaveable { mutableStateOf(current.dark ?: systemDark) }
     val applied = current.dark != null && current.theme == selected && current.dark == dark
     Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.testTag(ThemeTags.BACK)) {
-            Text(stringResource(R.string.theme_back))
-        }
-        ScreenTitle(stringResource(R.string.theme_title))
+        ScreenTitle(
+            stringResource(R.string.theme_title),
+            onBack = onBack,
+            backTag = ThemeTags.BACK
+        )
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),

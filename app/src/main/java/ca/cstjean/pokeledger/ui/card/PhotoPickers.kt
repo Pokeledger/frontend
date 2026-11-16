@@ -45,11 +45,14 @@ class PhotoPickerCallbacks(
  * through a FileProvider, and replaced by the next one. Needs a real phone: excluded from Kover like the scan.
  */
 @Composable
-fun rememberPhotoPickers(callbacks: PhotoPickerCallbacks): PhotoPickers {
+fun rememberPhotoPickers(
+    callbacks: PhotoPickerCallbacks,
+    roundCrop: Boolean = false
+): PhotoPickers {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(callbacks)
-    val crop = rememberPendingCrop { current }
+    val crop = rememberPendingCrop(roundCrop) { current }
     var captureUri by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun deliver(uri: Uri, mimeType: String?) {
@@ -106,7 +109,10 @@ private const val JPEG = "image/jpeg"
  * application must not lose it while the crop dialog is open. Returns what hands a read photo to the dialog.
  */
 @Composable
-private fun rememberPendingCrop(callbacks: () -> PhotoPickerCallbacks): (PhotoUpload) -> Unit {
+private fun rememberPendingCrop(
+    roundCrop: Boolean,
+    callbacks: () -> PhotoPickerCallbacks
+): (PhotoUpload) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingCrop by rememberSaveable { mutableStateOf<String?>(null) }
@@ -131,6 +137,7 @@ private fun rememberPendingCrop(callbacks: () -> PhotoPickerCallbacks): (PhotoUp
     cropUpload?.let { upload ->
         PhotoCropDialog(
             upload = upload,
+            roundCrop = roundCrop,
             onConfirm = { read -> finish { callbacks().onRead(read) } },
             onCancel = { finish { callbacks().onCancelled() } }
         )
@@ -140,7 +147,13 @@ private fun rememberPendingCrop(callbacks: () -> PhotoPickerCallbacks): (PhotoUp
             val kept = withContext(Dispatchers.IO) {
                 runCatching { pendingCropFile(context).writeBytes(upload.bytes) }.isSuccess
             }
-            if (kept) pendingCrop = upload.mimeType else callbacks().onRead(PhotoRead.Ready(upload))
+            if (kept) {
+                pendingCrop = upload.mimeType
+            } else {
+                callbacks().onRead(
+                    PhotoRead.Refused(PhotoError.Unreadable)
+                )
+            }
         }
     }
 }

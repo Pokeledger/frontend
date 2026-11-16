@@ -11,6 +11,7 @@ data class ProfileUiState(
     val profile: OwnProfile? = null,
     val visibility: ProfileVisibility = ProfileVisibility.PRIVATE,
     val contactMessage: String = "",
+    val displayName: String = "",
     val fieldErrors: Map<ProfileField, ProfileFieldError> = emptyMap(),
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,

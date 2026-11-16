@@ -321,7 +321,7 @@ class MainActivityTest {
         signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
         waitForTag(AppTags.BOTTOM_BAR)
         open(MainTab.MORE)
-        waitForTag(MoreTags.USERNAME)
+        waitForTag(MoreTags.ACCOUNT)
         activityRule.onNodeWithText("Bonjour, Ash_Ketchum!").assertIsDisplayed()
 
         activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
@@ -390,7 +390,7 @@ class MainActivityTest {
         waitForTag(AppTags.BOTTOM_BAR)
         waitForTag(InventoryTags.EMPTY)
         open(MainTab.MORE)
-        activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
+        activityRule.onNodeWithTag(MoreTags.ADMIN, useUnmergedTree = true).assertIsDisplayed()
         open(MainTab.CATALOGUE)
 
         waitForTag(CatalogueTags.SETS)
