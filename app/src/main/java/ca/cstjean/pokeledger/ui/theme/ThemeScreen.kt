@@ -128,19 +128,29 @@ fun ThemeScreen(
 
 @Composable
 private fun ModeSwitch(dark: Boolean, onChange: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        FilterChip(
-            selected = !dark,
-            onClick = { onChange(false) },
-            label = { Text(stringResource(R.string.theme_mode_light)) },
-            modifier = Modifier.weight(1f).testTag(ThemeTags.LIGHT)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.theme_mode_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.secondary
         )
-        FilterChip(
-            selected = dark,
-            onClick = { onChange(true) },
-            label = { Text(stringResource(R.string.theme_mode_dark)) },
-            modifier = Modifier.weight(1f).testTag(ThemeTags.DARK)
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FilterChip(
+                selected = !dark,
+                onClick = { onChange(false) },
+                label = { Text(stringResource(R.string.theme_mode_light)) },
+                modifier = Modifier.weight(1f).testTag(ThemeTags.LIGHT)
+            )
+            FilterChip(
+                selected = dark,
+                onClick = { onChange(true) },
+                label = { Text(stringResource(R.string.theme_mode_dark)) },
+                modifier = Modifier.weight(1f).testTag(ThemeTags.DARK)
+            )
+        }
     }
 }
 

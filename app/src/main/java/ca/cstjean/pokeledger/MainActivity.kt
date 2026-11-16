@@ -36,7 +36,8 @@ class MainActivity : ComponentActivity() {
         // Before the first frame: the saved theme paints the window, so no other color shows first.
         val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
-        paintWindow(themeViewModel.choice.value, systemDark)
+        val saved = themeViewModel.choice.value
+        paintWindow(saved, saved.isDark(systemDark))
         setContent {
             val choice by themeViewModel.choice.collectAsStateWithLifecycle()
             val dark = choice.isDark(isSystemInDarkTheme())
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun paintWindow(choice: ThemeChoice, dark: Boolean) {
-        val palette = if (choice.isDark(dark)) choice.theme.dark else choice.theme.light
+        val palette = if (dark) choice.theme.dark else choice.theme.light
         window.setBackgroundDrawable(ColorDrawable(palette.background.toArgb()))
     }
 

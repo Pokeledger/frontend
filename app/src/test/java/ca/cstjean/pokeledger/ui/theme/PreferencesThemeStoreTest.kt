@@ -7,11 +7,19 @@ import ca.cstjean.pokeledger.data.theme.PreferencesThemeStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PreferencesThemeStoreTest {
+    // Robolectric shares one application between the tests of a class: start each from an empty file.
+    @Before
+    fun clearPreferences() {
+        context().getSharedPreferences(PreferencesThemeStore.FILE_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
+
     private fun store(): PreferencesThemeStore {
         val context = ApplicationProvider.getApplicationContext<Context>()
         return PreferencesThemeStore(
