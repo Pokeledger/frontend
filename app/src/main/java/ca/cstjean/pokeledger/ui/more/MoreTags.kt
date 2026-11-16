@@ -21,5 +21,6 @@ data class MoreActions(
     val onOpenFriends: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onOpenStatistics: () -> Unit = {},
-    val onOpenValuation: () -> Unit = {}
+    val onOpenValuation: () -> Unit = {},
+    val onOpenTheme: () -> Unit = {}
 )

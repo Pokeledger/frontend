@@ -2,7 +2,6 @@ package ca.cstjean.pokeledger.ui.more
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,7 +24,7 @@ class MoreScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun theEntries_openTheirPages_andTheThemeIsShownButNotOffered() {
+    fun theEntries_openTheirPages_includingTheThemeChooser() {
         val opened = mutableListOf<String>()
         composeRule.setContent {
             PokeLedgerTheme {
@@ -37,7 +36,8 @@ class MoreScreenTest {
                         onOpenFriends = { opened += "friends" },
                         onOpenHistory = { opened += "history" },
                         onOpenStatistics = { opened += "statistics" },
-                        onOpenValuation = { opened += "valuation" }
+                        onOpenValuation = { opened += "valuation" },
+                        onOpenTheme = { opened += "theme" }
                     )
                 )
             }
@@ -51,16 +51,14 @@ class MoreScreenTest {
             MoreTags.HISTORY,
             MoreTags.STATISTICS,
             MoreTags.VALUATION,
+            MoreTags.THEME,
             MoreTags.SIGN_OUT
         ).forEach { composeRule.onNodeWithTag(it).performScrollTo().performClick() }
         assertEquals(
-            listOf("profile", "friends", "history", "statistics", "valuation", "sign-out"),
+            listOf("profile", "friends", "history", "statistics", "valuation", "theme", "sign-out"),
             opened
         )
-
-        composeRule.onNodeWithTag(MoreTags.THEME).performScrollTo().assertIsDisplayed()
-            .assertIsNotEnabled()
-        composeRule.onNodeWithText("Évoli · autres thèmes bientôt disponibles").assertIsDisplayed()
+        composeRule.onNodeWithText("Choisir parmi les 9 thèmes Eeveelutions").assertIsDisplayed()
         composeRule.onNodeWithTag("${MoreTags.LANGUAGE}_system").assertHasClickAction()
     }
 }

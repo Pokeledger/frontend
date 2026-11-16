@@ -625,6 +625,25 @@
     <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
     <string name="local_backend_settings">Open settings</string>
     <string name="local_backend_allow">Allow local network access</string>
+
+    <!-- Theme chooser (RU23) -->
+    <string name="theme_title">Choose a theme</string>
+    <string name="theme_back">‹ Back</string>
+    <string name="theme_current">Current theme: %1$s</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_label">Appearance</string>
+    <string name="theme_apply">Apply theme</string>
+    <string name="theme_save_failed">Theme applied but not saved: it will not be kept after a restart.</string>
+    <string name="theme_eevee">Eevee</string>
+    <string name="theme_vaporeon">Vaporeon</string>
+    <string name="theme_jolteon">Jolteon</string>
+    <string name="theme_flareon">Flareon</string>
+    <string name="theme_espeon">Espeon</string>
+    <string name="theme_umbreon">Umbreon</string>
+    <string name="theme_leafeon">Leafeon</string>
+    <string name="theme_glaceon">Glaceon</string>
+    <string name="theme_sylveon">Sylveon</string>
     <!-- Trades, friends (N3, docs/api/trades-contract.md) -->
     <string name="tab_trades">Trades</string>
     <string name="trades_title">Trades</string>
@@ -827,7 +846,7 @@
     <string name="more_statistics_hint">Copies, rarities and completion</string>
     <string name="more_valuation_hint">Estimate of what your cards are worth</string>
     <string name="more_theme">Theme</string>
-    <string name="more_theme_soon">Eevee · more themes coming soon</string>
+    <string name="more_theme_hint">Choose from the 9 Eeveelution themes</string>
     <string name="goal_set_search">Search a set</string>
     <string name="goal_set_search_empty">No set matches.</string>
     <string name="action_back">Back</string>

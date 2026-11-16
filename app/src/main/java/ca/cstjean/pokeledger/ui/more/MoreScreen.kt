@@ -80,13 +80,12 @@ fun MoreScreen(user: SessionUser, actions: MoreActions, modifier: Modifier = Mod
             Section(R.string.more_section_preferences) {
                 LanguageChoice()
                 RowDivider()
-                // Drawn but not offered yet: only the Évoli theme exists for now.
                 MoreRow(
                     icon = R.drawable.ic_more_theme,
                     title = stringResource(R.string.more_theme),
-                    subtitle = stringResource(R.string.more_theme_soon),
+                    subtitle = stringResource(R.string.more_theme_hint),
                     tag = MoreTags.THEME,
-                    onClick = null
+                    onClick = actions.onOpenTheme
                 )
             }
             SignOut(actions.onSignOut)
