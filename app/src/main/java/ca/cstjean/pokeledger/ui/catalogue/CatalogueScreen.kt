@@ -19,9 +19,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +51,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardFilterActions
 import ca.cstjean.pokeledger.ui.common.CardFilterRow
@@ -65,6 +66,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.SetSearchPanel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.common.searchErrorMessage
@@ -110,6 +112,7 @@ data class CatalogueActions(
     val onReset: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onRetrySets: () -> Unit = {},
+    val onSetSortChange: (SetSort) -> Unit = {},
     val onRetryPokemon: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onOpenCard: (CatalogCard) -> Unit = {}
@@ -138,6 +141,7 @@ fun CatalogueRoute(
             onReset = viewModel::reset,
             onRetry = viewModel::retry,
             onRetrySets = viewModel::retrySets,
+            onSetSortChange = viewModel::onSetSortChange,
             onRetryPokemon = viewModel::retryPokemon,
             onLoadMore = viewModel::loadMore,
             onOpenCard = onOpenCard
@@ -178,7 +182,12 @@ fun CatalogueScreen(
                 choosingSet = false
             }
         } else {
-            ScreenTitle(title, action = titleAction)
+            // An extension open: « ‹ » goes back to all the extensions, like Android's back.
+            ScreenTitle(
+                title,
+                onBack = actions.onReset.takeIf { !state.showsSets },
+                action = titleAction
+            )
         }
         Box(Modifier.weight(1f)) {
             if (choosingSet) {
@@ -278,7 +287,8 @@ private fun Controls(state: CatalogueUiState, actions: CatalogueActions, onChoos
                 category = state.query.category,
                 pokemon = state.pokemon,
                 pokemonNumber = state.query.pokemon,
-                setsReady = !state.setsLoading && state.setsFailure == null
+                setsReady = !state.setsLoading && state.setsFailure == null,
+                secretOption = true
             ),
             actions = CardFilterActions(
                 // Searchable choice stays available above the initial list too.
@@ -377,6 +387,7 @@ private fun LazyListScope.setList(state: CatalogueUiState, actions: CatalogueAct
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
+            item(key = "sets-sort") { SetSortChoice(state.setSort, actions.onSetSortChange) }
             items(state.sets, key = { "set-${it.id}" }) { set ->
                 SetLine(set, onOpen = { actions.onOpenSet(set.id) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -405,6 +416,11 @@ private fun SetLine(set: CardSet, onOpen: () -> Unit) {
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
+            )
+            Text(
+                text = releaseLine(set),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (!set.supported) {
                 Text(
@@ -491,7 +507,7 @@ private fun LazyListScope.catalogueContent(
 
 @Composable
 private fun ResetButton(onReset: () -> Unit) {
-    OutlinedButton(
+    SecondaryPill(
         onClick = onReset,
         modifier = Modifier.padding(horizontal = 16.dp).testTag(CatalogueTags.RESET)
     ) {
@@ -576,3 +592,42 @@ private fun CatalogueScreenPreview() {
         )
     }
 }
+
+/** Order of the extensions (O1.1): most recent first by default, or by name. */
+@Composable
+private fun SetSortChoice(selected: SetSort, onChange: (SetSort) -> Unit) {
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SetSort.entries.forEach { sort ->
+            FilterChip(
+                selected = sort == selected,
+                onClick = { onChange(sort) },
+                label = {
+                    Text(
+                        stringResource(
+                            if (sort == SetSort.RECENT) {
+                                R.string.catalogue_sort_recent
+                            } else {
+                                R.string.catalogue_sort_name
+                            }
+                        )
+                    )
+                },
+                modifier = Modifier.testTag("catalogue_set_sort_${sort.apiValue}")
+            )
+        }
+    }
+}
+
+/** « Sortie le 22 sept. 2023 », or that the date is unknown: never a guessed date. */
+@Composable
+private fun releaseLine(set: CardSet): String = set.releaseDate?.let {
+    stringResource(
+        R.string.catalogue_set_released,
+        it.format(
+            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+        )
+    )
+} ?: stringResource(R.string.catalogue_set_date_unknown)

@@ -15,16 +15,6 @@ data class ChangeFinishRequestDto(val finish: String, val quantity: Int? = null)
 data class RemovedItemDto(val id: String)
 
 @Serializable
-data class LocalCardRequestDto(
-    val name: String,
-    val collectorNumber: String? = null,
-    /** `Pokémon`, `Trainer` or `Energy`, as the `supertype` of a catalog card. */
-    val supertype: String,
-    val rarity: String? = null,
-    val verificationId: String
-)
-
-@Serializable
 data class PossessionDto(
     val id: String,
     val card: CatalogCardDto,

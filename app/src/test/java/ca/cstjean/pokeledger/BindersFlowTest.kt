@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h4000dp")
+@Config(qualifiers = "fr-w411dp-h4000dp")
 class BindersFlowTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()
@@ -132,7 +132,7 @@ class BindersFlowTest {
 
         createBinder("  Mes holos ")
         waitForTag(BindersTags.NOTICE)
-        waitForText("0 cartes")
+        waitForText("0 carte")
 
         activityRule.onNodeWithText("Classeur créé.").assertIsDisplayed()
         activityRule.onNodeWithText("Mes holos").assertIsDisplayed()
@@ -243,17 +243,17 @@ class BindersFlowTest {
         openAsAsh()
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
-        waitForTag(BinderDetailTags.handle("seed-entry-7"))
-        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
-            .fetchSemanticsNode().size.height.toFloat()
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
+        val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.width.toFloat()
 
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         activityRule.waitForIdle()
@@ -278,16 +278,16 @@ class BindersFlowTest {
         openAsAsh()
         openFamily()
         activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
-        waitForTag(BinderDetailTags.handle("seed-entry-7"))
-        val rowHeight = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
-            .fetchSemanticsNode().size.height.toFloat()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
+        waitForTag(BinderDetailTags.entry("seed-entry-7"))
+        val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.width.toFloat()
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         activityRule.waitForIdle()
-        activityRule.onNodeWithTag(BinderDetailTags.handle("seed-entry-7")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         activityRule.waitForIdle()
@@ -340,30 +340,17 @@ class BindersFlowTest {
         waitForText("Famille Évoli")
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
 
-        // The holo copy is in « Famille Évoli » already; the normal one goes in « À échanger ».
+        // The holo copy is in « Famille Évoli » already: the card is there, whatever the finish (N1.3).
         activityRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().performClick()
         waitForTag(CardBinderTags.PICKER)
-        waitForTag(CardBinderTags.place(FAMILY)) // the normal copy, first in the list, is in none
-        activityRule.onNodeWithTag(finishChipTag(Finish.HOLO)).performClick()
         waitForTag(CardBinderTags.inBinder(FAMILY))
         activityRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
-        waitForTag(CardBinderTags.place(FAMILY))
+        waitForTag(CardBinderTags.inBinder(FAMILY))
         // A search narrows the list as it is typed: only « À échanger » matches.
         activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextInput("éch")
-        waitForNoTag(CardBinderTags.place(FAMILY))
+        waitForNoTag(CardBinderTags.inBinder(FAMILY))
+        // The normal copy represents the card in « À échanger »; nothing is left to add: the picker closes.
         activityRule.onNodeWithTag(CardBinderTags.place(TRADE)).performClick()
-        waitForTag(CardBinderTags.PICKER_PLACED)
-        activityRule.onNodeWithText(
-            "Ajoutée au classeur « À échanger ». Votre quantité ne change pas."
-        ).assertIsDisplayed()
-        // Placed there, and shown as such: the button is replaced by the mention.
-        waitForTag(CardBinderTags.inBinder(TRADE))
-        // « Famille Évoli » still lacks the normal copy: the picker stays open.
-        activityRule.onNodeWithTag(CardBinderTags.PICKER).assertIsDisplayed()
-        activityRule.onNodeWithTag(CardBinderTags.PICKER_SEARCH).performTextClearance()
-        waitForTag(CardBinderTags.place(FAMILY))
-        // Placing it there too leaves nothing to add: the picker closes by itself.
-        activityRule.onNodeWithTag(CardBinderTags.place(FAMILY)).performClick()
         waitForNoTag(CardBinderTags.PICKER)
         waitForTag(CardBinderTags.PLACED_NOTE)
         waitForText("Famille Évoli, À échanger")
@@ -374,7 +361,7 @@ class BindersFlowTest {
             .performScrollTo().performClick()
         waitForTag(CardDetailTags.REMOVE_CONFIRM)
         // The binders are read again after the placement: the message follows what the server holds.
-        waitForText("Elle sera aussi retirée de 2 classeurs : « Famille Évoli », « À échanger ».")
+        waitForText("Elle sera aussi retirée de 1 classeur : « À échanger ».")
         activityRule.onNodeWithText(
             "Vos objectifs et votre wishlist ne changent pas."
         ).assertIsDisplayed()
@@ -386,7 +373,7 @@ class BindersFlowTest {
         waitForTag(InventoryTags.TAB_BINDERS)
         activityRule.onNodeWithTag(InventoryTags.TAB_BINDERS).performClick()
         waitForTag(BindersTags.item(TRADE))
-        activityRule.onNodeWithText("0 cartes").assertIsDisplayed()
+        activityRule.onNodeWithText("0 carte").assertIsDisplayed()
         activityRule.onNodeWithText("6 cartes").assertIsDisplayed()
     }
 

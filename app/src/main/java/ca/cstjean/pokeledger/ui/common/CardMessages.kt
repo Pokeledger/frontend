@@ -23,6 +23,7 @@ fun rarityLabel(rarity: String): String = when (rarity.lowercase()) {
     "illustration rare" -> stringResource(R.string.rarity_illustration_rare)
     "special illustration rare" -> stringResource(R.string.rarity_special_illustration_rare)
     "promo" -> stringResource(R.string.rarity_promo)
+    CardQuery.SECRET -> stringResource(R.string.rarity_secret)
     else -> rarity
 }
 

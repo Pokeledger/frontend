@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 /** The route wires every screen action to the ViewModel: the whole flow, with fake repositories. */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class AddCardRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -103,19 +103,5 @@ class AddCardRouteTest {
         composeRule.runOnIdle { back.press() }
 
         assertEquals(1, closed)
-    }
-
-    @Test
-    fun anAbsentCard_isVerifiedThenCreatedAsAPersonalCard() {
-        show()
-
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_OPEN).performScrollTo().performClick()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).performTextInput("Pikachu des Alpes")
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        assertTrue(viewModel.state.value.selected!!.isLocal)
-        composeRule.onNodeWithText("Carte personnelle").assertIsDisplayed()
-        assertEquals("Pikachu des Alpes", inventory.created.single().first.name)
     }
 }

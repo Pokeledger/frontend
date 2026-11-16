@@ -68,6 +68,10 @@ data class CardQuery(
          * Rarities offered by the rarity filter, as the provider writes them. Provisional list: the backend
          * has no route for the rarities of the catalog yet.
          */
+
+        // The « Secrètes » choice of the catalogue: sent as `secret=true` (O1, choice of the PO).
+        const val SECRET = "secret"
+
         val KNOWN_RARITIES = listOf(
             "Common",
             "Uncommon",

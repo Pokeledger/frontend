@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 /** The scan screen with a stand-in for the camera: every state a user can reach. */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class ScanScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -139,7 +139,7 @@ class ScanScreenTest {
         problemShows(ScanProblem.NO_TEXT, "Aucun texte lisible")
 
     @Test
-    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'a pas pu être lu")
+    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'ont pu être lus")
 
     @Test
     fun anInterruptedReading_canBeRetried() =

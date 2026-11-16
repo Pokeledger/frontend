@@ -41,6 +41,10 @@ sealed interface OrderError {
 data class BinderDetailUiState(
     val binderId: String? = null,
     val name: String = "",
+    /** Colour of the binder (N1), null for the default. */
+    val color: String? = null,
+    /** Revision read, sent back with every change (O3.3, N1.4). */
+    val revision: Int = 0,
     val sort: BinderSort = BinderSort.CUSTOM,
     /** The sort asked and not yet answered by the server: shown as chosen, with the cards of [sort]. */
     val pendingSort: BinderSort? = null,
@@ -131,6 +135,8 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
 
     private fun BinderDetailUiState.withBinder(binder: Binder) = copy(
         name = binder.name,
+        color = binder.color,
+        revision = binder.revision,
         entries = binder.entries,
         coverage = binder.coverage,
         isLoading = false,
@@ -187,7 +193,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     }
 
     /** Saves the order; the placement stays open, with the moves, if the server did not confirm. */
-    @Suppress("ReturnCount") // Guard clauses.
+    @Suppress("ReturnCount", "LongMethod") // Guard clauses, then one branch per answer.
     fun saveOrder() {
         val current = mutableState.value
         val id = current.binderId ?: return
@@ -198,7 +204,15 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
         }
         mutableState.update { it.copy(isSaving = true, orderError = null) }
         viewModelScope.launch {
-            when (val result = repository.reorder(id, current.draft.map { it.id })) {
+            when (
+                val result = repository.reorder(
+                    id,
+                    current.draft.map {
+                        it.id
+                    },
+                    current.revision
+                )
+            ) {
                 is ReorderResult.Saved -> mutableState.update {
                     it.withBinder(result.binder).copy(
                         isEditing = false,
@@ -262,7 +276,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     }
 
     /** Takes the card out of the binder once the user confirmed; the possession stays in the inventory. */
-    @Suppress("ReturnCount") // Guard clauses.
+    @Suppress("ReturnCount", "LongMethod") // Guard clauses, then one branch per answer.
     fun confirmRemove() {
         val current = mutableState.value
         val id = current.binderId ?: return
@@ -270,9 +284,11 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
         if (current.isRemoving) return
         mutableState.update { it.copy(isRemoving = true, removeFailure = null) }
         viewModelScope.launch {
-            when (val result = repository.remove(id, entry.id)) {
+            when (val result = repository.remove(id, entry.possession.id, current.revision)) {
                 // Already out counts as removed: the binder is read again either way.
-                RemoveFromBinderResult.Removed, RemoveFromBinderResult.NotFound -> {
+                RemoveFromBinderResult.Removed,
+                RemoveFromBinderResult.NotFound,
+                RemoveFromBinderResult.Conflict -> {
                     mutableState.update {
                         it.copy(
                             isRemoving = false,

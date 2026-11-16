@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.ui.AppRoot
+import ca.cstjean.pokeledger.ui.more.AppLanguages
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import ca.cstjean.pokeledger.ui.theme.ThemeChoice
 import ca.cstjean.pokeledger.ui.theme.ThemeViewModel
@@ -23,6 +25,10 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val themeViewModel: ThemeViewModel by viewModels()
+    // A4: the language chosen in Plus › Langue (Android 12; later the system applies it).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguages.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

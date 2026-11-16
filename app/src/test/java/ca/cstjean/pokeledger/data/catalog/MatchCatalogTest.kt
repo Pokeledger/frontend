@@ -183,15 +183,13 @@ class MatchCatalogTest {
     }
 
     @Test
-    fun mock_withoutNameNorPokedexNumber_isRefusedByTheService_andNeverAsked() = runTest {
-        // The simulated service refuses it like the real one (400)...
+    fun mock_aCollectorNumberAlone_isAccepted() = runTest {
         val api = MockCatalogApi(json, latencyMillis = 0)
-        val refused = api.matchCards(MatchRequestDto(collectorNumber = "1/2"), 1, 10)
-        assertEquals(400, refused.code())
-
-        // ...and the repository does not even ask: no correspondence, not a server error.
-        val result = mock.match(MatchQuery(collectorNumber = "1/2"), 1)
-        assertTrue((result as SearchResult.Success).cards.items.isEmpty())
+        assertEquals(
+            200,
+            api.matchCards(MatchRequestDto(collectorNumber = "133/165"), 1, 10).code()
+        )
+        assertEquals("Eevee", mockMatch(MatchQuery(collectorNumber = "133/165")).items.first().name)
     }
 
     @Test
@@ -207,7 +205,7 @@ class MatchCatalogTest {
 
     @Test
     fun match_withoutNameNorPokedexNumber_asksNothing_andFindsNoCard() = runTest {
-        val result = real.match(MatchQuery(name = "  ", collectorNumber = "133/165"), 1)
+        val result = real.match(MatchQuery(name = "  "), 1)
 
         // No request: the service would refuse it, and that is no server error but no correspondence.
         assertEquals(0, http.server.requestCount)

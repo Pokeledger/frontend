@@ -38,7 +38,7 @@ import retrofit2.Response
  * Simulated goals service, enabled by `pokeledger.mock.goals=true` (debug builds only). The goals belong to
  * the signed-in account and are kept by [MockServer]; the quantity owned and the progress are read from the
  * simulated inventory at each request (RM-GOL-12), so adding a wanted card raises the progress. It applies
- * the rules of goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
+ * the rules of docs/api/goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
  * extension (secret cards stay out), invalid requests change nothing, no session answers `401`. Naming a goal
  * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that. Delete this package
  * once the real service is deployed.
@@ -94,7 +94,7 @@ class MockGoalsApi(
         } ?: unauthorized()
     }
 
-    override suspend fun getGoal(id: String): Response<GoalDto> {
+    override suspend fun getGoal(id: String, sort: String): Response<GoalDto> {
         val identity = server.currentIdentity()
         delay(latencyMillis)
         return server.asUser(identity, persist = false) { data ->
@@ -242,7 +242,7 @@ class MockGoalsApi(
                     isSecret = card.isSecret()
                 )
             }
-        }.sortedBy { it.card.name }
+        }.sortedWith(byNumber)
         val dto = GoalDto(
             id = stored.id,
             name = stored.name,
@@ -286,6 +286,19 @@ class MockGoalsApi(
     }
 
     private companion object {
+        /**
+         * A1.2: by extension, then the printed number (numeric part first, then as written), then id; the cards
+         * without extension or number come last.
+         */
+        val byNumber: Comparator<GoalTargetDto> = compareBy<GoalTargetDto>(
+            { it.card.setId == null },
+            { it.card.setId },
+            { it.card.number == null },
+            { it.card.number?.takeWhile(Char::isDigit)?.toIntOrNull() ?: Int.MAX_VALUE },
+            { it.card.number },
+            { it.card.id }
+        )
+
         const val DEFAULT_LATENCY_MILLIS = 450L
         const val HTTP_CREATED = 201
 
@@ -304,7 +317,7 @@ class MockGoalsApi(
                     targetQuantity = it.targetQuantity,
                     priority = Priority.fromApi(it.priority) ?: Priority.MEDIUM,
                     owned = it.owned,
-                    isSecret = it.isSecret
+                    isSecret = it.isSecret == true
                 )
             }
         )

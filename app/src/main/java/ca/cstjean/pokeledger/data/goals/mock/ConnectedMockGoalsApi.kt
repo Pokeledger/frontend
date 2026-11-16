@@ -39,8 +39,8 @@ class ConnectedMockGoalsApi(
     override suspend fun missingCards(): Response<MissingCardListDto> = synced(skipEmpty = true) {
         mock.missingCards()
     }
-    override suspend fun getGoal(id: String): Response<GoalDto> =
-        synced(goalId = id) { mock.getGoal(id) }
+    override suspend fun getGoal(id: String, sort: String): Response<GoalDto> =
+        synced(goalId = id) { mock.getGoal(id, sort) }
     override suspend fun getPreparedGoal(id: String): Response<GoalDto> =
         synced(goalId = id, fresh = false) { mock.getGoal(id) }
     override suspend fun createGoal(body: GoalCreateRequestDto): Response<GoalDto> = synced(

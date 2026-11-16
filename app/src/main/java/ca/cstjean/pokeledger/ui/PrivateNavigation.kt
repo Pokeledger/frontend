@@ -56,6 +56,12 @@ import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.card.CardPhotoViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.collection.ImportButton
+import ca.cstjean.pokeledger.ui.collection.ImportTags
+import ca.cstjean.pokeledger.ui.collection.ImportViewModel
+import ca.cstjean.pokeledger.ui.collection.StatisticsRoute
+import ca.cstjean.pokeledger.ui.collection.StatisticsViewModel
+import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.goals.GoalDetailRoute
 import ca.cstjean.pokeledger.ui.goals.GoalDetailViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
@@ -72,12 +78,22 @@ import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
+import ca.cstjean.pokeledger.ui.more.MoreActions
 import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanRoute
 import ca.cstjean.pokeledger.ui.theme.ThemeRoute
 import ca.cstjean.pokeledger.ui.theme.ThemeViewModel
+import ca.cstjean.pokeledger.ui.trades.AddFriendViewModel
+import ca.cstjean.pokeledger.ui.trades.FriendsRoute
+import ca.cstjean.pokeledger.ui.trades.FriendsViewModel
+import ca.cstjean.pokeledger.ui.trades.PublicProfileRoute
+import ca.cstjean.pokeledger.ui.trades.PublicProfileViewModel
+import ca.cstjean.pokeledger.ui.trades.TradesTab
+import ca.cstjean.pokeledger.ui.trades.TradesTabCallbacks
+import ca.cstjean.pokeledger.ui.trades.TradesTabState
+import ca.cstjean.pokeledger.ui.trades.TradesViewModel
 import ca.cstjean.pokeledger.ui.valuation.ValuationRoute
 import ca.cstjean.pokeledger.ui.valuation.ValuationViewModel
 import java.util.UUID
@@ -102,7 +118,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var detailCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailCard by remember { mutableStateOf<CatalogCard?>(null) }
     var detailVisit by rememberSaveable { mutableIntStateOf(0) }
-    var detailFromCatalogue by rememberSaveable { mutableStateOf(false) }
+    var detailCanAdd by rememberSaveable { mutableStateOf(false) }
     // Each flow and each form gets its own ViewModel; the counters start at a value of this session.
     var addFlow by rememberSaveable { mutableIntStateOf(Random.nextInt(1, Int.MAX_VALUE / 2)) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
@@ -127,9 +143,20 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var themeOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
+    // Échanges (N3): the offer, proposal or profile open over the tab, « Nouvelle offre », and Plus › Amis.
+    var tradeOfferId by rememberSaveable { mutableStateOf<String?>(null) }
+    var tradeProposalId by rememberSaveable { mutableStateOf<String?>(null) }
+    var newOfferOpen by rememberSaveable { mutableStateOf(false) }
+    var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var friendsOpen by rememberSaveable { mutableStateOf(false) }
+    var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
+    // N2: Plus › Statistiques (the import is a dialog of the Collection).
+    var statisticsOpen by rememberSaveable { mutableStateOf(false) }
+    var toolsVisit by rememberSaveable { mutableIntStateOf(0) }
 
     val inventory = hiltViewModel<InventoryViewModel>(key = "inventory-$session")
     val export = hiltViewModel<InventoryExportViewModel>(key = "inventory-export-$session")
+    val importer = hiltViewModel<ImportViewModel>(key = "import-$session")
     val duplicates = hiltViewModel<DuplicatesViewModel>(key = "duplicates-$session")
     val catalogue = hiltViewModel<CatalogueViewModel>(key = "catalogue-$session")
     val goals = hiltViewModel<GoalsViewModel>(key = "goals-$session")
@@ -143,10 +170,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     // The theme is not tied to the session: the activity's instance is shared with the theme applied to the app.
     val theme = hiltViewModel<ThemeViewModel>()
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
+    val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
+    val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")
 
-    // The detail opened from the catalogue offers « Ajouter à ma collection »; from the collection it does not.
-    fun openCard(card: CatalogCard, fromCatalogue: Boolean = false) {
-        detailFromCatalogue = fromCatalogue
+    // The detail opened from the catalogue, or on a missing card of a goal, offers « Ajouter à ma collection »;
+    // from the collection it does not.
+    fun openCard(card: CatalogCard, canAdd: Boolean = false) {
+        detailCanAdd = canAdd
         detailVisit++
         detailCard = card
         detailCardId = card.id
@@ -174,6 +204,11 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         valuationOpen = false
         profileOpen = false
         themeOpen = false
+        tradeOfferId = null
+        tradeProposalId = null
+        newOfferOpen = false
+        publicProfileId = null
+        friendsOpen = false
         openGoalId = null
         goalSaved = false
         tab = next
@@ -197,6 +232,9 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && openGoalId != null) {
         openGoalId = null
     }
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && statisticsOpen) {
+        statisticsOpen = false
+    }
     BackHandler(enabled = editorOpen) {
         goalSaved = false
         editorOpen = false
@@ -210,6 +248,25 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && themeOpen) {
         themeOpen = false
+    }
+    // Back from a page of Échanges or Amis: the profile first, then the offer or proposal, then the list.
+    val tradePageOpen =
+        publicProfileId != null || tradeOfferId != null || tradeProposalId != null ||
+            newOfferOpen || friendsOpen
+    BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && tradePageOpen) {
+        when {
+            publicProfileId != null -> publicProfileId = null
+            tradeOfferId != null -> tradeOfferId = null
+            tradeProposalId != null -> tradeProposalId = null
+            newOfferOpen -> newOfferOpen = false
+            else -> friendsOpen = false
+        }
+    }
+    fun openTradePage(offer: String? = null, proposal: String? = null, profileId: String? = null) {
+        tradeVisit++
+        if (offer != null) tradeOfferId = offer
+        if (proposal != null) tradeProposalId = proposal
+        if (profileId != null) publicProfileId = profileId
     }
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId == null && valuationOpen) {
         valuationOpen = false
@@ -258,7 +315,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     viewModel = detail,
                     bindersViewModel = cardBinders,
                     photoViewModel = cardPhoto,
-                    onAdd = if (detailFromCatalogue) {
+                    onAdd = if (detailCanAdd) {
                         { card, finish -> openAdd(card, finish = finish) }
                     } else {
                         null
@@ -288,13 +345,17 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                 duplicates = duplicates,
                                 selected = collectionTab,
                                 onSelectTab = { collectionTab = it },
-                                onAdd = { openAdd(null) },
+                                // « + Ajouter » opens the catalogue (then « Ajouter à ma collection »).
+                                onAdd = { select(MainTab.CATALOGUE) },
                                 onOpenCard = { openCard(it.card) },
                                 onOpenSet = {
                                     openSetName = it.setName
                                     openSetKey = it.key
                                 },
-                                exportAction = { InventoryExportButton(export) },
+                                exportAction = {
+                                    ImportButton(importer)
+                                    InventoryExportButton(export)
+                                },
                                 exportStatus = { InventoryExportStatus(export) },
                                 bindersContent = {
                                     LaunchedEffect(Unit) { binders.open() }
@@ -306,14 +367,20 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                     MainTab.CATALOGUE -> CatalogueRoute(
                         catalogue,
-                        onOpenCard = { openCard(it, fromCatalogue = true) }
+                        onOpenCard = { openCard(it, canAdd = true) }
                     )
 
                     MainTab.SCAN -> ScanRoute(
                         flowId = scanFlow,
                         onClose = { select(MainTab.COLLECTION) },
                         onPick = { openAdd(it, fromScan = true) },
-                        onManualSearch = { openAdd(null, it, fromScan = true) }
+                        // « Rechercher à la main » opens the catalogue, like « + Ajouter » of the collection,
+                        // searching for the name that was read, if any.
+                        onManualSearch = { name ->
+                            catalogue.reset()
+                            if (name.isNotBlank()) catalogue.onTextChange(name)
+                            select(MainTab.CATALOGUE)
+                        }
                     )
 
                     MainTab.GOALS -> {
@@ -331,7 +398,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                 viewModel = goalDetail,
                                 goalId = goalId,
                                 onEdit = { edit(goalId) },
-                                onOpenCard = ::openCard
+                                // A missing card can be added to the collection from its detail.
+                                onOpenCard = { card ->
+                                    openCard(
+                                        card,
+                                        canAdd = goalDetail.state.value.isMissing(card.id)
+                                    )
+                                }
                             )
                         } else {
                             LaunchedEffect(Unit) { goals.open(goalSaved) }
@@ -344,6 +417,37 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         }
                     }
 
+                    MainTab.TRADES -> TradesTab(
+                        TradesTabState(
+                            tradeOfferId,
+                            tradeProposalId,
+                            newOfferOpen,
+                            publicProfileId,
+                            tradeVisit,
+                            session
+                        ),
+                        trades = trades,
+                        addFriend = addFriend,
+                        callbacks = TradesTabCallbacks(
+                            openOffer = { openTradePage(offer = it) },
+                            openProposal = { openTradePage(proposal = it) },
+                            openProfile = { openTradePage(profileId = it) },
+                            openCard = ::openCard,
+                            openNewOffer = {
+                                tradeVisit++
+                                newOfferOpen = true
+                            },
+                            closeOffer = { tradeOfferId = null },
+                            closeProposal = { tradeProposalId = null },
+                            closeProfile = { publicProfileId = null },
+                            closeNewOffer = { newOfferOpen = false },
+                            published = {
+                                newOfferOpen = false
+                                openTradePage(offer = it)
+                            }
+                        )
+                    )
+
                     MainTab.MORE -> when {
                         themeOpen -> ThemeRoute(
                             viewModel = theme,
@@ -353,6 +457,32 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                         valuationOpen -> ValuationRoute(
                             viewModel = valuation,
                             onBack = { valuationOpen = false }
+                        )
+
+                        publicProfileId != null -> {
+                            val viewModel =
+                                hiltViewModel<PublicProfileViewModel>(
+                                    key = "public-profile-$session-$tradeVisit"
+                                )
+                            LaunchedEffect(publicProfileId) {
+                                viewModel.open(checkNotNull(publicProfileId))
+                            }
+                            PublicProfileRoute(viewModel, onBack = { publicProfileId = null })
+                        }
+
+                        statisticsOpen -> StatisticsRoute(
+                            viewModel = hiltViewModel<StatisticsViewModel>(
+                                key = "statistics-$session-$toolsVisit"
+                            ),
+                            onBack = { statisticsOpen = false }
+                        )
+
+                        friendsOpen -> FriendsRoute(
+                            viewModel = hiltViewModel<FriendsViewModel>(
+                                key = "friends-$session-$tradeVisit"
+                            ),
+                            onBack = { friendsOpen = false },
+                            onOpenProfile = { openTradePage(profileId = it) }
                         )
 
                         profileOpen -> ProfileRoute(
@@ -367,14 +497,24 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
 
                         else -> MoreScreen(
                             user = user,
-                            onSignOut = onSignOut,
-                            onOpenHistory = { historyOpen = true },
-                            onOpenValuation = { valuationOpen = true },
-                            onOpenTheme = { themeOpen = true },
-                            onOpenProfile = {
-                                profileVisit++
-                                profileOpen = true
-                            }
+                            actions = MoreActions(
+                                onSignOut = onSignOut,
+                                onOpenHistory = { historyOpen = true },
+                                onOpenValuation = { valuationOpen = true },
+                                onOpenTheme = { themeOpen = true },
+                                onOpenStatistics = {
+                                    toolsVisit++
+                                    statisticsOpen = true
+                                },
+                                onOpenFriends = {
+                                    tradeVisit++
+                                    friendsOpen = true
+                                },
+                                onOpenProfile = {
+                                    profileVisit++
+                                    profileOpen = true
+                                }
+                            )
                         )
                     }
                 }

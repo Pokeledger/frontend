@@ -6,7 +6,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-/** Proposed additions to Auth: password-recovery-contract.md. No session is created. */
+/** Proposed additions to Auth: docs/api/password-recovery-contract.md. No session is created. */
 interface PasswordRecoveryApi {
     @POST("auth/forgot-password")
     suspend fun requestCode(@Body body: RecoveryRequestDto): Response<Unit>

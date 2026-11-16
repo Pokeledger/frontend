@@ -24,6 +24,9 @@ sealed interface SaveBinderResult {
     /** The binder to rename does not exist (any more) for this account. */
     data object NotFound : SaveBinderResult
 
+    /** `409 REVISION_CONFLICT`: changed meanwhile (another phone); read it again. */
+    data object Conflict : SaveBinderResult
+
     data class Failed(val failure: RequestFailure) : SaveBinderResult
 }
 
@@ -39,8 +42,14 @@ sealed interface DeleteBinderResult {
 sealed interface AddToBinderResult {
     data object Added : AddToBinderResult
 
-    /** The possession is already in this binder (RM-BND-04): refused, nothing changed. */
+    /**
+     * The card is already in this binder, in this finish or another (N1.3, `409 CARD_ALREADY_IN_BINDER`):
+     * refused, nothing changed.
+     */
     data object AlreadyIn : AddToBinderResult
+
+    /** `409 REVISION_CONFLICT`: the binder changed meanwhile; read it again. */
+    data object Conflict : AddToBinderResult
 
     /** The possession is not (any more) one of this account's: nothing changed. */
     data object PossessionNotFound : AddToBinderResult
@@ -55,6 +64,9 @@ sealed interface RemoveFromBinderResult {
 
     /** Already out of the binder: the screen reads it again. */
     data object NotFound : RemoveFromBinderResult
+
+    /** `409 REVISION_CONFLICT`: the binder changed meanwhile; read it again. */
+    data object Conflict : RemoveFromBinderResult
 
     data class Failed(val failure: RequestFailure) : RemoveFromBinderResult
 }
@@ -84,19 +96,28 @@ interface BinderRepository {
     /** Binder [id] with its cards in the order of [sort]; the personal order is not changed by a sort. */
     suspend fun get(id: String, sort: BinderSort = BinderSort.CUSTOM): BinderResult
 
-    suspend fun create(name: String): SaveBinderResult
+    /** N1.1: [color] is one of [BinderColors] or null (default). */
+    suspend fun create(name: String, color: String? = null): SaveBinderResult
 
-    suspend fun rename(id: String, name: String): SaveBinderResult
+    /** N1.2: name and colour of [binder], with the revision it was read at. */
+    suspend fun update(binder: BinderSummary, name: String, color: String?): SaveBinderResult
 
     /** Deletes the binder only: the possessions stay in the inventory (RM-BND-02). */
     suspend fun delete(id: String): DeleteBinderResult
 
-    /** Places a possession in a binder, once (RM-BND-04); its quantity is not touched (RM-BND-03). */
-    suspend fun add(binderId: String, possessionId: String): AddToBinderResult
+    /**
+     * Places a possession in a binder (N1.3: one per card, whatever the finish); its quantity is not touched
+     * (RM-BND-03). [revision] is the binder's as read.
+     */
+    suspend fun add(binderId: String, possessionId: String, revision: Int): AddToBinderResult
 
-    /** Takes an entry out of the binder; the possession stays in the inventory. */
-    suspend fun remove(binderId: String, entryId: String): RemoveFromBinderResult
+    /** N1.4: takes the possession out of the binder (by possession id); it stays in the inventory. */
+    suspend fun remove(
+        binderId: String,
+        possessionId: String,
+        revision: Int
+    ): RemoveFromBinderResult
 
     /** Saves the personal order: [entryIds] holds every entry of the binder, in the new order (RM-BND-05). */
-    suspend fun reorder(binderId: String, entryIds: List<String>): ReorderResult
+    suspend fun reorder(binderId: String, entryIds: List<String>, revision: Int): ReorderResult
 }

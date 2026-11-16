@@ -29,7 +29,7 @@ object MockSeed {
             MockHistoryScenarios.TOO_MANY_REQUESTS_ID to
                 failingHistory(MockHistoryScenarios.TOO_MANY_REQUESTS)
         )
-    )
+    ).also(MockSocialSeed::addTo)
 
     private fun demoAccounts() = listOf(
         account(
@@ -38,7 +38,7 @@ object MockSeed {
             MockAuthScenarios.USER_USERNAME,
             MockAuthScenarios.USER_PASSWORD,
             "user"
-        ).copy(displayName = "Ash Ketchum", bio = "Trainer from Pallet Town."),
+        ),
         account(
             ADMIN_ID,
             MockAuthScenarios.ADMIN_EMAIL,
@@ -146,9 +146,6 @@ object MockSeed {
             )
         )
     )
-
-    /** Stable examples for the explicitly simulated history of a real account. */
-    fun demoHistory(): MutableList<StoredHistoryEvent> = ashHistory()
 
     // One import and 25 movements: more than a page; shared instants exercise stable ordering.
     private fun ashHistory(): MutableList<StoredHistoryEvent> {

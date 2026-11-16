@@ -26,6 +26,9 @@ sealed interface PlaceError {
 
     data object BinderGone : PlaceError
 
+    /** The binder changed meanwhile (another phone, O3): read again before placing. */
+    data object Conflict : PlaceError
+
     data class Request(val failure: RequestFailure) : PlaceError
 }
 
@@ -153,20 +156,22 @@ class CardBindersViewModel @Inject constructor(private val repository: BinderRep
     fun place(binder: BinderSummary, possession: Possession) {
         val current = mutableState.value
         val cardId = current.cardId ?: return
-        if (current.placingIn != null || possession.id in binder.possessionIds) return
+        // N1.3: one entry per card: a binder that holds this card in any finish is already done.
+        if (current.placingIn != null || binder.possessionIds.isNotEmpty()) return
         mutableState.update { it.copy(placingIn = binder.id, placeError = null, placedIn = null) }
         viewModelScope.launch {
-            val result = repository.add(binder.id, possession.id)
+            val result = repository.add(binder.id, possession.id, binder.revision)
             val error = when (result) {
                 AddToBinderResult.Added -> null
                 AddToBinderResult.AlreadyIn -> PlaceError.AlreadyIn
                 AddToBinderResult.PossessionNotFound -> PlaceError.PossessionGone
                 AddToBinderResult.BinderNotFound -> PlaceError.BinderGone
+                AddToBinderResult.Conflict -> PlaceError.Conflict
                 is AddToBinderResult.Failed -> PlaceError.Request(result.failure)
             }
-            // Nothing left to add: no other binder lacks this possession (or there is a single binder).
+            // Nothing left to add: every other binder already holds this card (or there is a single binder).
             val nothingLeft = error == null && current.binders.none {
-                it.id != binder.id && possession.id !in it.possessionIds
+                it.id != binder.id && it.possessionIds.isEmpty()
             }
             mutableState.update {
                 it.copy(

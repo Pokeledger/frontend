@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -56,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 private val PASSWORD_KEYBOARD =
@@ -304,7 +304,7 @@ private fun LoginTextField(
 
 @Composable
 private fun SubmitButton(isSubmitting: Boolean, onSubmit: () -> Unit) {
-    Button(
+    PrimaryPill(
         onClick = onSubmit,
         enabled = !isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.SUBMIT)

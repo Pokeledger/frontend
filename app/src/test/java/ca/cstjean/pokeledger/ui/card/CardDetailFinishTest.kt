@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
  * shine of its own; and the photo of a copy.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class CardDetailFinishTest {
     @get:Rule
     val composeRule = createComposeRule()

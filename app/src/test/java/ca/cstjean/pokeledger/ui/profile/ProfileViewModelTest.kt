@@ -1,6 +1,6 @@
 package ca.cstjean.pokeledger.ui.profile
 
-import ca.cstjean.pokeledger.domain.profile.Profile
+import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.ProfileDraft
 import ca.cstjean.pokeledger.domain.profile.ProfileField
 import ca.cstjean.pokeledger.domain.profile.ProfileFieldError
@@ -8,6 +8,8 @@ import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import ca.cstjean.pokeledger.domain.profile.ProfileRules
 import ca.cstjean.pokeledger.domain.profile.ProfileSaveResult
+import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
+import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,6 +20,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,108 +28,127 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val ash = OwnProfile("p1", "Ash", ProfileVisibility.PRIVATE, null, 2)
 
     @Before
-    fun setUp() {
-        Dispatchers.setMain(dispatcher)
-    }
+    fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun cancelDiscardsTheDraft_andEmptyProfileRemainsEditable() = runTest(dispatcher) {
-        val repository = FakeProfileRepository(Profile("ash@example.com", "Ash", null, null))
-        val viewModel = ProfileViewModel(repository)
-
-        assertTrue(viewModel.state.value.isLoading)
+    fun cancelDiscardsTheDraft() = runTest(dispatcher) {
+        val viewModel = ProfileViewModel(FakeProfileRepository(ash))
         viewModel.load()
         advanceUntilIdle()
-        assertTrue(viewModel.state.value.isEmpty)
 
         viewModel.edit()
-        viewModel.changeDisplayName("Changed")
+        viewModel.changeVisibility(ProfileVisibility.PUBLIC)
+        viewModel.changeContactMessage("Discord")
         viewModel.cancel()
 
-        assertEquals("", viewModel.state.value.displayName)
-        assertFalse(viewModel.state.value.isEditing)
-        assertEquals(0, repository.saved.size)
+        val state = viewModel.state.value
+        assertFalse(state.isEditing)
+        assertEquals(ProfileVisibility.PRIVATE, state.visibility)
+        assertEquals("", state.contactMessage)
     }
 
     @Test
-    fun invalidValuesAreMarkedAndNotSent() = runTest(dispatcher) {
-        val repository = FakeProfileRepository(profile())
+    fun saveSendsTheTrimmedDraftWithTheRevisionRead() = runTest(dispatcher) {
+        val repository = FakeProfileRepository(ash)
         val viewModel = ProfileViewModel(repository)
         viewModel.load()
         advanceUntilIdle()
 
         viewModel.edit()
-        viewModel.changeDisplayName("😀".repeat(ProfileRules.DISPLAY_NAME_MAX_LENGTH + 1))
+        viewModel.changeVisibility(ProfileVisibility.PUBLIC)
+        viewModel.changeContactMessage("  Discord  ")
         viewModel.save()
         advanceUntilIdle()
 
-        assertEquals(
-            ProfileFieldError.TOO_LONG,
-            viewModel.state.value.fieldErrors[ProfileField.DISPLAY_NAME]
-        )
-        assertTrue(repository.saved.isEmpty())
-        assertFalse(viewModel.state.value.saved)
+        assertEquals(ProfileDraft(ProfileVisibility.PUBLIC, "Discord") to 2, repository.saved)
+        assertTrue(viewModel.state.value.saved)
+        assertFalse(viewModel.state.value.isEditing)
     }
 
     @Test
-    fun networkFailureKeepsTheDraft_retrySavesAndReloadReadsThePersistedProfile() =
-        runTest(dispatcher) {
-            val repository = FakeProfileRepository(
-                profile(),
-                ProfileSaveResult.NetworkError,
-                ProfileSaveResult.Success(
-                    Profile("ash@example.com", "Ash", "Ash K.", "Trainer")
-                )
+    fun aTooLongMessageIsNotSent() = runTest(dispatcher) {
+        val repository = FakeProfileRepository(ash)
+        val viewModel = ProfileViewModel(repository)
+        viewModel.load()
+        advanceUntilIdle()
+
+        viewModel.edit()
+        viewModel.changeContactMessage("a".repeat(ProfileRules.CONTACT_MESSAGE_MAX_LENGTH + 1))
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertNull(repository.saved)
+        assertEquals(
+            mapOf(ProfileField.CONTACT_MESSAGE to ProfileFieldError.TOO_LONG),
+            viewModel.state.value.fieldErrors
+        )
+    }
+
+    @Test
+    fun aConflictReadsTheProfileAgain_andSaysSo() = runTest(dispatcher) {
+        val repository = FakeProfileRepository(ash, saveResult = ProfileSaveResult.Conflict)
+        val viewModel = ProfileViewModel(repository)
+        viewModel.load()
+        advanceUntilIdle()
+        repository.profile = ash.copy(contactMessage = "from another phone", revision = 3)
+
+        viewModel.edit()
+        viewModel.changeContactMessage("mine")
+        viewModel.save()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(ProfileFailure.CONFLICT, state.failure)
+        assertEquals(3, state.profile?.revision)
+        assertEquals("from another phone", state.contactMessage)
+        assertFalse(state.isEditing)
+    }
+
+    @Test
+    fun aNetworkFailureKeepsTheDraft() = runTest(dispatcher) {
+        val viewModel =
+            ProfileViewModel(
+                FakeProfileRepository(ash, saveResult = ProfileSaveResult.NetworkError)
             )
-            val viewModel = ProfileViewModel(repository)
-            viewModel.load()
-            advanceUntilIdle()
-            viewModel.edit()
-            viewModel.changeDisplayName(" Ash K. ")
-            viewModel.changeBio(" Trainer ")
+        viewModel.load()
+        advanceUntilIdle()
 
-            viewModel.save()
-            advanceUntilIdle()
-            assertEquals(ProfileFailure.NETWORK, viewModel.state.value.failure)
-            assertEquals(" Ash K. ", viewModel.state.value.displayName)
-            assertTrue(viewModel.state.value.isEditing)
-            assertFalse(viewModel.state.value.saved)
+        viewModel.edit()
+        viewModel.changeContactMessage("Discord")
+        viewModel.save()
+        advanceUntilIdle()
 
-            viewModel.retry()
-            advanceUntilIdle()
-            assertTrue(viewModel.state.value.saved)
-            assertEquals("Ash K.", viewModel.state.value.profile?.displayName)
-            assertEquals(ProfileDraft("Ash K.", "Trainer"), repository.saved.last())
-
-            viewModel.load()
-            advanceUntilIdle()
-            assertEquals("Ash K.", viewModel.state.value.displayName)
-            assertEquals("Trainer", viewModel.state.value.bio)
-        }
-
-    private fun profile() = Profile("ash@example.com", "Ash", "Ash Ketchum", "Trainer")
+        val state = viewModel.state.value
+        assertEquals(ProfileFailure.NETWORK, state.failure)
+        assertTrue(state.isEditing)
+        assertEquals("Discord", state.contactMessage)
+    }
 
     private class FakeProfileRepository(
-        private var current: Profile,
-        vararg answers: ProfileSaveResult
+        var profile: OwnProfile,
+        private val saveResult: ProfileSaveResult? = null
     ) : ProfileRepository {
-        private val saveAnswers = ArrayDeque(answers.toList())
-        val saved = mutableListOf<ProfileDraft>()
+        var saved: Pair<ProfileDraft, Int>? = null
 
-        override suspend fun load(): ProfileLoadResult = ProfileLoadResult.Success(current)
+        override suspend fun load() = ProfileLoadResult.Success(profile)
 
-        override suspend fun save(draft: ProfileDraft): ProfileSaveResult {
-            saved += draft
-            return saveAnswers.removeFirstOrNull()?.also {
-                if (it is ProfileSaveResult.Success) current = it.profile
-            } ?: error("No save result configured")
+        override suspend fun save(draft: ProfileDraft, expectedRevision: Int): ProfileSaveResult {
+            saved = draft to expectedRevision
+            return saveResult ?: ProfileSaveResult.Success(
+                profile.copy(
+                    visibility = draft.visibility,
+                    contactMessage = draft.contactMessage.ifEmpty { null },
+                    revision = expectedRevision + 1
+                ).also { profile = it }
+            )
         }
+
+        override suspend fun profile(profileId: String) = PublicProfileResult.NotFound
     }
 }

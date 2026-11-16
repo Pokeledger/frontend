@@ -4,6 +4,8 @@ import android.content.Context
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.inventory.mock.MockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockPhotoInterceptor
+import ca.cstjean.pokeledger.data.inventory.remote.PrivatePhotoInterceptor
+import ca.cstjean.pokeledger.domain.auth.SessionManager
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.Module
@@ -17,7 +19,8 @@ import okhttp3.OkHttpClient
 
 /**
  * The image loader of the card pictures and of the photos of copies. Its HTTP client is its own: it never
- * carries the session (the picture URLs are public or signed, docs/api/inventory.md). With the simulated
+ * carries the session, except to the private photo route of Core (A3.2, [PrivatePhotoInterceptor]).
+ * With the simulated
  * inventory (`pokeledger.mock.inventory`), the simulated photo URLs are answered from the phone.
  */
 @Module
@@ -27,13 +30,20 @@ object ImageModule {
     @Singleton
     fun imageLoader(
         @ApplicationContext context: Context,
-        mockPhotos: Provider<MockPhotoFiles>
+        mockPhotos: Provider<MockPhotoFiles>,
+        sessions: Provider<SessionManager>
     ): ImageLoader = ImageLoader.Builder(context)
         .components {
             add(
                 OkHttpNetworkFetcherFactory(
                     callFactory = {
                         OkHttpClient.Builder().apply {
+                            // A3.2: the session goes to the private photo route of Core only.
+                            addInterceptor(
+                                PrivatePhotoInterceptor(BuildConfig.CORE_BASE_URL) {
+                                    sessions.get().token
+                                }
+                            )
                             if (BuildConfig.MOCK_INVENTORY || BuildConfig.MOCK_PHOTOS) {
                                 addInterceptor(MockPhotoInterceptor(mockPhotos.get()))
                             }

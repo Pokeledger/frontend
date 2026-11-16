@@ -232,15 +232,29 @@ class CardBindersViewModelTest {
     }
 
     @Test
-    fun whenAnotherBinderLacksThePossession_thePickerStaysOpen() = runTest(dispatcher) {
-        val viewModel = loaded()
+    fun whenAnotherBinderLacksTheCard_thePickerStaysOpen() = runTest(dispatcher) {
+        val empty = summary("b3", "Vide", count = 0)
+        repository.listResult = BindersResult.Success(listOf(family, trade, empty))
+        val viewModel = CardBindersViewModel(repository)
+        viewModel.load("eevee")
+        advanceUntilIdle()
 
-        // The normal copy is in neither binder: after « À échanger », « Famille Évoli » still lacks it.
+        // After « À échanger », « Vide » still lacks the card; « Famille Évoli » holds it (holo) already.
         viewModel.place(trade, normal)
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.closeRequested)
         assertEquals("À échanger", viewModel.state.value.placedIn)
+    }
+
+    @Test
+    fun aBinderHoldingTheCardInAnotherFinish_isNotOfferedAgain() = runTest(dispatcher) {
+        val viewModel = loaded()
+
+        viewModel.place(family, normal)
+        advanceUntilIdle()
+
+        assertTrue(repository.added.isEmpty())
     }
 
     @Test

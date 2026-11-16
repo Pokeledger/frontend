@@ -14,7 +14,7 @@ data class HistoryCardDto(
 
 @Serializable
 data class ImportSummaryDto(
-    val copiesAdded: Int,
+    val copiesAdded: Long,
     val cardsCreated: Int,
     val cardsUpdated: Int,
     val unrecognized: Int

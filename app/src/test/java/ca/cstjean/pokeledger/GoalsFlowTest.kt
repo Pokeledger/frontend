@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h4000dp")
+@Config(qualifiers = "fr-w411dp-h4000dp")
 class GoalsFlowTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()
@@ -50,7 +50,7 @@ class GoalsFlowTest {
     }
 
     // The progress line only exists on the list: the name also sits in the form while it closes.
-    private fun waitForListedGoal() = waitForText("Wishlist · 0 cartes sur 1")
+    private fun waitForListedGoal() = waitForText("Wishlist · 0 carte sur 1")
 
     private fun signIn(identifier: String, password: String) {
         waitForTag(LoginTags.IDENTIFIER)
@@ -148,7 +148,7 @@ class GoalsFlowTest {
         // A new Activity: the goal comes back from the (simulated) server, not from the screen.
         activityRule.activityRule.scenario.recreate()
         waitForText("Ma wishlist")
-        activityRule.onNodeWithText("Wishlist · 0 cartes sur 1").assertIsDisplayed()
+        activityRule.onNodeWithText("Wishlist · 0 carte sur 1").assertIsDisplayed()
     }
 
     @Test

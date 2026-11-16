@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 // English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h2000dp")
+@Config(qualifiers = "fr-w411dp-h2000dp")
 class BinderDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -188,11 +188,11 @@ class BinderDetailScreenTest {
     }
 
     @Test
-    fun whileEditing_everyCardHasAHandle_andNoRemoveButton() {
+    fun whileEditing_everyCardIsShown_withoutHandleOrRemoveButton() {
         show(loaded().copy(isEditing = true, draft = entries))
 
         entries.forEach {
-            composeRule.onNodeWithTag(BinderDetailTags.handle(it.id)).assertIsDisplayed()
+            composeRule.onNodeWithTag(BinderDetailTags.entry(it.id)).assertIsDisplayed()
             composeRule.onNodeWithTag(BinderDetailTags.remove(it.id)).assertDoesNotExist()
         }
     }
@@ -342,7 +342,41 @@ class BinderDetailScreenTest {
     }
 
     @Test
-    fun draggingACardByItsHandle_placesItWhereTheFingerGoes() {
+    fun savingDuringADrag_letsTheCardGoBackToItsPocket() {
+        var state by mutableStateOf(loaded().copy(isEditing = true, draft = entries))
+        var moves = 0
+        composeRule.setContent {
+            PokeLedgerTheme {
+                BinderDetailScreen(state, BinderDetailActions(onMove = { _, _ -> moves++ }))
+            }
+        }
+        val card = composeRule.onNodeWithTag(BinderDetailTags.entry("e1"))
+        val before = card.fetchSemanticsNode().boundsInRoot
+        val width = before.width
+
+        card.performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.3f, 0f))
+        }
+        composeRule.waitForIdle()
+        assertTrue(card.fetchSemanticsNode().boundsInRoot.left > before.left)
+
+        // « Enregistrer le placement » touched with another finger while the first one still drags.
+        state = state.copy(isSaving = true)
+        composeRule.waitForIdle()
+        // Only the horizontal place is compared: the save label may move the grid down.
+        assertEquals(before.left, card.fetchSemanticsNode().boundsInRoot.left)
+        card.performTouchInput {
+            moveBy(Offset(width, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertEquals(before.left, card.fetchSemanticsNode().boundsInRoot.left)
+        assertEquals(0, moves)
+    }
+
+    @Test
+    fun draggingACardFromAnywhere_placesItWhereTheFingerGoes() {
         var state by mutableStateOf(loaded().copy(isEditing = true, draft = entries))
         composeRule.setContent {
             PokeLedgerTheme {
@@ -356,16 +390,16 @@ class BinderDetailScreenTest {
                 )
             }
         }
-        val rowHeight = composeRule.onNodeWithTag(BinderDetailTags.entry("e2"))
-            .fetchSemanticsNode().size.height.toFloat()
+        val rowWidth = composeRule.onNodeWithTag(BinderDetailTags.entry("e2"))
+            .fetchSemanticsNode().size.width.toFloat()
 
-        composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
+        composeRule.onNodeWithTag(BinderDetailTags.entry("e1")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, rowHeight * 0.6f))
+            moveBy(Offset(rowWidth * 0.6f, 0f))
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(BinderDetailTags.handle("e1")).performTouchInput {
-            moveBy(Offset(0f, rowHeight * 0.6f))
+        composeRule.onNodeWithTag(BinderDetailTags.entry("e1")).performTouchInput {
+            moveBy(Offset(rowWidth * 0.6f, 0f))
             up()
         }
         composeRule.waitForIdle()

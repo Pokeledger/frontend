@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 // A byte budget for the complete input, including the repeated reference documents.
 // This is deliberately conservative; it is not a token-count estimate.
-export const MAX_INPUT_BYTES = 180_000;
+export const MAX_INPUT_BYTES = 420_000;
 const MARKER = '\n=== DIFF ===\n';
 
 export function prepareInputs(documents, diff, maxBytes = MAX_INPUT_BYTES) {

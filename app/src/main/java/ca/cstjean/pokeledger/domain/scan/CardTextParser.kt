@@ -21,7 +21,7 @@ sealed interface ScanReading {
 
 /**
  * Turns the text lines of an English Pokémon card into a [MatchQuery]. Nothing is guaranteed to be
- * printed or readable, so every field is optional (see docs/ocr-prototype.md):
+ * printed or readable, so every field is optional (see docs/prototypes/ocr-prototype.md):
  * - the name is the largest text in the top quarter of the photo, without the stage label, the HP and
  *   the "Evolves from" line;
  * - the collector number is the `133/165` pattern, looked for first in the lower part of the card;
@@ -33,10 +33,8 @@ object CardTextParser {
     private const val FOOTER_ZONE_TOP = 0.55f
     private const val MIN_NAME_LETTERS = 3
     private const val NAME_MAX = 100
-    private const val POKEDEX_MAX = 1500
 
     private val collectorNumber = Regex("""\b([A-Z]{0,3}\d{1,4})\s*/\s*([A-Z]{0,3}\d{1,4})\b""")
-    private val pokedexNumber = Regex("""^\W*No\.?\s*(\d{1,4})\b""", RegexOption.IGNORE_CASE)
     private val stageLabel = Regex(
         """\b(basic|stage\s*[12])\b\s*(pok[eé]mon)?""",
         RegexOption.IGNORE_CASE
@@ -49,13 +47,13 @@ object CardTextParser {
     fun read(lines: List<OcrLine>): ScanReading {
         val text = lines.filter { it.text.isNotBlank() }
         val characters = text.sumOf { line -> line.text.count { it.isLetterOrDigit() } }
-        if (characters < MIN_CHARACTERS) return ScanReading.NoText
         val name = findName(text)
-        val dex = findPokedexNumber(text)
-        return if (name == null && dex == null) {
+        val number = findCollectorNumber(text)
+        if (characters < MIN_CHARACTERS && name == null && number == null) return ScanReading.NoText
+        return if (name == null && number == null) {
             ScanReading.Unreadable
         } else {
-            ScanReading.Read(MatchQuery(name, findCollectorNumber(text), dex))
+            ScanReading.Read(MatchQuery(name, number, null))
         }
     }
 
@@ -84,13 +82,8 @@ object CardTextParser {
 
     private fun findCollectorNumber(lines: List<OcrLine>): String? {
         val footer = lines.filter { it.top >= FOOTER_ZONE_TOP }
-        return (footer + lines).firstNotNullOfOrNull { line ->
+        return footer.firstNotNullOfOrNull { line ->
             collectorNumber.find(line.text)?.let { "${it.groupValues[1]}/${it.groupValues[2]}" }
         }
-    }
-
-    private fun findPokedexNumber(lines: List<OcrLine>): Int? = lines.firstNotNullOfOrNull { line ->
-        pokedexNumber.find(line.text.trim())?.groupValues?.get(1)?.toIntOrNull()
-            ?.takeIf { it in 1..POKEDEX_MAX }
     }
 }

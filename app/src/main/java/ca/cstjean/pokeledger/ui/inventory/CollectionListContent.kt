@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
 // Content of a list of the Collection (Inventaire or Doubles): its controls, states, grid or shelves, doubles.
@@ -235,7 +235,7 @@ private fun LazyGridScope.listBody(
                     message = stringResource(textsOf(prefix).noMatchMessage),
                     tag = InventoryTags.of(prefix, "no_match")
                 )
-                OutlinedButton(
+                SecondaryPill(
                     onClick = actions.onClearFilters,
                     modifier = inset.testTag(InventoryTags.of(prefix, "clear_filters"))
                 ) {

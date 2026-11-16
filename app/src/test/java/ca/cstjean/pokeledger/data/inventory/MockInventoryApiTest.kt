@@ -10,7 +10,6 @@ import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -40,8 +39,6 @@ class MockInventoryApiTest {
         assertEquals(401, api.addItem(add("sv3pt5-133", "normal")).code())
         assertEquals(401, api.changeFinish("x", ChangeFinishRequestDto("holo")).code())
         assertEquals(401, api.removeItem("x").code())
-        val local = LocalCardRequestDto("X", supertype = "Pokémon", verificationId = id("X"))
-        assertEquals(401, api.createLocalCard(local).code())
     }
 
     @Test
@@ -147,45 +144,6 @@ class MockInventoryApiTest {
     }
 
     @Test
-    fun personalCards_needTheVerificationAndBelongToTheAccount() = runTest {
-        test.signIn()
-        fun request(name: String, verification: String = id(name)) = LocalCardRequestDto(
-            name = name,
-            collectorNumber = " 12/99 ",
-            supertype = "Energy",
-            rarity = " ",
-            verificationId = verification
-        )
-
-        assertEquals(409, api.createLocalCard(request("Mine", "other")).code())
-        val card = api.createLocalCard(request("Mine")).body()!!
-        assertEquals(201, api.addItem(add(card.id, "reverse")).code())
-
-        assertEquals("12/99", card.number)
-        assertNull(card.rarity)
-        assertTrue(card.isLocal)
-        test.signIn(MockSeed.ADMIN_ID)
-        assertEquals(404, api.addItem(add(card.id, "reverse")).code())
-    }
-
-    @Test
-    fun personalCardsWithBadFields_areRefused() = runTest {
-        test.signIn()
-        fun request(
-            name: String = "X",
-            supertype: String = "Pokémon",
-            number: String? = null,
-            rarity: String? = null
-        ) = LocalCardRequestDto(name, number, supertype, rarity, id(name))
-
-        assertEquals(400, api.createLocalCard(request(name = " ")).code())
-        assertEquals(400, api.createLocalCard(request(name = "a".repeat(101))).code())
-        assertEquals(400, api.createLocalCard(request(supertype = "Item")).code())
-        assertEquals(400, api.createLocalCard(request(number = "1".repeat(21))).code())
-        assertEquals(400, api.createLocalCard(request(rarity = "r".repeat(51))).code())
-    }
-
-    @Test
     fun theInventory_belongsToItsAccountAndSurvivesARestart() = runTest {
         test.signIn()
         api.addItem(add("sv3pt5-133", "holo"))
@@ -249,12 +207,7 @@ class MockInventoryApiTest {
         assertTrue(api.listItems(1, 10).body()!!.items.isEmpty())
     }
 
-    private suspend fun scenario(name: String): PossessionDto {
-        val card = api.createLocalCard(
-            LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
-        ).body()!!
-        return api.addItem(add(card.id, "normal", 2)).body()!!
-    }
+    private suspend fun scenario(name: String): PossessionDto = test.legacyCard(name, quantity = 2)
 
     @Test
     fun serverAndNetworkFailures_saveAndRemoveNothing() = runTest {
@@ -326,8 +279,6 @@ class MockInventoryApiTest {
         assertEquals(1, goals.listGoals().body()!!.items.size)
     }
 
-    private fun id(name: String) = MockCatalogData.verificationIdFor(name)
-
     private suspend fun names(sort: String?) =
         api.listItems(1, 50, sort = sort).body()!!.items.map { "${it.card.name}/${it.finish}" }
 
@@ -340,8 +291,7 @@ class MockInventoryApiTest {
         api.addItem(add("sv8pt5-11", "normal", 2)) // Leafeon, Rare, Prismatic Evolutions n° 011
         api.addItem(add("sv3pt5-199", "holo", 1)) // Charizard ex, Special Illustration Rare
         val name = "Pikachu des Alpes"
-        val mine = LocalCardRequestDto(name, supertype = "Pokémon", verificationId = id(name))
-        api.addItem(add(api.createLocalCard(mine).body()!!.id, "normal", 1))
+        test.legacyCard(name)
     }
 
     @Test

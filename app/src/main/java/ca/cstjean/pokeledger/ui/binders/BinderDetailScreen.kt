@@ -4,44 +4,30 @@ package ca.cstjean.pokeledger.ui.binders
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.binders.BinderEntry
@@ -60,17 +45,16 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.common.BusyLabel
-import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
-import ca.cstjean.pokeledger.ui.common.cardReference
-import ca.cstjean.pokeledger.ui.common.finishLabel
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
-import kotlinx.coroutines.delay
 
 /** Test tags of one binder. */
 object BinderDetailTags {
@@ -100,8 +84,6 @@ object BinderDetailTags {
     fun entry(id: String) = "binder_entry_$id"
 
     fun remove(id: String) = "binder_remove_$id"
-
-    fun handle(id: String) = "binder_handle_$id"
 }
 
 /** Callbacks of [BinderDetailScreen], grouped so the screen stays independent from the ViewModel. */
@@ -150,7 +132,10 @@ fun BinderDetailScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ScreenTitle(state.name.ifEmpty { stringResource(R.string.binder_title_fallback) })
+        ScreenTitle(
+            state.name.ifEmpty { stringResource(R.string.binder_title_fallback) },
+            onBack = rememberSystemBack()
+        )
         if (state.isLoading && state.entries.isNotEmpty()) {
             LoadingLine(stringResource(R.string.binder_loading), BinderDetailTags.LOADING)
         }
@@ -193,7 +178,7 @@ private fun BinderContent(state: BinderDetailUiState, actions: BinderDetailActio
                 tag = BinderDetailTags.EMPTY
             )
         } else {
-            if (state.isEditing) EntryList(state, actions) else EntryPages(state, actions)
+            EntryPages(state, actions)
         }
     }
 }
@@ -254,7 +239,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                     modifier = Modifier.testTag(BinderDetailTags.EDIT_HINT)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    PrimaryPill(
                         onClick = actions.onSave,
                         enabled = !state.isSaving,
                         modifier = Modifier.testTag(BinderDetailTags.SAVE)
@@ -270,7 +255,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                             busy = state.isSaving
                         )
                     }
-                    OutlinedButton(
+                    SecondaryPill(
                         onClick = actions.onCancelEditing,
                         enabled = !state.isSaving,
                         modifier = Modifier.testTag(BinderDetailTags.CANCEL)
@@ -280,7 +265,7 @@ private fun EditBar(state: BinderDetailUiState, actions: BinderDetailActions) {
                 }
             }
 
-            state.sort == BinderSort.CUSTOM && state.entries.size > 1 -> OutlinedButton(
+            state.sort == BinderSort.CUSTOM && state.entries.size > 1 -> SecondaryPill(
                 onClick = actions.onStartEditing,
                 modifier = Modifier.testTag(BinderDetailTags.EDIT)
             ) {
@@ -317,98 +302,17 @@ private fun Messages(state: BinderDetailUiState) {
     }
 }
 
-@Composable
-private fun EntryList(state: BinderDetailUiState, actions: BinderDetailActions) {
-    val listState = rememberLazyListState()
-    val reorder = remember(listState) { ReorderState(listState, actions.onMove) }
-    // Near an edge of the list, a dragged row scrolls it, so a card can travel far in one gesture.
-    LaunchedEffect(reorder) {
-        while (true) {
-            val step = reorder.edgeScroll()
-            if (step != 0f) reorder.scrolled(listState.scrollBy(step))
-            delay(SCROLL_INTERVAL_MILLIS)
-        }
-    }
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().testTag(BinderDetailTags.LIST),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        itemsIndexed(state.shown, key = { _, entry -> entry.id }) { index, entry ->
-            val dragged = reorder.draggedKey == entry.id
-            EntryRow(
-                entry = entry,
-                row = RowState(index, state.shown.size, state.isEditing),
-                reorder = reorder,
-                actions = actions,
-                modifier = if (dragged) {
-                    Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offsetY }
-                } else {
-                    Modifier.animateItem()
-                }
-            )
-        }
-    }
-}
-
-/** Where a row is in the list, and whether the placement is being edited. */
-private data class RowState(val index: Int, val count: Int, val editing: Boolean)
-
-@Composable
-private fun EntryRow(
-    entry: BinderEntry,
-    row: RowState,
-    reorder: ReorderState,
-    actions: BinderDetailActions,
-    modifier: Modifier = Modifier
-) {
-    val card = entry.possession.card
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .testTag(BinderDetailTags.entry(entry.id))
-            .moveActions(row, actions.onMove)
-    ) {
-        Row(
-            modifier = Modifier
-                .then(
-                    if (row.editing) Modifier else Modifier.clickable { actions.onOpenCard(card) }
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            CardImage(
-                imageUrl = card.imageUrl,
-                cardName = card.name,
-                modifier = Modifier.width(44.dp),
-                finish = entry.possession.finish,
-                photoUrl = entry.possession.photoUrl
-            )
-            EntryTexts(entry, Modifier.weight(1f))
-            if (row.editing) {
-                DragHandle(entry.id, reorder)
-            } else {
-                TextButton(
-                    onClick = { actions.onAskRemove(entry) },
-                    modifier = Modifier.testTag(BinderDetailTags.remove(entry.id))
-                ) {
-                    Text(
-                        text = stringResource(R.string.binder_remove),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        }
-    }
-}
+/** Position in the grid's reading order. */
+internal data class RowState(
+    val index: Int,
+    val count: Int,
+    val editing: Boolean,
+    val saving: Boolean = false
+)
 
 // The cards also move without a gesture: a screen reader offers « Monter » and « Descendre ».
 @Composable
-private fun Modifier.moveActions(row: RowState, onMove: (Int, Int) -> Unit): Modifier {
+internal fun Modifier.moveActions(row: RowState, onMove: (Int, Int) -> Unit): Modifier {
     val up = stringResource(R.string.binder_move_up)
     val down = stringResource(R.string.binder_move_down)
     return semantics {
@@ -427,56 +331,23 @@ private fun Modifier.moveActions(row: RowState, onMove: (Int, Int) -> Unit): Mod
     }
 }
 
-@Composable
-private fun EntryTexts(entry: BinderEntry, modifier: Modifier = Modifier) {
-    val card = entry.possession.card
-    Column(modifier = modifier) {
-        Text(
-            text = card.name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = cardReference(card),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(
-                R.string.owned_finish_count,
-                stringResource(finishLabel(entry.possession.finish)),
-                entry.possession.quantity
-            ),
-            style = MaterialTheme.typography.bodySmall
-        )
+// While editing, the whole card is the handle: pressing anywhere on it and sliding moves it.
+internal fun Modifier.dragToReorder(id: String, reorder: ReorderState, enabled: Boolean): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(id) {
+            detectDragGestures(
+                onDragStart = { reorder.start(id) },
+                onDrag = { change, amount ->
+                    change.consume()
+                    reorder.drag(amount.x, amount.y)
+                },
+                onDragEnd = reorder::stop,
+                onDragCancel = reorder::stop
+            )
+        }
     }
-}
-
-// Pressing the handle and sliding moves the card; the rest of the row still scrolls the list.
-@Composable
-private fun DragHandle(id: String, reorder: ReorderState) {
-    val label = stringResource(R.string.binder_drag_handle)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(HANDLE_SIZE.dp)
-            .testTag(BinderDetailTags.handle(id))
-            .semantics { contentDescription = label }
-            .pointerInput(id) {
-                detectDragGestures(
-                    onDragStart = { reorder.start(id) },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        reorder.drag(amount.y)
-                    },
-                    onDragEnd = reorder::stop,
-                    onDragCancel = reorder::stop
-                )
-            }
-    ) {
-        Text(text = "≡", fontSize = HANDLE_GLYPH_SP.sp, color = MaterialTheme.colorScheme.secondary)
-    }
-}
 
 /** Asks before taking a card out of the binder, and says it stays in the inventory. */
 @Composable
@@ -506,7 +377,7 @@ private fun RemoveEntryDialog(
             }
         },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onConfirmRemove,
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(BinderDetailTags.REMOVE_CONFIRM)
@@ -544,7 +415,7 @@ private fun DiscardDialog(actions: BinderDetailActions) {
         title = { Text(stringResource(R.string.binder_discard_title)) },
         text = { Text(stringResource(R.string.binder_discard_message)) },
         confirmButton = {
-            Button(
+            PrimaryPill(
                 onClick = actions.onDiscard,
                 modifier = Modifier.testTag(BinderDetailTags.DISCARD_CONFIRM)
             ) {
@@ -561,10 +432,6 @@ private fun DiscardDialog(actions: BinderDetailActions) {
         }
     )
 }
-
-private const val SCROLL_INTERVAL_MILLIS = 16L
-private const val HANDLE_SIZE = 48
-private const val HANDLE_GLYPH_SP = 28
 
 private val previewCard = CatalogCard(
     id = "sv3pt5-133",

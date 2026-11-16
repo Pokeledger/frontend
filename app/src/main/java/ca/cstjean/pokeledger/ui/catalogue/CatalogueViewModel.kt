@@ -14,6 +14,7 @@ import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,7 +46,9 @@ data class CatalogueUiState(
     val setsLoading: Boolean = false,
     val pokemon: List<PokemonSpecies> = emptyList(),
     val pokemonFailure: RequestFailure? = null,
-    val pokemonLoading: Boolean = false
+    val pokemonLoading: Boolean = false,
+    /** Order of the extensions (O1.1): most recent first by default. */
+    val setSort: SetSort = SetSort.RECENT
 ) {
     val hasCriteria: Boolean get() = query.trimmed.isNotEmpty() || query.hasFilter
 
@@ -109,6 +112,12 @@ class CatalogueViewModel @Inject constructor(
     fun retry() = search(debounce = false)
 
     fun retrySets() = loadSets()
+
+    fun onSetSortChange(sort: SetSort) {
+        if (sort == mutableState.value.setSort) return
+        mutableState.update { it.copy(setSort = sort) }
+        loadSets()
+    }
 
     fun retryPokemon() = loadPokemon()
 
@@ -207,7 +216,7 @@ class CatalogueViewModel @Inject constructor(
     private fun loadSets() {
         mutableState.update { it.copy(setsFailure = null, setsLoading = true) }
         viewModelScope.launch {
-            when (val result = repository.sets()) {
+            when (val result = repository.sets(mutableState.value.setSort)) {
                 is SetsResult.Success -> mutableState.update {
                     it.copy(sets = result.sets, setsLoading = false)
                 }

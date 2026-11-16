@@ -63,6 +63,7 @@ class FakeBinderRepository : BinderRepository {
     val getCalls = mutableListOf<Pair<String, BinderSort>>()
     val created = mutableListOf<String>()
     val renamed = mutableListOf<Pair<String, String>>()
+    val colors = mutableListOf<String?>()
     val deleted = mutableListOf<String>()
     val added = mutableListOf<Pair<String, String>>()
     val removed = mutableListOf<Pair<String, String>>()
@@ -115,13 +116,18 @@ class FakeBinderRepository : BinderRepository {
         return getHold.awaitOr { getResult }
     }
 
-    override suspend fun create(name: String): SaveBinderResult {
+    override suspend fun create(name: String, color: String?): SaveBinderResult {
         created += name
         return saveHold.awaitOr { saveResult }
     }
 
-    override suspend fun rename(id: String, name: String): SaveBinderResult {
-        renamed += id to name
+    override suspend fun update(
+        binder: BinderSummary,
+        name: String,
+        color: String?
+    ): SaveBinderResult {
+        renamed += binder.id to name
+        colors += color
         return saveHold.awaitOr { saveResult }
     }
 
@@ -130,17 +136,29 @@ class FakeBinderRepository : BinderRepository {
         return deleteHold.awaitOr { deleteResult }
     }
 
-    override suspend fun add(binderId: String, possessionId: String): AddToBinderResult {
+    override suspend fun add(
+        binderId: String,
+        possessionId: String,
+        revision: Int
+    ): AddToBinderResult {
         added += binderId to possessionId
         return addHold.awaitOr { addResult }
     }
 
-    override suspend fun remove(binderId: String, entryId: String): RemoveFromBinderResult {
-        removed += binderId to entryId
+    override suspend fun remove(
+        binderId: String,
+        possessionId: String,
+        revision: Int
+    ): RemoveFromBinderResult {
+        removed += binderId to possessionId
         return removeHold.awaitOr { removeResult }
     }
 
-    override suspend fun reorder(binderId: String, entryIds: List<String>): ReorderResult {
+    override suspend fun reorder(
+        binderId: String,
+        entryIds: List<String>,
+        revision: Int
+    ): ReorderResult {
         reordered += binderId to entryIds
         return reorderHold.awaitOr {
             reorderResult ?: ReorderResult.Saved(

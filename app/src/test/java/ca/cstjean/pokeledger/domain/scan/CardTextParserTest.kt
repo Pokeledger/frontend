@@ -28,14 +28,14 @@ class CardTextParserTest {
     }
 
     @Test
-    fun theSpeciesLine_givesTheNationalPokedexNumber_notTheCollectorNumber() {
+    fun theSpeciesLine_isIgnored() {
         val result = query(
             line("Eevee", 0.05f, 0.04f),
             line("NO. 133 Evolution Pokémon HT: 1'00\" WT: 14.3 lbs.", 0.52f, 0.015f),
             line("133/165", 0.95f, 0.02f)
         )
 
-        assertEquals(133, result.pokedexNumber)
+        assertNull(result.pokedexNumber)
         assertEquals("133/165", result.collectorNumber)
     }
 
@@ -70,7 +70,7 @@ class CardTextParserTest {
             )
         )
 
-        assertEquals(ScanReading.Unreadable, result)
+        assertEquals(ScanReading.Read(MatchQuery(collectorNumber = "133/165")), result)
     }
 
     @Test
@@ -118,11 +118,11 @@ class CardTextParserTest {
     }
 
     @Test
-    fun aPokedexNumberWithoutAName_isEnoughToSearch() {
-        val result = query(line("??", 0.05f, 0.04f), line("No. 25 Mouse Pokémon", 0.5f, 0.02f))
-
-        assertNull(result.name)
-        assertEquals(25, result.pokedexNumber)
+    fun aPokedexNumberWithoutAName_isNotUsedToSearch() {
+        assertEquals(
+            ScanReading.Unreadable,
+            CardTextParser.read(listOf(line("No. 25 Mouse Pokemon", 0.5f)))
+        )
     }
 
     @Test
@@ -162,10 +162,10 @@ class CardTextParserTest {
     }
 
     @Test
-    fun aCollectorNumberAlone_isNotEnoughToSearch() {
+    fun aCollectorNumberAlone_isEnoughToSearch() {
         val result = CardTextParser.read(listOf(line("133/165", 0.95f, 0.02f), line("ab", 0.05f)))
 
-        assertEquals(ScanReading.Unreadable, result)
+        assertEquals(ScanReading.Read(MatchQuery(collectorNumber = "133/165")), result)
     }
 
     @Test
@@ -176,5 +176,12 @@ class CardTextParserTest {
         )
 
         assertEquals("1234/1500", result.collectorNumber)
+    }
+
+    @Test
+    fun shortNamesAndShortCollectorNumbers_areStillUsable() {
+        assertEquals("Mew", query(line("Mew", 0.06f)).name)
+        assertEquals("5/62", query(line("5/62", 0.94f)).collectorNumber)
+        assertNull(query(line("Eevee", 0.06f), line("2/3 damage", 0.4f)).collectorNumber)
     }
 }
