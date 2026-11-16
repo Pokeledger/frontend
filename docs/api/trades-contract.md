@@ -15,9 +15,9 @@ aucune route validée : aucun bouton, aucune transition `completed`, aucune modi
 | Copies offertes | **Toutes les copies** d'une possession (quantité offerte ≤ quantité possédée) |
 | Cartes personnelles | **Non publiables** (`400 VALIDATION_FAILED`, champ `itemId`, code `LOCAL_CARD_NOT_ALLOWED`) |
 | Annulation après acceptation | Permise aux **deux participants**; le contact devient `403` dès l'annulation; sinon sans durée limite |
-| Demande d'ami | Depuis une offre (propriétaire), une proposition (autre participant) ou la saisie d'un identifiant de profil |
-| Publication d'une offre | Depuis l'écran Échanges › Mes offres › « + Nouvelle offre » seulement |
-| Navigation | 6ᵉ onglet **Échanges** (Offres, Mes offres, Propositions); Profil et **Amis** dans Plus |
+| Demande d'ami | Depuis une offre (propriétaire), une proposition (autre participant), un résultat de Social › Rechercher ou la saisie d'un pseudo, résolu en identifiant par la recherche (15 novembre 2026, [contrat Social](social-contract.md)) |
+| Publication d'une offre | Depuis Social › Échanges › Mes offres › « + Nouvelle offre » seulement |
+| Navigation | 6ᵉ onglet **Social** (15 novembre 2026) : Échanges (Offres, Mes offres, Propositions), Amis et Rechercher; Mon profil depuis Social et Plus, **Amis** aussi dans Plus |
 | Profil par défaut | Privé |
 
 ## Formats
@@ -31,7 +31,7 @@ la couverture ni la photo du propriétaire. Pagination P : `page` défaut 1, `pa
 
 | Route | Règles appliquées |
 | --- | --- |
-| `POST /friend-requests` `{recipientId}` | `201`; soi-même `400` (`SELF`); inconnu `404 PROFILE_NOT_FOUND`; déjà amis ou demande en attente dans un sens ou l'autre `409 FRIEND_REQUEST_ALREADY_EXISTS`. Un profil privé peut recevoir une demande : son identifiant a été donné ou montré par un échange |
+| `POST /friend-requests` `{recipientId}` | `201`; soi-même `400` (`SELF`); inconnu `404 PROFILE_NOT_FOUND`; déjà amis ou demande en attente dans un sens ou l'autre `409 FRIEND_REQUEST_ALREADY_EXISTS`. Un profil privé peut recevoir une demande : il apparaît dans la recherche par pseudo, ou son identifiant a été montré par un échange |
 | `GET /friend-requests?direction=incoming\|outgoing` + P | Demandes **en attente** seulement (les acceptées deviennent des amis), création décroissante puis id |
 | `POST /friend-requests/{id}/accept\|reject` | Destinataire seulement (sinon `404`); déjà traitée `409 INVALID_TRANSITION` |
 | `GET /friends` + P | Nom d'utilisateur puis id |
@@ -57,7 +57,8 @@ publier, modifier ou accepter : l'offre est vérifiée contre le vrai stock.
   permet de changer la quantité ou de la retirer (confirmation : le stock reste intact).
 - Propositions : Reçues | Envoyées, état; ouverte : actions permises seulement, avec confirmation, contact affiché
   uniquement après acceptation et oublié dès que le serveur le refuse.
-- Plus › Amis : ajout par identifiant, demandes reçues (accepter/refuser) et envoyées, amis (retrait confirmé).
+- Plus › Amis : ajout par pseudo exact, demandes reçues (accepter/refuser) et envoyées, amis (retrait confirmé).
+  Social › Amis montre les mêmes listes, sans le formulaire d'ajout; Social › Rechercher ajoute depuis un résultat.
 - Une réponse illisible (statut, finition ou visibilité inconnus) est une erreur serveur; un refus relit l'élément.
 
 ## Données de démonstration
