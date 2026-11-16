@@ -25,7 +25,9 @@ data class PeopleState(
     val total: Int = 0,
     val loading: Boolean = false,
     val failed: Boolean = false,
-    val sending: Boolean = false
+    val sending: Boolean = false,
+    /** Why the last friend request failed; distinct from [failed], which concerns the search. */
+    val sendProblem: TradeProblem? = null
 )
 
 @HiltViewModel
@@ -81,12 +83,12 @@ class PeopleViewModel @Inject constructor(
     fun send(person: Person) {
         if (mutable.value.sending) return
         viewModelScope.launch {
-            mutable.update { it.copy(sending = true, failed = false) }
+            mutable.update { it.copy(sending = true, sendProblem = null) }
             val result = trades.sendFriendRequest(person.profile.id)
             mutable.update { state ->
                 state.copy(
                     sending = false,
-                    failed = result !is TradeResult.Success,
+                    sendProblem = result.problem(),
                     people = state.people.map {
                         if (it.profile.id == person.profile.id &&
                             result is TradeResult.Success
@@ -121,7 +123,9 @@ class SharedBindersViewModel @Inject constructor(private val social: SocialRepos
     private var owner = ""
     private var job: Job? = null
 
+    /** Reopening the same profile (rotation, return to the screen) keeps the binder and pages already read. */
     fun open(profileId: String) {
+        if (profileId == owner) return
         owner = profileId
         select(null)
     }

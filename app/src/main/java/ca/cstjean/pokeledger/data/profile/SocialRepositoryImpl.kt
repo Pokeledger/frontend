@@ -94,7 +94,7 @@ class SocialRepositoryImpl @Inject constructor(
             result.error.statusCode == java.net.HttpURLConnection.HTTP_NOT_FOUND
         )
 
-        is ApiOutcome.Failed -> SocialResult.Failure()
+        is ApiOutcome.Failed -> SocialResult.Failure(failure = result.failure)
     }
 
     private companion object {

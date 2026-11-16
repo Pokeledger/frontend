@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.domain.profile
 
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
+import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 
 data class Person(val profile: PublicProfile, val canView: Boolean, val relationship: String)
@@ -15,7 +16,12 @@ data class SocialPage<T>(val items: List<T>, val page: Int, val total: Int)
 
 sealed interface SocialResult<out T> {
     data class Success<T>(val value: T) : SocialResult<T>
-    data class Failure(val unavailable: Boolean = false) : SocialResult<Nothing>
+
+    /** [unavailable]: 404, the profile, binder or route is not there; [failure] says why otherwise. */
+    data class Failure(
+        val unavailable: Boolean = false,
+        val failure: RequestFailure = RequestFailure.SERVER
+    ) : SocialResult<Nothing>
 }
 
 interface SocialRepository {

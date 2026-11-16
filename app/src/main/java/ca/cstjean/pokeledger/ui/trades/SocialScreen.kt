@@ -222,6 +222,7 @@ internal fun PeopleScreen(viewModel: PeopleViewModel, onOpen: (String) -> Unit) 
         if (!state.loading && !state.failed && nothingFound) {
             HintText(stringResource(R.string.social_no_results), center = true)
         }
+        ProblemBanner(state.sendProblem)
         if (state.failed) ErrorBanner(stringResource(R.string.social_error))
         if (state.failed || state.people.size < state.total) {
             SecondaryPill(

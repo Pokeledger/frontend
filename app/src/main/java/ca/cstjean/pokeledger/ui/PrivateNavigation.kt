@@ -474,7 +474,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             }, binders = {
                                 SharedBinders(
                                     it,
-                                    hiltViewModel(key = "shared-$session-${it.id}")
+                                    hiltViewModel(key = "shared-$session-$tradeVisit-${it.id}")
                                 )
                             })
                         }

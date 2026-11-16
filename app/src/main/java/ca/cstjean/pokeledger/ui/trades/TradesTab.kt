@@ -49,7 +49,10 @@ fun TradesTab(
                 )
             LaunchedEffect(state.profileId) { viewModel.open(state.profileId) }
             PublicProfileRoute(viewModel, onBack = callbacks.closeProfile, binders = {
-                SharedBinders(it, hiltViewModel(key = "shared-${state.session}-${it.id}"))
+                SharedBinders(
+                    it,
+                    hiltViewModel(key = "shared-${state.session}-${state.visit}-${it.id}")
+                )
             })
         }
 

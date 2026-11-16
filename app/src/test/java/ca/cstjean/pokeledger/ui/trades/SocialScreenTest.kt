@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.ui.trades
 import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +17,8 @@ import ca.cstjean.pokeledger.domain.profile.SharedEntry
 import ca.cstjean.pokeledger.domain.profile.SocialPage
 import ca.cstjean.pokeledger.domain.profile.SocialRepository
 import ca.cstjean.pokeledger.domain.profile.SocialResult
+import ca.cstjean.pokeledger.domain.trades.TradeRefusal
+import ca.cstjean.pokeledger.domain.trades.TradeResult
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.profile.AvatarEditor
 import ca.cstjean.pokeledger.ui.profile.AvatarViewModel
@@ -54,6 +57,42 @@ class SocialScreenTest {
         compose.waitUntil(5000) { vm.state.value.people.firstOrNull()?.canView == true }
         compose.onNodeWithText("Voir le profil").performClick()
         assertEquals("other", opened)
+    }
+
+    @Test
+    fun aRefusedRequest_isShownAsSuch_notAsAFailedSearch() {
+        val trades = TradeFakes().apply {
+            refusal = TradeResult.Refused(TradeRefusal.NOT_FOUND)
+        }
+        val vm = PeopleViewModel(api, trades)
+        compose.setContent { PokeLedgerTheme { PeopleScreen(vm) {} } }
+        compose.runOnIdle { vm.query("ond") }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(400))
+        compose.waitUntil(5000) { vm.state.value.people.isNotEmpty() }
+        compose.onNodeWithText("Ajouter en ami").performClick()
+        compose.waitUntil(5000) { vm.state.value.sendProblem != null }
+        compose.onNodeWithTag(TradeTags.PROBLEM).assertExists()
+        compose.onNodeWithText("Impossible de charger ces données. Réessayez.").assertDoesNotExist()
+        compose.onNodeWithText("Voir la suite / Réessayer").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUncheckedLink_offersACheck_neverAddFriend() {
+        val trades = TradeFakes()
+        api.failed = true
+        val vm = PublicProfileViewModel(trades, trades, api)
+        compose.setContent { PokeLedgerTheme { PublicProfileRoute(vm, {}) } }
+        compose.runOnIdle { vm.open("other") }
+        compose.waitUntil(5000) {
+            vm.state.value.profile != null && vm.state.value.relationship == null
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Impossible de vérifier", substring = true).assertExists()
+        compose.onNodeWithText("Ajouter en ami").assertDoesNotExist()
+        compose.runOnIdle { api.failed = false }
+        compose.onNodeWithText("Réessayer").performClick()
+        compose.waitUntil(5000) { vm.state.value.relationship == "none" }
+        compose.onNodeWithText("Ajouter en ami").assertExists()
     }
 
     @Test

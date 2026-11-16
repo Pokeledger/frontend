@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.trades
 
+import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.Person
@@ -65,12 +66,15 @@ class SocialViewModelTest {
         vm.send(person)
         advanceUntilIdle()
         assertEquals("none", vm.state.value.people.single().relationship)
-        assertTrue(vm.state.value.failed)
+        // The refusal is shown as such, not as a search that failed to load.
+        assertEquals(TradeProblem.Refused(TradeRefusal.NOT_FOUND), vm.state.value.sendProblem)
+        assertFalse(vm.state.value.failed)
         trades.refusal = null
         vm.send(person)
         advanceUntilIdle()
         assertEquals("outgoing", vm.state.value.people.single().relationship)
         assertEquals("friend:internal-Ondine", trades.calls.last())
+        assertEquals(null, vm.state.value.sendProblem)
     }
 
     @Test
@@ -111,6 +115,12 @@ class SocialViewModelTest {
         advanceUntilIdle()
         assertEquals(trades.other, vm.state.value.profile)
         assertFalse(vm.state.value.isLoading)
+        // Unknown, never « none »: a friend is not offered « Ajouter en ami ».
+        assertEquals(null, vm.state.value.relationship)
+        social.failed = false
+        vm.checkRelationship()
+        advanceUntilIdle()
+        assertEquals("friend", vm.state.value.relationship)
     }
 
     @Test
@@ -122,11 +132,29 @@ class SocialViewModelTest {
         advanceUntilIdle()
         assertTrue(trades.calls.isEmpty())
         assertEquals("Mist", vm.state.value.recipientId)
-        social.failed = true
+        social.failure = RequestFailure.SESSION_EXPIRED
         vm.send()
         advanceUntilIdle()
         assertTrue(trades.calls.isEmpty())
-        assertTrue(vm.state.value.problem != null)
+        assertEquals(TradeProblem.Failed(RequestFailure.SESSION_EXPIRED), vm.state.value.problem)
+        social.failure = null
+        social.unavailable = true
+        vm.send()
+        advanceUntilIdle()
+        assertEquals(TradeProblem.Failed(RequestFailure.SERVER), vm.state.value.problem)
+    }
+
+    @Test
+    fun reopeningTheSameProfile_keepsTheOpenBinder() = runTest(dispatcher) {
+        val vm = SharedBindersViewModel(social)
+        vm.open("owner")
+        advanceUntilIdle()
+        vm.select(vm.state.value.binders.single())
+        advanceUntilIdle()
+        vm.open("owner")
+        advanceUntilIdle()
+        assertEquals("binder", vm.state.value.selected?.id)
+        assertEquals(1, vm.state.value.entries.size)
     }
 
     @Test
@@ -148,10 +176,16 @@ class SocialViewModelTest {
         var unavailable = false
         var failed = false
         var person: Person? = null
+        var failure: RequestFailure? = null
         override suspend fun search(username: String, page: Int): SocialResult<SocialPage<Person>> {
             delay(500)
-            if (failed) return SocialResult.Failure()
-            return SocialResult.Success(
+            val refused = when {
+                failed -> SocialResult.Failure()
+                failure != null -> SocialResult.Failure(failure = checkNotNull(failure))
+                unavailable -> SocialResult.Failure(unavailable = true)
+                else -> null
+            }
+            return refused ?: SocialResult.Success(
                 SocialPage(
                     listOf(
                         person ?: Person(

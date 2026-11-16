@@ -120,8 +120,9 @@ class FriendsViewModel @Inject constructor(
                         }
                     }
 
+                    // A missing search route is the server's lack, not the user's typing.
                     is SocialResult.Failure -> TradeResult.Failed(
-                        RequestFailure.SERVER
+                        if (found.unavailable) RequestFailure.SERVER else found.failure
                     )
                 }
             }
@@ -178,7 +179,8 @@ data class PublicProfileUiState(
     val loadProblem: TradeProblem? = null,
     val busy: Boolean = false,
     val requestSent: Boolean = false,
-    val relationship: String = "none",
+    /** `none`, `friend`, `incoming`, `outgoing`; null while it could not be checked. */
+    val relationship: String? = "none",
     val problem: TradeProblem? = null
 )
 
@@ -209,16 +211,25 @@ class PublicProfileViewModel @Inject constructor(
 
             PublicProfileResult.ServerError -> failed(RequestFailure.SERVER)
         }
-        val profile = mutableState.value.profile
-        if (profile != null && social != null) {
-            val result = social.search(profile.username, 1)
-            if (result is SocialResult.Success) {
-                val relation = result.value.items.firstOrNull {
-                    it.profile.id == profile.id
-                }?.relationship
-                mutableState.update { it.copy(relationship = relation ?: "none") }
-            }
+        checkRelationship()
+    }
+
+    /**
+     * Reads the link with this person (the search gives it). When it cannot be read, it stays unknown rather
+     * than « none »: offering « Ajouter en ami » to a friend would only end in a refusal.
+     */
+    fun checkRelationship() = viewModelScope.launch {
+        val profile = mutableState.value.profile ?: return@launch
+        val lookup = social ?: return@launch
+        mutableState.update { it.copy(relationship = null) }
+        val relation = when (val result = lookup.search(profile.username, 1)) {
+            is SocialResult.Success -> result.value.items.firstOrNull {
+                it.profile.id == profile.id
+            }?.relationship ?: "none"
+
+            is SocialResult.Failure -> null
         }
+        mutableState.update { it.copy(relationship = relation) }
     }
 
     private fun failed(failure: RequestFailure) =

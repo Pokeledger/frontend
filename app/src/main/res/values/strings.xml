@@ -906,5 +906,6 @@
         <item quantity="many">%1$d cartes</item>
         <item quantity="other">%1$d cartes</item>
     </plurals>
+    <string name="social_relationship_unknown">Impossible de vérifier le lien d’amitié pour le moment.</string>
     <string name="social_demo">Profils et classeurs sociaux : démonstration locale.</string>
 </resources>

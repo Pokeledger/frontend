@@ -233,7 +233,9 @@ fun PublicProfileRoute(
             val profile = state.profile
             when {
                 profile != null -> {
-                    PublicHeader(profile, state, viewModel::addFriend)
+                    PublicHeader(profile, state, viewModel::addFriend) {
+                        viewModel.checkRelationship()
+                    }
                     ProblemBanner(state.problem)
                     binders(profile)
                 }
@@ -255,7 +257,12 @@ fun PublicProfileRoute(
 }
 
 @Composable
-private fun PublicHeader(profile: PublicProfile, state: PublicProfileUiState, onAdd: () -> Unit) {
+private fun PublicHeader(
+    profile: PublicProfile,
+    state: PublicProfileUiState,
+    onAdd: () -> Unit,
+    onCheck: () -> Unit
+) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -279,17 +286,17 @@ private fun PublicHeader(profile: PublicProfile, state: PublicProfileUiState, on
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            val relationship = if (state.requestSent && state.relationship == "none") {
-                "outgoing"
+            val relationship = if (state.requestSent) "outgoing" else state.relationship
+            if (relationship == null) {
+                UnknownRelationship(onCheck)
             } else {
-                state.relationship
+                RelationshipAction(
+                    relationship,
+                    busy = state.busy,
+                    onAdd = onAdd,
+                    modifier = Modifier.padding(top = 8.dp).testTag(TradeTags.ADD_FRIEND)
+                )
             }
-            RelationshipAction(
-                relationship,
-                busy = state.busy,
-                onAdd = onAdd,
-                modifier = Modifier.padding(top = 8.dp).testTag(TradeTags.ADD_FRIEND)
-            )
             HintText(
                 stringResource(R.string.public_profile_no_contact),
                 center = true,
@@ -297,4 +304,15 @@ private fun PublicHeader(profile: PublicProfile, state: PublicProfileUiState, on
             )
         }
     }
+}
+
+/** The link could not be read: say so and offer to check again, never a guess. */
+@Composable
+private fun UnknownRelationship(onCheck: () -> Unit) {
+    HintText(
+        stringResource(R.string.social_relationship_unknown),
+        center = true,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+    LinkButton(stringResource(R.string.action_retry), onClick = onCheck)
 }

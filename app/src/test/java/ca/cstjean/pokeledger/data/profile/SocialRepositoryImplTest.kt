@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.profile
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.profile.remote.SocialApi
+import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.profile.SocialResult
 import kotlinx.coroutines.test.runTest
@@ -125,6 +126,11 @@ class SocialRepositoryImplTest {
         assertEquals(SocialResult.Failure(true), repo().binders("p", 1))
         http.enqueueError(503, "INTERNAL_ERROR")
         assertEquals(SocialResult.Failure(), repo().search("x", 1))
+        http.enqueueError(401, "UNAUTHORIZED")
+        assertEquals(
+            SocialResult.Failure(failure = RequestFailure.SESSION_EXPIRED),
+            repo().search("x", 1)
+        )
         http.enqueue(
             200,
             """
