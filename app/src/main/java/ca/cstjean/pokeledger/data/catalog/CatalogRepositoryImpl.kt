@@ -53,7 +53,9 @@ class CatalogRepositoryImpl @Inject constructor(
         // leaves out what Core would refuse.
         val request = MatchRequestDto(
             name = query.name?.trim()?.ifEmpty { null },
-            collectorNumber = query.collectorNumber?.filterNot { it.isWhitespace() }?.ifEmpty { null },
+            collectorNumber = query.collectorNumber
+                ?.filterNot(Char::isWhitespace)
+                ?.ifEmpty { null },
             pokedexNumber = query.pokedexNumber
         )
         // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
