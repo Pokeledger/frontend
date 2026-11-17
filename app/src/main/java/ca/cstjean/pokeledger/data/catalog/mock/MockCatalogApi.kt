@@ -189,7 +189,8 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
     /**
      * Candidates for a scan, best first: a Pokédex number match comes first (it is the priority key),
      * then the same collector number, then the closest name. Like Core, a request without criterion gets an
-     * empty page and a collector number other than `number/total` gets 400.
+     * empty page. Unlike Core, a collector number with letters (TG05/TG30) is used to rank: CoreV1CatalogApi
+     * leaves it out only for the real route.
      */
     override suspend fun matchCards(
         name: String?,
@@ -202,9 +203,6 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         val body = MatchRequestDto(name, collectorNumber, pokedexNumber)
         val wanted = name?.trim().orEmpty().lowercase()
         return when {
-            collectorNumber != null && !CORE_COLLECTOR_NUMBER.matches(collectorNumber) ->
-                responses.invalidQuery("collectorNumber")
-
             pokedexNumber != null && pokedexNumber !in POKEDEX_NUMBERS ->
                 responses.invalidQuery("pokedexNumber")
 
@@ -308,8 +306,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         const val MAX_PAGE_SIZE = 100
         const val MATCH_PAGE_SIZE = 10
 
-        // Same checks as `GET /catalog/cards/match` on Core.
-        val CORE_COLLECTOR_NUMBER = Regex("""\d+/\d+""")
+        // Same range as `GET /catalog/cards/match` on Core.
         val POKEDEX_NUMBERS = 1..1500
         val CARD_SORTS = setOf("relevance", "name_asc")
         val SET_SORTS = setOf("release_date_desc", "name_asc")

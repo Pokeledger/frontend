@@ -49,13 +49,12 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     override suspend fun match(query: MatchQuery, page: Int): SearchResult {
-        // Core accepts only `number/total` in digits and a Pokédex number from 1 to 1500 (400 otherwise): a
-        // reading outside that (TG12/TG30, SV001/SV122…) is left out rather than failing the whole match.
+        // Everything read is passed on (TG12/TG30 too): the simulated ranking uses it, and CoreV1CatalogApi
+        // leaves out what Core would refuse.
         val request = MatchRequestDto(
             name = query.name?.trim()?.ifEmpty { null },
-            collectorNumber = query.collectorNumber?.replace(" ", "")
-                ?.takeIf { CORE_COLLECTOR_NUMBER.matches(it) },
-            pokedexNumber = query.pokedexNumber?.takeIf { it in CORE_POKEDEX_NUMBERS }
+            collectorNumber = query.collectorNumber?.filterNot { it.isWhitespace() }?.ifEmpty { null },
+            pokedexNumber = query.pokedexNumber
         )
         // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
         // match, which is no correspondence, not a server error.
@@ -133,7 +132,5 @@ class CatalogRepositoryImpl @Inject constructor(
 
     private companion object {
         const val CODE_CARD_NOT_FOUND = "CARD_NOT_FOUND"
-        val CORE_COLLECTOR_NUMBER = Regex("""\d+/\d+""")
-        val CORE_POKEDEX_NUMBERS = 1..1500
     }
 }

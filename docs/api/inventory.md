@@ -168,14 +168,18 @@ GET /catalog/cards/match?name=Eevee&collectorNumber=133%2F165&page=1&pageSize=10
 | `page`, `pageSize` | Pagination commune au catalogue; l'application demande `pageSize=10` |
 
 Tout autre paramètre donne `400`. Sans aucun critère, Core répond une page vide (pas une erreur).
-L'application n'envoie jamais un champ vide. Elle **omet** un numéro de collection que Core refuserait (lettres
+L'application n'envoie jamais un champ vide et retire les espaces du numéro (`25 / 165` → `25/165`). Pour la
+route réelle seulement (`CoreV1CatalogApi`), elle **omet** un numéro de collection que Core refuserait (lettres
 comme `TG05/TG30` ou `SV001/SV122`) et un numéro Pokédex hors de 1 à 1500, au lieu de faire échouer tout le
-scan. Les espaces dans le numéro sont retirés (`25 / 165` → `25/165`). S'il ne reste aucun critère, aucune
-requête n'est envoyée.
+scan; s'il ne reste aucun critère, aucune requête n'est envoyée. La simulation (`pokeledger.mock.scan` ou
+`pokeledger.mock.catalog`) reçoit tout ce que l'OCR a lu et garde ces numéros pour classer les candidats.
 
 `200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`). Aucune correspondance
 donne `items: []` et `total: 0` : ce n'est pas une erreur. L'application affiche les 10 premières propositions
-et un bouton « Plus… » qui demande la page suivante. L'ordre des candidats est celui de Core.
+et un bouton « Plus… » qui demande la page suivante. Core classe les candidats par **pertinence** (vérifié dans
+`src/cards/cards.service.ts` de `develop`, le 17 novembre 2026) : une carte n'est retenue que si son numéro
+Pokédex, son numéro de collection ou son nom (le nom lu doit être contenu dans celui de la carte) correspond,
+puis l'ordre tient compte de ces correspondances, du dénominateur imprimé et de la similarité du nom.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |

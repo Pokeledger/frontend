@@ -4,7 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
+import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
@@ -29,6 +31,14 @@ class MatchCatalogTest {
         http.retrofit().create<CatalogApi>(),
         ApiCaller(http.json)
     )
+
+    /** As the app wires it with `pokeledger.mock.scan=false`: Core answers the scan. */
+    private val wired get() = http.retrofit().create<CatalogApi>().let { remote ->
+        CatalogRepositoryImpl(
+            CoreV1CatalogApi(remote, remote, TestServer(seed = TestServer::emptySeed).server),
+            ApiCaller(http.json)
+        )
+    }
     private val json = NetworkModule.json()
     private val mock =
         CatalogRepositoryImpl(MockCatalogApi(json, latencyMillis = 0), ApiCaller(json))
@@ -82,13 +92,14 @@ class MatchCatalogTest {
     }
 
     @Test
-    fun match_leavesOutWhatCoreWouldRefuse_insteadOfFailingTheScan() = runTest {
+    fun core_leavesOutWhatItWouldRefuse_insteadOfFailingTheScan() = runTest {
         http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
 
         // Core takes `number/total` in digits only and a Pokédex number from 1 to 1500 (400 otherwise).
-        real.match(MatchQuery("Pikachu", collectorNumber = "TG05/TG30", pokedexNumber = 0), 1)
+        wired.match(MatchQuery("Pikachu", collectorNumber = "TG05/TG30", pokedexNumber = 0), 1)
 
         val url = http.server.takeRequest().url
+        assertEquals("/catalog/cards/match", url.encodedPath)
         assertEquals(setOf("name", "page", "pageSize"), url.queryParameterNames)
     }
 
@@ -96,17 +107,41 @@ class MatchCatalogTest {
     fun match_removesSpacesInTheCollectorNumber() = runTest {
         http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
 
-        real.match(MatchQuery(collectorNumber = " 25 / 165 "), 1)
+        wired.match(MatchQuery(collectorNumber = " 25 / 165 "), 1)
 
         assertEquals("25/165", http.server.takeRequest().url.queryParameter("collectorNumber"))
     }
 
     @Test
-    fun match_withOnlyCriteriaCoreWouldRefuse_asksNothing() = runTest {
-        val result = real.match(MatchQuery(collectorNumber = "SV001/SV122", pokedexNumber = 2000), 1)
+    fun core_withOnlyCriteriaItWouldRefuse_isAskedNothing() = runTest {
+        val result =
+            wired.match(MatchQuery(collectorNumber = "SV001/SV122", pokedexNumber = 2000), 1)
 
         assertEquals(0, http.server.requestCount)
         assertTrue((result as SearchResult.Success).cards.items.isEmpty())
+    }
+
+    @Test
+    fun simulation_stillRanksWithACollectorNumberWithLetters() = runTest {
+        val simulated = MockCatalogApi(json, latencyMillis = 0)
+        var sent: String? = null
+        val api = object : CatalogApi by simulated {
+            override suspend fun matchCards(
+                name: String?,
+                collectorNumber: String?,
+                pokedexNumber: Int?,
+                page: Int,
+                pageSize: Int
+            ) = simulated.matchCards(name, collectorNumber, pokedexNumber, page, pageSize)
+                .also { sent = collectorNumber }
+        }
+
+        // Only the real route leaves it out: the simulated ranking keeps using it.
+        val result = CatalogRepositoryImpl(api, ApiCaller(json))
+            .match(MatchQuery("Pikachu", collectorNumber = "TG 05/TG30"), 1)
+
+        assertTrue(result is SearchResult.Success)
+        assertEquals("TG05/TG30", sent)
     }
 
     @Test
@@ -214,16 +249,12 @@ class MatchCatalogTest {
     }
 
     @Test
-    fun mock_answersLikeCore_forMissingOrMalformedCriteria() = runTest {
+    fun mock_answersLikeCore_forMissingCriteriaOrAPokedexNumberOutOfRange() = runTest {
         val api = MockCatalogApi(json, latencyMillis = 0)
 
         val empty = api.matchCards(page = 1, pageSize = 10)
         assertEquals(200, empty.code())
         assertEquals(0, empty.body()!!.total)
-        assertEquals(
-            400,
-            api.matchCards(collectorNumber = "TG05/TG30", page = 1, pageSize = 10).code()
-        )
         assertEquals(400, api.matchCards(pokedexNumber = 1501, page = 1, pageSize = 10).code())
     }
 
