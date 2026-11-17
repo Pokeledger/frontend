@@ -40,7 +40,7 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
 | Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
 | Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
-| Scanner une carte | `POST /catalog/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
+| Scanner une carte | `GET /catalog/cards/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 | Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
@@ -145,36 +145,41 @@ retenir pour un numéro (« Eevee » plutôt que « Eevee ex ») est **à décid
 nom de carte le plus court, sans « ex »). Une panne affiche « Pokémon indisponibles. Réessayer »; les autres
 filtres restent utilisables.
 
-### `POST /catalog/match`
+### `GET /catalog/cards/match`
 
-Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance » (frontend, **proposé**). Propose des cartes
-du catalogue pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
+Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance ». Route **livrée** sur `develop` de
+`pokeledger-core-api` (PR 28, `feature/image-scan`), qui remplace l'ancienne proposition `POST /catalog/match`
+(jamais enregistrée par Core). Référence : `docs/routes.md` du repo d'infra. Propose des cartes du catalogue
+**local** pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
 (RM-SCN-08) : l'utilisateur choisit une carte, puis `POST /collection/items` ajoute, avec la finition et la
 quantité qu'il a confirmées.
 
-Paramètres de requête : `page` (défaut 1), `pageSize` (défaut 20, 50 au plus; l'application demande 10).
+Tous les critères sont des **paramètres de requête** (aucun corps) :
 
-```json
-{ "name": "Eevee", "collectorNumber": "133/165" }
+```http
+GET /catalog/cards/match?name=Eevee&collectorNumber=133%2F165&page=1&pageSize=10
 ```
 
-| Champ | Règles |
+| Paramètre | Règles (vérifiées par Core) |
 | --- | --- |
-| `name` | Nom anglais lu par l'OCR (100 caractères au plus). Optionnel si `collectorNumber` est fourni. Peut contenir des erreurs de lecture ou des mots en trop : le serveur le rapproche du nom des cartes |
-| `collectorNumber` | Numéro imprimé dans l'extension (`133/165`). Optionnel. Sert à départager les impressions d'une même carte |
-| `pokedexNumber` | Ancien champ de compatibilité : jamais extrait ni envoyé par le scan Android depuis le 15 novembre 2026 |
+| `name` | Nom anglais lu par l'OCR. Peut contenir des erreurs de lecture ou des mots en trop |
+| `collectorNumber` | Numéro imprimé dans l'extension, au format `numéro/total` en chiffres seulement (`133/165`); tout autre format donne `400` |
+| `pokedexNumber` | Entier de 1 à 1500; jamais extrait par le scan Android depuis le 15 novembre 2026 |
+| `page`, `pageSize` | Pagination commune au catalogue; l'application demande `pageSize=10` |
 
-Au moins `name` ou `collectorNumber` est exigé. Les champs absents ne sont pas envoyés (jamais de chaîne vide).
+Tout autre paramètre donne `400`. Sans aucun critère, Core répond une page vide (pas une erreur).
+L'application n'envoie jamais un champ vide. Elle **omet** un numéro de collection que Core refuserait (lettres
+comme `TG05/TG30` ou `SV001/SV122`) et un numéro Pokédex hors de 1 à 1500, au lieu de faire échouer tout le
+scan. Les espaces dans le numéro sont retirés (`25 / 165` → `25/165`). S'il ne reste aucun critère, aucune
+requête n'est envoyée.
 
-`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`), **classée par
-pertinence** : nom (même partiel) et numéro de collection complet d'abord, puis le numéro complet, puis nom + numéro sans dénominateur fiable, puis le nom le plus proche. Le total imprimé ne doit jamais être remplacé par le total incluant les secrètes.
-Aucune correspondance donne `200` avec `items: []` et `total: 0` : ce n'est pas une erreur. Il n'y a **pas de
-plafond** sur `total`; l'application affiche les 10 premières propositions (`pageSize=10`) et un bouton « Plus… »
-qui demande la page suivante.
+`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`). Aucune correspondance
+donne `items: []` et `total: 0` : ce n'est pas une erreur. L'application affiche les 10 premières propositions
+et un bouton « Plus… » qui demande la page suivante. L'ordre des candidats est celui de Core.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | ni `name` ni `collectorNumber`, ou `name` trop long |
+| `400` | `VALIDATION_FAILED` | paramètre inconnu, vide ou mal formé |
 | `401` | `UNAUTHORIZED` | session perdue |
 | `429` | `TOO_MANY_REQUESTS` | trop de requêtes |
 
@@ -475,4 +480,4 @@ affiché avant la réponse `200`.
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
   (finition, quantité), uniquement depuis le catalogue. Thème Évoli, clair et sombre.
-- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/prototypes/ocr-prototype.md`).
+- Mock du scan : `GET /catalog/cards/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/prototypes/ocr-prototype.md`).

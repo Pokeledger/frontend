@@ -10,7 +10,7 @@ import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
  * opaque provider ids of `catalog.cards` (`sv3pt5-133`); names, numbers and rarities are illustrative and
  * prove nothing about the provider. The names and numbers of the Évoli mock-up are kept.
  * Searching for a scenario word, or adding one of the scenario cards, produces that failure.
- * The same scenario words work for the scan match (`POST /catalog/match`) on the recognized name.
+ * The same scenario words work for the scan match (`GET /catalog/cards/match`) on the recognized name.
  * Pikachu has more than ten variants, so the scan shows the "Plus…" button.
  *
  * No card has a picture (`imageSmall` is never set), on purpose: the client does not want fake card

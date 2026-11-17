@@ -53,7 +53,7 @@ data class CardSetDto(
 @Serializable
 data class CardSetListDto(val items: List<CardSetDto>)
 
-/** What was read on a physical card; absent fields are not sent. */
+/** What was read on a physical card (the criteria of `GET /catalog/cards/match`); absent fields are not sent. */
 @Serializable
 data class MatchRequestDto(
     val name: String? = null,

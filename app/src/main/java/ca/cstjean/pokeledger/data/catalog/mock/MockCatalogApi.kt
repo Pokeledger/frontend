@@ -188,28 +188,35 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
 
     /**
      * Candidates for a scan, best first: a Pokédex number match comes first (it is the priority key),
-     * then the same collector number, then the closest name. A request without a usable key gets 400.
+     * then the same collector number, then the closest name. Like Core, a request without criterion gets an
+     * empty page and a collector number other than `number/total` gets 400.
      */
     override suspend fun matchCards(
-        body: MatchRequestDto,
+        name: String?,
+        collectorNumber: String?,
+        pokedexNumber: Int?,
         page: Int,
         pageSize: Int
     ): Response<CatalogPageDto> {
         delay(latencyMillis)
-        val name = body.name?.trim().orEmpty().lowercase()
+        val body = MatchRequestDto(name, collectorNumber, pokedexNumber)
+        val wanted = name?.trim().orEmpty().lowercase()
         return when {
-            name.isEmpty() && body.collectorNumber.isNullOrBlank() &&
-                body.pokedexNumber == null -> responses.invalid(
-                "name",
-                "REQUIRED"
-            )
+            collectorNumber != null && !CORE_COLLECTOR_NUMBER.matches(collectorNumber) ->
+                responses.invalidQuery("collectorNumber")
+
+            pokedexNumber != null && pokedexNumber !in POKEDEX_NUMBERS ->
+                responses.invalidQuery("pokedexNumber")
 
             page < 1 -> responses.invalidQuery("page")
 
             pageSize !in 1..MATCH_PAGE_SIZE -> responses.invalidQuery("pageSize")
 
-            else -> failureFor<CatalogPageDto>(name)
-                ?: Response.success(matchPage(body, name, page, pageSize, MockCatalogData.cards))
+            wanted.isEmpty() && collectorNumber == null && pokedexNumber == null ->
+                Response.success(CatalogPageDto(emptyList(), page, pageSize, 0))
+
+            else -> failureFor<CatalogPageDto>(wanted)
+                ?: Response.success(matchPage(body, wanted, page, pageSize, MockCatalogData.cards))
         }
     }
 
@@ -300,6 +307,10 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         // C0: pageSize at most 100.
         const val MAX_PAGE_SIZE = 100
         const val MATCH_PAGE_SIZE = 10
+
+        // Same checks as `GET /catalog/cards/match` on Core.
+        val CORE_COLLECTOR_NUMBER = Regex("""\d+/\d+""")
+        val POKEDEX_NUMBERS = 1..1500
         val CARD_SORTS = setOf("relevance", "name_asc")
         val SET_SORTS = setOf("release_date_desc", "name_asc")
         const val NAME_MAX = 100

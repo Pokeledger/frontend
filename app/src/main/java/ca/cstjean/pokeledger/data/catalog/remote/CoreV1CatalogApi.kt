@@ -203,18 +203,26 @@ class CoreV1CatalogApi(
         )
     }
 
+    /**
+     * Core answers the scan itself (`GET /catalog/cards/match`). With `pokeledger.mock.scan`, the mock ranks the
+     * cards of the connected catalog instead.
+     */
     @Suppress("ReturnCount") // Delegation and invalid OCR keys are early exits.
     override suspend fun matchCards(
-        body: MatchRequestDto,
+        name: String?,
+        collectorNumber: String?,
+        pokedexNumber: Int?,
         page: Int,
         pageSize: Int
     ): Response<CatalogPageDto> {
-        val simulated =
-            pending as? MockCatalogApi ?: return pending.matchCards(body, page, pageSize)
-        if (body.name.isNullOrBlank() && body.collectorNumber.isNullOrBlank() &&
-            body.pokedexNumber == null
-        ) {
-            return pending.matchCards(body, page, pageSize)
+        val simulated = pending as? MockCatalogApi
+            ?: return coreV1Response {
+                remote.matchCards(name, collectorNumber, pokedexNumber, page, pageSize)
+                    .requiredBody().withoutUnreliablePrintedTotal()
+            }
+        val body = MatchRequestDto(name, collectorNumber, pokedexNumber)
+        if (name.isNullOrBlank() && collectorNumber == null && pokedexNumber == null) {
+            return simulated.matchCards(name, collectorNumber, pokedexNumber, page, pageSize)
         }
         return coreV1Response {
             simulated.matchFromCards(body, page, pageSize, scanCandidates(body))

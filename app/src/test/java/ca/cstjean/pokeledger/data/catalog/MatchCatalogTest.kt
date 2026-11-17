@@ -4,15 +4,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.create
 
-/** The scan match (`POST /catalog/match`), through the real HTTP stack and through the mock. */
+/** The scan match (`GET /catalog/cards/match`), through the real HTTP stack and through the mock. */
 // Robolectric: failures go through ApiCaller, which logs with android.util.Log.
 @RunWith(AndroidJUnit4::class)
 class MatchCatalogTest {
@@ -48,7 +45,7 @@ class MatchCatalogTest {
     // --- Real HTTP: the contract of docs/api/inventory.md ---
 
     @Test
-    fun match_sendsWhatWasRead_toThePostRoute() = runTest {
+    fun match_sendsWhatWasRead_asQueryParameters_ofTheGetRoute() = runTest {
         http.enqueue(
             200,
             """{"items":[${CoreHttpTestSupport.CARD}],"page":1,"pageSize":10,"total":1}"""
@@ -62,16 +59,14 @@ class MatchCatalogTest {
             ).cards
 
         val request = http.server.takeRequest()
-        assertEquals("POST", request.method)
-        assertEquals("/catalog/match", request.url.encodedPath)
+        assertEquals("GET", request.method)
+        assertEquals("/catalog/cards/match", request.url.encodedPath)
+        assertEquals("Eevee", request.url.queryParameter("name"))
+        assertEquals("133/165", request.url.queryParameter("collectorNumber"))
+        assertEquals("133", request.url.queryParameter("pokedexNumber"))
         assertEquals("1", request.url.queryParameter("page"))
         assertEquals("10", request.url.queryParameter("pageSize"))
-        val body = http.json.parseToJsonElement(request.body!!.utf8()).jsonObject
-        assertEquals("Eevee", body.getValue("name").jsonPrimitive.content)
-        assertEquals("133/165", body.getValue("collectorNumber").jsonPrimitive.content)
-        // A JSON number, as the contract says, not a string.
-        assertFalse(body.getValue("pokedexNumber").jsonPrimitive.isString)
-        assertEquals("133", body.getValue("pokedexNumber").jsonPrimitive.content)
+        assertEquals(0L, request.bodySize)
         assertEquals("c1", page.items.single().id)
     }
 
@@ -81,11 +76,37 @@ class MatchCatalogTest {
 
         real.match(MatchQuery(name = "  ", collectorNumber = "", pokedexNumber = 25), 1)
 
-        val body = http.json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
-        assertFalse("name" in body)
-        assertFalse("collectorNumber" in body)
-        assertFalse(body.getValue("pokedexNumber").jsonPrimitive.isString)
-        assertEquals("25", body.getValue("pokedexNumber").jsonPrimitive.content)
+        val url = http.server.takeRequest().url
+        assertEquals(setOf("pokedexNumber", "page", "pageSize"), url.queryParameterNames)
+        assertEquals("25", url.queryParameter("pokedexNumber"))
+    }
+
+    @Test
+    fun match_leavesOutWhatCoreWouldRefuse_insteadOfFailingTheScan() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        // Core takes `number/total` in digits only and a Pokédex number from 1 to 1500 (400 otherwise).
+        real.match(MatchQuery("Pikachu", collectorNumber = "TG05/TG30", pokedexNumber = 0), 1)
+
+        val url = http.server.takeRequest().url
+        assertEquals(setOf("name", "page", "pageSize"), url.queryParameterNames)
+    }
+
+    @Test
+    fun match_removesSpacesInTheCollectorNumber() = runTest {
+        http.enqueue(200, """{"items":[],"page":1,"pageSize":10,"total":0}""")
+
+        real.match(MatchQuery(collectorNumber = " 25 / 165 "), 1)
+
+        assertEquals("25/165", http.server.takeRequest().url.queryParameter("collectorNumber"))
+    }
+
+    @Test
+    fun match_withOnlyCriteriaCoreWouldRefuse_asksNothing() = runTest {
+        val result = real.match(MatchQuery(collectorNumber = "SV001/SV122", pokedexNumber = 2000), 1)
+
+        assertEquals(0, http.server.requestCount)
+        assertTrue((result as SearchResult.Success).cards.items.isEmpty())
     }
 
     @Test
@@ -187,9 +208,23 @@ class MatchCatalogTest {
         val api = MockCatalogApi(json, latencyMillis = 0)
         assertEquals(
             200,
-            api.matchCards(MatchRequestDto(collectorNumber = "133/165"), 1, 10).code()
+            api.matchCards(collectorNumber = "133/165", page = 1, pageSize = 10).code()
         )
         assertEquals("Eevee", mockMatch(MatchQuery(collectorNumber = "133/165")).items.first().name)
+    }
+
+    @Test
+    fun mock_answersLikeCore_forMissingOrMalformedCriteria() = runTest {
+        val api = MockCatalogApi(json, latencyMillis = 0)
+
+        val empty = api.matchCards(page = 1, pageSize = 10)
+        assertEquals(200, empty.code())
+        assertEquals(0, empty.body()!!.total)
+        assertEquals(
+            400,
+            api.matchCards(collectorNumber = "TG05/TG30", page = 1, pageSize = 10).code()
+        )
+        assertEquals(400, api.matchCards(pokedexNumber = 1501, page = 1, pageSize = 10).code())
     }
 
     @Test

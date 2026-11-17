@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
@@ -224,9 +223,13 @@ class BackendMainInstrumentedTest {
         ).catalog()
         (api as CoreV1CatalogApi).invalidateSnapshot()
         runBlocking(Dispatchers.IO) {
-            val query = MatchRequestDto(name = "Eevee", pokedexNumber = 133)
             started = SystemClock.elapsedRealtime()
-            val first = api.matchCards(query, 1, 10).body()!!
+            val first = api.matchCards(
+                name = "Eevee",
+                pokedexNumber = 133,
+                page = 1,
+                pageSize = 10
+            ).body()!!
             assertTrue(first.items.isNotEmpty() && first.items.size <= 10)
             assertTrue(
                 first.items.all {
@@ -239,7 +242,12 @@ class BackendMainInstrumentedTest {
                 "scanCandidateColdMs=${SystemClock.elapsedRealtime() - started}"
             )
             started = SystemClock.elapsedRealtime()
-            val second = api.matchCards(query, 2, 10).body()!!
+            val second = api.matchCards(
+                name = "Eevee",
+                pokedexNumber = 133,
+                page = 2,
+                pageSize = 10
+            ).body()!!
             assertTrue(first.items.none { a -> second.items.any { it.id == a.id } })
             Log.i(
                 "PokeLedgerTiming",

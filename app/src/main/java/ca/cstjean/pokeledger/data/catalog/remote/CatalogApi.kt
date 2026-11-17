@@ -1,9 +1,7 @@
 package ca.cstjean.pokeledger.data.catalog.remote
 
 import retrofit2.Response
-import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -47,10 +45,15 @@ interface CatalogApi {
         @Query("nationalPokedexNumber") nationalPokedexNumber: Int? = null
     ): Response<PokemonListDto>
 
-    /** Candidates for what the scan read on a physical card; same page shape as the search. */
-    @POST("catalog/match")
+    /**
+     * Candidates for what the scan read on a physical card; same page shape as the search. `collectorNumber`
+     * is `number/total` with digits only, `pokedexNumber` 1 to 1500; an absent criterion is left out.
+     */
+    @GET("catalog/cards/match")
     suspend fun matchCards(
-        @Body body: MatchRequestDto,
+        @Query("name") name: String? = null,
+        @Query("collectorNumber") collectorNumber: String? = null,
+        @Query("pokedexNumber") pokedexNumber: Int? = null,
         @Query("page") page: Int,
         @Query("pageSize") pageSize: Int
     ): Response<CatalogPageDto>
