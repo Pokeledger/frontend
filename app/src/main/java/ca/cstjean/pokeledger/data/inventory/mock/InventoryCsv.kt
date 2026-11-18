@@ -3,7 +3,6 @@ package ca.cstjean.pokeledger.data.inventory.mock
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.common.mock.StoredPossession
-import ca.cstjean.pokeledger.domain.catalog.Finish
 
 private const val HEADER =
     "pokeledger_card_id,finish,quantity,set_name,number,name,variant,language,game"
@@ -19,14 +18,10 @@ internal fun inventoryCsv(
         val card = cardOf(possession.cardId)?.takeUnless {
             it.isLocal || it.setId == MockCatalogData.SET_SCENARIOS
         }
-        val variant = when (Finish.fromApi(possession.finish)) {
-            Finish.NORMAL -> ""
-            Finish.HOLO -> "Holofoil"
-            Finish.REVERSE -> "Reverse Holofoil"
-            null -> null
-        }
-        val external = if (card?.setName != null && card.number != null && variant != null) {
-            listOf(card.setName, card.number, card.name, variant, "en", "Pokemon")
+        // Same as Core: variant, language and game stay empty (a possession does not carry them), otherwise
+        // the import refuses the line as an external representation (UNSUPPORTED_CARD_REPRESENTATION).
+        val external = if (card?.setName != null && card.number != null) {
+            listOf(card.setName, card.number, card.name, "", "", "")
         } else {
             List(EXTERNAL_COLUMN_COUNT) { "" }
         }

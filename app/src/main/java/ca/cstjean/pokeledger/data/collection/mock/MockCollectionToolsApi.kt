@@ -75,6 +75,7 @@ class MockCollectionToolsApi(
         val text = Buffer().also { file.body.writeTo(it) }.readUtf8()
         val formatName = Buffer().also { format.writeTo(it) }.readUtf8()
         val lines = text.lineSequence().toList().dropLastWhile { it.isBlank() }
+        val columns = lines.firstOrNull()?.let(ImportColumns::of)
         return when {
             formatName != ImportLimits.FORMAT ->
                 responses.error(HTTP_UNSUPPORTED, "UNSUPPORTED_IMPORT_FORMAT")
@@ -83,23 +84,26 @@ class MockCollectionToolsApi(
                 lines.size - 1 > ImportLimits.MAX_LINES ->
                 responses.error(HTTP_TOO_LARGE, "IMPORT_TOO_LARGE")
 
-            lines.isEmpty() || !lines.first().removePrefix(BOM).startsWith(HEADER_START) ->
+            columns == null ->
                 responses.error(
                     MockResponses.HTTP_BAD_REQUEST,
                     "INVALID_IMPORT",
                     "file" to "HEADER"
                 )
 
-            else -> server.asUser { data -> data.preview(lines.drop(1)) }
+            else -> server.asUser { data -> data.preview(columns, lines.drop(1)) }
                 ?: responses.error(MockResponses.HTTP_UNAUTHORIZED, "UNAUTHORIZED")
         }
     }
 
-    private fun MockUserData.preview(lines: List<String>): Response<ImportPreviewDto> {
+    private fun MockUserData.preview(
+        columns: ImportColumns,
+        lines: List<String>
+    ): Response<ImportPreviewDto> {
         val existing = mutableMapOf<String, Int>()
         val additions = mutableMapOf<String, Int>()
         val rows = lines.mapIndexedNotNull { index, line ->
-            if (line.isBlank()) null else readRow(index + 2, line, existing, additions)
+            if (line.isBlank()) null else readRow(index + 2, columns, line, existing, additions)
         }
         val ignored = rows.count { it.status != RECOGNIZED }
         val stored = StoredImport(
@@ -129,27 +133,55 @@ class MockCollectionToolsApi(
         )
     }
 
-    // One line of `pokeledger_card_id,finish,quantity,...`: the external columns are ignored (no matching invented).
+    // One data line, read like Core: by column name (PokeLedger export or CollectHolo/Collectr aliases), the card by
+    // identifier or, without one, by exactly one match of set, number and name. Never a card or finish at random.
     private fun MockUserData.readRow(
         line: Int,
+        columns: ImportColumns,
         text: String,
         existing: MutableMap<String, Int>,
         additions: MutableMap<String, Int>
     ): ImportRowDto {
-        val columns = csvColumns(text)
-        val cardId = columns.getOrNull(0)?.trim().orEmpty()
-        val finish = columns.getOrNull(1)?.trim()?.lowercase().orEmpty()
-        val quantity = columns.getOrNull(2)?.trim()?.toIntOrNull()
-        val card = cardId.takeIf { it.isNotEmpty() }?.let { cardOf(it) }?.takeUnless { it.isLocal }
-        val reason = rowProblem(columns.size, finish, quantity, card)
-        if (reason != null || card == null || quantity == null) {
+        val read = columns.read(ImportColumns.splitCsv(text))
+        val refusal = read.refusal()
+        if (refusal != null) {
             return ImportRowDto(
                 line,
-                card,
-                Finish.fromApi(finish)?.apiValue,
+                null,
+                read.finish,
+                read.quantity,
+                status = INVALID,
+                reasonCode = refusal
+            )
+        }
+        val matches = if (read.cardId != null) {
+            listOfNotNull(cardOf(read.cardId)?.takeUnless { it.isLocal })
+        } else {
+            MockCatalogData.cards.filter {
+                it.setName.equals(read.setName, ignoreCase = true) &&
+                    it.number.equals(read.number, ignoreCase = true) &&
+                    it.name.equals(read.name, ignoreCase = true)
+            }
+        }
+        val finish = checkNotNull(read.finish)
+        val quantity = checkNotNull(read.quantity)
+        val card = matches.singleOrNull()
+        val problem = when {
+            card == null -> (if (matches.size > 1) "AMBIGUOUS_CARD" else "CARD_NOT_FOUND") to
+                UNRECOGNIZED
+
+            finish !in card.availableFinishes -> "FINISH_UNAVAILABLE" to INVALID
+
+            else -> null
+        }
+        if (problem != null || card == null) {
+            return ImportRowDto(
+                line,
+                null,
+                finish,
                 quantity,
-                status = reason!!.second,
-                reasonCode = reason.first
+                status = problem!!.second,
+                reasonCode = problem.first
             )
         }
         val key = "${card.id}|$finish"
@@ -161,8 +193,9 @@ class MockCollectionToolsApi(
                 card,
                 finish,
                 quantity,
+                before,
                 status = INVALID,
-                reasonCode = "INVALID_QUANTITY"
+                reasonCode = "QUANTITY_OVERFLOW"
             )
         } else {
             additions[key] = (additions[key] ?: 0) + quantity
@@ -176,20 +209,6 @@ class MockCollectionToolsApi(
                 RECOGNIZED
             )
         }
-    }
-
-    private fun rowProblem(
-        columnCount: Int,
-        finish: String,
-        quantity: Int?,
-        card: CatalogCardDto?
-    ): Pair<String, String>? = when {
-        columnCount < MIN_COLUMNS -> "MISSING_COLUMNS" to INVALID
-        Finish.fromApi(finish) == null -> "INVALID_FINISH" to INVALID
-        quantity == null || quantity <= 0 -> "INVALID_QUANTITY" to INVALID
-        card == null -> "CARD_NOT_FOUND" to UNRECOGNIZED
-        finish !in card.availableFinishes -> "FINISH_NOT_AVAILABLE" to INVALID
-        else -> null
     }
 
     override suspend fun confirm(
@@ -383,9 +402,6 @@ class MockCollectionToolsApi(
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 600L
         const val EXPIRY_MILLIS = 30L * 60 * 1000
-        const val HEADER_START = "pokeledger_card_id,finish,quantity"
-        const val BOM = ""
-        const val MIN_COLUMNS = 3
         const val PERSONAL = "personal"
         const val HTTP_CREATED = 201
         const val HTTP_GONE = 410
@@ -394,34 +410,5 @@ class MockCollectionToolsApi(
         const val RECOGNIZED = "recognized"
         const val UNRECOGNIZED = "unrecognized"
         const val INVALID = "invalid"
-
-        /** Splits one CSV line, with `"` quoting and `""` escapes (the export format). */
-        fun csvColumns(line: String): List<String> {
-            val columns = mutableListOf<String>()
-            val current = StringBuilder()
-            var quoted = false
-            var index = 0
-            while (index < line.length) {
-                val char = line[index]
-                when {
-                    quoted && char == '"' && line.getOrNull(index + 1) == '"' -> {
-                        current.append('"')
-                        index++
-                    }
-
-                    char == '"' -> quoted = !quoted
-
-                    char == ',' && !quoted -> {
-                        columns += current.toString()
-                        current.clear()
-                    }
-
-                    else -> current.append(char)
-                }
-                index++
-            }
-            columns += current.toString()
-            return columns
-        }
     }
 }

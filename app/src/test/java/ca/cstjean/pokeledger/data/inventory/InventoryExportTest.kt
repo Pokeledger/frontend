@@ -56,7 +56,7 @@ class InventoryExportTest {
             .copy(name = "Pokémon, \"test\"")
         val csv = inventoryCsv(listOf(StoredPossession("owned", card.id, "normal", 3))) { card }
 
-        val row = "sv3pt5-133,normal,3,151,133,\"Pokémon, \"\"test\"\"\",,en,Pokemon\r\n"
+        val row = "sv3pt5-133,normal,3,151,133,\"Pokémon, \"\"test\"\"\",,,\r\n"
         assertEquals(fixture("empty.csv") + row, csv)
     }
 

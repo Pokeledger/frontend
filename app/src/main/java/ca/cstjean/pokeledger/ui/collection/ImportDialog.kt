@@ -203,9 +203,13 @@ private fun reasonText(code: String?): String = stringResource(
     when (code) {
         "CARD_NOT_FOUND" -> R.string.import_reason_card
         "INVALID_FINISH" -> R.string.import_reason_finish
-        "FINISH_NOT_AVAILABLE" -> R.string.import_reason_finish_unavailable
+        "FINISH_UNAVAILABLE" -> R.string.import_reason_finish_unavailable
         "INVALID_QUANTITY" -> R.string.import_reason_quantity
-        "MISSING_COLUMNS" -> R.string.import_reason_columns
+        "QUANTITY_OVERFLOW" -> R.string.import_reason_overflow
+        "INVALID_COLUMN_COUNT" -> R.string.import_reason_columns
+        "MISSING_CARD_IDENTITY" -> R.string.import_reason_identity
+        "AMBIGUOUS_CARD" -> R.string.import_reason_ambiguous
+        "UNSUPPORTED_CARD_REPRESENTATION" -> R.string.import_reason_unsupported
         else -> R.string.import_reason_other
     }
 )
