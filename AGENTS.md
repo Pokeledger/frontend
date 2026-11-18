@@ -191,8 +191,8 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 - **Scan d'une carte** (P2A26E1-19) : onglet **Scan** de la barre du bas (chaque visite repart de la caméra).
   Permission caméra demandée sur l'écran de
   scan, après une explication (jamais au lancement); un refus garde la recherche à la main. Une photo à la fois
-  (CameraX), lue par ML Kit (modèle latin embarqué), analysée par `CardTextParser` (nom et numéro de collection XX/XX seulement), puis `POST /catalog/match` (contrat **proposé** dans `docs/api/inventory.md`,
-  simulé par `pokeledger.mock.catalog`). Au plus 10 candidats (nom, numéro, extension, image), puis « Plus… ».
+  (CameraX), lue par ML Kit (modèle latin embarqué), analysée par `CardTextParser` (nom et numéro de collection XX/XX seulement), puis `GET /catalog/cards/match` (contrat dans `docs/api/inventory.md`, livré sur `develop` de Core,
+  simulé par `pokeledger.mock.scan` tant qu'il n'est pas sur `main`). Au plus 10 candidats (nom, numéro, extension, image), puis « Plus… ».
   Le choix mène à l'écran d'ajout existant (finition, quantité, confirmation); sans correspondance, la recherche
   à la main est préremplie avec le nom lu. Rien n'est ajouté avant la confirmation; après l'ajout, retour à la
   Collection. **Les mesures de l'OCR sur le

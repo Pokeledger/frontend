@@ -49,9 +49,13 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     override suspend fun match(query: MatchQuery, page: Int): SearchResult {
+        // Everything read is passed on (TG12/TG30 too): the simulated ranking uses it, and CoreV1CatalogApi
+        // leaves out what Core would refuse.
         val request = MatchRequestDto(
             name = query.name?.trim()?.ifEmpty { null },
-            collectorNumber = query.collectorNumber?.trim()?.ifEmpty { null },
+            collectorNumber = query.collectorNumber
+                ?.filterNot(Char::isWhitespace)
+                ?.ifEmpty { null },
             pokedexNumber = query.pokedexNumber
         )
         // The service needs a name or a Pokédex number (RM-SCN): without either there is nothing to
@@ -63,7 +67,13 @@ class CatalogRepositoryImpl @Inject constructor(
         }
         return toSearchResult(
             caller.execute {
-                api.matchCards(request, page, PagedResult.PAGE_SIZE)
+                api.matchCards(
+                    name = request.name,
+                    collectorNumber = request.collectorNumber,
+                    pokedexNumber = request.pokedexNumber,
+                    page = page,
+                    pageSize = PagedResult.PAGE_SIZE
+                )
             }
         )
     }

@@ -213,7 +213,7 @@ décrit le CSV, ses limites et les fichiers d’exemple.
 
 ### Scénarios du scan (P2A26E1-19)
 
-Avec `pokeledger.mock.catalog=true`, `POST /catalog/match` (voir [`docs/api/inventory.md`](docs/api/inventory.md))
+Avec `pokeledger.mock.catalog=true` ou `pokeledger.mock.scan=true`, `GET /catalog/cards/match` (voir [`docs/api/inventory.md`](docs/api/inventory.md))
 répond sans réseau, d'après ce que l'OCR a lu. La **caméra et l'OCR sont toujours réels** : le mock ne remplace
 que le serveur. Détail de la lecture et protocole de mesure : [`docs/prototypes/ocr-prototype.md`](docs/prototypes/ocr-prototype.md).
 L'inventaire est celui du mock (`pokeledger.mock.inventory`); un scan n'y ajoute rien tant que la confirmation

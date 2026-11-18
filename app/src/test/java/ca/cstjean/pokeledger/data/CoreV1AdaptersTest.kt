@@ -295,22 +295,41 @@ class CoreV1AdaptersTest {
     @Test
     fun simulatedScanMatchingReturnsOnlyRealCatalogCandidates() = runTest {
         http.enqueue(200, page(card.replace("c1", "actual-core-id"), 1))
-        val result = catalog.matchCards(
-            ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto(name = "Eevee"),
-            1,
-            10
-        ).body()!!
+        val result = catalog.matchCards(name = "Eevee", page = 1, pageSize = 10).body()!!
         assertEquals(listOf("actual-core-id"), result.items.map { it.id })
         assertEquals("/catalog/cards", http.server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun realScanMatching_asksCoreItsMatchRoute_withoutSimulation() = runTest {
+        val remote = retrofit.create<CatalogApi>()
+        val api = CoreV1CatalogApi(remote, remote, simulation.server)
+        http.enqueue(200, page(card, 1))
+
+        val result = api.matchCards(
+            name = "Eevee",
+            collectorNumber = "133/165",
+            pokedexNumber = 133,
+            page = 1,
+            pageSize = 10
+        ).body()!!
+
+        assertEquals(listOf("c1"), result.items.map { it.id })
+        val request = http.server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/catalog/cards/match", request.url.encodedPath)
+        assertEquals("133/165", request.url.queryParameter("collectorNumber"))
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
     fun scanPagesReuseTheirFilteredCandidates() = runTest {
         val api = catalog
         http.enqueue(200, page(card, 1))
-        val request = ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto(name = "Eevee")
-        assertEquals(1, api.matchCards(request, 1, 1).body()!!.total)
-        assertTrue(api.matchCards(request, 2, 1).body()!!.items.isEmpty())
+        assertEquals(1, api.matchCards(name = "Eevee", page = 1, pageSize = 1).body()!!.total)
+        assertTrue(
+            api.matchCards(name = "Eevee", page = 2, pageSize = 1).body()!!.items.isEmpty()
+        )
         assertEquals(1, http.server.requestCount)
         assertEquals("Eevee", http.server.takeRequest().url.queryParameter("name"))
     }
@@ -425,11 +444,8 @@ class CoreV1AdaptersTest {
     fun numberOnlyScan_asksBothNumberForms_andDoesNotInventAPrintedDenominator() = runTest {
         http.enqueue(200, page(card, 1))
         http.enqueue(200, page(card, 1))
-        val response = catalog.matchCards(
-            ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto(collectorNumber = "0133/165"),
-            1,
-            10
-        ).body()!!
+        val response =
+            catalog.matchCards(collectorNumber = "0133/165", page = 1, pageSize = 10).body()!!
         assertEquals(1, response.total)
         assertEquals(null, response.items.single().printedTotal)
         // Core compares the number as stored: both forms are asked, the same card counts once.

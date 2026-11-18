@@ -16,7 +16,7 @@ se rabat, et le protocole pour mesurer ce que l'OCR lit réellement sur le Galax
 | Caméra | CameraX (`ImageCapture`), une photo à la fois, gardée en mémoire seulement (rien n'est écrit sur le téléphone) | `ui/scan/CameraScanner.kt` |
 | OCR | ML Kit Text Recognition, **modèle latin embarqué** (aucun téléchargement), cartes **anglaises** seulement | `ui/scan/CameraScanner.kt` |
 | Lecture de la carte | Analyse des lignes de texte (texte + position verticale + hauteur) | `domain/scan/CardTextParser.kt` |
-| Correspondance | `POST /catalog/match` (voir `docs/api/inventory.md`) | `data/catalog` |
+| Correspondance | `GET /catalog/cards/match` (voir `docs/api/inventory.md`) | `data/catalog` |
 | Choix | Au plus 10 candidats, puis « Plus… ». L'utilisateur choisit la carte, la finition et la quantité | `ui/scan`, `ui/addcard` |
 
 ### Ce que le lecteur cherche
@@ -87,5 +87,5 @@ sans aucun de ces éléments, recherche manuelle. Aucune déduction de numéro P
 
 ## Réponses simulées
 
-Avec `pokeledger.mock.catalog=true`, `POST /catalog/match` répond sans réseau (voir le README, « Scénarios du
+Avec `pokeledger.mock.catalog=true` ou `pokeledger.mock.scan=true`, `GET /catalog/cards/match` répond sans réseau (voir le README, « Scénarios du
 scan »). La caméra et l'OCR sont, eux, toujours réels : le mock ne remplace que le serveur.

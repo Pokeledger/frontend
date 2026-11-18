@@ -87,3 +87,22 @@ Aucune installation ni exécution distante n'a été faite. Aucun parcours sur a
 L'égalité réelle des cadrages et le temps OCR restent à vérifier sur le Galaxy selon le protocole mis à jour.
 Les champs supplémentaires des propositions et le vrai total imprimé restent des besoins backend,
 explicités dans les contrats; leur prise en charge par le serveur n'est pas présumée.
+
+## Revue Claude en parallèle (17 novembre 2026)
+
+Les pipelines rouges récents de PR vers `develop` venaient de l'étape **Claude review**, pas des contrôles Android.
+
+- [Pipeline 104](https://bitbucket.org/cstjean/pokeledger-frontend/pipelines/results/104) : contrôles verts (1 310 tests), revue arrêtée par la limite de 30 minutes (« Exceeded build time limit of 30 minutes »).
+- [Pipeline 96](https://bitbucket.org/cstjean/pokeledger-frontend/pipelines/results/96) : revue arrêtée après 27 s par `prepare-review.mjs` (« Les documents de référence dépassent le budget de revue »). Le budget relevé à 420 000 octets dans `4eea53b` règle ce cas : les documents envoyés pèsent aujourd'hui 316 226 octets.
+
+Cause du délai : chaque partie du diff répète tous les documents de référence et les parties étaient revues **l'une après l'autre**. Une grande PR additionnait donc plusieurs revues de plusieurs minutes.
+
+Changement : `scripts/review-parts.sh` revoit les parties **trois à la fois au maximum**, ce qui reste prudent face aux limites de débit. Il écrit pour chaque partie la revue, la sortie d'erreur et le code de sortie de `claude`, et journalise chaque partie terminée (« Partie part-0002 terminée (code 0, 95 s) ») : après un dépassement de délai, le journal montre les parties déjà revues. L'étape vérifie ensuite ces résultats dans l'ordre, avec exactement les mêmes règles qu'avant : un échec de `claude` ou un verdict absent ou invalide fait échouer l'étape, un refus dans une partie donne le verdict global « refuser », et le commentaire combiné garde le même format. La consigne, le modèle, le budget, la limite de 30 minutes et le retrait de `BITBUCKET_REVIEW_TOKEN` pour `claude` restent inchangés.
+
+Vérification locale dans WSL, avec un faux `claude` (aucun appel réel) :
+
+- six parties de 2 s revues en 4 s, codes de sortie conservés par partie, jeton absent de l'environnement de `claude`;
+- le bloc du YAML exécuté de bout en bout : tout accepté (sortie 0, verdict « accepter »), une partie refusée (sortie 0, verdict « refuser »), `claude` en échec sur une partie (sortie 1, « La revue Claude a échoué (code 7) »);
+- le YAML se charge sans erreur.
+
+Le temps réel sur le runner reste à constater sur le pipeline de la PR. Une PR dont le diff demande plus de trois fois 30 minutes de revue dépasserait encore la limite.

@@ -203,21 +203,51 @@ class CoreV1CatalogApi(
         )
     }
 
+    /**
+     * Core answers the scan itself (`GET /catalog/cards/match`). With `pokeledger.mock.scan`, the mock ranks the
+     * cards of the connected catalog instead, with everything the OCR read.
+     */
     @Suppress("ReturnCount") // Delegation and invalid OCR keys are early exits.
     override suspend fun matchCards(
-        body: MatchRequestDto,
+        name: String?,
+        collectorNumber: String?,
+        pokedexNumber: Int?,
         page: Int,
         pageSize: Int
     ): Response<CatalogPageDto> {
-        val simulated =
-            pending as? MockCatalogApi ?: return pending.matchCards(body, page, pageSize)
-        if (body.name.isNullOrBlank() && body.collectorNumber.isNullOrBlank() &&
-            body.pokedexNumber == null
-        ) {
-            return pending.matchCards(body, page, pageSize)
+        val simulated = pending as? MockCatalogApi
+            ?: return coreMatch(name, collectorNumber, pokedexNumber, page, pageSize)
+        val body = MatchRequestDto(name, collectorNumber, pokedexNumber)
+        if (name.isNullOrBlank() && collectorNumber == null && pokedexNumber == null) {
+            return simulated.matchCards(name, collectorNumber, pokedexNumber, page, pageSize)
         }
         return coreV1Response {
             simulated.matchFromCards(body, page, pageSize, scanCandidates(body))
+        }
+    }
+
+    /**
+     * Core takes only `number/total` in digits and a Pokédex number from 1 to 1500 (400 otherwise): a reading
+     * outside that (TG12/TG30, SV001/SV122…) is left out rather than failing the whole scan. Nothing left to
+     * look for is an empty page, as Core would answer, without a request.
+     */
+    private suspend fun coreMatch(
+        name: String?,
+        collectorNumber: String?,
+        pokedexNumber: Int?,
+        page: Int,
+        pageSize: Int
+    ): Response<CatalogPageDto> {
+        val wanted = name?.trim()?.ifEmpty { null }
+        val number = collectorNumber?.filterNot { it.isWhitespace() }
+            ?.takeIf { CORE_COLLECTOR_NUMBER.matches(it) }
+        val dex = pokedexNumber?.takeIf { it in CORE_POKEDEX_NUMBERS }
+        if (wanted == null && number == null && dex == null) {
+            return Response.success(CatalogPageDto(emptyList(), page, pageSize, 0))
+        }
+        return coreV1Response {
+            remote.matchCards(wanted, number, dex, page, pageSize)
+                .requiredBody().withoutUnreliablePrintedTotal()
         }
     }
 
@@ -265,6 +295,8 @@ class CoreV1CatalogApi(
         const val GOAL_READS = 4
         const val PAGE_SIZE = 100
         const val SNAPSHOT_NANOS = 30_000_000_000L
+        val CORE_COLLECTOR_NUMBER = Regex("""\d+/\d+""")
+        val CORE_POKEDEX_NUMBERS = 1..1500
     }
 
     private data class ScanSnapshot(val request: MatchRequestDto, val snapshot: Snapshot)
