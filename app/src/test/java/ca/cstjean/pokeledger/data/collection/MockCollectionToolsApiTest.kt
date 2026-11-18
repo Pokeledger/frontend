@@ -36,8 +36,15 @@ class MockCollectionToolsApiTest {
     @Before
     fun signIn() = runTest { test.signIn(MockSeed.ASH_ID) }
 
-    private fun csv(vararg lines: String) =
-        (listOf(HEADER) + lines).joinToString("\r\n").toByteArray()
+    // Core refuses a line whose field count differs from the header: the short test lines are padded.
+    private fun csv(vararg lines: String): ByteArray {
+        val width = HEADER.count { it == ',' }
+        return (
+            listOf(HEADER) +
+                lines.map { it + ",".repeat((width - it.count { c -> c == ',' }).coerceAtLeast(0)) }
+            )
+            .joinToString("\r\n").toByteArray()
+    }
 
     private suspend fun preview(vararg lines: String): ImportPreview =
         (repository.preview("import.csv", csv(*lines)) as ImportPreviewResult.Success).preview
@@ -106,7 +113,7 @@ class MockCollectionToolsApiTest {
         inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 2))
 
         val preview = preview(
-            "sv3pt5-133,holo,3,151,133,Eevee,Holofoil,en,Pokemon",
+            "sv3pt5-133,holo,3,151,133,Eevee,,en,Pokemon",
             "sv3pt5-133,holo,1,,,,,,",
             "unknown-1,normal,1,,,,,,",
             "sv3pt5-134,gold,1,,,,,,",
@@ -128,7 +135,7 @@ class MockCollectionToolsApiTest {
         // Two lines of the same card and finish add up: 2 → 5 → 6.
         assertEquals(listOf(2, 5), preview.rows.take(2).map { it.existingQuantity })
         assertEquals(listOf(5, 6), preview.rows.take(2).map { it.resultingQuantity })
-        assertEquals("FINISH_NOT_AVAILABLE", preview.rows[4].reasonCode)
+        assertEquals("FINISH_UNAVAILABLE", preview.rows[4].reasonCode)
         assertEquals(4L, preview.summary.copiesToAdd)
         assertEquals(2, quantity("sv3pt5-133", "holo"))
     }
@@ -219,6 +226,116 @@ class MockCollectionToolsApiTest {
         assertEquals(0L, preview.summary.copiesToAdd)
         repository.confirm(preview)
         assertEquals(Int.MAX_VALUE, quantity("sv3pt5-133", "holo"))
+    }
+
+    private suspend fun previewOf(text: String) =
+        repository.preview("import.csv", text.toByteArray())
+
+    @Test
+    fun aCollectHoloStyleFile_isMatchedBySetNumberAndName_withItsAliases() = runTest {
+        inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 1))
+        val result = previewOf(
+            "product_name,collector_number,set_name,product_kind,language,quantity,condition," +
+                "printing_variance," +
+                "purchase_price\r\n" +
+                "eevee,133,151,card,en,2,Near Mint,holofoil,1.50\r\n" +
+                "Eevee,133,151,card,en,1,,reverseHolofoil,\r\n" +
+                "Eevee,134,151,card,en,1,,holofoil,\r\n"
+        ) as ImportPreviewResult.Success
+
+        val rows = result.preview.rows
+        assertEquals(
+            listOf(ImportRowStatus.RECOGNIZED, ImportRowStatus.RECOGNIZED),
+            rows.take(2).map {
+                it.status
+            }
+        )
+        assertEquals(Finish.HOLO, rows[0].finish)
+        assertEquals(1, rows[0].existingQuantity)
+        assertEquals(3, rows[0].resultingQuantity)
+        assertEquals(Finish.REVERSE, rows[1].finish)
+        // Eevee 134 does not exist: the name and the number must both point to the same card.
+        assertEquals("CARD_NOT_FOUND", rows[2].reasonCode)
+        assertEquals(3L, result.preview.summary.copiesToAdd)
+    }
+
+    @Test
+    fun theOfficialCollectHoloSample_neverInventsACardOrAFinish() = runTest {
+        val file = checkNotNull(
+            javaClass.getResource("/import/collectholo-portfolio.csv")
+        ).readBytes()
+        val rows = (
+            (
+                repository.preview(
+                    "portfolio.csv",
+                    file
+                )
+                ) as ImportPreviewResult.Success
+            ).preview.rows
+
+        assertEquals(15, rows.size)
+        // Nothing of this sample is in the simulated catalog, and nothing is represented by something else.
+        assertTrue(rows.none { it.status == ImportRowStatus.RECOGNIZED })
+        assertEquals("CARD_NOT_FOUND", rows[0].reasonCode)
+        // Graded (PSA 10), other languages (ja, de, it).
+        listOf(1, 2, 3, 4, 5).forEach {
+            assertEquals("UNSUPPORTED_CARD_REPRESENTATION", rows[it].reasonCode)
+        }
+        // « Alt Art » is not a finish of PokeLedger; a sealed product has no collector number.
+        assertEquals("INVALID_FINISH", rows[10].reasonCode)
+        assertEquals("MISSING_CARD_IDENTITY", rows[11].reasonCode)
+        assertEquals(
+            0L,
+            (
+                repository.preview(
+                    "p.csv",
+                    file
+                ) as ImportPreviewResult.Success
+                ).preview.summary.copiesToAdd
+        )
+    }
+
+    @Test
+    fun anExternalVariantOrAnotherLanguage_isReportedNotSubstituted() = runTest {
+        val rows = preview(
+            "sv3pt5-133,holo,1,151,133,Eevee,Holofoil,en,Pokemon",
+            "sv3pt5-133,normal,1,151,133,Eevee,,fr,Pokemon",
+            "sv3pt5-133,normal,1,151,133,Eevee,,en,Lorcana",
+            "sv3pt5-133,normal,1,151,133,Eevee,,en,Pokemon"
+        ).rows
+
+        assertEquals(
+            listOf(
+                "UNSUPPORTED_CARD_REPRESENTATION",
+                "UNSUPPORTED_CARD_REPRESENTATION",
+                "UNSUPPORTED_CARD_REPRESENTATION",
+                null
+            ),
+            rows.map { it.reasonCode }
+        )
+        assertEquals(ImportRowStatus.RECOGNIZED, rows[3].status)
+    }
+
+    @Test
+    fun aLineThatDoesNotMatchTheHeader_orHasNoIdentity_isRefusedWithItsReason() = runTest {
+        val file = "pokeledger_card_id,finish,quantity,set_name,number,name\r\n" +
+            "sv3pt5-133,normal,1\r\n" +
+            ",normal,1,151,,Eevee\r\n"
+        val rows = (previewOf(file) as ImportPreviewResult.Success).preview.rows
+        assertEquals(
+            listOf("INVALID_COLUMN_COUNT", "MISSING_CARD_IDENTITY"),
+            rows.map {
+                it.reasonCode
+            }
+        )
+        assertEquals(
+            ImportPreviewResult.Invalid,
+            previewOf("finish,quantity\r\nnormal,1\r\n")
+        )
+        assertEquals(
+            ImportPreviewResult.Invalid,
+            previewOf("name,name,finish,quantity,set_name,number\r\n")
+        )
     }
 
     private companion object {

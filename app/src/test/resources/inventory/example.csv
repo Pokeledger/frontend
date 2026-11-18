@@ -1,4 +1,4 @@
 pokeledger_card_id,finish,quantity,set_name,number,name,variant,language,game
-sv3pt5-133,normal,2,151,133,Eevee,,en,Pokemon
-sv3pt5-133,reverse,4,151,133,Eevee,Reverse Holofoil,en,Pokemon
-sv3pt5-151,holo,1,151,151,Mew ex,Holofoil,en,Pokemon
+sv3pt5-133,normal,2,151,133,Eevee,,,
+sv3pt5-133,reverse,4,151,133,Eevee,,,
+sv3pt5-151,holo,1,151,151,Mew ex,,,

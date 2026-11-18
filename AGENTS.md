@@ -164,6 +164,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   - **Langue** (A4) : APK FR/EN, choix Système/Français/English dans Plus. Les tests Robolectric sont fixés en `fr`
     (`robolectric.properties`) : les pluriels suivent le français (« 0 carte »).
   - **Marqueur `scanned`** (N4.3) : pas envoyé, en attente de validation.
+- **Import de fichiers externes** (P2A26E1-119) : pas de nouveau format; Core lit `pokeledger_csv_v1` par nom de colonne et accepte les alias CollectHolo/Collectr (`docs/api/import-export-research.md`). L’export garde `variant`, `language`, `game` vides comme Core.
 - **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
   classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées
   dans les préférences privées de l'application debug. Avant, tout vivait en mémoire : un compte créé disparaissait

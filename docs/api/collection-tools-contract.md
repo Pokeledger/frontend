@@ -53,3 +53,14 @@ validité d'un aperçu, et atomicité/idempotence réelles de la confirmation.
 ### Limites numériques et catalogue (13 novembre 2026)
 
 Chaque possession garde une quantité positive représentable sur 32 bits. L'aperçu refuse une ligne dont le cumul, y compris les lignes précédentes du même CSV, dépasserait cette limite. Les totaux `copiesToAdd` et `copiesAdded` utilisent des entiers 64 bits pour additionner plusieurs possessions sans débordement. Les cartes personnelles historiques ne sont pas importables : les nouveaux ajouts proviennent uniquement du catalogue.
+
+### Formats lus à l'import (18 novembre 2026, P2A26E1-119)
+
+Une seule valeur `format=pokeledger_csv_v1`; le lecteur reconnaît les colonnes **par nom** (voir
+[import-export-research.md](import-export-research.md)) : identité par `pokeledger_card_id`/`cardex_id`, ou
+`set_name` + `number`/`collector_number` + `name`/`product_name` (exact, sans casse); `finish`/`printing_variance`
+(`holofoil` → holo, `reverseHolofoil` → reverse); `quantity`. Motifs de rejet de ligne (Core) : `INVALID_COLUMN_COUNT`,
+`MISSING_CARD_IDENTITY`, `INVALID_FINISH`, `INVALID_QUANTITY`, `UNSUPPORTED_CARD_REPRESENTATION` (variante, grade,
+langue ≠ `en`, jeu ≠ Pokémon, produit scellé), `CARD_NOT_FOUND` et `AMBIGUOUS_CARD` (non reconnues), `FINISH_UNAVAILABLE`,
+`QUANTITY_OVERFLOW`. Une carte ou une finition n'est jamais choisie arbitrairement. Le mock applique les mêmes règles;
+les anciens codes `FINISH_NOT_AVAILABLE` et `MISSING_COLUMNS` n'existent plus. Expiration réelle de l'aperçu : 15 min.

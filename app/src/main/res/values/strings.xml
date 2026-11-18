@@ -620,7 +620,7 @@
     <string name="inventory_export">Exporter l’inventaire</string>
     <string name="inventory_export_short">Exporter</string>
     <string name="scroll_to_top">Remonter en haut</string>
-    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Pour mTCG, vérifiez les correspondances avant l’import. Les cartes personnalisées et certaines finitions peuvent être ignorées. mTCG accepte jusqu’à 5 000 lignes, 5 Mo et 99 exemplaires par ligne.</string>
+    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Les colonnes variante, langue et jeu sont vides : PokeLedger relit le fichier, mais un service qui exige la variante (comme mTCG) peut ignorer des lignes ou demander de confirmer la finition. Seul le CSV PokeLedger est offert à l’export.</string>
     <string name="inventory_export_choose">Choisir la destination</string>
     <string name="inventory_export_downloading">Téléchargement de l’inventaire…</string>
     <string name="inventory_export_writing">Écriture du fichier…</string>
@@ -807,7 +807,7 @@
     <string name="import_open">Importer</string>
     <string name="import_title">Importer un CSV</string>
     <string name="import_close">Fermer</string>
-    <string name="import_explanation">Fichier CSV au format d’export PokeLedger (pokeledger_csv_v1), 1 Mio et 10 000 lignes au plus. Un aperçu est montré d’abord : rien n’est ajouté avant « Confirmer l’import ».</string>
+    <string name="import_explanation">Fichier CSV, 1 Mio et 10 000 lignes au plus. Formats compatibles : export PokeLedger et fichiers de type CollectHolo ou Collectr (colonnes product_name, set_name, collector_number, printing_variance, quantity). Les cartes sont trouvées par identifiant, ou par extension, numéro et nom exacts. Prix, état et langues autres que l’anglais ne sont pas importés. Un aperçu est montré d’abord : rien n’est ajouté avant « Confirmer l’import ».</string>
     <string name="import_choose">Choisir un fichier</string>
     <string name="import_choose_other">Choisir un autre fichier</string>
     <string name="import_file">Fichier : %1$s</string>
@@ -826,7 +826,11 @@
     <string name="import_reason_finish">finition inconnue</string>
     <string name="import_reason_finish_unavailable">finition qui n’existe pas pour cette carte</string>
     <string name="import_reason_quantity">quantité invalide</string>
-    <string name="import_reason_columns">colonnes manquantes</string>
+    <string name="import_reason_columns">nombre de colonnes différent de l’en-tête</string>
+    <string name="import_reason_overflow">quantité totale trop grande pour cette carte</string>
+    <string name="import_reason_identity">carte non identifiée (identifiant, ou extension, numéro et nom)</string>
+    <string name="import_reason_ambiguous">plusieurs cartes correspondent : aucune n’est choisie</string>
+    <string name="import_reason_unsupported">variante, langue, jeu, gradation ou produit scellé non pris en charge</string>
     <string name="import_reason_other">refusée par le serveur</string>
     <string name="import_problem_too_large">Le fichier dépasse 1 Mio ou 10 000 lignes.</string>
     <string name="import_problem_unsupported">Ce format de fichier n’est pas accepté.</string>
