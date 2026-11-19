@@ -19,6 +19,7 @@ import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.RegisterResult
 import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -34,7 +35,8 @@ class RegisterRouteTest {
     val composeRule = createComposeRule()
 
     private val repository = FakeAuthRepository()
-    private val sessions = SessionManager(FakeSessionStore(), repository, MutableClock())
+    private val sessions =
+        SessionManager(FakeSessionStore(), repository, MutableClock(), Dispatchers.Unconfined)
     private val viewModel = RegisterViewModel(repository, sessions, SavedStateHandle())
 
     @Test

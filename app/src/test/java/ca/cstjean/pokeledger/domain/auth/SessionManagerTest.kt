@@ -52,12 +52,38 @@ class SessionManagerTest {
     }
 
     @Test
-    fun start_savesTheSessionAndSignsIn() {
+    fun start_savesTheSessionAndSignsIn() = runTest {
         manager.start(testSession())
 
         assertEquals(SavedSession(testSession(), clock.now), store.saved)
         assertEquals(SessionState.SignedIn(testUser), manager.state.value)
         assertEquals("token-1", manager.token)
+    }
+
+    @Test
+    fun theStoreIsWrittenAndClearedOffTheCallingThread() = runTest {
+        val caller = Thread.currentThread()
+        val threads = mutableListOf<Thread>()
+        val recording = object : SessionStore by store {
+            override fun write(saved: SavedSession) {
+                threads += Thread.currentThread()
+                store.write(saved)
+            }
+
+            override fun clear() {
+                threads += Thread.currentThread()
+                store.clear()
+            }
+        }
+        val subject = SessionManager(recording, repository, clock)
+
+        subject.start(testSession())
+        assertEquals("token-1", subject.token)
+        subject.signOut()
+
+        assertEquals(2, threads.size)
+        assertTrue(threads.none { it == caller })
+        assertNull(store.saved)
     }
 
     @Test
@@ -151,7 +177,7 @@ class SessionManagerTest {
     }
 
     @Test
-    fun sessionLost_endsOnlyTheSessionThatWasRefused() {
+    fun sessionLost_endsOnlyTheSessionThatWasRefused() = runTest {
         manager.start(testSession("current"))
 
         manager.sessionLost("an-older-token")

@@ -50,6 +50,7 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import ca.cstjean.pokeledger.ui.trades.NewOfferViewModel
 import ca.cstjean.pokeledger.ui.trades.TradeTags
 import ca.cstjean.pokeledger.ui.valuation.ValuationTags
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -483,7 +484,12 @@ class MainActivityTest {
                 key,
                 RegisterViewModel(
                     repository,
-                    SessionManager(FakeSessionStore(), repository, MutableClock()),
+                    SessionManager(
+                        FakeSessionStore(),
+                        repository,
+                        MutableClock(),
+                        Dispatchers.Unconfined
+                    ),
                     restored
                 )
             )
