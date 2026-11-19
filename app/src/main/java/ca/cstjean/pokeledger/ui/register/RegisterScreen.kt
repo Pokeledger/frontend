@@ -60,7 +60,6 @@ import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the sign-up screen. */
 object RegisterTags {
     const val EMAIL = "register_email"
     const val USERNAME = "register_username"
@@ -72,7 +71,6 @@ object RegisterTags {
     const val SIGN_IN = "register_sign_in"
 }
 
-/** Callbacks of [RegisterScreen], grouped so the screen stays independent from the ViewModel. */
 data class RegisterActions(
     val onEmailChange: (String) -> Unit = {},
     val onUsernameChange: (String) -> Unit = {},
@@ -273,7 +271,6 @@ private fun PasswordFields(state: RegisterUiState, actions: RegisterActions) {
     )
 }
 
-/** Static description of a form field. */
 private data class FieldOptions(
     @StringRes val label: Int,
     val tag: String,

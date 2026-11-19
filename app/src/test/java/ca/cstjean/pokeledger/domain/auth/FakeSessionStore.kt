@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.domain.auth
 
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** In-memory [SessionStore]; [writes] and [clears] count the calls. */
@@ -26,7 +27,7 @@ class FakeSessionStore(var saved: SavedSession? = null) : SessionStore {
 class MutableClock(var now: Long = 1_000_000L) : Clock() {
     override fun getZone() = ZoneOffset.UTC
 
-    override fun withZone(zone: java.time.ZoneId) = this
+    override fun withZone(zone: ZoneId) = this
 
     override fun instant(): Instant = Instant.ofEpochMilli(now)
 }

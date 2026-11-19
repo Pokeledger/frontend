@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.common
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -19,25 +20,6 @@ internal fun <T> Response<T>.requiredBody(): T {
     return body() ?: throw SerializationException("Missing Core response body")
 }
 
-/** Never return a partial aggregate as a complete view. */
-@Suppress("ThrowsCount") // An invalid page and either side of a suspended session-scoped read.
-internal suspend fun <T> readCorePages(
-    isCurrent: () -> Boolean = { true },
-    load: suspend (Int) -> Pair<List<T>, Int>
-): List<T> {
-    val items = mutableListOf<T>()
-    var page = 1
-    do {
-        if (!isCurrent()) throw kotlinx.coroutines.CancellationException("Session changed")
-        val (batch, total) = load(page++)
-        if (!isCurrent()) throw kotlinx.coroutines.CancellationException("Session changed")
-        items += batch
-        if (items.size >= total) break
-        if (batch.isEmpty()) throw SerializationException("Incomplete Core pagination")
-    } while (true)
-    return items
-}
-
 /** First page establishes the size; at most four following GETs run together. */
 internal suspend fun <T> readCorePagesConcurrent(
     isCurrent: () -> Boolean,
@@ -45,9 +27,9 @@ internal suspend fun <T> readCorePagesConcurrent(
     load: suspend (Int) -> Pair<List<T>, Int>
 ): List<T> = coroutineScope {
     suspend fun read(page: Int): Pair<List<T>, Int> {
-        if (!isCurrent()) throw kotlinx.coroutines.CancellationException("Session changed")
+        if (!isCurrent()) throw CancellationException("Session changed")
         val result = load(page)
-        if (!isCurrent()) throw kotlinx.coroutines.CancellationException("Session changed")
+        if (!isCurrent()) throw CancellationException("Session changed")
         return result
     }
     val (first, total) = read(1)

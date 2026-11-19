@@ -89,7 +89,7 @@ data class GoalEditorUiState(
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
 }
 
-/** The steps of the goal editor (P2A26E1-152, mock-up D): one decision per screen. */
+/** The steps of the goal editor (mock-up D): one decision per screen. */
 enum class GoalEditorStep(val label: Int) {
     KIND(R.string.goal_step_kind),
     DETAILS(R.string.goal_step_details),

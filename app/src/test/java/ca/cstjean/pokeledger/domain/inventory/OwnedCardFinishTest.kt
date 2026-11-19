@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What a tile shows of the finishes and photos of a card (P2A26E1-147), and the Pokémon filter. */
+/** What a tile shows of the finishes and photos of a card, and the Pokémon filter. */
 class OwnedCardFinishTest {
     private val eevee = card()
 

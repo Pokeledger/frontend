@@ -37,7 +37,7 @@ data class CardPhotoUiState(
 }
 
 /**
- * The photo of a copy (P2A26E1-147): taken with the camera or chosen in the gallery, sent to the server, and
+ * The photo of a copy: taken with the camera or chosen in the gallery, sent to the server, and
  * shown instead of the picture of the card in the user's collection (the catalog does not change); removing
  * it brings the original picture back. The copy shown in the inventory can be chosen too. Nothing is shown as
  * done before the server answered. One request at a time.

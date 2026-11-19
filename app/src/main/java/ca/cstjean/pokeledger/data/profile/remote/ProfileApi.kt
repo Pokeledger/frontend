@@ -7,7 +7,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.Path
 
 /**
- * Profiles on Core (N3.1–N3.2 of the plan, docs/api/profile-contract.md). Absent from Core main: simulated by
+ * Profiles on Core (docs/api/profile-contract.md). Absent from Core main: simulated by
  * MockProfileApi while `pokeledger.mock.profile` is on. These annotations do not prove the route exists.
  */
 interface ProfileApi {

@@ -1,5 +1,7 @@
 package ca.cstjean.pokeledger.data.common.mock
 
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import kotlinx.serialization.json.Json
 
 /** Token a test session is opened with by [TestServer.signIn]. */
@@ -26,8 +28,8 @@ class TestServer(
         name: String,
         finish: String = "normal",
         quantity: Int = 1
-    ): ca.cstjean.pokeledger.data.inventory.remote.PossessionDto {
-        val card = ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto(
+    ): PossessionDto {
+        val card = CatalogCardDto(
             id = "legacy-$name",
             name = name,
             number = "1",
@@ -39,7 +41,7 @@ class TestServer(
             it.localCards += card
             it.possessions += StoredPossession(id, card.id, finish, quantity)
         }
-        return ca.cstjean.pokeledger.data.inventory.remote.PossessionDto(
+        return PossessionDto(
             id,
             card,
             finish,

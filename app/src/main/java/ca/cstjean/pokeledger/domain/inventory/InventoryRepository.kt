@@ -64,7 +64,7 @@ sealed interface ChangeFinishResult {
     data class Failed(val failure: RequestFailure) : ChangeFinishResult
 }
 
-/** Totals of the possessions matching a filter, counted by the server (Q7, Q29). */
+/** Totals of the possessions matching a filter, counted by the server. */
 data class CollectionSummary(
     /** Copies, every finish. */
     val copies: Long,

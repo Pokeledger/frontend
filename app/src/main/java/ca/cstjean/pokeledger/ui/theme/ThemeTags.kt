@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.ui.theme
 
-/** Test tags of the theme chooser. */
 object ThemeTags {
     const val BACK = "theme_back"
     const val LIGHT = "theme_mode_light"

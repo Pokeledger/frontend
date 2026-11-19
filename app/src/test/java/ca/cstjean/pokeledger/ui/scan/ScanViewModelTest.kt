@@ -51,8 +51,6 @@ class ScanViewModelTest {
         advanceUntilIdle()
     }
 
-    // --- Permission ---
-
     @Test
     fun theScanStartsWithoutPermissionAndNoAutomaticRequest() {
         val state = ScanViewModel(catalog).state.value
@@ -108,8 +106,6 @@ class ScanViewModelTest {
         viewModel.onPermissionChecked(granted = false)
         assertEquals(CameraPermission.BLOCKED, viewModel.state.value.permission)
     }
-
-    // --- Capture and reading ---
 
     @Test
     fun aDoubleTapOnCapture_takesOnePicture() {
@@ -218,8 +214,6 @@ class ScanViewModelTest {
 
         assertEquals(ScanProblem.CAMERA_UNAVAILABLE, viewModel.state.value.problem)
     }
-
-    // --- Candidates ---
 
     @Test
     fun noMatch_isNotAnError_andKeepsTheReadName() = runTest {

@@ -5,8 +5,8 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 
-// Friends, trade offers, proposals and contact (N3.3–N3.9 of the plan, docs/api/trades-contract.md). No payment,
-// delivery, chat or location; no stock is ever changed by a trade (N3.10 has no route).
+// Friends, trade offers, proposals and contact (docs/api/trades-contract.md). No payment,
+// delivery, chat or location; no stock is ever changed by a trade (completing a trade has no route).
 
 enum class FriendRequestStatus(val apiValue: String) {
     PENDING("pending"),

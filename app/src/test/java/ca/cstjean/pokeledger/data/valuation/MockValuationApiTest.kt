@@ -9,11 +9,13 @@ import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.valuation.mock.MockValuationApi
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.valuation.ValuationResult
 import java.math.BigDecimal
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -117,7 +119,7 @@ class MockValuationApiTest {
                 quantity: Int?,
                 minQuantity: Int?,
                 sort: String?
-            ): Response<ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto> {
+            ): Response<PossessionPageDto> {
                 calls++
                 if (changeSession) {
                     val first = inventory.listItems(1, 50).body()!!
@@ -135,6 +137,6 @@ class MockValuationApiTest {
         assertTrue(calls > 1)
         changeSession = true
         val failure = runCatching { api(items = broken).estimate() }.exceptionOrNull()
-        assertTrue(failure is kotlinx.coroutines.CancellationException)
+        assertTrue(failure is CancellationException)
     }
 }

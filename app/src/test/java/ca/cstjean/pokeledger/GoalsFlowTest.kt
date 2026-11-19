@@ -35,7 +35,6 @@ import org.robolectric.annotation.Config
  * (simulated) server answered.
  */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr-w411dp-h4000dp")
 class GoalsFlowTest {
     @get:Rule

@@ -80,7 +80,7 @@ data class StoredGoal(
 )
 
 /**
- * A simulated import preview (N2): the copies to add per `cardId|finish`, the quantities read at the preview (to
+ * A simulated import preview: the copies to add per `cardId|finish`, the quantities read at the preview (to
  * detect a change before the confirmation), and the result once confirmed.
  */
 @Serializable
@@ -107,7 +107,7 @@ data class StoredBinder(
     val id: String,
     val name: String,
     val entries: List<StoredBinderEntry> = emptyList(),
-    /** `#RRGGBB` of the palette, or null for the default colour (N1). */
+    /** `#RRGGBB` of the palette, or null for the default colour. */
     val color: String? = null,
     val revision: Int = 0
 )
@@ -141,11 +141,11 @@ data class MockUserData(
     /** Makes the history of this account fail like `offline`, `servererror` or `toomany`; null: it works. */
     val historyScenario: String? = null,
     /**
-     * Colour and revision of the binders of Core main, which keeps neither yet (N1, O3): simulated on this phone
+     * Colour and revision of the binders of Core main, which keeps neither yet: simulated on this phone
      * by CoreV1BindersApi, keyed by binder id.
      */
     val binderMeta: MutableMap<String, StoredBinderMeta> = mutableMapOf(),
-    /** Import previews of the account (N2), by id; a confirmed one keeps its result for a replay. */
+    /** Import previews of the account, by id; a confirmed one keeps its result for a replay. */
     val imports: MutableMap<String, StoredImport> = mutableMapOf()
 ) {
     /**

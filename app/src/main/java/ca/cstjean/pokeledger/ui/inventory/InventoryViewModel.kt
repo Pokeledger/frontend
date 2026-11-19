@@ -49,7 +49,7 @@ class InventoryViewModel @Inject constructor(
 
 /**
  * The Doubles tab: the possessions that have a duplicate, i.e. at least 2 copies of one card in one
- * finish (Q7), counted and filtered by the server. Its criteria are its own; its summary follows them.
+ * finish, counted and filtered by the server. Its criteria are its own; its summary follows them.
  */
 @HiltViewModel
 class DuplicatesViewModel @Inject constructor(
@@ -75,7 +75,7 @@ private sealed interface ListPage {
 }
 
 /**
- * A list of the Collection, filtered and sorted by the server (RM-INV-12, Q15). Every change of criteria
+ * A list of the Collection, filtered and sorted by the server (RM-INV-12). Every change of criteria
  * reads page 1 again; an older answer never replaces a newer one. An invalid search text sends nothing.
  * [fixedQuantity] is added to every request (and hides the quantity filter of the user). With [withShelves]
  * (the Inventaire tab), the default order is « Par extension », which reads extensions instead of possessions.
@@ -226,8 +226,6 @@ abstract class CollectionListViewModel(
     fun toggleFilters() {
         mutableState.update { it.copy(filtersOpen = !it.filtersOpen) }
     }
-
-    fun onQuantityChange(quantity: QuantityFilter?) = change { copy(quantity = quantity) }
 
     /**
      * The way the cards are listed. In the Inventaire tab, [InventorySort.SET] is « Par extension » and the

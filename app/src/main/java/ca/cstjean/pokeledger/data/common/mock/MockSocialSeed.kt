@@ -5,13 +5,13 @@ import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import java.time.Instant
 
 /**
- * Demo traders of the simulated server (N3), each a real simulated account (password `Pikachu25`) so both sides
+ * Demo traders of the simulated server, each a real simulated account (password `Pikachu25`) so both sides
  * of a trade can be tried on two phones:
  * - Ondine (`ondine@pokeledger.test`): public profile with a contact message; offers Umbreon holo, which Ash's goal
  *   « Famille Évoli » misses (filter « Ma wishlist »).
  * - Pierre (`pierre@pokeledger.test`): private profile, friend of Ash, so Ash sees their offer.
  * - Régis (`regis@pokeledger.test`): public profile, has sent Ash a friend request.
- * Ash's profile starts private, without a contact message (N3.1 default).
+ * Ash's profile starts private, without a contact message, the default.
  */
 @Suppress("MagicNumber") // Seed data: the quantities are the data.
 internal object MockSocialSeed {

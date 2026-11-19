@@ -57,7 +57,6 @@ import ca.cstjean.pokeledger.ui.common.rarityLabel
 import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the card detail. */
 object CardDetailTags {
     const val NAME = "card_name"
     const val OWNED = "card_owned"
@@ -107,7 +106,7 @@ object CardDetailTags {
 
 data class CardDetailActions(
     /**
-     * « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). Null hides the button: a
+     * « Ajouter à ma collection », with the finish chosen on the detail. Null hides the button: a
      * detail opened from the collection is about the copies owned, the catalogue is where cards are added.
      */
     val onAdd: ((CatalogCard, Finish?) -> Unit)? = { _, _ -> },
@@ -125,7 +124,7 @@ data class CardDetailActions(
     val onPropose: ((Possession) -> Unit)? = null
 )
 
-/** Callbacks of the photo of a copy (P2A26E1-147). */
+/** Callbacks of the photo of a copy. */
 data class CardPhotoActions(
     val onChoose: (Possession) -> Unit = {},
     val onDismiss: () -> Unit = {},
@@ -306,7 +305,7 @@ private fun CardContent(
     onOpenPicker: () -> Unit,
     photo: CardPhotoSectionState
 ) {
-    // The finish looked at, and added by « Ajouter à ma collection » (P2A26E1-147).
+    // The finish looked at, and added by « Ajouter à ma collection ».
     var chosen by rememberSaveable(card.id) { mutableStateOf<Finish?>(null) }
     val shown = chosen?.takeIf { it in card.availableFinishes } ?: initialFinish(card, state.owned)
     val shownPossession = state.owned?.possessions?.firstOrNull { it.finish == shown }
@@ -361,7 +360,7 @@ private fun CardContent(
             }
             OwnedRows(state, actions, photo)
             if (bindersState.isLoading) {
-                ca.cstjean.pokeledger.ui.common.LoadingLine(
+                LoadingLine(
                     stringResource(R.string.card_binder_loading),
                     "card_binders_loading"
                 )
@@ -509,7 +508,7 @@ private fun OwnedRows(
     Column(modifier = Modifier.testTag(CardDetailTags.OWNED)) {
         DetailRow(stringResource(R.string.card_owned), value)
         if (state.isLoading) {
-            ca.cstjean.pokeledger.ui.common.LoadingLine(
+            LoadingLine(
                 stringResource(R.string.card_loading),
                 "card_owned_loading"
             )

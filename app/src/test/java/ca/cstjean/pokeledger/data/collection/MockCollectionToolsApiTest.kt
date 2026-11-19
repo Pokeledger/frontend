@@ -15,6 +15,7 @@ import ca.cstjean.pokeledger.domain.collection.ImportRowStatus
 import ca.cstjean.pokeledger.domain.collection.ImportSummary
 import ca.cstjean.pokeledger.domain.collection.StatisticsResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The simulated N2 routes through the real repository (docs/api/collection-tools-contract.md). */
+/** The simulated import and statistics routes through the real repository (docs/api/collection-tools-contract.md). */
 class MockCollectionToolsApiTest {
     private val test = TestServer(TestServer::emptySeed)
     private var now = 1_000_000L
@@ -58,7 +59,7 @@ class MockCollectionToolsApiTest {
     fun aRealInventoryWriteThatStopsMidway_isReportedAsPartial() = runTest {
         val failures = listOf<suspend () -> Boolean>(
             { false },
-            { throw java.io.IOException("lost") }
+            { throw IOException("lost") }
         )
         for (failure in failures) {
             val written = mutableListOf<String>()

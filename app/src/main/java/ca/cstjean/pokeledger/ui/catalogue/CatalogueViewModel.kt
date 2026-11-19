@@ -47,13 +47,13 @@ data class CatalogueUiState(
     val pokemon: List<PokemonSpecies> = emptyList(),
     val pokemonFailure: RequestFailure? = null,
     val pokemonLoading: Boolean = false,
-    /** Order of the extensions (O1.1): most recent first by default. */
+    /** Order of the extensions: most recent first by default. */
     val setSort: SetSort = SetSort.RECENT
 ) {
     val hasCriteria: Boolean get() = query.trimmed.isNotEmpty() || query.hasFilter
 
     /**
-     * The catalogue opens on its extensions (P2A26E1-147): without a text, an extension or a filter, the
+     * The catalogue opens on its extensions: without a text, an extension or a filter, the
      * extensions are listed instead of the cards. Choosing one lists its cards; a text or a filter searches
      * the whole catalogue.
      */
@@ -64,7 +64,7 @@ data class CatalogueUiState(
 }
 
 /**
- * The catalogue (P2A26E1-13, P2A26E1-77, P2A26E1-147): first the extensions, then the cards of the one
+ * The catalogue: first the extensions, then the cards of the one
  * chosen, or of the whole catalog for a search, page by page, searched and filtered by the server. Every
  * change of criteria starts again from page 1; an answer is only applied if no newer search started since
  * its request. The criteria survive the recreation of the activity.

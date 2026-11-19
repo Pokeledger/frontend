@@ -22,7 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** The Pokémon filter of the Inventaire and Doubles tabs (P2A26E1-147), combined with the others. */
+/** The Pokémon filter of the Inventaire and Doubles tabs, combined with the others. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InventoryPokemonFilterTest {
     private val dispatcher = StandardTestDispatcher()

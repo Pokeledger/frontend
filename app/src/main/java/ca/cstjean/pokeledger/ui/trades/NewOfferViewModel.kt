@@ -39,7 +39,7 @@ data class NewOfferUiState(
 }
 
 /**
- * « Nouvelle offre » (N3.5): the user picks one of their possessions, then the copies to offer (every copy may be
+ * « Nouvelle offre »: the user picks one of their possessions, then the copies to offer (every copy may be
  * offered, choice of the PO). Personal cards cannot be offered and are shown so. Nothing is published before the
  * tap on « Publier ».
  */

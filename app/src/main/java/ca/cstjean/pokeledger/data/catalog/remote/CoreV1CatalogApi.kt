@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.requiredBody
 import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
@@ -49,7 +50,7 @@ class CoreV1CatalogApi(
         sort: String?
     ): Response<CatalogPageDto> {
         // Core main filters secret and type itself; finish, the normalized number and the name order are not
-        // on main yet (O1.3) and are applied here on complete reads.
+        // on main yet and are applied here on complete reads.
         if (finish == null && number == null && sort == null) {
             return coreV1Response {
                 remote.cards(
@@ -162,7 +163,7 @@ class CoreV1CatalogApi(
         if (server.currentIdentity() !=
             identity
         ) {
-            throw kotlinx.coroutines.CancellationException("Session changed")
+            throw CancellationException("Session changed")
         }
         return cards.distinctBy { it.id }
     }

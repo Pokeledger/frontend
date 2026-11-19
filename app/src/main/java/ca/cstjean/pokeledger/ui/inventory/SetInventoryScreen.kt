@@ -34,7 +34,6 @@ import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the screen of one extension. */
 object SetInventoryTags {
     const val LOADING = "set_inventory_loading"
     const val ERROR = "set_inventory_error"
@@ -44,7 +43,6 @@ object SetInventoryTags {
     const val GRID = "set_inventory_grid"
 }
 
-/** Callbacks of [SetInventoryScreen]. */
 data class SetInventoryActions(
     val onRetry: () -> Unit = {},
     val onLoadMore: () -> Unit = {},

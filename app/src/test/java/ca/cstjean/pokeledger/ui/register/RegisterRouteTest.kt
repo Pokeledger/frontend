@@ -28,7 +28,6 @@ import org.robolectric.annotation.Config
 
 /** The route wires every screen action to the ViewModel. */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class RegisterRouteTest {
     @get:Rule

@@ -15,7 +15,6 @@ data class PagedResult<T>(val items: List<T>, val page: Int, val total: Int) {
     val hasMore: Boolean get() = page * PAGE_SIZE < total
 
     companion object {
-        /** Number of items asked per page. */
         const val PAGE_SIZE = 10
     }
 }

@@ -94,8 +94,6 @@ class AddCardViewModel @Inject constructor(
         }
     }
 
-    // --- Step 1: choose a catalog card -------------------------------------------------------
-
     fun onQueryChange(value: String) {
         savedStateHandle[KEY_QUERY] = value
         mutableState.update { it.copy(query = value) }
@@ -216,8 +214,6 @@ class AddCardViewModel @Inject constructor(
         return !firstStep || (busy && current.step != AddStep.SEARCH)
     }
 
-    // --- Step 2: finish and quantity ---------------------------------------------------------
-
     fun selectFinish(finish: Finish) {
         mutableState.update { it.copy(finish = finish, failure = null) }
     }
@@ -268,8 +264,6 @@ class AddCardViewModel @Inject constructor(
             }
         }
     }
-
-    // --- The photo of the scan (P2A26E1-147) --------------------------------------------------
 
     /** « Utiliser la photo du scan pour cette carte ». */
     fun onUseScanPhotoChange(use: Boolean) {

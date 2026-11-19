@@ -6,7 +6,7 @@ import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 
 /**
- * Order of the inventory (Q15): by card name, or by extension then collector number ([SET], which is also the
+ * Order of the inventory: by card name, or by extension then collector number ([SET], which is also the
  * « Par extension » view of the Inventaire tab). The Inventaire tab adds the rarest first ([RARITY]) and the
  * copies owned of a card, most first ([QUANTITY]) or fewest first ([QUANTITY_ASC]). The possessions of a card
  * stay together.
@@ -30,7 +30,7 @@ enum class ShelfSort(val apiValue: String) {
 }
 
 /**
- * Quantity of **one possession** (one card in one finish), never the total of the card (Q15, decided by
+ * Quantity of **one possession** (one card in one finish), never the total of the card (decided by
  * the PO): with 1 normal + 1 holo, « at least 2 » matches nothing.
  */
 sealed interface QuantityFilter {
@@ -41,13 +41,13 @@ sealed interface QuantityFilter {
     data class AtLeast(override val value: Int) : QuantityFilter
 
     companion object {
-        /** The duplicates view: a possession has a duplicate from 2 copies (Q7). */
+        /** The duplicates view: a possession has a duplicate from 2 copies. */
         val DUPLICATES: QuantityFilter = AtLeast(2)
     }
 }
 
 /**
- * Criteria of the inventory, all combined (RM-INV-12, Q15); the empty filter lists everything. [text] is
+ * Criteria of the inventory, all combined (RM-INV-12); the empty filter lists everything. [text] is
  * a name or a national Pokédex number, according to [field]. [cardId] lists the possessions of one card
  * (the card detail).
  */
@@ -67,7 +67,6 @@ data class InventoryFilter(
 ) {
     private val query get() = CardQuery(text = text, field = this.field)
 
-    /** The name to send, or null. */
     val name: String?
         get() = text.trim().takeIf { this.field == SearchField.NAME && it.isNotEmpty() }
 
@@ -93,7 +92,7 @@ data class InventoryFilter(
         /** `setId` of the cards that belong to no official extension (the personal cards). */
         const val PERSONAL_SET = "personal"
 
-        /** The search fields of the inventory: its possessions have no collector number filter (Q15). */
+        /** The search fields of the inventory: its possessions have no collector number filter. */
         val SEARCH_FIELDS = listOf(SearchField.NAME, SearchField.POKEDEX_NUMBER)
     }
 }

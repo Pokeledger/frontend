@@ -18,8 +18,9 @@ import javax.inject.Singleton
 import okhttp3.OkHttpClient
 
 /**
- * The image loader of the card pictures and of the photos of copies. Its HTTP client is its own: it never
- * carries the session, except to the private photo route of Core (A3.2, [PrivatePhotoInterceptor]).
+ * The image loader of the card pictures, the photos of copies and the avatars. Its HTTP client is its own: it
+ * never carries the session, except to the private picture routes of Core
+ * (photo of a copy and avatar, [PrivatePhotoInterceptor]).
  * With the simulated
  * inventory (`pokeledger.mock.inventory`), the simulated photo URLs are answered from the phone.
  */
@@ -38,7 +39,7 @@ object ImageModule {
                 OkHttpNetworkFetcherFactory(
                     callFactory = {
                         OkHttpClient.Builder().apply {
-                            // A3.2: the session goes to the private photo route of Core only.
+                            // The session goes to Core's photo and avatar routes only.
                             addInterceptor(
                                 PrivatePhotoInterceptor(BuildConfig.CORE_BASE_URL) {
                                     sessions.get().token

@@ -14,6 +14,7 @@ import ca.cstjean.pokeledger.domain.trades.FriendRequest
 import ca.cstjean.pokeledger.domain.trades.FriendRequestStatus
 import ca.cstjean.pokeledger.domain.trades.OfferQuery
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
+import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeContact
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
@@ -84,11 +85,8 @@ internal class TradeFakes :
         return page(currentOffer, page)
     }
     override suspend fun offer(id: String) = result(currentOffer)
-    override suspend fun propose(
-        offerId: String,
-        quantity: Int,
-        offeredItems: List<ca.cstjean.pokeledger.domain.trades.ProposalItem>
-    ) = result(currentProposal.copy(quantity = quantity))
+    override suspend fun propose(offerId: String, quantity: Int, offeredItems: List<ProposalItem>) =
+        result(currentProposal.copy(quantity = quantity))
     override suspend fun proposals(direction: Direction, status: ProposalStatus?, page: Int) =
         page(currentProposal, page)
     override suspend fun proposal(id: String) = result(currentProposal)

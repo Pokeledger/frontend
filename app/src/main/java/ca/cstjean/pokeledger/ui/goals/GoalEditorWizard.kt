@@ -335,7 +335,7 @@ private fun CardsStep(
 private val STEP_SIZE = 24.dp
 
 /**
- * What the editor keeps while « Ajouter des cartes » covers it, and across a rotation (P2A26E1-152): the step,
+ * What the editor keeps while « Ajouter des cartes » covers it, and across a rotation: the step,
  * the cards unfolded, and the last refused save already dealt with (so coming back to a step does not replay it).
  */
 @Stable

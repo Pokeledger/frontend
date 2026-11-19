@@ -20,7 +20,7 @@ internal fun PossessionDto.toDomain(): Possession? = Finish.fromApi(finish)?.let
 }
 
 /**
- * Like the catalog pictures, an `https://` photo is shown; so is the private route of Core (A3.2), whatever its
+ * Like the catalog pictures, an `https://` photo is shown; so is the private route of Core, whatever its
  * scheme in debug. Anything else is no photo.
  */
 internal fun photoUrlOf(url: String?): String? = url?.trim()?.takeIf {

@@ -45,7 +45,7 @@ internal class CopyActions(
 )
 
 /**
- * « Mes exemplaires » (P2A26E1-147): one tile per finish owned, two per screen, sliding sideways, each with
+ * « Mes exemplaires »: one tile per finish owned, two per screen, sliding sideways, each with
  * its own picture: the user's photo of that copy, or the picture of the card with the shine of its finish.
  * With two copies or more, one of them is chosen to show the card in the inventory.
  */

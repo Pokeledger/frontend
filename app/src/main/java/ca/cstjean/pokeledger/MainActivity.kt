@@ -26,7 +26,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val themeViewModel: ThemeViewModel by viewModels()
 
-    // A4: the language chosen in Plus › Langue (Android 12; later the system applies it).
+    // The language chosen in Plus › Langue (Android 12; later the system applies it).
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguages.wrap(newBase))
     }

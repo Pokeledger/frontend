@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The photos of the user's own copies, for the cards a goal shows as acquired (P2A26E1-152): a goal only
+ * The photos of the user's own copies, for the cards a goal shows as acquired: a goal only
  * knows its cards, the photos belong to the possessions of the inventory. The inventory is read a page of
  * [PAGE_SIZE] at a time and each card gets the photo the inventory grid shows ([OwnedCard.photoUrl]: the copy
  * chosen to show it, otherwise holo, reverse, then normal). A card without a photo has no entry: its catalog
@@ -97,8 +97,8 @@ class OwnedPhotos internal constructor(
         const val CONCURRENT_READS = 4
 
         /**
-         * How long a reading is kept. The life of a signed photo URL is not set by the backend yet
-         * (P2A26E1-148): this value must stay below it, to review once it is known.
+         * How long a reading is kept. The life of a signed photo URL is not set by the backend yet:
+         * this value must stay below it, to review once it is known.
          */
         const val MAX_AGE_MILLIS = 5 * 60 * 1000L
 

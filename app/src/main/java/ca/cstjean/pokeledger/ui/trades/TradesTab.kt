@@ -32,7 +32,7 @@ data class TradesTabCallbacks(
     val published: (String) -> Unit
 )
 
-/** The Échanges tab (N3.5–N3.9): the lists, and over them a profile, an offer, a proposal or a new offer. */
+/** The Échanges tab: the lists, and over them a profile, an offer, a proposal or a new offer. */
 @Composable
 fun TradesTab(
     state: TradesTabState,

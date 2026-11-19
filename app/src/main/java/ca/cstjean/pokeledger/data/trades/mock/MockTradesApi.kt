@@ -42,7 +42,7 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated friends and trades of Core (N3.3–N3.9, docs/api/trades-contract.md), shared by every account of the
+ * Simulated friends and trades of Core (docs/api/trades-contract.md), shared by every account of the
  * [MockServer]. Rules chosen by the PO: a private profile and its offers are seen by its friends only; every copy
  * may be offered, personal cards never; an accepted proposal may still be cancelled by either participant, which
  * withdraws the contact. No stock is ever changed by a trade.
@@ -66,8 +66,6 @@ class MockTradesApi(
         MockTradesApi(responses.json, server, latencyMillis, sync, clock)
 
     private val responses = Responses(json)
-
-    // Friends --------------------------------------------------------------------------------------------
 
     override suspend fun sendFriendRequest(body: FriendRequestBodyDto) = answer { state, me ->
         val social = state.social
@@ -176,8 +174,6 @@ class MockTradesApi(
             Response.success(HTTP_OK, DeletedDto(profileId))
         }
     }
-
-    // Offers ---------------------------------------------------------------------------------------------
 
     override suspend fun createOffer(body: CreateOfferDto) = answer(sync = true) { state, me ->
         val stock = state.stockOf(body.itemId)
@@ -315,8 +311,6 @@ class MockTradesApi(
         }
     }
 
-    // Proposals ------------------------------------------------------------------------------------------
-
     override suspend fun createProposal(body: CreateProposalDto) =
         answer(sync = body.offeredItems.isNotEmpty()) {
                 state,
@@ -449,8 +443,6 @@ class MockTradesApi(
             )
         }
     }
-
-    // Helpers --------------------------------------------------------------------------------------------
 
     private data class Stock(val card: CatalogCardDto, val finish: String, val quantity: Int)
 

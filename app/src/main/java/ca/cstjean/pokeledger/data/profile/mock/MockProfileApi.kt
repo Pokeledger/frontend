@@ -18,7 +18,7 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated profile routes of Core (N3.1–N3.2, docs/api/profile-contract.md), on the shared [MockServer]. Works with
+ * Simulated profile routes of Core (docs/api/profile-contract.md), on the shared [MockServer]. Works with
  * simulated or real Auth: the profile is created private for the signed-in account on its first read.
  */
 class MockProfileApi(json: Json, private val server: MockServer, private val latencyMillis: Long) :

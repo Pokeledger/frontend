@@ -14,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** The finish chosen on the card detail is the one the addition starts on (P2A26E1-147). */
+/** The finish chosen on the card detail is the one the addition starts on. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddCardFinishStartTest {
     private val dispatcher = StandardTestDispatcher()

@@ -34,7 +34,7 @@ data class TradesUiState(
 )
 
 /**
- * The Échanges tab (N3.5–N3.7): offers of others (filters name and « Ma wishlist »), « Mes offres », and the
+ * The Échanges tab: offers of others (filters name and « Ma wishlist »), « Mes offres », and the
  * proposals received or sent. Each list is read when shown, and again when the tab is opened.
  */
 @HiltViewModel

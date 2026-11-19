@@ -26,7 +26,7 @@ import retrofit2.Retrofit
 import retrofit2.create
 
 /**
- * Profiles, friends and trades (N3 of the plan), all on Core and absent from Core main. Mock switches
+ * Profiles, friends and trades, all on Core and absent from Core main. Mock switches
  * `pokeledger.mock.profile` and `pokeledger.mock.trades`; to remove a mock, delete its folder, the `mock` parameter
  * and the switch, and keep the Retrofit implementation.
  */

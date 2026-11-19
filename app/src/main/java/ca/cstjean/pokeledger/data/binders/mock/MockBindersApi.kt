@@ -35,11 +35,11 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated binders service (O3 and N1 of the plan, docs/api/binders-contract.md), enabled by
- * `pokeledger.mock.binders=true` (debug builds only). The binders belong to the signed-in account and are kept by
+ * Simulated binders service (docs/api/binders-contract.md), enabled by
+ * `pokeledger.mock.binders=true`. The binders belong to the signed-in account and are kept by
  * [MockServer]; the possessions placed in them are those of the simulated inventory, whose quantities are never
- * touched (RM-BND-03). Rules: one entry per card whatever the finish (N1.3), a colour of the palette or null, a
- * revision checked on every change, an order saved whole or not at all (O3.3). Binders saved before N1 with several
+ * touched (RM-BND-03). Rules: one entry per card whatever the finish, a colour of the palette or null, a
+ * revision checked on every change, an order saved whole or not at all. Binders saved earlier with several
  * finishes of one card keep the copy marked as cover, else the first in the personal order (choice of the PO); the
  * other links go, never the possessions. Naming a binder `offline`, `servererror`, `toomany` or `unauthorized`
  * makes the save fail like that.
@@ -170,7 +170,7 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
 
                 body.expectedRevision != binder.revision -> conflict()
 
-                // N1.3: one entry per card, even in another finish.
+                // One entry per card, even in another finish.
                 data.possessionIdsIn(binder).any { data.cardIdOf(it) == possession.card.id } ->
                     responses.error(MockResponses.HTTP_CONFLICT, "CARD_ALREADY_IN_BINDER")
 
@@ -218,7 +218,7 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
         }
     }
 
-    // O3.3: every entry exactly once, saved whole or not at all.
+    // Every entry exactly once, saved whole or not at all.
     override suspend fun reorder(id: String, body: BinderOrderRequestDto): Response<BinderDto> =
         answer { data ->
             val index = data.binders.indexOfFirst { it.id == id }
@@ -338,8 +338,9 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
 }
 
 /**
- * Migration of binders saved before N1.3 (several finishes of one card): per card, the copy marked as cover is kept
- * when the binder holds it, else the first in the personal order. The other links are removed, the possessions stay.
+ * Migration of binders saved before the one-entry-per-card rule (several finishes of one card): per
+ * card, the copy marked as cover is kept when the binder holds it, else the first in the personal order.
+ * The other links are removed, the possessions stay.
  */
 internal fun MockUserData.keepOneEntryPerCard() {
     val cardOf = possessions.associate { it.id to it.cardId }

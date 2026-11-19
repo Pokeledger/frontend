@@ -33,13 +33,13 @@ import okio.Buffer
 import retrofit2.Response
 
 /**
- * Simulated inventory, enabled by `pokeledger.mock.inventory=true` (debug builds only). The possessions
+ * Simulated inventory, enabled by `pokeledger.mock.inventory=true`. The possessions
  * belong to the signed-in account and are kept by [MockServer], so they survive a restart. It applies the
  * rules of docs/api/inventory.md: additions accumulate per card and finish, a changed finish merges into
  * an existing possession, doubles are counted per card and finish, invalid requests change nothing, no
  * session answers `401`. Scenario cards, and the scenario names that make the list fail (`offline`,
  * `servererror`, `toomany`, `unauthorized`), are in [MockCatalogData]. An account without possessions
- * (the admin) shows the empty collection. Delete this package once the real service is deployed.
+ * (the admin) shows the empty collection.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockInventoryApi(
@@ -400,7 +400,7 @@ class MockInventoryApi(
         } ?: unauthorized()
     }
 
-    // The photo of a copy (proposed contract, backend P2A26E1-148): kept in [photos], its URL answered by
+    // The photo of a copy (proposed contract): kept in [photos], its URL answered by
     // MockPhotoInterceptor. Same rules as the real server: JPEG, PNG or WebP, 5 MiB at most.
     override suspend fun uploadPhoto(
         id: String,
@@ -534,7 +534,7 @@ class MockInventoryApi(
         private const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
         private val SHELF_SORTS = setOf("name", "cards", "cards_asc")
 
-        // C0: pageSize at most 100.
+        // pageSize at most 100.
         private const val MAX_PAGE_SIZE = 100
 
         /** A card of the catalog, or a personal card of this account. */
@@ -542,7 +542,7 @@ class MockInventoryApi(
             remoteCards[id] ?: localCards.firstOrNull { it.id == id }
                 ?: MockCatalogData.find(id).takeUnless { remoteCatalog }
 
-        /** Doubles per card **and** finish (Q7): every copy beyond the first one. */
+        /** Doubles per card **and** finish: every copy beyond the first one. */
         fun duplicatesOf(quantity: Int): Int = (quantity - 1).coerceAtLeast(0)
 
         private fun dtoOf(stored: StoredPossession, card: CatalogCardDto): PossessionDto =

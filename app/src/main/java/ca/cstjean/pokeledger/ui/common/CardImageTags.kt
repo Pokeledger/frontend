@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.ui.common
 
-/** Test tags of a card picture. */
 object CardImageTags {
     /** The stand-in shown when a card has no picture, or when it cannot be loaded. */
     const val PLACEHOLDER = "card_image_placeholder"

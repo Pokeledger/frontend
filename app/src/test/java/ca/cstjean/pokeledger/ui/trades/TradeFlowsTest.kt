@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.OfferQuery
+import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.domain.trades.TradeResult
@@ -213,7 +214,7 @@ class TradeFlowsTest {
         assertEquals(OfferOutcome.PROPOSED, vm.state.value.outcome)
         // The fake server ignores the cards in return, like a server without the extension: the proposal
         // exists, so it is reported as sent without them, never as a failure inviting to send it again.
-        act { vm.propose(listOf(ca.cstjean.pokeledger.domain.trades.ProposalItem("my-copy", 2))) }
+        act { vm.propose(listOf(ProposalItem("my-copy", 2))) }
         assertEquals(OfferOutcome.PROPOSED_WITHOUT_CARDS, vm.state.value.outcome)
         assertNull(vm.state.value.actionProblem)
         compose.onNodeWithText("Ne la renvoyez pas", substring = true).assertExists()

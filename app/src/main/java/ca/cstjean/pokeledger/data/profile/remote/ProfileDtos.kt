@@ -2,7 +2,7 @@ package ca.cstjean.pokeledger.data.profile.remote
 
 import kotlinx.serialization.Serializable
 
-/** `PublicProfile` of the plan (N3): what any allowed account sees. */
+/** : what any allowed account sees. */
 @Serializable
 data class PublicProfileDto(
     val id: String,
@@ -12,7 +12,7 @@ data class PublicProfileDto(
     val avatarUrl: String? = null
 )
 
-/** `OwnProfile` of the plan (N3.1): the public part, the contact message and the revision. */
+/** : the public part, the contact message and the revision. */
 @Serializable
 data class OwnProfileDto(
     val id: String,

@@ -36,7 +36,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** Maps N2 answers the same way for the real and the simulated server; nothing unreadable is guessed. */
+/** Maps import and statistics answers; nothing unreadable is guessed. */
 class CollectionToolsRepositoryImpl @Inject constructor(
     private val api: CollectionToolsApi,
     private val caller: ApiCaller,

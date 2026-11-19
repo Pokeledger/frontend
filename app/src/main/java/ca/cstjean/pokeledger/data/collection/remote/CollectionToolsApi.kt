@@ -16,11 +16,11 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Import and statistics of the collection on Core (N2 of the plan, docs/api/collection-tools-contract.md). None of
+ * Import and statistics of the collection on Core (docs/api/collection-tools-contract.md). None of
  * these routes is on Core main: MockCollectionToolsApi answers while `pokeledger.mock.import` is on.
  */
 interface CollectionToolsApi {
-    /** N2.1: multipart `file` (CSV) and `format=pokeledger_csv_v1`; `201 ImportPreview`, nothing written. */
+    /** Multipart `file` (CSV) and `format=pokeledger_csv_v1`; `201 ImportPreview`, nothing written. */
     @Multipart
     @POST("collection/imports/preview")
     suspend fun preview(
@@ -28,14 +28,14 @@ interface CollectionToolsApi {
         @Part("format") format: RequestBody
     ): Response<ImportPreviewDto>
 
-    /** N2.2: `200 ImportResult`; `409 IMPORT_PREVIEW_STALE`, `410 IMPORT_PREVIEW_EXPIRED`. */
+    /** `200 ImportResult`; `409 IMPORT_PREVIEW_STALE`, `410 IMPORT_PREVIEW_EXPIRED`. */
     @POST("collection/imports/{importId}/confirm")
     suspend fun confirm(
         @Path("importId") importId: String,
         @Body body: ConfirmImportDto
     ): Response<ImportResultDto>
 
-    /** N2.3: the whole filtered collection. */
+    /** The whole filtered collection. */
     @GET("collection/statistics")
     suspend fun statistics(
         @Query("setId") setId: String? = null,

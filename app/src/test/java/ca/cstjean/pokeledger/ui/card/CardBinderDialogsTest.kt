@@ -32,7 +32,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr-w411dp-h2000dp")
 class CardBinderDialogsTest {
     @get:Rule
@@ -144,7 +143,7 @@ class CardBinderDialogsTest {
         )
         openPicker()
 
-        // The holo copy is in « Famille Évoli »: the card is there whatever the finish chosen (N1.3).
+        // The holo copy is in « Famille Évoli »: the card is there whatever the finish chosen.
         composeRule.onNodeWithTag(CardBinderTags.inBinder("b1")).assertIsDisplayed()
         composeRule.onNodeWithTag(finishChipTag(Finish.NORMAL)).performClick()
         composeRule.onNodeWithTag(CardBinderTags.inBinder("b1")).assertIsDisplayed()

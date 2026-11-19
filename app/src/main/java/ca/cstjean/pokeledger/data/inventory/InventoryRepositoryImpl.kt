@@ -33,7 +33,7 @@ import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import javax.inject.Inject
 import retrofit2.Response
 
-/** Maps the inventory contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the inventory contract to domain results. */
 @Suppress("TooManyFunctions") // One function per route, plus the mapping of its errors.
 class InventoryRepositoryImpl @Inject constructor(
     private val api: InventoryApi,

@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
 
-/** The language of the app (A4): the phone's, or French or English whatever the phone says. Local only. */
+/** The language of the app: the phone's, or French or English whatever the phone says. Local only. */
 enum class AppLanguage(val tag: String?) {
     SYSTEM(null),
     FRENCH("fr"),

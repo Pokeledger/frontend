@@ -29,7 +29,7 @@ object GoalRules {
     }
 
     /**
-     * The secret cards of a set goal, apart from its base set (RM-GOL-09, Q8): they never enter the
+     * The secret cards of a set goal, apart from its base set (RM-GOL-09): they never enter the
      * percentage of the set. Null for another kind of goal (it counts them itself) or without secret cards.
      */
     fun secretProgress(kind: GoalKind, targets: List<GoalTarget>): GoalProgress? =

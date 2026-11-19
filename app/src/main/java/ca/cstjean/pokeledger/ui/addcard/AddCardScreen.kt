@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.ui.addcard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -30,8 +32,8 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.ui.common.BackPill
 
-/** Test tags of the "add a card" screens. */
 object AddCardTags {
     const val IMAGE = "add_card_image"
     const val QUERY = "add_query"
@@ -58,13 +60,12 @@ object AddCardTags {
 data class AddCardStart(
     val card: CatalogCard? = null,
     val query: String = "",
-    /** The finish chosen on the card detail, preselected in the details step (P2A26E1-147). */
+    /** The finish chosen on the card detail, preselected in the details step. */
     val finish: Finish? = null,
-    /** Opened from the scan: the photo of the scan may become the photo of the copy (P2A26E1-147). */
+    /** Opened from the scan: the photo of the scan may become the photo of the copy. */
     val fromScan: Boolean = false
 )
 
-/** Callbacks of [AddCardScreen], grouped so the screen stays independent from the ViewModel. */
 data class AddCardActions(
     val onBack: () -> Unit = {},
     val onQueryChange: (String) -> Unit = {},
@@ -139,10 +140,10 @@ fun AddCardScreen(state: AddCardUiState, actions: AddCardActions, modifier: Modi
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // « ‹ » does what Android's back does: back a step, then leaves.
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                ca.cstjean.pokeledger.ui.common.BackPill(
+                BackPill(
                     actions.onBack,
                     Modifier.padding(end = 12.dp)
                 )

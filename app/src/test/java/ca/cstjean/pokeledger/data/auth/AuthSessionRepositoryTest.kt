@@ -2,6 +2,8 @@ package ca.cstjean.pokeledger.data.auth
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
+import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.auth.LoginForm
 import ca.cstjean.pokeledger.domain.auth.LoginResult
@@ -152,9 +154,7 @@ class AuthSessionRepositoryTest {
     @Test
     fun login_unexpectedFailure_isAServerError_andLogsOnlyItsType() = runTest {
         val failing = object : AuthApi by api() {
-            override suspend fun login(
-                body: ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
-            ): Response<ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto> =
+            override suspend fun login(body: LoginRequestDto): Response<LoginResponseDto> =
                 error("password ${body.password}")
         }
 
@@ -167,9 +167,7 @@ class AuthSessionRepositoryTest {
     @Test
     fun login_cancellation_isNotSwallowed() = runTest {
         val cancelled = object : AuthApi by api() {
-            override suspend fun login(
-                body: ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
-            ): Response<ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto> =
+            override suspend fun login(body: LoginRequestDto): Response<LoginResponseDto> =
                 throw CancellationException("cancelled")
         }
 

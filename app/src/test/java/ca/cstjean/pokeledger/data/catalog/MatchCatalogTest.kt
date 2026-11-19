@@ -52,8 +52,6 @@ class MatchCatalogTest {
     private suspend fun mockMatch(query: MatchQuery, page: Int = 1) =
         (mock.match(query, page) as SearchResult.Success).cards
 
-    // --- Real HTTP: the contract of docs/api/inventory.md ---
-
     @Test
     fun match_sendsWhatWasRead_asQueryParameters_ofTheGetRoute() = runTest {
         http.enqueue(
@@ -179,8 +177,6 @@ class MatchCatalogTest {
         assertEquals(RequestFailure.SERVER, failure(real.match(query, 1)))
         assertEquals(RequestFailure.SERVER, failure(real.match(query, 1)))
     }
-
-    // --- Mock: same contract ---
 
     @Test
     fun mock_theNationalPokedexNumber_comesFirst() = runTest {

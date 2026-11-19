@@ -6,7 +6,7 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import java.time.Instant
 
-// Import of a CSV and statistics of the collection (N2 of the plan, docs/api/collection-tools-contract.md).
+// Import of a CSV and statistics of the collection (docs/api/collection-tools-contract.md).
 
 enum class ImportRowStatus(val apiValue: String) {
     RECOGNIZED("recognized"),
@@ -46,7 +46,7 @@ data class ImportPreview(
     val summary: ImportPreviewSummary
 )
 
-/** What a confirmed import added (also the single history event of the import, A2.4). */
+/** What a confirmed import added (also the single history event of the import). */
 data class ImportSummary(
     val copiesAdded: Long,
     val cardsCreated: Int,
@@ -98,7 +98,7 @@ data class SetStatistic(
 )
 
 /**
- * Counts of the whole filtered collection (N2.3), never of the pages shown: [copies], [distinctCards] (cards),
+ * Counts of the whole filtered collection, never of the pages shown: [copies], [distinctCards] (cards),
  * [references] (card and finish pairs), [duplicates] (copies beyond the first, per card and finish).
  */
 data class CollectionStatistics(
@@ -117,13 +117,13 @@ sealed interface StatisticsResult {
 }
 
 interface CollectionToolsRepository {
-    /** N2.1: sends the file for a preview; nothing is written. */
+    /** Sends the file for a preview; nothing is written. */
     suspend fun preview(fileName: String, content: ByteArray): ImportPreviewResult
 
-    /** N2.2: applies the preview; replaying it gives the same result without adding again. */
+    /** Applies the preview; replaying it gives the same result without adding again. */
     suspend fun confirm(preview: ImportPreview): ImportConfirmResult
 
-    /** N2.3: null filters are not sent. */
+    /** Null filters are not sent. */
     suspend fun statistics(setId: String?, rarity: String?, finish: Finish?): StatisticsResult
 }
 

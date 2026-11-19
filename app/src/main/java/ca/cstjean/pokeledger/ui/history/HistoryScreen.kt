@@ -63,7 +63,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Test tags of the history. */
 object HistoryTags {
     const val BACK = "history_back"
     const val LOADING = "history_loading"
@@ -94,7 +93,6 @@ object HistoryTags {
     fun summary(id: Int) = "history_summary_$id"
 }
 
-/** Callbacks of [HistoryScreen], grouped so the screen stays independent from the ViewModel. */
 data class HistoryActions(
     val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},

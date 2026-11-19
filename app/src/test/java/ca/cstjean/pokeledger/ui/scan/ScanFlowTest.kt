@@ -44,7 +44,6 @@ import org.robolectric.annotation.Config
  * hands a reading to the match service, the user picks a card, and only the confirmation adds it.
  */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class ScanFlowTest {
     @get:Rule

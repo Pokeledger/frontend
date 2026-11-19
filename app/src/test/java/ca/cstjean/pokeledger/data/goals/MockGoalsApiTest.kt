@@ -80,7 +80,7 @@ class MockGoalsApiTest {
             request(targets = listOf(target(EEVEE, 3, "low"), target(PIKACHU)))
         )
 
-        // A1.2: by extension, then number: Pikachu (025) before Eevee (133).
+        // By extension, then number: Pikachu (025) before Eevee (133).
         assertEquals(listOf("Pikachu", "Eevee"), created.targets.map { it.card.name })
         assertEquals(3, created.targets[1].targetQuantity)
         assertEquals("low", created.targets[1].priority)

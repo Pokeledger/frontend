@@ -118,6 +118,26 @@ L’avatar fait partie de l’identité recherchable, même pour un profil priv�
 remplacement** (URL versionnée) : Android relit `GET /profiles/me` à chaque retour sur Plus et un cache d’images
 garderait sinon l’ancienne photo. Nettoyage des anciens fichiers, contrôle d’accès et cache : à définir par le backend.
 
+### Lecture de l’avatar servi par Core (P2A26E1-180)
+
+Constaté dans Core (`develop`, `profiles.service.ts`, `social/public-profile.ts`, `profiles.controller.ts`,
+`docs/api-profils.md`) : `avatarUrl` est un **chemin relatif** `profiles/avatars/{avatarId}` (UUID v4 de la version),
+qui se résout sous l’URL de base de Core. `GET /profiles/avatars/{avatarId}` exige la session Bearer (tout compte
+connecté peut lire l’image) et répond le JPEG avec `Cache-Control: private, no-store`; le remplacement ou le retrait
+rend l’ancienne URL inaccessible. Décision du 19 novembre : Core garde cet accès protégé, les avatars ne sont pas publics.
+
+Android :
+
+- `avatarUrl` est résolu contre `CORE_BASE_URL` à la lecture de chaque profil (`resolveAvatarUrl`, dans les deux
+  convertisseurs de `ProfileRepositoryImpl` par lesquels passent son profil, les amis, la recherche et les
+  propriétaires d’offres). Une URL absolue `http(s)` (celle du simulateur) est gardée telle quelle; une valeur vide
+  ou non résoluble (autre schéma, URL de base invalide) ne donne pas d’avatar : la pastille d’initiale s’affiche.
+  Coil ne reçoit donc jamais d’URL relative.
+- Le chargeur d’images ajoute la session (`PrivatePhotoInterceptor`) seulement aux `GET` vers l’hôte, le port, le
+  schéma et le chemin de base de Core, sur `/profiles/avatars/{id}` ou `/collection/items/{id}/photo`. Aucun autre
+  hôte, chemin ni méthode ne la reçoit, et le jeton n’est jamais journalisé.
+- Un `401`, `404` ou toute erreur de chargement affiche la pastille d’initiale, sans plantage.
+
 ## Simulation et limites
 
 Profils, noms affichés et avatars sont gardés dans le serveur simulé local, avec les amis et demandes. Ondine, Pierre et

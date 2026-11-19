@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import java.time.LocalDate
 
 // Missing categories stay unknown; unknown finishes are ignored.
 internal fun CatalogCardDto.toDomain(): CatalogCard {
@@ -40,5 +41,5 @@ internal fun CardSetDto.toDomain() = CardSet(
     id = id,
     name = name,
     supported = supported,
-    releaseDate = releaseDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    releaseDate = releaseDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 )

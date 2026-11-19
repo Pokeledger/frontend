@@ -61,7 +61,6 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 private val PASSWORD_KEYBOARD =
     KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
 
-/** Test tags of the sign-in screen. */
 object LoginTags {
     const val IDENTIFIER = "login_identifier"
     const val PASSWORD = "login_password"
@@ -72,7 +71,6 @@ object LoginTags {
     const val CREATE_ACCOUNT = "login_create_account"
 }
 
-/** Callbacks of [LoginScreen], grouped so the screen stays independent from the ViewModel. */
 data class LoginActions(
     val onIdentifierChange: (String) -> Unit = {},
     val onPasswordChange: (String) -> Unit = {},
@@ -248,7 +246,6 @@ private fun PasswordToggle(state: LoginUiState, actions: LoginActions) {
     }
 }
 
-/** Static description of a form field. */
 private data class LoginFieldOptions(
     val field: LoginField,
     @StringRes val label: Int,

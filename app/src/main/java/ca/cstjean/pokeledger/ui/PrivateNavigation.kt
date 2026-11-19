@@ -145,14 +145,14 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var themeOpen by rememberSaveable { mutableStateOf(false) }
     var profileVisit by rememberSaveable { mutableIntStateOf(0) }
-    // Échanges (N3): the offer, proposal or profile open over the tab, « Nouvelle offre », and Plus › Amis.
+    // Échanges: the offer, proposal or profile open over the tab, « Nouvelle offre », and Plus › Amis.
     var tradeOfferId by rememberSaveable { mutableStateOf<String?>(null) }
     var tradeProposalId by rememberSaveable { mutableStateOf<String?>(null) }
     var newOfferOpen by rememberSaveable { mutableStateOf(false) }
     var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var friendsOpen by rememberSaveable { mutableStateOf(false) }
     var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
-    // N2: Plus › Statistiques (the import is a dialog of the Collection).
+    // Plus › Statistiques (the import is a dialog of the Collection).
     var statisticsOpen by rememberSaveable { mutableStateOf(false) }
     var toolsVisit by rememberSaveable { mutableIntStateOf(0) }
 

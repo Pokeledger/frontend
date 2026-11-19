@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.trades.Direction
+import ca.cstjean.pokeledger.domain.trades.FriendRequest
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.HintText
 import ca.cstjean.pokeledger.ui.common.LinkButton
@@ -40,7 +41,6 @@ import ca.cstjean.pokeledger.ui.common.SectionPanel
 import ca.cstjean.pokeledger.ui.common.StatusChip
 import ca.cstjean.pokeledger.ui.common.readableFieldColors
 
-/** Plus › Amis (N3.3–N3.4). */
 @Composable
 fun FriendsRoute(
     viewModel: FriendsViewModel,
@@ -119,7 +119,7 @@ private fun AddByIdentifier(state: FriendsUiState, viewModel: FriendsViewModel) 
 
 @Composable
 private fun RequestList(
-    list: TradeList<ca.cstjean.pokeledger.domain.trades.FriendRequest>,
+    list: TradeList<FriendRequest>,
     incoming: Boolean,
     viewModel: FriendsViewModel
 ) {
@@ -212,7 +212,7 @@ private fun Heading(text: Int) {
     )
 }
 
-/** Someone else's profile (N3.2): photo, names, the friendship and then the binders they share. */
+/** Someone else's profile: photo, names, the friendship and then the binders they share. */
 @Composable
 fun PublicProfileRoute(
     viewModel: PublicProfileViewModel,

@@ -408,7 +408,6 @@ class InventoryShelvesScreenTest {
 
         // The same ascending / descending order as « Par carte », beside Rareté and Finition.
         composeRule.onNodeWithTag(InventoryTags.QUANTITY_ORDER).assertIsDisplayed()
-        composeRule.onNodeWithTag(tags.quantity).assertDoesNotExist()
     }
 
     @Test
@@ -515,7 +514,6 @@ class InventoryShelvesScreenTest {
         assertEquals(rarity.top, order.top, 0.5f)
         assertEquals(rarity.bottom, order.bottom, 0.5f)
         // No quantity filter, no « Nom » chip; all of it in the middle of the screen.
-        composeRule.onNodeWithTag(tags.quantity).assertDoesNotExist()
         composeRule.onNodeWithTag(InventoryTags.sort(InventorySort.NAME)).assertDoesNotExist()
         assertEquals(set.left - root.left, root.right - filters.right, 1f)
     }

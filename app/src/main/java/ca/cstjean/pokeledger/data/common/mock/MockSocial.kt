@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.data.common.mock
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import kotlinx.serialization.Serializable
 
-// Simulated data of the profiles, friends and trades (N3 of the plan, docs/api/trades-contract.md). They are shared by
+// Simulated data of the profiles, friends and trades (docs/api/trades-contract.md). They are shared by
 // every account of the simulated server, unlike MockUserData which belongs to one account.
 
 /** A profile; [id] is the account id (simulated Auth) or the real Auth user id. */
@@ -78,7 +78,7 @@ data class MockSocialState(
 ) {
     fun profile(id: String): StoredProfile? = profiles.firstOrNull { it.id == id }
 
-    /** The profile of an account, created private on its first use (N3.1: nothing asked at sign-up). */
+    /** The profile of an account, created private on its first use (nothing asked at sign-up). */
     fun profileOf(id: String, username: String): StoredProfile = profile(id)
         ?: StoredProfile(id = id, username = username).also { profiles += it }
 

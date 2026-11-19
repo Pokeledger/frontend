@@ -58,8 +58,6 @@ class AddCardViewModelTest {
         advanceUntilIdle()
     }
 
-    // --- Search ---
-
     @Test
     fun legacyCardCannotStartAnAddition() = runTest(dispatcher) {
         val vm = viewModel()
@@ -168,8 +166,6 @@ class AddCardViewModelTest {
         assertEquals(RequestFailure.SERVER, viewModel.state.value.searchFailure)
         assertFalse(viewModel.state.value.isLoadingMore)
     }
-
-    // --- Card, finish and quantity ---
 
     @Test
     fun choosingACard_startsOnNormalWithOneCopy() = runTest(dispatcher) {

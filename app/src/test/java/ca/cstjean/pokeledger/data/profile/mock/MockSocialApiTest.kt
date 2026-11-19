@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.data.common.mock.MockSeed
 import ca.cstjean.pokeledger.data.common.mock.MockSocialSeed
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
+import ca.cstjean.pokeledger.data.profile.remote.SharedBinderDto
 import ca.cstjean.pokeledger.data.profile.remote.UpdateProfileDto
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -71,7 +72,7 @@ class MockSocialApiTest {
         assertEquals("https://photos.pokeledger.invalid/sample.jpg", first.items.single().photoUrl)
         assertFalse(first.items.single().id == second.items.single().id)
         val json = server.json.encodeToString(
-            ca.cstjean.pokeledger.data.profile.remote.SharedBinderDto.serializer(),
+            SharedBinderDto.serializer(),
             first
         )
         assertFalse(json.contains("quantity"))

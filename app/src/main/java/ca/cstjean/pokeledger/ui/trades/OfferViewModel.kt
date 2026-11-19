@@ -44,7 +44,7 @@ data class OfferUiState(
 }
 
 /**
- * One offer (N3.5–N3.7): someone else's offer can be answered with a proposal of up to its quantity; one's own
+ * One offer: someone else's offer can be answered with a proposal of up to its quantity; one's own
  * offer can change its quantity or be withdrawn after confirmation. A refusal reads the offer again.
  */
 @HiltViewModel

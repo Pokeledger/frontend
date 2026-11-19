@@ -6,12 +6,10 @@ import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
-import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
-import ca.cstjean.pokeledger.domain.catalog.SharedPokemon
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -21,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.create
 
-/** The Pokémon filter of the catalogue (P2A26E1-147), and the simulated catalog without fake pictures. */
+/** The Pokémon filter of the catalogue, and the simulated catalog without fake pictures. */
 class PokemonFilterTest {
     private val json = Json { ignoreUnknownKeys = true }
     private val repository =
@@ -100,23 +98,5 @@ class PokemonFilterTest {
         assertEquals("/pokemon", http.server.takeRequest().url.encodedPath)
         assertEquals(PokemonResult.Failed(RequestFailure.SERVER), remote.pokemon())
         assertEquals(PokemonResult.Failed(RequestFailure.SERVER), remote.pokemon())
-    }
-
-    @Test
-    fun theSharedList_isReadOnce_untilForced() = runTest {
-        var calls = 0
-        val counting = object : CatalogRepository by repository {
-            override suspend fun pokemon(): PokemonResult {
-                calls++
-                return repository.pokemon()
-            }
-        }
-        val shared = SharedPokemon(counting)
-
-        shared.get()
-        shared.get()
-        shared.get(force = true)
-
-        assertEquals(2, calls)
     }
 }

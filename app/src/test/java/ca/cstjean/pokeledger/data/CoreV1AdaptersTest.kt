@@ -2,15 +2,19 @@ package ca.cstjean.pokeledger.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.binders.BinderRepositoryImpl
-import ca.cstjean.pokeledger.data.binders.remote.BinderOrderRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.CoreV1BinderRoutes
 import ca.cstjean.pokeledger.data.binders.remote.CoreV1BindersApi
+import ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto
+import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
 import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.mock.TestServer
+import ca.cstjean.pokeledger.data.goals.mock.ConnectedMockGoalsApi
+import ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi
+import ca.cstjean.pokeledger.data.goals.remote.GoalCreateRequestDto
 import ca.cstjean.pokeledger.data.inventory.InventoryRepositoryImpl
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
@@ -21,7 +25,6 @@ import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
-import ca.cstjean.pokeledger.domain.inventory.AddResult
 import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
 import ca.cstjean.pokeledger.domain.inventory.SummaryResult
 import kotlinx.coroutines.async
@@ -345,12 +348,12 @@ class CoreV1AdaptersTest {
     @Test
     fun binderCreationSendsTheRequiredFalseFlagAndRenameDoesNotOverwriteIt() = runTest {
         http.enqueue(201, """{"id":7,"name":"New","complete":false}""")
-        val create = ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto("New", null)
+        val create = CreateBinderDto("New", null)
         assertEquals("7", binders.createBinder(create).body()!!.id)
         assertTrue(http.server.takeRequest().body!!.utf8().contains("\"complete\":false"))
         http.enqueue(200, """{"id":7,"name":"New","complete":true}""")
         http.enqueue(200, "[]")
-        val update = ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto("New", null, 0)
+        val update = UpdateBinderDto("New", null, 0)
         assertTrue(binders.updateBinder("7", update).isSuccessful)
         val rename = http.server.takeRequest()
         assertEquals("PUT", rename.method)
@@ -390,22 +393,6 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun aChangedSessionInterruptsPaginationBeforeItsNextRequest() = runTest {
-        var current = true
-        var requests = 0
-        try {
-            ca.cstjean.pokeledger.data.common.readCorePages(isCurrent = { current }) {
-                requests++
-                current = false
-                listOf("old account") to 2
-            }
-            throw AssertionError("Expected cancellation")
-        } catch (_: kotlinx.coroutines.CancellationException) {
-            assertEquals(1, requests)
-        }
-    }
-
-    @Test
     fun realServicesDoNotPersistTheInventoryInTheSimulatedStore() = runTest {
         val remote = retrofit.create<InventoryApi>()
         val real = CoreV1InventoryApi(remote, remote, simulation.server)
@@ -417,8 +404,8 @@ class CoreV1AdaptersTest {
 
     @Test
     fun simulatedSetGoalsAcceptRealCatalogIdsAndQuantities() = runTest {
-        val goals = ca.cstjean.pokeledger.data.goals.mock.ConnectedMockGoalsApi(
-            ca.cstjean.pokeledger.data.goals.mock.MockGoalsApi(http.json, simulation.server, 0),
+        val goals = ConnectedMockGoalsApi(
+            MockGoalsApi(http.json, simulation.server, 0),
             catalog,
             inventory,
             simulation.server
@@ -426,7 +413,7 @@ class CoreV1AdaptersTest {
         http.enqueue(200, page("", 0))
         http.enqueue(200, page(card.replace("c1", "real-card").replace("sv3pt5", "real-set"), 1))
         val result = goals.createGoal(
-            ca.cstjean.pokeledger.data.goals.remote.GoalCreateRequestDto(
+            GoalCreateRequestDto(
                 name = "Real extension",
                 kind = "set",
                 setId = "real-set",

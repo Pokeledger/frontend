@@ -29,7 +29,7 @@ import ca.cstjean.pokeledger.domain.binders.SaveBinderResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import javax.inject.Inject
 
-/** Maps the binders contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the binders contract to domain results. */
 @Suppress("TooManyFunctions") // One function per route of the contract, plus their mappings.
 class BinderRepositoryImpl @Inject constructor(
     private val api: BindersApi,

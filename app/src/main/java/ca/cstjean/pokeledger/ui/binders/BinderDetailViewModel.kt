@@ -41,9 +41,9 @@ sealed interface OrderError {
 data class BinderDetailUiState(
     val binderId: String? = null,
     val name: String = "",
-    /** Colour of the binder (N1), null for the default. */
+    /** Colour of the binder, null for the default. */
     val color: String? = null,
-    /** Revision read, sent back with every change (O3.3, N1.4). */
+    /** Revision read, sent back with every change. */
     val revision: Int = 0,
     val sort: BinderSort = BinderSort.CUSTOM,
     /** The sort asked and not yet answered by the server: shown as chosen, with the cards of [sort]. */

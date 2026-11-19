@@ -67,8 +67,6 @@
     <!-- Scan et Plus : écrans provisoires. -->
     <string name="scan_title">Scanner</string>
     <string name="more_title">Plus</string>
-    <string name="more_profile">Profil</string>
-    <string name="more_edit_profile">Consulter ou modifier mon profil</string>
 
     <!-- Profil personnalisé (P2A26E1-71). -->
     <string name="profile_title">Mon profil</string>
@@ -173,13 +171,6 @@
     <string name="sort_label">Tri</string>
     <string name="sort_name">Nom (A → Z)</string>
     <string name="sort_set">Extension, puis numéro</string>
-    <string name="filter_quantity">Quantité</string>
-    <string name="quantity_chip_exactly">Quantité = %1$d</string>
-    <string name="quantity_chip_at_least">Quantité ≥ %1$d</string>
-    <string name="quantity_dialog_title">Filtrer par quantité</string>
-    <string name="quantity_dialog_message">Exemplaires d\'une même carte dans une même finition.</string>
-    <string name="quantity_mode_exactly">Exactement</string>
-    <string name="quantity_mode_at_least">Au moins</string>
     <string name="quantity_apply">Appliquer</string>
     <string name="quantity_clear">Effacer</string>
     <string name="collection_tab_binders">Classeur</string>
@@ -258,7 +249,6 @@
     <string name="binder_saving">Enregistrement…</string>
     <string name="binder_move_up">Monter la carte</string>
     <string name="binder_move_down">Descendre la carte</string>
-    <string name="binder_remove">Retirer</string>
     <string name="binder_remove_card">Retirer %1$s du classeur</string>
     <string name="binder_remove_title">Retirer du classeur?</string>
     <string name="binder_remove_message">« %1$s » sera retirée du classeur « %2$s ». Elle reste dans votre inventaire.</string>
@@ -275,10 +265,6 @@
     <string name="inventory_add">+ Ajouter</string>
     <string name="inventory_view_by_set">Par extension</string>
     <string name="inventory_view_by_card">Par carte</string>
-    <string name="inventory_sort_label">Trier par</string>
-    <string name="inventory_sort_name">Nom</string>
-    <string name="inventory_sort_rarity">Rareté</string>
-    <string name="inventory_quantity">Quantité</string>
     <string name="inventory_quantity_default">Ordre par défaut</string>
     <string name="inventory_quantity_asc">Croissant : les moins détenues d\'abord</string>
     <string name="inventory_quantity_desc">Décroissant : les plus détenues d\'abord</string>
@@ -299,8 +285,6 @@
     <string name="inventory_no_match_message">Aucune carte de votre collection ne correspond à ces filtres.</string>
     <string name="inventory_clear_filters">Effacer les filtres</string>
     <string name="inventory_load_more">Voir la suite</string>
-    <string name="inventory_change_finish">Changer la finition</string>
-    <string name="inventory_finish_dialog_title">Finition de %1$s</string>
     <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
     <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. Aucune modification n\'a été enregistrée.</string>
     <string name="inventory_edit">Modifier</string>
@@ -501,10 +485,6 @@
     <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
     <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
     <string name="goals_menu">Actions de l\'objectif %1$s</string>
-    <plurals name="goals_missing_count">
-        <item quantity="one">%1$d manquante</item>
-        <item quantity="other">%1$d manquantes</item>
-    </plurals>
     <string name="goals_strip_missing">Manquantes %1$d</string>
     <string name="goals_strip_owned">Acquises %1$d</string>
     <string name="goals_strip_none_missing">Toutes les cartes sont acquises.</string>
@@ -546,7 +526,6 @@
     <string name="catalogue_sets_unsupported">Extension non prise en charge</string>
     <string name="catalogue_search_everywhere">Résultats dans tout le catalogue</string>
     <string name="filter_pokemon">Pokémon</string>
-    <string name="filter_pokemon_option">n° %1$d · %2$s</string>
     <string name="filter_pokemon_retry">Pokémon indisponibles. Réessayer</string>
     <string name="card_photo_cover_done">Cet exemplaire s\'affiche maintenant dans votre inventaire.</string>
     <string name="card_copies_title">Mes exemplaires</string>
@@ -618,7 +597,6 @@
     </plurals>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Exporter l’inventaire</string>
-    <string name="inventory_export_short">Exporter</string>
     <string name="scroll_to_top">Remonter en haut</string>
     <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Les colonnes variante, langue et jeu sont vides : PokeLedger relit le fichier, mais un service qui exige la variante (comme mTCG) peut ignorer des lignes ou demander de confirmer la finition. Seul le CSV PokeLedger est offert à l’export.</string>
     <string name="inventory_export_choose">Choisir la destination</string>
@@ -636,11 +614,6 @@
     <string name="filter_set_search">Rechercher une extension</string>
     <string name="filter_set_all">Tout le catalogue</string>
     <string name="filter_set_clear_search">Effacer la recherche</string>
-    <string name="local_backend_title">Serveur de développement</string>
-    <string name="local_backend_rationale">Cette version de développement utilise un serveur local. Autorisez l’accès au réseau local pour vous y connecter.</string>
-    <string name="local_backend_denied">Accès au réseau local refusé. Autorisez cet accès pour vous connecter au serveur de développement. Si nécessaire, ouvrez les paramètres de l’application.</string>
-    <string name="local_backend_settings">Ouvrir les paramètres</string>
-    <string name="local_backend_allow">Autoriser le réseau local</string>
 
     <!-- Theme chooser (RU23) -->
     <string name="theme_title">Choix du thème</string>

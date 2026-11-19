@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 
 /**
- * « Exporter », a pill beside « + Ajouter » in the title of the Collection (P2A26E1-152): the same shape and
+ * « Exporter », a pill beside « + Ajouter » in the title of the Collection: the same shape and
  * colours, with a download icon, and a spinner while the file is prepared. Its dialog explains the CSV before
  * the destination is chosen.
  */

@@ -77,7 +77,7 @@ private fun targetsItems(state: GoalEditorUiState): List<TargetsItem> = buildLis
     }
 }
 
-/** Which wanted cards show their settings, and how the user unfolds or folds one (P2A26E1-152). */
+/** Which wanted cards show their settings, and how the user unfolds or folds one. */
 internal class TargetFolding(
     val isOpen: (EditorTarget) -> Boolean,
     val onToggle: (cardId: String) -> Unit

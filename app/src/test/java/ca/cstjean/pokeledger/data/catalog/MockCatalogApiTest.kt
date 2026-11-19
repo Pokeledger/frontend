@@ -97,7 +97,7 @@ class MockCatalogApiTest {
         assertEquals(165, api.card("sv3pt5-133").body()!!.printedTotal)
         assertEquals(404, api.card("nope").code())
         val sets = api.sets().body()!!.items
-        // Most recent first (O1.1): equal dates by name, unknown dates last.
+        // Most recent first: equal dates by name, unknown dates last.
         assertEquals(
             listOf(
                 MockCatalogData.SET_EMPTY,

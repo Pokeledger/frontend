@@ -1,13 +1,16 @@
 package ca.cstjean.pokeledger.data
 
 import ca.cstjean.pokeledger.data.common.readCorePagesConcurrent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class CorePageReadsTest {
     @Test
     fun completePagesAreOrdered_withAtMostFourConcurrentReads() = runTest {
@@ -32,7 +35,7 @@ class CorePageReadsTest {
                 listOf(page) to if (page == 1) 3 else 4
             }
         }.exceptionOrNull()
-        assertTrue(failure is kotlinx.serialization.SerializationException)
+        assertTrue(failure is SerializationException)
     }
 
     @Test
@@ -44,7 +47,7 @@ class CorePageReadsTest {
                 listOf(page) to 1
             }
         }.exceptionOrNull()
-        assertTrue(failure is kotlinx.coroutines.CancellationException)
+        assertTrue(failure is CancellationException)
     }
 
     @Test
@@ -52,6 +55,6 @@ class CorePageReadsTest {
         val failure = runCatching {
             readCorePagesConcurrent({ true }, { it }) { listOf(1) to 2 }
         }.exceptionOrNull()
-        assertTrue(failure is kotlinx.serialization.SerializationException)
+        assertTrue(failure is SerializationException)
     }
 }

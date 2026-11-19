@@ -25,7 +25,6 @@ import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 
-/** Test tags of the filter chips; each choice is `<chip>_<value>` (`_all` to clear). */
 object FilterTags {
     const val SET = "filter_set"
     const val RARITY = "filter_rarity"
@@ -45,7 +44,7 @@ data class CardFilterValues(
     val pokemon: List<PokemonSpecies> = emptyList(),
     val pokemonNumber: Int? = null,
     val setsReady: Boolean = true,
-    /** Offers « Secrètes » (every secret card) among the rarities: the catalogue only (O1). */
+    /** Offers « Secrètes » (every secret card) among the rarities: the catalogue only. */
     val secretOption: Boolean = false
 )
 

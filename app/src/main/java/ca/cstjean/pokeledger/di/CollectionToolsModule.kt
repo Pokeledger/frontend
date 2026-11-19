@@ -19,7 +19,7 @@ import retrofit2.Retrofit
 import retrofit2.create
 
 /**
- * Import and statistics (N2), absent from Core main. Mock switch `pokeledger.mock.import`; with the inventory on
+ * Import and statistics, absent from Core main. Mock switch `pokeledger.mock.import`; with the inventory on
  * Core, the simulated import reads and writes the real stock (see MockCollectionToolsApi).
  */
 @Module

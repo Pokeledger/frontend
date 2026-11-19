@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.Finish
 
-/** Test tags of the finish badges. */
 object FinishTags {
     fun badge(finish: Finish) = "finish_badge_${finish.apiValue}"
 }

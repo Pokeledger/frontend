@@ -24,6 +24,7 @@ import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
@@ -58,7 +59,7 @@ import org.robolectric.annotation.Config
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator. The app is
 // wired by Hilt as in production, with the simulated services and their seed (Ash's collection).
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language. A tall screen,
+// A tall screen,
 // so that the lists show their first cards without scrolling.
 @Config(qualifiers = "fr-w411dp-h1600dp")
 class MainActivityTest {
@@ -155,7 +156,7 @@ class MainActivityTest {
     fun theCatalogue_opensACardDetail_andBackReturnsThroughTheTabs() {
         signInAsAsh()
         open(MainTab.CATALOGUE)
-        // The catalogue opens on its extensions (P2A26E1-147).
+        // The catalogue opens on its extensions.
         waitForTag(CatalogueTags.set("sv3pt5"))
         activityRule.onNodeWithTag(CatalogueTags.set("sv3pt5")).performClick()
         waitForTag(CatalogueTags.card(EEVEE))
@@ -185,7 +186,7 @@ class MainActivityTest {
         openEeveeFromTheCatalogue()
         waitForText("2 (Normale ×1, Holo ×1)")
 
-        // The detail shows the holo copy first: « Ajouter à ma collection » adds a holo (P2A26E1-147).
+        // The detail shows the holo copy first: « Ajouter à ma collection » adds a holo.
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
         waitForTag(AddCardTags.CONFIRM)
         activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
@@ -387,7 +388,7 @@ class MainActivityTest {
             activityRule.activity
         )[nextKeys.single(), NewOfferViewModel::class.java]
         assertEquals(
-            emptyList<ca.cstjean.pokeledger.domain.inventory.Possession>(),
+            emptyList<Possession>(),
             next.state.value.possessions
         )
     }

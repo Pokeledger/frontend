@@ -1,7 +1,7 @@
 package ca.cstjean.pokeledger.domain.profile
 
 /**
- * Who may see a profile (N3.1, docs/api/profile-contract.md). [PRIVATE], the default, shows it and its trade offers to
+ * Who may see a profile (docs/api/profile-contract.md). [PRIVATE], the default, shows it and its trade offers to
  * the friends of the account only; [PUBLIC] shows them to every account.
  */
 enum class ProfileVisibility(val apiValue: String) {

@@ -11,14 +11,24 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SharedSets
+import ca.cstjean.pokeledger.domain.common.PagedResult
+import ca.cstjean.pokeledger.domain.inventory.InventoryChanges
+import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.trades.ProposalItem
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
+import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.card.CardDetailActions
 import ca.cstjean.pokeledger.ui.card.CardDetailScreen
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.card.CardDetailUiState
+import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
+import ca.cstjean.pokeledger.ui.inventory.InventoryTags
+import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
+import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,19 +109,19 @@ class ProposalCardsPickerTest {
 
     @Test
     fun inventoryBrowse_opensRestrictedDetail_andPreservesDraftOnReturn() {
-        val repository = ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository().apply {
-            listResult = ca.cstjean.pokeledger.domain.inventory.InventoryResult.Success(
-                ca.cstjean.pokeledger.domain.common.PagedResult(listOf(holo, normal), 1, 2)
+        val repository = FakeInventoryRepository().apply {
+            listResult = InventoryResult.Success(
+                PagedResult(listOf(holo, normal), 1, 2)
             )
         }
-        val catalog = ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository()
-        val inventory = ca.cstjean.pokeledger.ui.inventory.InventoryViewModel(
+        val catalog = FakeCatalogRepository()
+        val inventory = InventoryViewModel(
             repository,
-            ca.cstjean.pokeledger.domain.catalog.SharedSets(catalog),
-            ca.cstjean.pokeledger.domain.inventory.InventoryChanges()
+            SharedSets(catalog),
+            InventoryChanges()
         )
-        val sets = ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel(repository)
-        val detail = ca.cstjean.pokeledger.ui.card.CardDetailViewModel(catalog, repository)
+        val sets = SetInventoryViewModel(repository)
+        val detail = CardDetailViewModel(catalog, repository)
         compose.setContent {
             val state by model.state.collectAsStateWithLifecycle()
             PokeLedgerTheme {
@@ -124,23 +134,23 @@ class ProposalCardsPickerTest {
         }
         compose.onNodeWithText("Choisir dans mon inventaire").performClick()
         compose.onNodeWithTag(
-            ca.cstjean.pokeledger.ui.inventory.InventoryTags.ADD
+            InventoryTags.ADD
         ).assertDoesNotExist()
         compose.onNodeWithTag(
-            ca.cstjean.pokeledger.ui.inventory.InventoryTags.VIEW_CARD
+            InventoryTags.VIEW_CARD
         ).performClick()
         compose.onNodeWithTag(
-            ca.cstjean.pokeledger.ui.inventory.InventoryTags.card(holo.card.id)
+            InventoryTags.card(holo.card.id)
         ).performClick()
         compose.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
         assertEquals(listOf(ProposalItem(holo.id, 1)), model.state.value.items)
         compose.onNodeWithText("Choisir dans mon inventaire").performClick()
         compose.onNodeWithTag(
-            ca.cstjean.pokeledger.ui.inventory.InventoryTags.card(holo.card.id)
+            InventoryTags.card(holo.card.id)
         ).performClick()
         compose.runOnIdle { model.back() }
         compose.onNodeWithTag(
-            ca.cstjean.pokeledger.ui.inventory.InventoryTags.SEARCH
+            InventoryTags.SEARCH
         ).assertExists()
         compose.runOnIdle { model.back() }
         assertEquals(listOf(ProposalItem(holo.id, 1)), model.state.value.items)

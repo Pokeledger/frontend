@@ -153,6 +153,13 @@ class ForgotPasswordViewModelTest {
             FieldError.INVALID_CHARACTERS,
             model.state.value.errors[RegistrationField.PASSWORD]
         )
+        repository.reset = CompletableDeferred()
+        model.submit()
+        repository.reset.complete(RecoveryResult.InvalidCodeField(FieldError.INVALID_FORMAT))
+        advanceUntilIdle()
+        assertEquals(FieldError.INVALID_FORMAT, model.state.value.codeError)
+        assertNull(model.state.value.failure)
+        assertFalse(model.state.value.isSubmitting)
     }
 
     @Test

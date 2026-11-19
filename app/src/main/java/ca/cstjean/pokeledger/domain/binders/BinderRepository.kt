@@ -43,7 +43,7 @@ sealed interface AddToBinderResult {
     data object Added : AddToBinderResult
 
     /**
-     * The card is already in this binder, in this finish or another (N1.3, `409 CARD_ALREADY_IN_BINDER`):
+     * The card is already in this binder, in this finish or another (`409 CARD_ALREADY_IN_BINDER`):
      * refused, nothing changed.
      */
     data object AlreadyIn : AddToBinderResult
@@ -96,22 +96,22 @@ interface BinderRepository {
     /** Binder [id] with its cards in the order of [sort]; the personal order is not changed by a sort. */
     suspend fun get(id: String, sort: BinderSort = BinderSort.CUSTOM): BinderResult
 
-    /** N1.1: [color] is one of [BinderColors] or null (default). */
+    /** [color] is one of [BinderColors] or null (default). */
     suspend fun create(name: String, color: String? = null): SaveBinderResult
 
-    /** N1.2: name and colour of [binder], with the revision it was read at. */
+    /** Name and colour of [binder], with the revision it was read at. */
     suspend fun update(binder: BinderSummary, name: String, color: String?): SaveBinderResult
 
     /** Deletes the binder only: the possessions stay in the inventory (RM-BND-02). */
     suspend fun delete(id: String): DeleteBinderResult
 
     /**
-     * Places a possession in a binder (N1.3: one per card, whatever the finish); its quantity is not touched
+     * Places a possession in a binder (one per card, whatever the finish); its quantity is not touched
      * (RM-BND-03). [revision] is the binder's as read.
      */
     suspend fun add(binderId: String, possessionId: String, revision: Int): AddToBinderResult
 
-    /** N1.4: takes the possession out of the binder (by possession id); it stays in the inventory. */
+    /** Takes the possession out of the binder (by possession id); it stays in the inventory. */
     suspend fun remove(
         binderId: String,
         possessionId: String,

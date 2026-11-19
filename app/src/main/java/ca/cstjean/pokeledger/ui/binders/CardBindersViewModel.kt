@@ -26,7 +26,7 @@ sealed interface PlaceError {
 
     data object BinderGone : PlaceError
 
-    /** The binder changed meanwhile (another phone, O3): read again before placing. */
+    /** The binder changed meanwhile (another phone): read again before placing. */
     data object Conflict : PlaceError
 
     data class Request(val failure: RequestFailure) : PlaceError
@@ -156,7 +156,7 @@ class CardBindersViewModel @Inject constructor(private val repository: BinderRep
     fun place(binder: BinderSummary, possession: Possession) {
         val current = mutableState.value
         val cardId = current.cardId ?: return
-        // N1.3: one entry per card: a binder that holds this card in any finish is already done.
+        // One entry per card: a binder that holds this card in any finish is already done.
         if (current.placingIn != null || binder.possessionIds.isNotEmpty()) return
         mutableState.update { it.copy(placingIn = binder.id, placeError = null, placedIn = null) }
         viewModelScope.launch {

@@ -36,7 +36,7 @@ import org.junit.Test
 import retrofit2.create
 
 /**
- * The photo of a copy (P2A26E1-147): the proposed contract (`PUT` and `DELETE /collection/items/{id}/photo`),
+ * The photo of a copy: the proposed contract (`PUT` and `DELETE /collection/items/{id}/photo`),
  * the simulated server and its photo store, and the errors the user sees.
  */
 class CardPhotoTest {

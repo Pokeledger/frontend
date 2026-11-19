@@ -36,7 +36,7 @@ data class FriendsUiState(
 )
 
 /**
- * Plus › Amis (N3.3–N3.4): friends, requests received (accept or refuse) and sent, and a request sent to a
+ * Plus › Amis: friends, requests received (accept or refuse) and sent, and a request sent to a
  * profile id given by its owner. A friendship never gives the contact message. Everything is read again after a
  * change, since the rights depend on it.
  */
@@ -187,8 +187,8 @@ data class PublicProfileUiState(
 )
 
 /**
- * Someone else's profile (N3.2): only what `PublicProfile` gives, never a contact. A 404 shows nothing of it
- * (unknown, or private and not a friend). « Ajouter en ami » sends a request (N3.3).
+ * Someone else's profile: only what `PublicProfile` gives, never a contact. A 404 shows nothing of it
+ * (unknown, or private and not a friend). « Ajouter en ami » sends a request.
  */
 @HiltViewModel
 class PublicProfileViewModel @Inject constructor(
@@ -266,7 +266,7 @@ data class AddFriendUiState(
 )
 
 /**
- * « Ajouter en ami » next to the owner of an offer or the other participant of a proposal (N3.3): the request is
+ * « Ajouter en ami » next to the owner of an offer or the other participant of a proposal: the request is
  * sent to that profile id, even when the profile itself is private (its id was shown by the trade).
  */
 @HiltViewModel

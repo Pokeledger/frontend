@@ -99,10 +99,18 @@ class ProfileRepositoryImpl @Inject constructor(
 
 /** An unknown visibility is a broken answer, not a guess: the caller shows a server error. */
 internal fun OwnProfileDto.toDomain(): OwnProfile? = ProfileVisibility.fromApi(visibility)?.let {
-    OwnProfile(id, username, it, contactMessage, revision, displayName, avatarUrl)
+    OwnProfile(
+        id,
+        username,
+        it,
+        contactMessage,
+        revision,
+        displayName,
+        resolveAvatarUrl(avatarUrl)
+    )
 }
 
 internal fun PublicProfileDto.toDomain(): PublicProfile? =
     ProfileVisibility.fromApi(visibility)?.let {
-        PublicProfile(id, username, it, displayName, avatarUrl)
+        PublicProfile(id, username, it, displayName, resolveAvatarUrl(avatarUrl))
     }

@@ -41,7 +41,6 @@ import org.robolectric.annotation.Config
  * remove a possession. Each success is announced only once the (simulated) server answered.
  */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr-w411dp-h4000dp")
 class BindersFlowTest {
     @get:Rule
@@ -340,7 +339,7 @@ class BindersFlowTest {
         waitForText("Famille Évoli")
         activityRule.onNodeWithText("2 (Normale ×1, Holo ×1)").performScrollTo().assertIsDisplayed()
 
-        // The holo copy is in « Famille Évoli » already: the card is there, whatever the finish (N1.3).
+        // The holo copy is in « Famille Évoli » already: the card is there, whatever the finish.
         activityRule.onNodeWithTag(CardDetailTags.BINDER).performScrollTo().performClick()
         waitForTag(CardBinderTags.PICKER)
         waitForTag(CardBinderTags.inBinder(FAMILY))
@@ -406,7 +405,7 @@ class BindersFlowTest {
         )
 
         activityRule.onNodeWithTag(InventoryTags.VIEW_CARD).performClick()
-        // The filters and the order are shown on demand (P2A26E1-147).
+        // The filters and the order are shown on demand.
         activityRule.onNodeWithTag(InventoryTags.FILTERS).performClick()
         waitForTag(InventoryTags.QUANTITY_ORDER)
         activityRule.waitUntil(WAIT_MILLIS) {

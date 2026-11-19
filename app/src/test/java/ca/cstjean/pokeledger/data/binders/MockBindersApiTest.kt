@@ -55,7 +55,7 @@ class MockBindersApiTest {
         return response.body()!!.id
     }
 
-    // The revision the binder has now (0 when it is unknown): every change sends it (O3, N1).
+    // The revision the binder has now (0 when it is unknown): every change sends it.
     private suspend fun rev(id: String): Int = api.getBinder(id, "custom").body()?.revision ?: 0
 
     private suspend fun binder(id: String, sort: String = "custom"): BinderDto {

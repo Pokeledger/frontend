@@ -24,7 +24,7 @@ sealed interface SetsResult {
 }
 
 /**
- * What was read on a physical card, sent to the match service (P2A26E1-19). Any field can be missing:
+ * What was read on a physical card, sent to the match service. Any field can be missing:
  * the scan uses only the name and printed collector number; either may be unreadable.
  */
 data class MatchQuery(
@@ -47,7 +47,7 @@ interface CatalogRepository {
     /** Every extension of the catalog, for the filters and the set goals. */
     suspend fun sets(): SetsResult
 
-    /** The extensions in the order [sort] (O1.1); fakes may ignore the order. */
+    /** The extensions in the order [sort]; fakes may ignore the order. */
     suspend fun sets(sort: SetSort): SetsResult = sets()
 
     /** Every Pokémon the catalog has cards of, by national Pokédex number (the Pokémon filter). */
