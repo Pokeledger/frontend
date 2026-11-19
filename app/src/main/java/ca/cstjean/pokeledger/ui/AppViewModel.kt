@@ -18,6 +18,10 @@ class AppViewModel @Inject constructor(private val sessions: SessionManager) : V
     /** The ViewModels of the private screens: they live as long as one session, not as the activity. */
     val privateViewModels = ViewModelStore()
 
+    /** Counts the sessions whose screens ended; scopes their saved state (see `privateViewModelOwner`). */
+    var session = 0
+        private set
+
     init {
         viewModelScope.launch {
             sessions.restore()
@@ -32,7 +36,10 @@ class AppViewModel @Inject constructor(private val sessions: SessionManager) : V
     }
 
     /** Forgets the lists and forms of the session that ended, so no other account can reach them. */
-    fun endPrivateScreens() = privateViewModels.clear()
+    fun endPrivateScreens() {
+        privateViewModels.clear()
+        session++
+    }
 
     override fun onCleared() = privateViewModels.clear()
 }

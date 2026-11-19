@@ -19,9 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import ca.cstjean.pokeledger.domain.auth.SessionState
 import ca.cstjean.pokeledger.domain.auth.SignOutReason
@@ -32,6 +36,7 @@ import ca.cstjean.pokeledger.ui.login.LoginViewModel
 import ca.cstjean.pokeledger.ui.register.RegisterRoute
 import ca.cstjean.pokeledger.ui.register.RegisterViewModel
 import java.util.UUID
+import kotlin.reflect.KClass
 
 /** Screens reachable without a session. */
 private enum class PublicScreen { LOGIN, REGISTER, FORGOT_PASSWORD }
@@ -52,7 +57,10 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             SignedOutFlow(sessionLost = current.reason == SignOutReason.SESSION_LOST)
         }
 
-        is SessionState.SignedIn -> PrivateViewModels(viewModel.privateViewModels) {
+        is SessionState.SignedIn -> PrivateViewModels(
+            viewModel.privateViewModels,
+            viewModel.session
+        ) {
             PrivateNavigation(user = current.user, onSignOut = viewModel::signOut)
         }
     }
@@ -60,15 +68,39 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
 
 /** Creates the ViewModels of [content] in [store], with the activity's Hilt factory and saved state. */
 @Composable
-private fun PrivateViewModels(store: ViewModelStore, content: @Composable () -> Unit) {
+private fun PrivateViewModels(
+    store: ViewModelStore,
+    session: Int,
+    content: @Composable () -> Unit
+) {
     val parent = requireNotNull(LocalViewModelStoreOwner.current)
-    val owner = remember(parent, store) {
-        val defaults = parent as HasDefaultViewModelProviderFactory
-        object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory by defaults {
-            override val viewModelStore = store
+    val owner = remember(parent, store, session) { privateViewModelOwner(parent, store, session) }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
+}
+
+/**
+ * Owner of the private ViewModels. The activity keeps one SavedStateHandle per ViewModel key for its whole
+ * life, so each session gets its own keys: a later account never receives the state of the previous one.
+ * [session] starts at 0 after a process death, which matches the state the system restores.
+ */
+internal fun privateViewModelOwner(
+    parent: ViewModelStoreOwner,
+    store: ViewModelStore,
+    session: Int
+): ViewModelStoreOwner {
+    val defaults = parent as HasDefaultViewModelProviderFactory
+    return object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory by defaults {
+        override val viewModelStore = store
+
+        override val defaultViewModelProviderFactory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T {
+                val scoped = MutableCreationExtras(extras)
+                val key = extras[ViewModelProvider.VIEW_MODEL_KEY]
+                scoped[ViewModelProvider.VIEW_MODEL_KEY] = "$session:$key"
+                return defaults.defaultViewModelProviderFactory.create(modelClass, scoped)
+            }
         }
     }
-    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
 
 @Composable
