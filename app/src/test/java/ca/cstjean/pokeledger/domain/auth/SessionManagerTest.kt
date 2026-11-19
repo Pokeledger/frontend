@@ -3,6 +3,11 @@ package ca.cstjean.pokeledger.domain.auth
 import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -52,12 +57,51 @@ class SessionManagerTest {
     }
 
     @Test
-    fun start_savesTheSessionAndSignsIn() {
+    fun start_savesTheSessionAndSignsIn() = runTest {
         manager.start(testSession())
 
         assertEquals(SavedSession(testSession(), clock.now), store.saved)
         assertEquals(SessionState.SignedIn(testUser), manager.state.value)
         assertEquals("token-1", manager.token)
+    }
+
+    @Test
+    fun theStoreIsWrittenAndClearedOffTheCallingThread() = runTest {
+        val caller = Thread.currentThread()
+        val threads = mutableListOf<Thread>()
+        val recording = object : SessionStore by store {
+            override fun write(saved: SavedSession) {
+                threads += Thread.currentThread()
+                store.write(saved)
+            }
+
+            override fun clear() {
+                threads += Thread.currentThread()
+                store.clear()
+            }
+        }
+        val subject = SessionManager(recording, repository, clock)
+
+        subject.start(testSession())
+        assertEquals("token-1", subject.token)
+        subject.signOut()
+
+        assertEquals(2, threads.size)
+        assertTrue(threads.none { it == caller })
+        assertNull(store.saved)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun start_isSavedEvenWhenTheCallerIsCancelledBeforeTheWrite() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val subject = SessionManager(store, repository, clock, io)
+
+        val caller = launch(Dispatchers.Unconfined) { subject.start(testSession()) }
+        caller.cancel()
+        advanceUntilIdle()
+
+        assertEquals(SavedSession(testSession(), clock.now), store.saved)
     }
 
     @Test
@@ -151,7 +195,7 @@ class SessionManagerTest {
     }
 
     @Test
-    fun sessionLost_endsOnlyTheSessionThatWasRefused() {
+    fun sessionLost_endsOnlyTheSessionThatWasRefused() = runTest {
         manager.start(testSession("current"))
 
         manager.sessionLost("an-older-token")

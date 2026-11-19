@@ -24,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The photo of a copy (P2A26E1-147): nothing is shown as done before the server answered. */
+/** The photo of a copy: nothing is shown as done before the server answered. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardPhotoViewModelTest {
     private val dispatcher = StandardTestDispatcher()

@@ -46,7 +46,7 @@ import ca.cstjean.pokeledger.ui.common.finishLabel
 import kotlinx.coroutines.delay
 
 /**
- * The cards of a binder as its pages (P2A26E1-152): three pockets per line, each with the picture of the card,
+ * The cards of a binder as its pages: three pockets per line, each with the picture of the card,
  * its name and the copies placed. Pressing a pocket opens the card; « ✕ » takes it out of the binder (after a
  * confirmation). Editing keeps the same three-column grid; a card moves by sliding it from anywhere on it.
  */

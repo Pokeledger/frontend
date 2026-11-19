@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * « Remonter en haut »: a small round button in the bottom-right corner of a long list, shown once the search
- * and the filters at the top of the list are scrolled out of view (P2A26E1-152). [onScrollToTop] scrolls the
+ * and the filters at the top of the list are scrolled out of view. [onScrollToTop] scrolls the
  * list back to its first item, where the filters are.
  */
 @Composable

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The photo of the last scan, kept in memory only (never written on the phone) so that the add flow can offer
- * it as the photo of the copy (P2A26E1-147). It is sent only if the user asks for it when confirming the card.
+ * it as the photo of the copy. It is sent only if the user asks for it when confirming the card.
  * Each visit of the scan and each new picture forget the previous photo, so a photo is never offered for
  * another card or to another account; the addition that used it forgets it too. Lost with the process.
  */

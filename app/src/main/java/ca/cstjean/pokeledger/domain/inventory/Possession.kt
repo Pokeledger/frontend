@@ -5,7 +5,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 
 /**
  * Cards owned by the user in one finish (RM-INV-01): the user comes from the session. [duplicates] is
- * counted by the server (`max(quantity - 1, 0)`, Q7): the app shows it, it never computes it.
+ * counted by the server (`max(quantity - 1, 0)`): the app shows it, it never computes it.
  */
 data class Possession(
     val id: String,
@@ -27,7 +27,7 @@ data class OwnedCard(val card: CatalogCard, val possessions: List<Possession>) {
             it.quantity.toLong()
         }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
-    /** Extra copies, finish by finish: 1 normal + 1 holo has none (Q7). */
+    /** Extra copies, finish by finish: 1 normal + 1 holo has none. */
     val duplicates: Int
         get() = possessions.sumOf {
             it.duplicates.toLong()

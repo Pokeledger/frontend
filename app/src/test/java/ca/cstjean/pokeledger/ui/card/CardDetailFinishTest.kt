@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The finish on the card detail (P2A26E1-147): chosen before the addition, recognised by its badge, with a
+ * The finish on the card detail: chosen before the addition, recognised by its badge, with a
  * shine of its own; and the photo of a copy.
  */
 @RunWith(AndroidJUnit4::class)

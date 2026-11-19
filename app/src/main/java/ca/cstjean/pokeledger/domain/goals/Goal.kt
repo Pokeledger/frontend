@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.domain.goals
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import kotlin.math.roundToInt
 
-/** Priority of a wanted card (RM-GOL-03). Unrelated to the priority of Jira tickets. */
+/** Priority of a wanted card (RM-GOL-03). */
 enum class Priority(val apiValue: String) {
     HIGH("high"),
     MEDIUM("medium"),
@@ -42,8 +42,6 @@ data class GoalTarget(
 
     /** RM-GOL-06: copies still to find. */
     val missing: Int get() = maxOf(targetQuantity - owned, 0)
-
-    val isOwned: Boolean get() = owned > 0
 
     val isComplete: Boolean get() = missing == 0
 }
@@ -93,7 +91,7 @@ data class Goal(
     val setId: String?,
     val setName: String?,
     val targets: List<GoalTarget>,
-    /** The progress computed by the server (A1); preferred to the local calculation, kept as a fallback. */
+    /** The progress computed by the server; preferred to the local calculation, kept as a fallback. */
     val serverProgress: GoalProgress? = null,
     val serverSecretProgress: GoalProgress? = null
 ) {

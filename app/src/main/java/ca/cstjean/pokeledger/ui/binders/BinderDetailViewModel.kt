@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the detail confirms after the server answered. */
-enum class BinderNotice { ORDER_SAVED, REMOVED }
+enum class BinderNotice { ORDER_SAVED, REMOVED, CONFLICT }
 
 /** Why the new order was not saved; the order the user made is kept either way. */
 sealed interface OrderError {
@@ -41,9 +41,9 @@ sealed interface OrderError {
 data class BinderDetailUiState(
     val binderId: String? = null,
     val name: String = "",
-    /** Colour of the binder (N1), null for the default. */
+    /** Colour of the binder, null for the default. */
     val color: String? = null,
-    /** Revision read, sent back with every change (O3.3, N1.4). */
+    /** Revision read, sent back with every change. */
     val revision: Int = 0,
     val sort: BinderSort = BinderSort.CUSTOM,
     /** The sort asked and not yet answered by the server: shown as chosen, with the cards of [sort]. */
@@ -285,16 +285,18 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
         mutableState.update { it.copy(isRemoving = true, removeFailure = null) }
         viewModelScope.launch {
             when (val result = repository.remove(id, entry.possession.id, current.revision)) {
-                // Already out counts as removed: the binder is read again either way.
+                // Already out counts as removed. A conflict removed nothing: the binder changed
+                // meanwhile, and its current version is read and shown. Either way it is read again.
                 RemoveFromBinderResult.Removed,
                 RemoveFromBinderResult.NotFound,
                 RemoveFromBinderResult.Conflict -> {
+                    val notice = if (result == RemoveFromBinderResult.Conflict) {
+                        BinderNotice.CONFLICT
+                    } else {
+                        BinderNotice.REMOVED
+                    }
                     mutableState.update {
-                        it.copy(
-                            isRemoving = false,
-                            pendingRemove = null,
-                            notice = BinderNotice.REMOVED
-                        )
+                        it.copy(isRemoving = false, pendingRemove = null, notice = notice)
                     }
                     load()
                 }

@@ -10,6 +10,8 @@ import ca.cstjean.pokeledger.data.common.readCorePagesConcurrent
 import ca.cstjean.pokeledger.data.common.requiredBody
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.MockPhotos
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -49,12 +51,12 @@ class CoreV1InventoryApi(
         if (pending is MockInventoryApi) {
             syncForMocks()
             if (server.currentIdentity() != identity) {
-                throw kotlinx.coroutines.CancellationException("Session changed")
+                throw CancellationException("Session changed")
             }
             val exists =
                 server.asUser(identity) { data -> data.possessions.any { it.id == id } } == true
             if (!exists) {
-                return@coreV1Response MockResponses(kotlinx.serialization.json.Json)
+                return@coreV1Response MockResponses(Json)
                     .error<PossessionDto>(
                         MockResponses.HTTP_NOT_FOUND,
                         "ITEM_NOT_FOUND"
@@ -214,7 +216,7 @@ class CoreV1InventoryApi(
         forMock: Boolean = false
     ): List<PossessionDto> {
         if (server.currentIdentity() != identity) {
-            throw kotlinx.coroutines.CancellationException("Session changed")
+            throw CancellationException("Session changed")
         }
         val items = received.map { it.copy(card = it.card.withoutUnreliablePrintedTotal()) }
         if (!usesSimulation && !forMock) return items

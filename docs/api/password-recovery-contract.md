@@ -1,8 +1,8 @@
 # Récupération du mot de passe — contrat proposé
 
-P2A26E1-130, frontend P2A26E1-132. **Proposition frontend, backend non implémenté et Q27
-non détaillée dans l’export du ticket.** Les choix ci-dessous restent à confirmer par l’équipe.
-Ce document complète [`docs/api/auth.md`](auth.md), sans modifier son contrat publié.
+P2A26E1-130, frontend P2A26E1-132. Les routes sont implémentées par Auth (`develop`, `src/recovery`);
+les codes d’erreur ci-dessous sont ceux qu’il émet réellement. Ce document complète
+[`docs/api/auth.md`](auth.md).
 
 ## Parcours
 
@@ -37,17 +37,30 @@ L’application laisse le serveur décider de l’expiration et de la limitation
 
 ### Erreurs
 
-Format existant d’Auth : `{"statusCode":400,"code":"INVALID_CODE","errors":[]}`.
+Format d’Auth (`ApiExceptionFilter`) : `{"statusCode":400,"code":"INVALID_CODE","message":"…"}`,
+plus `errors: [{"field","code"}]` pour un refus de validation.
+
+P2A26E1-179 : l’application lit maintenant les codes **réellement émis par Auth** (`develop`,
+`src/recovery` et `src/common/errors`). `VALIDATION_FAILED` est le code commun à Auth et à Core
+(décision du 19 novembre : Auth ne change pas); l’ancien `VALIDATION_ERROR` proposé ici n’est plus lu.
 
 | Statut / code | Traitement |
 | --- | --- |
 | `400 INVALID_CODE` | Code incorrect, déjà utilisé, absent ou compte inconnu : même refus |
 | `410 EXPIRED_CODE` | Code expiré, proposer une nouvelle demande |
-| `400 VALIDATION_ERROR` | `errors: [{"field":"password","code":"TOO_SHORT"}]`, mêmes codes que l’inscription |
+| `400 VALIDATION_FAILED`, `errors` sur `password` | Message sous le mot de passe : `REQUIRED`, `TOO_SHORT`, `TOO_LONG`, `INVALID_CHARACTERS` (règle de l’inscription); code inconnu : message générique du champ |
+| `400 VALIDATION_FAILED`, `errors` sur `code` | Message sous le code : `REQUIRED`, `INVALID_FORMAT` (pas exactement six chiffres) |
+| `400 VALIDATION_FAILED`, autre champ ou sans `errors` | Saisie refusée (`email` absent ou de plus de 254 caractères, JSON illisible) |
 | `400` sur la demande | Saisie refusée, sans indication d’existence du compte |
-| `403 RECOVERY_REFUSED` | Refus générique, sans indication d’existence du compte |
 | `429 TOO_MANY_REQUESTS` | Attendre puis réessayer manuellement |
 | Réseau / `5xx` / statut ou corps inattendu | Garder la saisie et proposer de réessayer |
+
+Si `password` et `code` sont refusés ensemble, le message du mot de passe l’emporte. Auth vérifie
+d’abord la forme (courriel, format du code, présence du mot de passe), puis le code, et seulement
+ensuite la règle du mot de passe : un mot de passe trop court avec un mauvais code donne `INVALID_CODE`.
+Un courriel mal formé mais présent reçoit la réponse neutre `202` (Auth ne contrôle que sa présence
+et sa longueur). Auth n’émet **aucun `403`** : l’ancienne branche `RECOVERY_REFUSED` a été retirée,
+un `403` est maintenant traité comme un statut inattendu.
 
 Aucune réussite n’est affichée avant `202` ou `204`, respectivement. Une réponse perdue après
 réinitialisation peut laisser le mot de passe changé : l’utilisateur peut revenir à la connexion
@@ -73,7 +86,11 @@ Le mock n’envoie **aucun courriel**. En debug, après une demande :
 | `offline@pokeledger.test` | Erreur réseau |
 | `servererror@pokeledger.test` | Erreur serveur |
 | `toomany@pokeledger.test` | Trop de tentatives |
-| `refused@pokeledger.test` | Refus générique |
+| Courriel vide ou de plus de 254 caractères | `400 VALIDATION_FAILED` sur `email` (saisie refusée) |
+| Code qui n’a pas six chiffres, mot de passe vide | `400 VALIDATION_FAILED` sur `code` ou `password` |
+| Mot de passe refusé par la règle de l’inscription | `400 VALIDATION_FAILED` sur `password`, après la vérification du code |
+
+Le simulateur émet les mêmes codes qu’Auth (`VALIDATION_FAILED`, jamais `403`).
 
 Les délais et limites sont aussi appliqués au mock. Son code fixe est une commodité de démonstration :
 contrairement au service réel proposé, une nouvelle demande réutilise `123456`. Il ne doit jamais
@@ -94,7 +111,6 @@ par classe de récupération (domaine, DTO, dépôt, mock, état, ViewModel, Com
 La vérification est aussi appelée par `koverVerifyDebug` en CI et n'ajoute aucune exclusion aux
 règles du projet. La navigation partagée reste dans le rapport global et les tests de parcours.
 
-**À vérifier avant clôture Jira :** backend et décisions Q27 à confirmer, CI, revue par un pair
-et un agent, parcours sur téléphone réel FR/EN. L’APK reste français seulement, comme avant :
-les traductions `values-en` sont prêtes mais leur livraison dépend du récit de choix de langue.
-Ces vérifications ne sont pas déclarées faites par la seule présence des tests.
+**À vérifier avant clôture Jira :** CI, revue par un pair et un agent, parcours sur téléphone réel
+(FR/EN) contre le vrai Auth (`pokeledger.mock.recovery=false`). Ces vérifications ne sont pas déclarées
+faites par la seule présence des tests.

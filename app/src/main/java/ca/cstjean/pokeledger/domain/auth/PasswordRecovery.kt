@@ -11,6 +11,9 @@ sealed interface RecoveryResult {
     data object ExpiredCode : RecoveryResult
     data object Rejected : RecoveryResult
     data class InvalidPassword(val error: FieldError) : RecoveryResult
+
+    /** Auth refused the code field itself (`REQUIRED`, `INVALID_FORMAT`) before checking it. */
+    data class InvalidCodeField(val error: FieldError) : RecoveryResult
     data object TooManyRequests : RecoveryResult
     data object NetworkError : RecoveryResult
     data object ServerError : RecoveryResult

@@ -52,7 +52,6 @@ class GoalRulesTest {
         // Not owned: the card is wanted, nothing is acquired.
         assertEquals(0, target(2, 0).acquired)
         assertEquals(2, target(2, 0).missing)
-        assertFalse(target(2, 0).isOwned)
         assertFalse(target(2, 0).isComplete)
     }
 

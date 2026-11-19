@@ -152,6 +152,11 @@ class ForgotPasswordViewModel @Inject constructor(
                         errors = mapOf(RegistrationField.PASSWORD to result.error)
                     )
 
+                    is RecoveryResult.InvalidCodeField -> it.copy(
+                        isSubmitting = false,
+                        codeError = result.error
+                    )
+
                     else -> it.copy(isSubmitting = false, failure = result)
                 }
             }

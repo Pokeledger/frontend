@@ -20,6 +20,7 @@ import ca.cstjean.pokeledger.domain.auth.SessionState
 import ca.cstjean.pokeledger.domain.auth.testSession
 import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,14 +30,14 @@ import org.robolectric.annotation.Config
 
 /** Sign-in screen through its ViewModel: loading, validation and every error state. */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class LoginScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     private val repository = FakeAuthRepository()
-    private val sessions = SessionManager(FakeSessionStore(), repository, MutableClock())
+    private val sessions =
+        SessionManager(FakeSessionStore(), repository, MutableClock(), Dispatchers.Unconfined)
     private val viewModel = LoginViewModel(repository, sessions, SavedStateHandle())
     private var forgot = 0
     private var create = 0

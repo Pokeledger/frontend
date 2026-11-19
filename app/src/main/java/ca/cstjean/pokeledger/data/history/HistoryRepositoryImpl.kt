@@ -10,7 +10,7 @@ import ca.cstjean.pokeledger.domain.history.HistoryRepository
 import ca.cstjean.pokeledger.domain.history.HistoryResult
 import javax.inject.Inject
 
-/** Maps the history contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the history contract to domain results. */
 class HistoryRepositoryImpl @Inject constructor(
     private val api: HistoryApi,
     private val caller: ApiCaller

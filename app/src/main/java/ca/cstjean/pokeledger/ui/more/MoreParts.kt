@@ -67,7 +67,7 @@ internal fun AdminBadge() {
     }
 }
 
-/** A4: Système, Français or English, kept on this phone only. */
+/** Système, Français or English, kept on this phone only. */
 @Composable
 internal fun LanguageChoice() {
     val activity = LocalActivity.current

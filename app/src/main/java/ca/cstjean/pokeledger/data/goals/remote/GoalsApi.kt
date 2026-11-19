@@ -20,7 +20,7 @@ interface GoalsApi {
     @GET("goals/missing")
     suspend fun missingCards(): Response<MissingCardListDto>
 
-    /** A1.2: targets by extension, then number, then id (unknown last); `number` is the only sort. */
+    /** Targets by extension, then number, then id (unknown last); `number` is the only sort. */
     @GET("goals/{id}")
     suspend fun getGoal(
         @Path("id") id: String,

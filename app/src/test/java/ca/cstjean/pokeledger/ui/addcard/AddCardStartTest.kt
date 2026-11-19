@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The add flow started by the scan (P2A26E1-19): on a picked card, or on the name that was read. */
+/** The add flow started by the scan: on a picked card, or on the name that was read. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddCardStartTest {
     private val catalog = FakeCatalogRepository()

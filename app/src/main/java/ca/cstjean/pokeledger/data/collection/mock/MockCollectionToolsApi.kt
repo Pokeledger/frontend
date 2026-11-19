@@ -35,7 +35,7 @@ import okio.Buffer
 import retrofit2.Response
 
 /**
- * Simulated import and statistics (N2, docs/api/collection-tools-contract.md). The import is cumulative, never a
+ * Simulated import and statistics (docs/api/collection-tools-contract.md). The import is cumulative, never a
  * replacement: recognized lines are added per card and finish, the other lines are reported with a reason, and a
  * confirmed preview gives the same result when replayed. With the inventory on Core, [syncInventory] reads the real
  * stock first and [remoteAdd] writes each addition through Core main (no atomic import there yet: a failure in the
@@ -143,8 +143,7 @@ class MockCollectionToolsApi(
         additions: MutableMap<String, Int>
     ): ImportRowDto {
         val read = columns.read(ImportColumns.splitCsv(text))
-        val refusal = read.refusal()
-        if (refusal != null) {
+        read.refusal()?.let { refusal ->
             return ImportRowDto(
                 line,
                 null,
@@ -154,7 +153,39 @@ class MockCollectionToolsApi(
                 reasonCode = refusal
             )
         }
-        val matches = if (read.cardId != null) {
+        val finish = checkNotNull(read.finish)
+        val quantity = checkNotNull(read.quantity)
+        val matches = matchesOf(read)
+        val card = matches.singleOrNull()
+        return when {
+            card == null -> ImportRowDto(
+                line,
+                null,
+                finish,
+                quantity,
+                status = UNRECOGNIZED,
+                reasonCode = if (matches.size > 1) "AMBIGUOUS_CARD" else "CARD_NOT_FOUND"
+            )
+
+            finish !in card.availableFinishes -> ImportRowDto(
+                line,
+                null,
+                finish,
+                quantity,
+                status = INVALID,
+                reasonCode = "FINISH_UNAVAILABLE"
+            )
+
+            else -> recognizedRow(
+                ImportRowDto(line, card, finish, quantity, status = RECOGNIZED),
+                existing,
+                additions
+            )
+        }
+    }
+
+    private fun MockUserData.matchesOf(read: ImportLine): List<CatalogCardDto> =
+        if (read.cardId != null) {
             listOfNotNull(cardOf(read.cardId)?.takeUnless { it.isLocal })
         } else {
             MockCatalogData.cards.filter {
@@ -163,52 +194,30 @@ class MockCollectionToolsApi(
                     it.name.equals(read.name, ignoreCase = true)
             }
         }
-        val finish = checkNotNull(read.finish)
-        val quantity = checkNotNull(read.quantity)
-        val card = matches.singleOrNull()
-        val problem = when {
-            card == null -> (if (matches.size > 1) "AMBIGUOUS_CARD" else "CARD_NOT_FOUND") to
-                UNRECOGNIZED
 
-            finish !in card.availableFinishes -> "FINISH_UNAVAILABLE" to INVALID
-
-            else -> null
-        }
-        if (problem != null || card == null) {
-            return ImportRowDto(
-                line,
-                null,
-                finish,
-                quantity,
-                status = problem!!.second,
-                reasonCode = problem.first
-            )
-        }
+    private fun MockUserData.recognizedRow(
+        row: ImportRowDto,
+        existing: MutableMap<String, Int>,
+        additions: MutableMap<String, Int>
+    ): ImportRowDto {
+        val card = checkNotNull(row.card)
+        val finish = checkNotNull(row.finish)
+        val quantity = checkNotNull(row.quantity)
         val key = "${card.id}|$finish"
         val before = existing.getOrPut(key) { quantityOf(card.id, finish) }
         val after = before.toLong() + (additions[key] ?: 0) + quantity
-        return if (after > Int.MAX_VALUE) {
-            ImportRowDto(
-                line,
-                card,
-                finish,
-                quantity,
-                before,
+        if (after > Int.MAX_VALUE) {
+            return row.copy(
+                existingQuantity = before,
                 status = INVALID,
                 reasonCode = "QUANTITY_OVERFLOW"
             )
-        } else {
-            additions[key] = (additions[key] ?: 0) + quantity
-            ImportRowDto(
-                line,
-                card,
-                finish,
-                quantity,
-                (after - quantity).toInt(),
-                after.toInt(),
-                RECOGNIZED
-            )
         }
+        additions[key] = (additions[key] ?: 0) + quantity
+        return row.copy(
+            existingQuantity = (after - quantity).toInt(),
+            resultingQuantity = after.toInt()
+        )
     }
 
     override suspend fun confirm(
@@ -244,7 +253,7 @@ class MockCollectionToolsApi(
                 responses.error(MockResponses.HTTP_NOT_FOUND, "IMPORT_NOT_FOUND")
             )
 
-            // N2.2: the same confirmation replayed gives the same result, without adding again.
+            // The same confirmation replayed gives the same result, without adding again.
             previous != null -> Checked.Done(previous)
 
             stored.revision != revision ||

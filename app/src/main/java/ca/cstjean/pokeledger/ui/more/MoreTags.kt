@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.ui.more
 
-/** Test tags of the More tab. */
 object MoreTags {
     const val USERNAME = "more_username"
     const val ACCOUNT = "more_account"

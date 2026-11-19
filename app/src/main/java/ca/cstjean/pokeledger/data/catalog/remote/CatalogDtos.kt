@@ -28,7 +28,7 @@ data class CatalogCardDto(
     val evolvesFrom: String? = null,
     val availableFinishes: List<String> = emptyList(),
     val isLocal: Boolean = false,
-    /** C1: true for a secret card, null when Core cannot tell (RM-CAT-05). */
+    /** True for a secret card, null when Core cannot tell (RM-CAT-05). */
     val isSecret: Boolean? = null
 )
 
@@ -45,7 +45,7 @@ data class CardSetDto(
     val id: String,
     val name: String,
     val printedTotal: Int? = null,
-    /** `YYYY-MM-DD`, or null when unknown (O1.1). */
+    /** `YYYY-MM-DD`, or null when unknown. */
     val releaseDate: String? = null,
     val supported: Boolean = true
 )

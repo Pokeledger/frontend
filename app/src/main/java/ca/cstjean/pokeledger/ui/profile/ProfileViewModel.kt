@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * « Mon profil » (N3.1): visibility and contact message, saved with the revision read. A conflict (changed from
+ * « Mon profil »: visibility and contact message, saved with the revision read. A conflict (changed from
  * another phone) reads the profile again and says so; the draft is kept after a network or server failure.
  */
 @HiltViewModel

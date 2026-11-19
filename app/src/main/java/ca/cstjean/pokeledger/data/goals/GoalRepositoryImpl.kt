@@ -40,7 +40,7 @@ import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import javax.inject.Inject
 import retrofit2.Response
 
-/** Maps the goals contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the goals contract to domain results. */
 @Suppress("TooManyFunctions") // One function per route of the contract, plus their mappings.
 class GoalRepositoryImpl @Inject constructor(
     private val api: GoalsApi,
@@ -192,7 +192,7 @@ class GoalRepositoryImpl @Inject constructor(
             setId = setId,
             setName = setName,
             targets = targets.mapNotNull { target -> target.toDomain() },
-            // A1: the server's calculation is shown; the app only computes it when the server gave none.
+            // The server's calculation is shown; the app only computes it when the server gave none.
             serverProgress = progress?.toDomain(),
             serverSecretProgress = secretProgress?.toDomain()
         )
@@ -225,7 +225,9 @@ class GoalRepositoryImpl @Inject constructor(
                     fieldError.field == "setId" -> set = set ?: setError(fieldError.code)
 
                     match != null -> {
-                        val cardId = sent.getOrNull(match.groupValues[1].toInt())?.cardId
+                        val cardId = match.groupValues[1].toIntOrNull()?.let(
+                            sent::getOrNull
+                        )?.cardId
                         val error = targetError(match.groupValues[2], fieldError.code)
                         if (cardId != null) targets.putIfAbsent(cardId, error)
                     }

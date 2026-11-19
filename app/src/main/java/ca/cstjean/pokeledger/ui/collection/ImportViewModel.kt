@@ -30,7 +30,7 @@ data class ImportUiState(
 )
 
 /**
- * Import of a CSV (N2.1–N2.2): the file is previewed first (recognized and refused lines, quantities before and
+ * Import of a CSV: the file is previewed first (recognized and refused lines, quantities before and
  * after), then applied once on « Confirmer ». A second tap while confirming is ignored; a stale or expired preview
  * asks for a new one, sent from the same file. The import adds copies, it never replaces the inventory.
  */
@@ -131,7 +131,7 @@ class ImportViewModel @Inject constructor(private val repository: CollectionTool
                         )
 
                     // The answer may be lost after the server applied it: confirming the same preview again is
-                    // safe (the server answers the same result without adding again, N2.2).
+                    // safe (the server answers the same result without adding again).
                     is ImportConfirmResult.Failed -> it.copy(
                         isConfirming = false,
                         failure = result.failure

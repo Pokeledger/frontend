@@ -1,6 +1,9 @@
 package ca.cstjean.pokeledger.data.history
 
+import ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage
+import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.history.mock.MockHistoryApi
 import ca.cstjean.pokeledger.data.history.mock.MockHistoryScenarios
@@ -44,15 +47,15 @@ class MockHistoryApiTest {
 
     @Test
     fun aRealAccountWithoutEvents_getsAnHonestEmptyHistory() = runTest {
-        val storage = ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage()
-        val server = ca.cstjean.pokeledger.data.common.mock.MockServer(
+        val storage = InMemoryMockStorage()
+        val server = MockServer(
             test.json,
             storage,
-            { ca.cstjean.pokeledger.data.common.mock.MockIdentity.Remote("real", "session") }
+            { MockIdentity.Remote("real", "session") }
         )
         val api = MockHistoryApi(test.json, server)
 
-        // A2: no example is shown; the history fills with the real changes of the account.
+        // No example is shown; the history fills with the real changes of the account.
         val first = api.events(null, 20, null, null).body()!!
         assertTrue(first.items.isEmpty())
         assertNull(first.nextCursor)
@@ -247,7 +250,7 @@ class MockHistoryApiTest {
     fun aLimitOutside1To50_isRefused_neverAdjusted() = runTest {
         test.signIn()
 
-        // C0, A2.1: an invalid value answers 400 INVALID_QUERY.
+        // An invalid value answers 400 INVALID_QUERY.
         assertEquals(400, history.events(null, 0).code())
         assertEquals(400, history.events(null, -4).code())
         assertEquals(400, history.events(null, 51).code())

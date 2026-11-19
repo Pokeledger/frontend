@@ -209,7 +209,7 @@ class CoreV1BindersApi(
             val links = remote.items(id).requiredBody()
             val owned = possessions().associateBy { it.id }
             val possession = owned[body.itemId] ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
-            // N1.3, not enforced by main: one entry per card, whatever the finish.
+            // Not enforced by main: one entry per card, whatever the finish.
             if (links.any { owned[it.itemId.toString()]?.card?.id == possession.card.id }) {
                 refusal(HTTP_CONFLICT, "CARD_ALREADY_IN_BINDER")
             }

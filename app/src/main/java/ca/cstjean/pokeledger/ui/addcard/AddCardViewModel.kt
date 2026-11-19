@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
 import ca.cstjean.pokeledger.domain.scan.ScanPhotoHolder
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ class AddCardViewModel @Inject constructor(
     private val photos: CardPhotoRepository? = null,
     private val scanPhotos: ScanPhotoHolder = ScanPhotoHolder()
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
 
     // Only what the user typed survives process death; results are fetched again.
     private val mutableState = MutableStateFlow(
@@ -93,8 +95,6 @@ class AddCardViewModel @Inject constructor(
             search()
         }
     }
-
-    // --- Step 1: choose a catalog card -------------------------------------------------------
 
     fun onQueryChange(value: String) {
         savedStateHandle[KEY_QUERY] = value
@@ -216,8 +216,6 @@ class AddCardViewModel @Inject constructor(
         return !firstStep || (busy && current.step != AddStep.SEARCH)
     }
 
-    // --- Step 2: finish and quantity ---------------------------------------------------------
-
     fun selectFinish(finish: Finish) {
         mutableState.update { it.copy(finish = finish, failure = null) }
     }
@@ -268,8 +266,6 @@ class AddCardViewModel @Inject constructor(
             }
         }
     }
-
-    // --- The photo of the scan (P2A26E1-147) --------------------------------------------------
 
     /** « Utiliser la photo du scan pour cette carte ». */
     fun onUseScanPhotoChange(use: Boolean) {

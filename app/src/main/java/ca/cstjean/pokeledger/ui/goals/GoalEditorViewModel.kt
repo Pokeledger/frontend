@@ -85,8 +85,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         }
     )
 
-    // --- Header: name, kind, extension -------------------------------------------------------
-
     fun onNameChange(value: String) =
         mutableState.update { it.copy(name = value, nameError = null, saveFailure = null) }
 
@@ -130,8 +128,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
 
     fun retrySets() = loadSets()
 
-    // --- Choosing cards ----------------------------------------------------------------------
-
     /** Adds [card] to the wanted cards. A card already in the goal is refused and named (RM-GOL-08). */
     fun addCard(card: CatalogCard) {
         mutableState.update { state ->
@@ -146,8 +142,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
             }
         }
     }
-
-    // --- Editing the wanted cards ------------------------------------------------------------
 
     fun onQuantityChange(cardId: String, value: String) =
         editTarget(cardId) { copy(quantityText = value, error = null) }
@@ -166,8 +160,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                 saveFailure = null
             )
         }
-
-    // --- Saving ------------------------------------------------------------------------------
 
     /** Checks the form, then asks the server. Repeated taps are ignored while a request is running. */
     fun save() {
@@ -200,7 +192,7 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
     }
 
     /**
-     * « Suivant » of the « Nom » step of the editor (P2A26E1-152): the name, and the extension of an extension
+     * « Suivant » of the « Nom » step of the editor: the name, and the extension of an extension
      * goal, are checked before the cards. True when they are valid; otherwise their errors are shown.
      */
     fun checkDetails(): Boolean {

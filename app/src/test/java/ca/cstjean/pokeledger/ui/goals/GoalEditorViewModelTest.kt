@@ -72,8 +72,6 @@ class GoalEditorViewModelTest {
         }
     }
 
-    // --- Opening -----------------------------------------------------------------------------
-
     @Test
     fun aNewGoal_startsEmpty_andReadsTheExtensions() = runTest(dispatcher) {
         val viewModel = created()
@@ -167,8 +165,6 @@ class GoalEditorViewModelTest {
         assertEquals(2, goals.setsCalls)
     }
 
-    // --- Header ------------------------------------------------------------------------------
-
     @Test
     fun chosingAnExtension_keepsItsName_andTheKindCannotChangeWhenEditing() = runTest(dispatcher) {
         val viewModel = created()
@@ -204,8 +200,6 @@ class GoalEditorViewModelTest {
         assertEquals(2, goals.setsCalls)
     }
 
-    // --- Choosing cards ----------------------------------------------------------------------
-
     @Test
     fun addingACard_addsAWantedCardWithoutAnyPossession() = runTest(dispatcher) {
         val viewModel = created()
@@ -237,8 +231,6 @@ class GoalEditorViewModelTest {
         assertNull(viewModel.state.value.duplicate)
     }
 
-    // --- Editing the wanted cards ------------------------------------------------------------
-
     @Test
     fun theQuantityAndThePriority_areEditedPerCard_andACardCanBeRemoved() = runTest(dispatcher) {
         val viewModel = created()
@@ -254,8 +246,6 @@ class GoalEditorViewModelTest {
         assertEquals("4", state.targets.single().quantityText)
         assertEquals(Priority.LOW, state.targets.single().priority)
     }
-
-    // --- Saving ------------------------------------------------------------------------------
 
     @Test
     fun aValidNewGoal_isSentOnce_andOnlyTheServerConfirmationEndsTheForm() = runTest(dispatcher) {

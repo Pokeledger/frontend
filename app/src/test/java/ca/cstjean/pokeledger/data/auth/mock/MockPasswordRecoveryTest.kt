@@ -110,14 +110,29 @@ class MockPasswordRecoveryTest {
         val scenarios = mapOf(
             "offline@pokeledger.test" to RecoveryResult.NetworkError,
             "servererror@pokeledger.test" to RecoveryResult.ServerError,
-            "toomany@pokeledger.test" to RecoveryResult.TooManyRequests,
-            "refused@pokeledger.test" to RecoveryResult.Rejected
+            "toomany@pokeledger.test" to RecoveryResult.TooManyRequests
         )
         scenarios.forEach { (address, expected) ->
             assertEquals(expected, recovery.requestCode(address))
             assertEquals(expected, recovery.resetPassword(form.copy(email = address)))
         }
-        assertEquals(RecoveryResult.Rejected, recovery.requestCode("not an email"))
+        // Like Auth, only a missing or too long email is refused; a malformed one stays neutral.
+        assertEquals(RecoveryResult.Rejected, recovery.requestCode(" "))
+        assertEquals(RecoveryResult.Rejected, recovery.requestCode("a".repeat(250) + "@b.ca"))
+        assertEquals(RecoveryResult.Success, recovery.requestCode("not an email"))
+        assertEquals(RecoveryResult.Rejected, recovery.resetPassword(form.copy(email = " ")))
+        assertEquals(
+            RecoveryResult.InvalidCodeField(FieldError.INVALID_FORMAT),
+            recovery.resetPassword(form.copy(code = "12345"))
+        )
+        assertEquals(
+            RecoveryResult.InvalidCodeField(FieldError.REQUIRED),
+            recovery.resetPassword(form.copy(code = " "))
+        )
+        assertEquals(
+            RecoveryResult.InvalidPassword(FieldError.REQUIRED),
+            recovery.resetPassword(form.copy(password = ""))
+        )
         recovery.requestCode(email)
         assertEquals(
             RecoveryResult.ExpiredCode,

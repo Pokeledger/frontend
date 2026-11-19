@@ -31,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The catalogue opens on its extensions (P2A26E1-147); the cards show their finishes, without fake pictures. */
+/** The catalogue opens on its extensions; the cards show their finishes, without fake pictures. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr")
 class CatalogueSetsScreenTest {

@@ -59,7 +59,7 @@ data class StatisticsUiState(
 )
 
 /**
- * Plus › Statistiques (N2.3): counts of the whole collection filtered by extension, rarity and finish, read from
+ * Plus › Statistiques: counts of the whole collection filtered by extension, rarity and finish, read from
  * the server each time a filter changes; nothing is added up from the pages shown. No chart.
  */
 @HiltViewModel

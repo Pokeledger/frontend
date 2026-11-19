@@ -152,8 +152,9 @@ même après redémarrage. Les données de collection ne changent pas; les ancie
 sont révoquées. La confirmation de demande reste neutre pour un courriel inconnu.
 
 Code `000000` : expiration simulée; autre code : refus. Demandes espacées de 60 secondes,
-expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `servererror@`,
-`toomany@` et `refused@` du domaine `pokeledger.test` simulent réseau, serveur, limitation et refus.
+expiration après 15 minutes, cinq essais au plus. Les courriels `offline@`, `servererror@`
+et `toomany@` du domaine `pokeledger.test` simulent réseau, serveur et limitation; un courriel vide
+ou un code mal formé reçoit `400 VALIDATION_FAILED`, comme avec Auth.
 Le contrat et ses choix **proposés** au backend sont dans
 [`docs/api/password-recovery-contract.md`](docs/api/password-recovery-contract.md).
 

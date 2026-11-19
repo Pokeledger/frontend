@@ -89,7 +89,7 @@ class TradeRepositoryImpl @Inject constructor(
             finish = query.finish?.apiValue,
             nationalPokedexNumber = query.nationalPokedexNumber,
             ownerId = query.ownerId?.ifBlank { null },
-            // Android omits an inactive filter (C0).
+            // Android omits an inactive filter.
             matchesMyWishlist = query.matchesMyWishlist.takeIf { it }
         )
     }) { body ->
@@ -149,7 +149,7 @@ class TradeRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        /** C0: default 20, at most 100. */
+        /** Default 20, at most 100. */
         const val PAGE_SIZE = 20
     }
 }

@@ -73,8 +73,9 @@ import ca.cstjean.pokeledger.ui.common.searchErrorMessage
 import ca.cstjean.pokeledger.ui.common.searchFieldHint
 import ca.cstjean.pokeledger.ui.common.searchFieldLabel
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
-/** Test tags of the catalogue. */
 object CatalogueTags {
     const val SEARCH = "catalogue_search"
     const val FIELD = "catalogue_field"
@@ -99,7 +100,6 @@ object CatalogueTags {
     fun set(id: String) = "catalogue_set_$id"
 }
 
-/** Callbacks of [CatalogueScreen], grouped so the screen stays independent from the ViewModel. */
 data class CatalogueActions(
     val onTextChange: (String) -> Unit = {},
     val onFieldChange: (SearchField) -> Unit = {},
@@ -153,9 +153,9 @@ fun CatalogueRoute(
 }
 
 /**
- * The catalogue of the Évoli mock-up (P2A26E1-147): it opens on the extensions, to reach a set quickly; one
- * of them lists its cards, page by page. The search and the filters are the first items of the list
- * (P2A26E1-152): they scroll away with it, and « Remonter en haut » brings them back. They search the whole
+ * The catalogue of the Évoli mock-up: it opens on the extensions, to reach a set quickly; one
+ * of them lists its cards, page by page. The search and the filters are the first items of the list:
+ * they scroll away with it, and « Remonter en haut » brings them back. They search the whole
  * catalogue. The system back returns from the cards to the extensions.
  */
 @Composable
@@ -593,7 +593,7 @@ private fun CatalogueScreenPreview() {
     }
 }
 
-/** Order of the extensions (O1.1): most recent first by default, or by name. */
+/** Order of the extensions: most recent first by default, or by name. */
 @Composable
 private fun SetSortChoice(selected: SetSort, onChange: (SetSort) -> Unit) {
     Row(
@@ -627,7 +627,7 @@ private fun releaseLine(set: CardSet): String = set.releaseDate?.let {
     stringResource(
         R.string.catalogue_set_released,
         it.format(
-            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         )
     )
 } ?: stringResource(R.string.catalogue_set_date_unknown)

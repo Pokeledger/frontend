@@ -1,5 +1,7 @@
 package ca.cstjean.pokeledger.domain.catalog
 
+import java.time.LocalDate
+
 /**
  * A card the user can own: from the catalog, or a personal card ([isLocal]). [id] is the identifier
  * Core gives (the opaque provider id for a catalog card, such as `sv3pt5-133`). A personal card has no
@@ -30,10 +32,10 @@ data class CardSet(
     val name: String,
     val supported: Boolean = true,
     /** Release date of the extension, null when unknown (shown last in the recent order). */
-    val releaseDate: java.time.LocalDate? = null
+    val releaseDate: LocalDate? = null
 )
 
-/** Order of `GET /sets` (O1.1): most recent first (the default), or by name. */
+/** Order of `GET /sets`: most recent first (the default), or by name. */
 enum class SetSort(val apiValue: String) {
     RECENT("release_date_desc"),
     NAME("name_asc")

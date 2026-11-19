@@ -11,6 +11,7 @@ import ca.cstjean.pokeledger.domain.profile.ProfileDraft
 import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.OfferQuery
+import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.domain.trades.TradeProposal
@@ -21,7 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The simulated N3.3–N3.9 routes, through the real repository (docs/api/trades-contract.md). */
+/** The simulated friends and trades routes, through the real repository (docs/api/trades-contract.md). */
 class MockTradesApiTest {
     private val testServer = TestServer()
     private val caller = ApiCaller(testServer.json)
@@ -187,7 +188,7 @@ class MockTradesApiTest {
     @Test
     fun cardsInReturn_arePrivateSnapshots_checkedAgainAtAcceptance_withoutMovingStock() = runTest {
         testServer.signIn(MockSeed.ASH_ID)
-        val item = ca.cstjean.pokeledger.domain.trades.ProposalItem("seed-possession-2", 2)
+        val item = ProposalItem("seed-possession-2", 2)
         val proposal = trades.propose("seed-offer-1", 1, listOf(item)).value()
         assertEquals(2, proposal.offeredCards.single().quantity)
         assertEquals("Pikachu", proposal.offeredCards.single().card.name)
@@ -205,7 +206,7 @@ class MockTradesApiTest {
     @Test
     fun invalidOrForeignCardsInReturn_areRefused() = runTest {
         testServer.signIn(MockSeed.ASH_ID)
-        val item = ca.cstjean.pokeledger.domain.trades.ProposalItem("seed-possession-2", 1)
+        val item = ProposalItem("seed-possession-2", 1)
         assertEquals(
             TradeResult.Refused(TradeRefusal.INVALID),
             trades.propose("seed-offer-1", 1, listOf(item, item))

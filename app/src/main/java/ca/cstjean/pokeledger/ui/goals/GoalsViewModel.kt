@@ -77,7 +77,7 @@ class GoalsViewModel @Inject constructor(
         }
     }
 
-    // The wanted cards of each goal, for its strip of missing and acquired cards (P2A26E1-152): the list only
+    // The wanted cards of each goal, for its strip of missing and acquired cards: the list only
     // gives counts. Read side by side; a goal that could not be read keeps its last strip, or none.
     private suspend fun loadDetails(goals: List<GoalSummary>) = coroutineScope {
         goals.map { goal ->

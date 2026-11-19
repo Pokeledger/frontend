@@ -34,7 +34,7 @@ data class ProposalUiState(
     val contact: List<TradeContact>? = null,
     val contactProblem: TradeProblem? = null
 ) {
-    /** The actions the contract allows this participant now (N3.8, choices of the PO). */
+    /** The actions the contract allows this participant now (choices of the PO). */
     val actions: List<ProposalAction>
         get() = when (proposal?.status) {
             ProposalStatus.PENDING -> if (isOwner) {
@@ -50,7 +50,7 @@ data class ProposalUiState(
 }
 
 /**
- * One proposal (N3.7–N3.9), seen by its participants: accept or refuse (owner), cancel (requester while pending,
+ * One proposal, seen by its participants: accept or refuse (owner), cancel (requester while pending,
  * either participant once accepted). The contact is read from the server only when accepted, and forgotten as
  * soon as the server withholds it.
  */

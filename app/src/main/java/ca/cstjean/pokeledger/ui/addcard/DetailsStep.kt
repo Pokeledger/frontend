@@ -54,7 +54,7 @@ internal fun DetailsStep(state: AddCardUiState, actions: AddCardActions) {
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // The catalogue picture beside the card: the user sees which card is added (P2A26E1-152).
+        // The catalogue picture beside the card: the user sees which card is added.
         Row(
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -167,7 +167,7 @@ private fun QuantityStepper(state: AddCardUiState, actions: AddCardActions) {
 }
 
 /**
- * « Utiliser la photo du scan pour cette carte » (P2A26E1-147): the photo is shown, and sent only if the box
+ * « Utiliser la photo du scan pour cette carte »: the photo is shown, and sent only if the box
  * is checked. It then shows in the collection instead of the original picture; the catalog does not change.
  */
 @Composable

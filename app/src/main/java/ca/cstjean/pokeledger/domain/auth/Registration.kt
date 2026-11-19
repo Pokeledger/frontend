@@ -47,10 +47,8 @@ sealed interface RegisterResult {
     /** Too many attempts from this device: the user tries again later, nothing retries automatically. */
     data object TooManyRequests : RegisterResult
 
-    /** The service could not be reached. */
     data object NetworkError : RegisterResult
 
-    /** The service answered with an unexpected status or body. */
     data object ServerError : RegisterResult
 }
 
@@ -68,10 +66,8 @@ sealed interface LoginResult {
     /** Too many attempts: the user tries again later, nothing retries automatically. */
     data object TooManyRequests : LoginResult
 
-    /** The service could not be reached. */
     data object NetworkError : LoginResult
 
-    /** The service answered with an unexpected status or body. */
     data object ServerError : LoginResult
 }
 

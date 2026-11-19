@@ -66,7 +66,6 @@ import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import kotlinx.coroutines.delay
 
-/** Test tags of the goals list. */
 object GoalsTags {
     const val CREATE = "goals_create"
     const val LOADING = "goals_loading"
@@ -105,7 +104,6 @@ object GoalsTags {
     fun stripCard(id: String, cardId: String) = "goals_strip_${id}_$cardId"
 }
 
-/** Callbacks of [GoalsScreen], grouped so the screen stays independent from the ViewModel. */
 data class GoalsActions(
     val onCreate: () -> Unit = {},
     /** Opens the page of a goal: its cards, filtered, then « Modifier ». */
@@ -148,7 +146,7 @@ fun GoalsRoute(
 }
 
 /**
- * « Objectifs » (P2A26E1-152, mock-up B): a card per goal with its ring of progress, then a strip of its cards,
+ * « Objectifs » (mock-up B): a card per goal with its ring of progress, then a strip of its cards,
  * the missing ones or the acquired ones. Pressing a goal opens its page.
  */
 @Composable

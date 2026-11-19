@@ -17,10 +17,9 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated catalog, enabled by `pokeledger.mock.catalog=true` (debug builds only). It answers with the
+ * Simulated catalog, enabled by `pokeledger.mock.catalog=true`. It answers with the
  * DTOs of docs/api/inventory.md on the paths of Core (`GET /cards`, `GET /cards/{cardId}`), so the real
- * API is a drop-in replacement. Scenarios are chosen with the values in [MockCatalogData]. Delete this
- * package once the real service is deployed.
+ * API is a drop-in replacement. Scenarios are chosen with the values in [MockCatalogData].
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : CatalogApi {
@@ -68,7 +67,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
         }
     }
 
-    // O1.3: secret flag, energy type (in `types`) and the name order.
+    // Secret flag, energy type (in `types`) and the name order.
     private fun refined(
         matches: List<CatalogCardDto>,
         secret: Boolean?,
@@ -148,7 +147,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
             ?: responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
     }
 
-    // O1.1: unknown dates last, then name, then id; every known extension, even without cards.
+    // Unknown dates last, then name, then id; every known extension, even without cards.
     override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> {
         delay(latencyMillis)
         if (sort != null && sort !in SET_SORTS) {
@@ -265,7 +264,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
                     { it.name.lowercase() }
                 )
             )
-        // A3.5: ten candidates per page at most, then the next pages.
+        // Ten candidates per page at most, then the next pages.
         val size = pageSize.coerceIn(1, MATCH_PAGE_SIZE)
         val skipped = (
             (page.toLong() - 1).coerceAtLeast(
@@ -302,7 +301,7 @@ class MockCatalogApi(private val json: Json, private val latencyMillis: Long) : 
     private companion object {
         const val DEFAULT_LATENCY_MILLIS = 450L
 
-        // C0: pageSize at most 100.
+        // pageSize at most 100.
         const val MAX_PAGE_SIZE = 100
         const val MATCH_PAGE_SIZE = 10
 

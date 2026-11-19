@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.data.session
 
 import android.content.Context
+import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.di.NetworkModule
@@ -109,14 +110,14 @@ class EncryptedSessionStoreTest {
     fun unknownRole_isReadAsAUser() {
         store.write(saved)
         val plain = cipher.decrypt(
-            android.util.Base64.decode(stored(), android.util.Base64.NO_WRAP)
+            Base64.decode(stored(), Base64.NO_WRAP)
         )
         val edited = plain.decodeToString().replace("\"admin\"", "\"wizard\"")
         preferences.edit().putString(
             "session",
-            android.util.Base64.encodeToString(
+            Base64.encodeToString(
                 cipher.encrypt(edited.encodeToByteArray()),
-                android.util.Base64.NO_WRAP
+                Base64.NO_WRAP
             )
         ).commit()
 
@@ -153,9 +154,9 @@ class EncryptedSessionStoreTest {
     fun readableDataThatIsNotASession_isErased() {
         preferences.edit().putString(
             "session",
-            android.util.Base64.encodeToString(
+            Base64.encodeToString(
                 cipher.encrypt("{}".encodeToByteArray()),
-                android.util.Base64.NO_WRAP
+                Base64.NO_WRAP
             )
         ).commit()
 

@@ -25,7 +25,6 @@ import org.robolectric.annotation.Config
 
 /** The route wires every screen action to the ViewModel: the whole flow, with fake repositories. */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class AddCardRouteTest {
     @get:Rule

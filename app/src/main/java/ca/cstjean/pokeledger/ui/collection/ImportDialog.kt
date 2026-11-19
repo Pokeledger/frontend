@@ -46,12 +46,14 @@ import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * « Importer » (N2), a pill beside « Exporter » in the title of the Collection: its dialog explains the CSV, opens
+ * « Importer », a pill beside « Exporter » in the title of the Collection: its dialog explains the CSV, opens
  * the file picker, shows the preview (lines recognized or refused, quantities before and after) and confirms it.
  * Nothing is added before « Confirmer l'import »; closing the dialog forgets the file.
  */
@@ -225,8 +227,8 @@ private fun ImportProblem.message() = when (this) {
 }
 
 /** Reads at most [limit] bytes (InputStream.readNBytes needs Android 13). */
-internal fun readAtMost(stream: java.io.InputStream, limit: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
+internal fun readAtMost(stream: InputStream, limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
     val buffer = ByteArray(BUFFER_SIZE)
     while (out.size() < limit) {
         val read = stream.read(buffer, 0, minOf(buffer.size, limit - out.size()))

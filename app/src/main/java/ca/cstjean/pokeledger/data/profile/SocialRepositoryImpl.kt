@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.data.profile.remote.SocialApi
+import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.profile.OwnProfile
 import ca.cstjean.pokeledger.domain.profile.Person
@@ -12,6 +13,7 @@ import ca.cstjean.pokeledger.domain.profile.SharedEntry
 import ca.cstjean.pokeledger.domain.profile.SocialPage
 import ca.cstjean.pokeledger.domain.profile.SocialRepository
 import ca.cstjean.pokeledger.domain.profile.SocialResult
+import java.net.HttpURLConnection
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import okhttp3.MediaType.Companion.toMediaType
@@ -56,7 +58,7 @@ class SocialRepositoryImpl @Inject constructor(
         call({ api.binder(profileId, binderId, page, PAGE_SIZE) }) { result ->
             SocialPage(
                 result.items.map {
-                    requireNotNull(ca.cstjean.pokeledger.domain.catalog.Finish.fromApi(it.finish))
+                    requireNotNull(Finish.fromApi(it.finish))
                     SharedEntry(it.id, requireNotNull(it.card.toDomain()), it.finish, it.photoUrl)
                 },
                 result.page,
@@ -91,7 +93,7 @@ class SocialRepositoryImpl @Inject constructor(
         }
 
         is ApiOutcome.Rejected -> SocialResult.Failure(
-            result.error.statusCode == java.net.HttpURLConnection.HTTP_NOT_FOUND
+            result.error.statusCode == HttpURLConnection.HTTP_NOT_FOUND
         )
 
         is ApiOutcome.Failed -> SocialResult.Failure(failure = result.failure)

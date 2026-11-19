@@ -27,7 +27,7 @@ data class BinderForm(
     /** The binder being renamed; null when creating. */
     val binderId: String? = null,
     val name: String = "",
-    /** The colour chosen (N1), one of BinderColors or null for the default. */
+    /** The colour chosen, one of BinderColors or null for the default. */
     val color: String? = null,
     /** The binder as read, whose revision is sent with the change; null when creating. */
     val source: BinderSummary? = null,

@@ -29,7 +29,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import retrofit2.Response
 
-/** Maps the Auth service contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the Auth service contract to domain results. */
 class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private val json: Json) :
     AuthRepository {
 

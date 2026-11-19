@@ -1,8 +1,10 @@
 package ca.cstjean.pokeledger
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -109,7 +111,7 @@ class BackendMainInstrumentedTest {
         activity.onNodeWithTag("${FilterTags.SET}_search").performTextReplacement("")
         activity.runOnUiThread {
             activity.activity.getSystemService(
-                android.view.inputmethod.InputMethodManager::class.java
+                InputMethodManager::class.java
             )
                 .hideSoftInputFromWindow(activity.activity.window.decorView.windowToken, 0)
         }
@@ -343,7 +345,7 @@ class BackendMainInstrumentedTest {
             File(instrumentation.targetContext.getExternalFilesDir(null), "integration-screens")
         folder.mkdirs()
         File(folder, "$name.png").outputStream().use {
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
+            bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
         }
         bitmap.recycle()
     }

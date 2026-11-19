@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class AddCardScreenTest {
     @get:Rule
@@ -62,8 +61,6 @@ class AddCardScreenTest {
 
     private fun hasError(message: String) =
         SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
-
-    // --- Search ---
 
     @Test
     fun search_listsTheCatalogCards_andChoosingOneCallsTheAction() {
@@ -123,8 +120,6 @@ class AddCardScreenTest {
 
         assertEquals(listOf("more"), calls)
     }
-
-    // --- Finish and quantity ---
 
     private fun details(
         selected: CatalogCard = eevee,

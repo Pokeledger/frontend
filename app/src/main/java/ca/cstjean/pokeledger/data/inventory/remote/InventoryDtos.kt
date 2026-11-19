@@ -20,7 +20,7 @@ data class PossessionDto(
     val card: CatalogCardDto,
     val finish: String,
     val quantity: Int,
-    /** `max(quantity - 1, 0)`, counted by the server (Q7). */
+    /** `max(quantity - 1, 0)`, counted by the server. */
     val duplicates: Int,
     /**
      * The photo of this copy sent by the user (`PUT /collection/items/{id}/photo`, proposed), shown instead

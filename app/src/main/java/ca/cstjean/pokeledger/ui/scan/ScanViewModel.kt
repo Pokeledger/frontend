@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 @Suppress("TooManyFunctions") // One flow, many small user actions.
 class ScanViewModel @Inject constructor(
     private val catalog: CatalogRepository,
-    /** The photo of the scan, offered to the add flow as the photo of the copy (P2A26E1-147). */
+    /** The photo of the scan, offered to the add flow as the photo of the copy. */
     private val scanPhotos: ScanPhotoHolder = ScanPhotoHolder()
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ScanUiState())

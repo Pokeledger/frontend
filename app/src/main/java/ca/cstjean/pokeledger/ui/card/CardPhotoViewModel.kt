@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.domain.inventory.PhotoError
 import ca.cstjean.pokeledger.domain.inventory.PhotoResult
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ data class CardPhotoUiState(
 }
 
 /**
- * The photo of a copy (P2A26E1-147): taken with the camera or chosen in the gallery, sent to the server, and
+ * The photo of a copy: taken with the camera or chosen in the gallery, sent to the server, and
  * shown instead of the picture of the card in the user's collection (the catalog does not change); removing
  * it brings the original picture back. The copy shown in the inventory can be chosen too. Nothing is shown as
  * done before the server answered. One request at a time.
@@ -51,6 +52,8 @@ class CardPhotoViewModel @Inject constructor(
     private val photos: CardPhotoRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
+
     private val mutableState =
         MutableStateFlow(CardPhotoUiState(pendingFor = savedStateHandle[KEY_PENDING]))
     val state: StateFlow<CardPhotoUiState> = mutableState.asStateFlow()

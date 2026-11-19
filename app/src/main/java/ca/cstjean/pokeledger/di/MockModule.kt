@@ -21,7 +21,7 @@ import javax.inject.Singleton
 /**
  * What the simulated server needs: a file to keep its data, and the identity of the current session (the
  * simulated APIs are called without OkHttp, so they do not see the `Authorization` header). Only built
- * when a `pokeledger.mock.*` switch is on. Delete with the mocks.
+ * when a `pokeledger.mock.*` switch is on.
  */
 @Module
 @InstallIn(SingletonComponent::class)

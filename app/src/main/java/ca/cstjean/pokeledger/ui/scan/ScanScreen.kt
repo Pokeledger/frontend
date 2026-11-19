@@ -51,7 +51,6 @@ import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** Test tags of the scan screen. */
 object ScanTags {
     const val PERMISSION = "scan_permission"
     const val PERMISSION_ALLOW = "scan_permission_allow"
@@ -72,7 +71,6 @@ object ScanTags {
     fun candidate(id: String) = "scan_candidate_$id"
 }
 
-/** Callbacks of [ScanScreen], grouped so the screen stays independent from the ViewModel. */
 @Stable
 @Suppress("LongParameterList") // One callback per button of the screen.
 class ScanActions(
@@ -114,7 +112,7 @@ fun ScanScreen(
             )
             val showsCamera = state.stage == ScanStage.PREVIEW || state.stage == ScanStage.READING
             if (state.permission == CameraPermission.GRANTED && showsCamera) {
-                // The camera takes the room left, so the capture button is always in view (P2A26E1-147).
+                // The camera takes the room left, so the capture button is always in view.
                 CameraPanel(state, actions, camera, Modifier.weight(1f))
             } else {
                 Column(

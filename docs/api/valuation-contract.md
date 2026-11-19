@@ -118,7 +118,6 @@ la route Retrofit ci-dessus, sans changer l'UI ni les DTO. Ce réglage ne livre 
   --tests '*valuation*' \
   --tests '*MainActivityTest' \
   --tests '*ModulesTest' \
-  --tests '*LocalBackendAccessTest' \
   :app:ktlintCheck :app:lintDebug -Ppokeledger.testMocks=true
 ```
 
@@ -126,14 +125,3 @@ Les tests couvrent les prix connus/inconnus/nuls, devises/précision, référenc
 quantités maximales, 10 000 cartes, pages suivantes échouées, changement de session,
 contrat HTTP réel via MockWebServer, mocks de panne/refus, chargement, rafraîchissement,
 instantané périmé, retour, onglets et déconnexion/reconnexion sans fuite entre comptes.
-Les traductions EN sont présentes mais restent exclues de l'APK selon la politique actuelle.
-
-Bilan local du 13 novembre 2026 : **56 tests ciblés réussis**, incluant tous les parcours de
-`MainActivityTest`; Android Lint et ktlint vérifiés. Le littéral SDK `37` préexistant de
-`LocalBackendAccess.kt`, qui bloquait detekt (`MagicNumber`), est devenu la constante `LOCAL_NETWORK_SDK`.
-Commande complète de l'étape CI relancée localement le 13 novembre 2026 : 1293 tests sans échec,
-couverture Kover des lignes 94,3 %, Lint, ktlint et detekt réussis.
-L'APK debug normal a été compilé, installé et lancé sur le téléphone connecté; celui-ci est
-à l'écran de connexion, donc le parcours privé d'estimation n'y a pas été vérifié.
-La vérification téléphone après connexion, la CI, les approbations et la liaison des preuves Jira
-restent à consigner lors de la revue; les tests JVM ne prouvent pas ces étapes externes.

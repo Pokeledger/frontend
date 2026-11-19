@@ -24,6 +24,7 @@ import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.binders.AddToBinderResult
 import ca.cstjean.pokeledger.domain.binders.BinderResult
 import ca.cstjean.pokeledger.domain.binders.BindersResult
+import ca.cstjean.pokeledger.domain.binders.DeleteBinderResult
 import ca.cstjean.pokeledger.domain.binders.ReorderResult
 import ca.cstjean.pokeledger.domain.binders.SaveBinderResult
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
@@ -178,7 +179,7 @@ class CoreV1LiveIntegrationTest {
             assertTrue(
                 binders.delete(
                     binder.id
-                ) is ca.cstjean.pokeledger.domain.binders.DeleteBinderResult.Deleted
+                ) is DeleteBinderResult.Deleted
             )
         } finally {
             assertEquals(204, auth.logout("Bearer ${session.token}").code())

@@ -56,7 +56,6 @@ import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of one binder. */
 object BinderDetailTags {
     const val LOADING = "binder_loading"
     const val ERROR = "binder_error"
@@ -86,7 +85,6 @@ object BinderDetailTags {
     fun remove(id: String) = "binder_remove_$id"
 }
 
-/** Callbacks of [BinderDetailScreen], grouped so the screen stays independent from the ViewModel. */
 data class BinderDetailActions(
     val onRetry: () -> Unit = {},
     val onOpenCard: (CatalogCard) -> Unit = {},

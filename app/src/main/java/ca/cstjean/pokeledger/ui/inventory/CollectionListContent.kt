@@ -118,7 +118,7 @@ internal fun duplicatesSummaryText(summary: CollectionSummary): String {
 
 /**
  * A list of the Collection, pulled down to refresh. Its [header] (search and filters) is the first item of the
- * grid: it scrolls away with the cards, and « Remonter en haut » brings it back (P2A26E1-152). Every state
+ * grid: it scrolls away with the cards, and « Remonter en haut » brings it back. Every state
  * (loading, error, empty, cards, extensions) lives in the same grid, so the search field keeps its focus and
  * the keyboard while the list is read again.
  */
@@ -353,7 +353,7 @@ private fun rememberSavedGridState(
     return gridState
 }
 
-/** « +1 Holo · +2 Reverse »: the extra copies of each finish that has some (Q7). */
+/** « +1 Holo · +2 Reverse »: the extra copies of each finish that has some. */
 @Composable
 private fun duplicatesDetail(owned: OwnedCard): String = owned.duplicated.map {
     stringResource(

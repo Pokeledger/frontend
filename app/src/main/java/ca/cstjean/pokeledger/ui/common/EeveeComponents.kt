@@ -112,7 +112,7 @@ fun PillButton(text: String, onClick: () -> Unit, tag: String, modifier: Modifie
 }
 
 /**
- * The rounded search field of the mock-up, its placeholder on one line from the left (P2A26E1-152).
+ * The rounded search field of the mock-up, its placeholder on one line from the left.
  * [compact] makes it lower (about 40 dp instead of 56 dp).
  */
 @Composable

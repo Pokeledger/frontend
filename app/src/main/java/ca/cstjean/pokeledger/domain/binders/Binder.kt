@@ -4,7 +4,7 @@ import ca.cstjean.pokeledger.domain.inventory.Possession
 
 /**
  * How the cards of a binder are listed (RM-BND-05). [CUSTOM] is the personal order, saved on the server; the
- * others are temporary views that never touch it: collector number, evolution line, and (P2A26E1-147) name,
+ * others are temporary views that never touch it: collector number, evolution line, and name,
  * extension then number, rarity (commonest first), finish, and national Pokédex number.
  */
 enum class BinderSort(val apiValue: String) {
@@ -28,9 +28,9 @@ data class BinderSummary(
     val name: String,
     val cardCount: Int,
     val possessionIds: Set<String> = emptySet(),
-    /** `#RRGGBB` from [BinderColors], or null for the default colour (N1). */
+    /** `#RRGGBB` from [BinderColors], or null for the default colour. */
     val color: String? = null,
-    /** Grows with every change; sent back with each change to detect another phone's (O3, N1). */
+    /** Grows with every change; sent back with each change to detect another phone's. */
     val revision: Int = 0
 )
 
@@ -58,7 +58,7 @@ data class Binder(
 )
 
 /**
- * The colours a binder can take (N1, choice of the PO: a fixed palette rather than a free picker). Each is dark
+ * The colours a binder can take (choice of the PO: a fixed palette rather than a free picker). Each is dark
  * enough to carry white text and bright enough to show on the dark theme's surfaces. Null is the default colour
  * of the theme.
  */

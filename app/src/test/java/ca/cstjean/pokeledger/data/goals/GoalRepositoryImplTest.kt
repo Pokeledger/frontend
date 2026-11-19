@@ -287,6 +287,17 @@ class GoalRepositoryImplTest {
     }
 
     @Test
+    fun create_refusedWithAnIndexBeyondAnInt_isAServerErrorNotACrash() = runTest {
+        http.enqueueError(
+            400,
+            "VALIDATION_FAILED",
+            "targets[99999999999].cardId" to "CARD_NOT_FOUND"
+        )
+
+        assertEquals(SaveGoalResult.Failed(RequestFailure.SERVER), repository.create(draft))
+    }
+
+    @Test
     fun create_failures_areKept() = runTest {
         http.enqueueError(429, "TOO_MANY_REQUESTS")
         http.enqueueError(401, "UNAUTHORIZED")

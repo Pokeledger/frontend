@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -74,7 +76,6 @@ import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the binder list. */
 object BindersTags {
     const val NEW = "binders_new"
     const val LOADING = "binders_loading"
@@ -104,7 +105,6 @@ object BindersTags {
     fun menu(id: String) = "binders_menu_$id"
 }
 
-/** Callbacks of [BindersScreen], grouped so the screen stays independent from the ViewModel. */
 data class BindersActions(
     val onNew: () -> Unit = {},
     val onOpen: (BinderSummary) -> Unit = {},
@@ -194,7 +194,7 @@ private fun BindersContent(state: BindersUiState, actions: BindersActions) {
             tag = BindersTags.EMPTY
         )
 
-        // The binders side by side, like covers on a shelf (P2A26E1-152): two per line.
+        // The binders side by side, like covers on a shelf: two per line.
         else -> LazyVerticalGrid(
             columns = GridCells.Fixed(COVER_COLUMNS),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -503,7 +503,7 @@ private const val HEX_RADIX = 16
 private const val OPAQUE = 0xFF000000
 
 /**
- * The colours of a binder (N1, palette chosen by the PO) and « Par défaut »: one choice at a time, each named for
+ * The colours of a binder (palette chosen by the PO) and « Par défaut »: one choice at a time, each named for
  * screen readers, the chosen one ringed.
  */
 @Composable
@@ -514,7 +514,7 @@ private fun BinderColorPicker(selected: String?, enabled: Boolean, onChange: (St
             stringResource(R.string.binder_color_label),
             style = MaterialTheme.typography.labelLarge
         )
-        androidx.compose.foundation.layout.FlowRow(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.testTag(BindersTags.FORM_COLOR)
@@ -552,7 +552,7 @@ private fun ColorSwatch(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(40.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clip(CircleShape)
             .border(
                 width = if (selected) 3.dp else 1.dp,
                 color = if (selected) {
@@ -560,7 +560,7 @@ private fun ColorSwatch(
                 } else {
                     MaterialTheme.colorScheme.outline
                 },
-                shape = androidx.compose.foundation.shape.CircleShape
+                shape = CircleShape
             )
             .background(fill)
             .selectable(

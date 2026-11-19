@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,13 +52,13 @@ import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.common.BackPill
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** Test tags of the goal form. */
 object GoalEditorTags {
     const val BACK = "goal_back"
     const val SET_SEARCH = "goal_set_search"
@@ -110,7 +111,6 @@ object GoalEditorTags {
     fun fold(cardId: String) = "goal_fold_$cardId"
 }
 
-/** Callbacks of [GoalEditorScreen], grouped so the screen stays independent from the ViewModel. */
 data class GoalEditorActions(
     val onBack: () -> Unit = {},
     val onRetryLoad: () -> Unit = {},
@@ -217,10 +217,10 @@ fun GoalEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // « ‹ » does what Android's back does: back a step, then leaves.
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                ca.cstjean.pokeledger.ui.common.BackPill(
+                BackPill(
                     actions.onBack,
                     Modifier.padding(end = 12.dp)
                 )
@@ -337,7 +337,7 @@ private fun SearchableSets(state: GoalEditorUiState, actions: GoalEditorActions)
         it.id == state.setId || query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             label = { Text(stringResource(R.string.goal_set_search)) },

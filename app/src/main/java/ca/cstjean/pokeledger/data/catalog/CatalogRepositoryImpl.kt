@@ -19,7 +19,7 @@ import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import javax.inject.Inject
 
-/** Maps the catalog contract to domain results. Works the same with the real and the simulated API. */
+/** Maps the catalog contract to domain results. */
 class CatalogRepositoryImpl @Inject constructor(
     private val api: CatalogApi,
     private val caller: ApiCaller

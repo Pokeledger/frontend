@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.ui
 
-/** Test tags of the app shell. */
 object AppTags {
     /** The screen shown while the saved session is being read. */
     const val RESTORING = "app_restoring"

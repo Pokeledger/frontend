@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnLayout
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.cstjean.pokeledger.domain.scan.OcrLine
 import com.google.mlkit.vision.common.InputImage
@@ -47,11 +48,7 @@ class CameraScanner {
     }
     private val recognizer by recognizerHolder
 
-    internal fun bind(
-        provider: ProcessCameraProvider,
-        owner: androidx.lifecycle.LifecycleOwner,
-        view: PreviewView
-    ) {
+    internal fun bind(provider: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView) {
         val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
         provider.unbindAll()
         imageCapture.targetRotation = view.display.rotation
@@ -66,7 +63,7 @@ class CameraScanner {
     /**
      * Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. [onPicture] receives
      * the picture itself and its rotation, before the reading, when it could be turned into a bitmap: the add
-     * flow may offer it as the photo of the copy (P2A26E1-147). It stays in memory.
+     * flow may offer it as the photo of the copy. It stays in memory.
      */
     fun capture(
         context: Context,

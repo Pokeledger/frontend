@@ -14,16 +14,13 @@ import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
  * Pikachu has more than ten variants, so the scan shows the "Plus…" button.
  *
  * No card has a picture (`imageSmall` is never set), on purpose: the client does not want fake card
- * pictures in the simulated data (P2A26E1-147). The screens show their neutral « Pas d'image » state.
+ * pictures in the simulated data. The screens show their neutral « Pas d'image » state.
  */
 object MockCatalogData {
     const val OFFLINE = "offline"
     const val SERVER_ERROR = "servererror"
     const val TOO_MANY_REQUESTS = "toomany"
     const val UNAUTHORIZED = "unauthorized"
-
-    /** A name the verification answers "unavailable" for. */
-    const val UNAVAILABLE_NAME = "unavailable"
 
     const val SET_151 = "sv3pt5"
     const val SET_PRISMATIC = "sv8pt5"
@@ -57,7 +54,7 @@ object MockCatalogData {
             printedTotal = 198,
             releaseDate = "2023-03-31"
         ),
-        // No card imported, and the same date as Prismatic Evolutions: an empty extension, ties by name (O1.1).
+        // No card imported, and the same date as Prismatic Evolutions: an empty extension, ties by name.
         CardSetDto(SET_EMPTY, "Mega Evolution", printedTotal = 132, releaseDate = "2025-01-17"),
         CardSetDto(SET_PROMOS, "Black Star Promos"),
         CardSetDto(SET_UNSUPPORTED, "Unsupported Set", supported = false)

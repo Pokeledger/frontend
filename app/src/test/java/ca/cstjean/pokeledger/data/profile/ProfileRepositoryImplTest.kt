@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.profile
 
+import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.profile.remote.ProfileApi
@@ -15,13 +16,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import retrofit2.create
 
-/** The HTTP contract of N3.1–N3.2 (docs/api/profile-contract.md), on Core. */
+/** The HTTP contract of the profile (docs/api/profile-contract.md), on Core. */
 class ProfileRepositoryImplTest {
     private val http = CoreHttpTestSupport()
 
@@ -33,6 +35,26 @@ class ProfileRepositoryImplTest {
 
     private fun repository() =
         ProfileRepositoryImpl(http.retrofit().create<ProfileApi>(), ApiCaller(http.json))
+
+    @Test
+    fun coreRelativeAvatarsAreResolvedUnderTheBaseUrlOfCore() = runTest {
+        val path = "profiles/avatars/0b7e7c1e-4f7a-4d2b-9a43-1f0f4c2b8a10"
+        val expected = BuildConfig.CORE_BASE_URL.toHttpUrl().resolve(path).toString()
+        assertEquals(BuildConfig.CORE_BASE_URL.removeSuffix("/") + "/" + path, expected)
+        http.enqueue(
+            200,
+            """{"id":"p1","username":"Ash","visibility":"public","contactMessage":null,""" +
+                """"revision":1,"displayName":"Sacha","avatarUrl":"$path"}"""
+        )
+        val own = (repository().load() as ProfileLoadResult.Success).profile
+        assertEquals(expected, own.avatarUrl)
+        http.enqueue(
+            200,
+            """{"id":"p2","username":"Misty","visibility":"public","avatarUrl":"$path"}"""
+        )
+        val other = (repository().profile("p2") as PublicProfileResult.Success).profile
+        assertEquals(expected, other.avatarUrl)
+    }
 
     @Test
     fun publicProfileAndSaveDistinguishSessionExpiryFromServerErrors() = runTest {

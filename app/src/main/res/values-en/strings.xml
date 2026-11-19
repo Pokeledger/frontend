@@ -64,8 +64,6 @@
     <!-- Scan and More: temporary screens. -->
     <string name="scan_title">Scanner</string>
     <string name="more_title">More</string>
-    <string name="more_profile">Profile</string>
-    <string name="more_edit_profile">View or edit my profile</string>
 
     <!-- Profile customization (P2A26E1-71). -->
     <string name="profile_title">My profile</string>
@@ -168,13 +166,6 @@
     <string name="sort_label">Sort</string>
     <string name="sort_name">Name (A → Z)</string>
     <string name="sort_set">Set, then number</string>
-    <string name="filter_quantity">Quantity</string>
-    <string name="quantity_chip_exactly">Quantity = %1$d</string>
-    <string name="quantity_chip_at_least">Quantity ≥ %1$d</string>
-    <string name="quantity_dialog_title">Filter by quantity</string>
-    <string name="quantity_dialog_message">Copies of one card in one finish.</string>
-    <string name="quantity_mode_exactly">Exactly</string>
-    <string name="quantity_mode_at_least">At least</string>
     <string name="quantity_apply">Apply</string>
     <string name="quantity_clear">Clear</string>
     <string name="collection_tab_binders">Binder</string>
@@ -253,7 +244,6 @@
     <string name="binder_saving">Saving…</string>
     <string name="binder_move_up">Move the card up</string>
     <string name="binder_move_down">Move the card down</string>
-    <string name="binder_remove">Remove</string>
     <string name="binder_remove_card">Remove %1$s from the binder</string>
     <string name="binder_remove_title">Remove from the binder?</string>
     <string name="binder_remove_message">“%1$s” will be removed from the binder “%2$s”. It stays in your inventory.</string>
@@ -270,10 +260,6 @@
     <string name="inventory_add">+ Add</string>
     <string name="inventory_view_by_set">By set</string>
     <string name="inventory_view_by_card">By card</string>
-    <string name="inventory_sort_label">Sort by</string>
-    <string name="inventory_sort_name">Name</string>
-    <string name="inventory_sort_rarity">Rarity</string>
-    <string name="inventory_quantity">Quantity</string>
     <string name="inventory_quantity_default">Default order</string>
     <string name="inventory_quantity_asc">Ascending: fewest copies first</string>
     <string name="inventory_quantity_desc">Descending: most copies first</string>
@@ -294,8 +280,6 @@
     <string name="inventory_no_match_message">No card in your collection matches these filters.</string>
     <string name="inventory_clear_filters">Clear filters</string>
     <string name="inventory_load_more">Show more</string>
-    <string name="inventory_change_finish">Change finish</string>
-    <string name="inventory_finish_dialog_title">Finish of %1$s</string>
     <string name="inventory_finish_error_not_available">This finish is not offered for this card.</string>
     <string name="inventory_finish_error_not_found">This item no longer exists. No changes were saved.</string>
     <string name="inventory_edit">Edit</string>
@@ -491,10 +475,6 @@
     <string name="goal_cards_hint">Search for a card, then choose how many copies you want and its priority.</string>
     <string name="goal_cards_set_hint">The base set cards are added automatically. Add the secret cards or any other card you are looking for here.</string>
     <string name="goals_menu">Actions for goal %1$s</string>
-    <plurals name="goals_missing_count">
-        <item quantity="one">%1$d missing</item>
-        <item quantity="other">%1$d missing</item>
-    </plurals>
     <string name="goals_strip_missing">Missing %1$d</string>
     <string name="goals_strip_owned">Acquired %1$d</string>
     <string name="goals_strip_none_missing">Every card is acquired.</string>
@@ -536,7 +516,6 @@
     <string name="catalogue_sets_unsupported">Expansion not supported</string>
     <string name="catalogue_search_everywhere">Results in the whole catalog</string>
     <string name="filter_pokemon">Pokémon</string>
-    <string name="filter_pokemon_option">#%1$d · %2$s</string>
     <string name="filter_pokemon_retry">Pokémon unavailable. Retry</string>
     <string name="card_photo_cover_done">This copy is now shown in your inventory.</string>
     <string name="card_copies_title">My copies</string>
@@ -602,7 +581,6 @@
     </plurals>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Export inventory</string>
-    <string name="inventory_export_short">Export</string>
     <string name="scroll_to_top">Back to top</string>
     <string name="inventory_export_details">The CSV contains the cards, quantities and finishes in your entire inventory. Custom cards retain their PokeLedger ID. The variant, language and game columns are left empty: the file is read back by PokeLedger, but a service that needs the variant (such as mTCG) may skip or ask you to confirm the finish. Only the PokeLedger CSV is offered for export.</string>
     <string name="inventory_export_choose">Choose destination</string>
@@ -620,11 +598,6 @@
     <string name="filter_set_search">Search for an expansion</string>
     <string name="filter_set_all">Entire catalogue</string>
     <string name="filter_set_clear_search">Clear search</string>
-    <string name="local_backend_title">Development server</string>
-    <string name="local_backend_rationale">This development build uses a local server. Allow local network access to connect to it.</string>
-    <string name="local_backend_denied">Local network access denied. Allow access to connect to the development server. Open the app settings if needed.</string>
-    <string name="local_backend_settings">Open settings</string>
-    <string name="local_backend_allow">Allow local network access</string>
 
     <!-- Theme chooser (RU23) -->
     <string name="theme_title">Choose a theme</string>

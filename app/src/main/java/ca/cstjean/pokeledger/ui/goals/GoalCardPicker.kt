@@ -45,7 +45,7 @@ import ca.cstjean.pokeledger.ui.common.finishLabel
 import kotlinx.coroutines.delay
 
 /**
- * « Ajouter des cartes » of the goal editor (P2A26E1-152): the catalogue — its extensions, search and filters —
+ * « Ajouter des cartes » of the goal editor: the catalogue — its extensions, search and filters —
  * in which a card opens a sheet whose only action is « Ajouter à l'objectif » (no binder, no collection). The
  * user stays in it to add several cards; a card already in the goal is marked. « Terminer » (in the title) returns
  * to the cards of the goal. Android's back closes the sheet,

@@ -35,13 +35,12 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated goals service, enabled by `pokeledger.mock.goals=true` (debug builds only). The goals belong to
+ * Simulated goals service, enabled by `pokeledger.mock.goals=true`. The goals belong to
  * the signed-in account and are kept by [MockServer]; the quantity owned and the progress are read from the
  * simulated inventory at each request (RM-GOL-12), so adding a wanted card raises the progress. It applies
  * the rules of docs/api/goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
  * extension (secret cards stay out), invalid requests change nothing, no session answers `401`. Naming a goal
- * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that. Delete this package
- * once the real service is deployed.
+ * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockGoalsApi(
@@ -287,7 +286,7 @@ class MockGoalsApi(
 
     private companion object {
         /**
-         * A1.2: by extension, then the printed number (numeric part first, then as written), then id; the cards
+         * By extension, then the printed number (numeric part first, then as written), then id; the cards
          * without extension or number come last.
          */
         val byNumber: Comparator<GoalTargetDto> = compareBy<GoalTargetDto>(

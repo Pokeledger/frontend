@@ -22,7 +22,7 @@ interface CatalogApi {
         @Query("finish") finish: String? = null,
         @Query("page") page: Int,
         @Query("pageSize") pageSize: Int,
-        // O1.3: secret and type are on Core main; sort (relevance|name_asc) is proposed.
+        // Secret and type are on Core main; sort (relevance|name_asc) is proposed.
         @Query("secret") secret: Boolean? = null,
         @Query("type") type: String? = null,
         @Query("sort") sort: String? = null
@@ -31,7 +31,7 @@ interface CatalogApi {
     @GET("catalog/cards/{cardId}")
     suspend fun card(@Path("cardId") cardId: String): Response<CatalogCardDto>
 
-    /** O1.1: every known extension, `name` contained without regard to case, `sort` release_date_desc|name_asc. */
+    /** Every known extension, `name` contained without regard to case, `sort` release_date_desc|name_asc. */
     @GET("sets")
     suspend fun sets(
         @Query("name") name: String? = null,

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -30,7 +31,6 @@ import org.robolectric.annotation.Config
 
 /** The scan screen with a stand-in for the camera: every state a user can reach. */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
 @Config(qualifiers = "fr")
 class ScanScreenTest {
     @get:Rule
@@ -63,8 +63,6 @@ class ScanScreenTest {
     private val granted = ScanUiState(permission = CameraPermission.GRANTED)
 
     private fun tag(tag: String) = composeRule.onNodeWithTag(tag)
-
-    // --- Permission ---
 
     @Test
     fun beforeAnyRequest_theCameraIsExplained_andTheManualSearchIsThere() {
@@ -103,8 +101,6 @@ class ScanScreenTest {
         tag(ScanTags.MANUAL).performScrollTo().performClick()
         assertEquals(listOf("settings", "manual"), calls)
     }
-
-    // --- Camera ---
 
     @Test
     fun theCamera_showsTheGuidanceAndTheCaptureButton() {
@@ -215,10 +211,8 @@ class ScanScreenTest {
         tag(ScanTags.CAMERA).assertDoesNotExist()
     }
 
-    // --- Results ---
-
     private fun results(
-        candidates: List<ca.cstjean.pokeledger.domain.catalog.CatalogCard> = emptyList(),
+        candidates: List<CatalogCard> = emptyList(),
         hasMore: Boolean = false,
         failure: RequestFailure? = null,
         reading: MatchQuery? = MatchQuery("Eevee", "133/165", 133)

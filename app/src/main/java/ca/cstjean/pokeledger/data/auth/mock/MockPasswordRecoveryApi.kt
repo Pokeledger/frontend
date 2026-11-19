@@ -8,11 +8,11 @@ import ca.cstjean.pokeledger.data.auth.remote.RecoveryRequestDto
 import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.mock.MockState
 import ca.cstjean.pokeledger.data.common.mock.StoredRecovery
+import ca.cstjean.pokeledger.domain.auth.RecoveryRules
 import ca.cstjean.pokeledger.domain.auth.RegistrationRules
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_ACCEPTED
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
-import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_GONE
 import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
@@ -36,8 +36,9 @@ class MockPasswordRecoveryApi(
     override suspend fun requestCode(body: RecoveryRequestDto): Response<Unit> {
         delay(latencyMillis)
         val email = body.email.trim().lowercase()
-        return scenario(email) ?: if (RegistrationRules.emailError(email) != null) {
-            error(HTTP_BAD_REQUEST, "INVALID_REQUEST")
+        val emailErrors = emailErrors(email)
+        return scenario(email) ?: if (emailErrors.isNotEmpty()) {
+            validationFailed(emailErrors)
         } else {
             server.transaction { state ->
                 val previous = state.recoveries[email]
@@ -57,9 +58,30 @@ class MockPasswordRecoveryApi(
     override suspend fun resetPassword(body: PasswordResetRequestDto): Response<Unit> {
         delay(latencyMillis)
         val email = body.email.trim().lowercase()
-        scenario(email)?.let { return it }
-        return server.transaction { state -> reset(state, email, body) }
+        val fieldErrors = resetErrors(email, body)
+        return scenario(email) ?: if (fieldErrors.isNotEmpty()) {
+            validationFailed(fieldErrors)
+        } else {
+            server.transaction { state -> reset(state, email, body) }
+        }
     }
+
+    // Same checks and order as Auth's recovery.validation.ts: only the shape of the email (an
+    // unknown or malformed address gets the neutral answer), the code format and a password.
+    private fun emailErrors(email: String): List<ApiFieldErrorDto> = when {
+        email.isEmpty() -> listOf(ApiFieldErrorDto("email", "REQUIRED"))
+        email.length > EMAIL_MAX -> listOf(ApiFieldErrorDto("email", "TOO_LONG"))
+        else -> emptyList()
+    }
+
+    private fun resetErrors(email: String, body: PasswordResetRequestDto) = buildList {
+        addAll(emailErrors(email))
+        RecoveryRules.codeError(body.code.trim())?.let { add(ApiFieldErrorDto("code", it.name)) }
+        if (body.password.isEmpty()) add(ApiFieldErrorDto("password", "REQUIRED"))
+    }
+
+    private fun validationFailed(fields: List<ApiFieldErrorDto>): Response<Unit> =
+        error(HTTP_BAD_REQUEST, "VALIDATION_FAILED", fields)
 
     private fun reset(
         state: MockState,
@@ -92,11 +114,7 @@ class MockPasswordRecoveryApi(
     ): Response<Unit> {
         val passwordError = RegistrationRules.passwordError(body.password)
         if (passwordError != null) {
-            return error(
-                HTTP_BAD_REQUEST,
-                "VALIDATION_ERROR",
-                listOf(ApiFieldErrorDto("password", passwordError.name))
-            )
+            return validationFailed(listOf(ApiFieldErrorDto("password", passwordError.name)))
         }
         val account = state.accounts[index]
         state.accounts[index] =
@@ -116,8 +134,6 @@ class MockPasswordRecoveryApi(
             "TOO_MANY_REQUESTS"
         )
 
-        "refused@pokeledger.test" -> error(HTTP_FORBIDDEN, "RECOVERY_REFUSED")
-
         else -> null
     }
 
@@ -134,6 +150,7 @@ class MockPasswordRecoveryApi(
     private companion object {
         const val HTTP_TOO_MANY_REQUESTS = 429
         const val LATENCY_MILLIS = 800L
+        const val EMAIL_MAX = 254
         const val RESEND_MILLIS = 60_000L
         const val EXPIRY_MILLIS = 900_000L
         const val MAX_ATTEMPTS = 5
