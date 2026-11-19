@@ -17,6 +17,7 @@ import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -75,11 +76,13 @@ class CatalogueViewModel @Inject constructor(
     private val repository: CatalogRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
 
     private val mutableState = MutableStateFlow(CatalogueUiState(query = restoredQuery()))
     val state: StateFlow<CatalogueUiState> = mutableState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var setsJob: Job? = null
 
     // Incremented by each search: an older answer never replaces a newer search.
     private var generation = 0
@@ -214,8 +217,10 @@ class CatalogueViewModel @Inject constructor(
     }
 
     private fun loadSets() {
+        // Only the last order asked is shown: an older answer never replaces it.
+        setsJob?.cancel()
         mutableState.update { it.copy(setsFailure = null, setsLoading = true) }
-        viewModelScope.launch {
+        setsJob = viewModelScope.launch {
             when (val result = repository.sets(mutableState.value.setSort)) {
                 is SetsResult.Success -> mutableState.update {
                     it.copy(sets = result.sets, setsLoading = false)

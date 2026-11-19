@@ -1,19 +1,28 @@
 package ca.cstjean.pokeledger.ui.catalogue
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.CreationExtras
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CardSet
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.PokemonResult
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.card
+import kotlin.reflect.KClass
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -50,6 +59,49 @@ class CatalogueViewModelTest {
         SearchResult.Success(PagedResult(ids.map { card(id = it) }, page, total))
 
     private fun viewModel() = CatalogueViewModel(repository, saved)
+
+    @Test
+    fun anOlderOrderOfTheExtensions_neverReplacesTheOneChosenLast() = runTest(dispatcher) {
+        val answers = SetSort.entries.associateWith { CompletableDeferred<SetsResult>() }
+        val slow = object : CatalogRepository by repository {
+            override suspend fun sets(sort: SetSort) = answers.getValue(sort).await()
+        }
+        val viewModel = CatalogueViewModel(slow, saved)
+        viewModel.onSetSortChange(SetSort.NAME)
+        viewModel.onSetSortChange(SetSort.RECENT)
+        advanceUntilIdle()
+
+        answers.getValue(
+            SetSort.RECENT
+        ).complete(SetsResult.Success(listOf(CardSet("new", "Recent"))))
+        answers.getValue(
+            SetSort.NAME
+        ).complete(SetsResult.Success(listOf(CardSet("old", "By name"))))
+        advanceUntilIdle()
+
+        assertEquals(SetSort.RECENT, viewModel.state.value.setSort)
+        assertEquals(listOf("new"), viewModel.state.value.sets.map { it.id })
+    }
+
+    @Test
+    fun endingTheViewModel_forgetsWhatItSaved() = runTest(dispatcher) {
+        val store = ViewModelStore()
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+                viewModel() as T
+        }
+        val viewModel = ViewModelProvider.create(
+            store,
+            factory
+        )["catalogue", CatalogueViewModel::class]
+        viewModel.onTextChange("Pikachu")
+        assertTrue(saved.keys().isNotEmpty())
+
+        store.clear()
+
+        assertTrue(saved.keys().isEmpty())
+    }
 
     /** The catalogue reopened on the cards of an extension (its criteria were saved). */
     private fun inSet(): CatalogueViewModel {

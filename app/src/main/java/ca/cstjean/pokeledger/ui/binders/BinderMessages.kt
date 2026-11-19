@@ -24,6 +24,7 @@ fun noticeMessage(notice: BindersNotice): Int = when (notice) {
 fun noticeMessage(notice: BinderNotice): Int = when (notice) {
     BinderNotice.ORDER_SAVED -> R.string.binder_notice_order_saved
     BinderNotice.REMOVED -> R.string.binder_notice_removed
+    BinderNotice.CONFLICT -> R.string.binder_error_conflict
 }
 
 @StringRes

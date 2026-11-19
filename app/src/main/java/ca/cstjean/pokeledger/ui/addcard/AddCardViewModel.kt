@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
 import ca.cstjean.pokeledger.domain.scan.ScanPhotoHolder
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ class AddCardViewModel @Inject constructor(
     private val photos: CardPhotoRepository? = null,
     private val scanPhotos: ScanPhotoHolder = ScanPhotoHolder()
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
 
     // Only what the user typed survives process death; results are fetched again.
     private val mutableState = MutableStateFlow(

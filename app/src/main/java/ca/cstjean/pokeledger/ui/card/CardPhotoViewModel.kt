@@ -8,6 +8,7 @@ import ca.cstjean.pokeledger.domain.inventory.PhotoError
 import ca.cstjean.pokeledger.domain.inventory.PhotoResult
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +52,8 @@ class CardPhotoViewModel @Inject constructor(
     private val photos: CardPhotoRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
+
     private val mutableState =
         MutableStateFlow(CardPhotoUiState(pendingFor = savedStateHandle[KEY_PENDING]))
     val state: StateFlow<CardPhotoUiState> = mutableState.asStateFlow()

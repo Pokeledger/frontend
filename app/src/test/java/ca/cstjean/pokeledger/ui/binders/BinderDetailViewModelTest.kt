@@ -428,6 +428,21 @@ class BinderDetailViewModelTest {
     }
 
     @Test
+    fun aConflictingRemoval_saysTheBinderChanged_neverThatTheCardWasRemoved() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            repository.removeResult = RemoveFromBinderResult.Conflict
+            viewModel.askRemove(viewModel.state.value.entries.first())
+
+            viewModel.confirmRemove()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.pendingRemove)
+            assertEquals(BinderNotice.CONFLICT, viewModel.state.value.notice)
+            assertEquals(3, viewModel.state.value.entries.size)
+        }
+
+    @Test
     fun theNotice_canBeDismissed() = runTest(dispatcher) {
         val viewModel = loaded()
         viewModel.askRemove(viewModel.state.value.entries.first())
