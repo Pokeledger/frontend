@@ -14,7 +14,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 
-/** v0.1.0 has cards, but no sets/Pokémon lists or catalog finish filter. */
+/**
+ * Core v0.2.0-preview catalogue: cards, extensions, Pokémon and scan matches are read from Core. What stays here:
+ * the unreliable printed total is hidden, the collector number is normalized, and the simulated scan ranking
+ * (`pokeledger.mock.scan`) and the simulated goals still use the short-lived complete read.
+ */
 class CoreV1CatalogApi(
     private val remote: CatalogApi,
     private val pending: CatalogApi,
@@ -49,39 +53,32 @@ class CoreV1CatalogApi(
         type: String?,
         sort: String?
     ): Response<CatalogPageDto> {
-        // Core main filters secret and type itself; finish, the normalized number and the name order are not
-        // on main yet and are applied here on complete reads.
-        if (finish == null && number == null && sort == null) {
+        // Core v0.2.0 filters secret, type and finish and sorts (relevance|name_asc) itself. It still compares the
+        // collector number as stored ("025" is not "25"): only that criterion is normalized here on complete reads.
+        if (number == null) {
             return coreV1Response {
                 remote.cards(
-                    name, setId, rarity, supertype, number, nationalPokedexNumber, null,
+                    name, setId, rarity, supertype, null, nationalPokedexNumber, finish,
                     page, pageSize,
-                    secret, type
+                    secret, type, sort
                 ).requiredBody().withoutUnreliablePrintedTotal()
             }
         }
         return coreV1Response {
             val identity = server.currentIdentity()
-            val unfiltered =
-                listOf(name, setId, rarity, supertype, nationalPokedexNumber, secret, type).all {
-                    it == null
-                }
-            val candidates = if (unfiltered) {
-                allCards()
-            } else {
+            // Only the printed forms of the number are asked ("025" and "25"), every other criterion is
+            // filtered by Core: no complete catalogue read for a number search.
+            val candidates = printedNumberForms(number).flatMap { form ->
                 readCatalogPages(isCurrent = {
                     server.currentIdentity() == identity
                 }) { next ->
                     remote.cards(
-                        name, setId, rarity, supertype, null, nationalPokedexNumber,
-                        null, next, PAGE_SIZE, secret, type
+                        name, setId, rarity, supertype, form, nationalPokedexNumber,
+                        finish, next, PAGE_SIZE, secret, type
                     ).requiredBody().withoutUnreliablePrintedTotal()
                 }
-            }
-            val filtered = candidates.filter { card ->
-                (finish == null || finish in card.availableFinishes) &&
-                    (number == null || sameCollectorNumber(number, card.number))
-            }
+            }.distinctBy { it.id }
+            val filtered = candidates.filter { card -> sameCollectorNumber(number, card.number) }
             val matches = if (sort == "name_asc") {
                 filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
             } else {
@@ -168,40 +165,19 @@ class CoreV1CatalogApi(
         return cards.distinctBy { it.id }
     }
 
-    // Main has no /sets: the extensions are derived from the cards, without dates (sorted by name), filtered
-    // by name here. An extension without card cannot appear this way (docs/integration/backend-integration.md).
+    // Core v0.2.0 lists the extensions itself (with those without card) and the species names. Its
+    // `printedTotal` is still the set total including the secrets: it is hidden, like on the cards.
     override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> =
         coreV1Response {
-            val sets = allCards().filter { it.setId != null && it.setName != null }
-                .distinctBy {
-                    it.setId
-                }.map {
-                    CardSetDto(
-                        requireNotNull(it.setId),
-                        requireNotNull(it.setName),
-                        it.printedTotal
-                    )
-                }
-                .filter { name == null || it.name.contains(name.trim(), ignoreCase = true) }
-                .sortedBy { it.name.lowercase() }
-            CardSetListDto(sets)
+            val sets = remote.sets(name?.trim()?.ifEmpty { null }, sort).requiredBody()
+            CardSetListDto(sets.items.map { it.copy(printedTotal = null) })
         }
 
     override suspend fun pokemon(
         name: String?,
         nationalPokedexNumber: Int?
     ): Response<PokemonListDto> = coreV1Response {
-        // Card names are not species names (ex, V, multi-Pokémon cards...). The released
-        // contract provides only national numbers, so no species name is invented.
-        PokemonListDto(
-            allCards().flatMap { it.nationalPokedexNumbers }.distinct().sorted()
-                .filter { nationalPokedexNumber == null || it == nationalPokedexNumber }
-                // No species name is known here: a name filter cannot match anything honestly.
-                .filter { name == null }
-                .map {
-                    PokemonDto(it, "#$it")
-                }
-        )
+        remote.pokemon(name?.trim()?.ifEmpty { null }, nationalPokedexNumber).requiredBody()
     }
 
     /**

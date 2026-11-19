@@ -51,6 +51,14 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Contrat proposé, scénarios et tests dans [`docs/api/valuation-contract.md`](docs/api/valuation-contract.md);
   `GET /collection/valuation` n'est pas livré par main/v0.1.0.
 
+- **Intégration v0.2.0-preview (19 novembre 2026)** : Auth, Core, catalog-sync et infra au tag `v0.2.0-preview`.
+  En debug, tous les `pokeledger.mock.*` valent `false` : récupération, scan, photos et couverture, export, import et
+  statistiques, valeur, objectifs, historique, profil, amis et échanges sont réels; extensions, Pokémon, rayons et
+  résumés viennent des routes Core (plus de lecture complète du catalogue ni de l’inventaire pour eux). Les classeurs
+  lisent le format v2 et enregistrent l’ordre en une fois (`PUT /binders/{id}/order`). Adaptations restantes et écarts
+  backend (révision ignorée par les écritures de classeurs, `printedTotal`, numéro non normalisé, `photoUrl` ramené sur
+  l’URL Core de l’app, SMTP absent, prix) : [`docs/integration/backend-integration.md`](docs/integration/backend-integration.md).
+  Cette entrée remplace la suivante là où elles diffèrent.
 - **Intégration main / v0.1.0 (12 novembre 2026)** : les versions main des quatre services sont figées et détaillées dans [`docs/integration/backend-integration.md`](docs/integration/backend-integration.md), avec les routes branchées, adaptations temporaires autorisées et besoins backend. Cette section remplace les anciennes mentions ci-dessous « Core n’a aucune route » pour les fonctionnalités livrées. Debug normal : Auth, catalogue, inventaire et classeurs réels. Récupération, correspondances du scan, objectifs/progression, historique, photos/couverture et export restent simulés avec des interrupteurs distincts. Les vues sans route (extensions, Pokémon, rayons et totaux) lisent temporairement **toutes** les pages nécessaires; jamais de total partiel. Les numéros Pokémon ne donnent pas lieu à des noms inventés. Les tris de classeurs sont temporairement des projections Android; les déplacements unitaires de Core ne sont pas atomiques : une erreur entraîne un avertissement et une relecture. Ajout limité aux cartes du catalogue : création hors catalogue retirée par décision de la PO le 13 novembre 2026; les anciennes possessions personnelles restent consultables, modifiables et retirables. Les photos sont locales au téléphone tant que leur backend manque; la récupération simulée ne réinitialise aucun compte Auth réel. Les scénarios de parcours et la couverture utilisent `-Ppokeledger.testMocks=true`; cette option ne sert pas aux essais du serveur. Les décisions serveur et les contournements remplacent temporairement les passages correspondants de la table technique ci-dessous, sans modifier les règles client.
 
 - **Écrans selon la maquette Évoli (P2A26E1-143)** : après la connexion, une barre du bas (`MainTab`) mène à

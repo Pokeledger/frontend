@@ -95,6 +95,27 @@ class PrivatePhotoInterceptorTest {
         )
     }
 
+    @Test
+    fun corePhotoUrlsAreMovedOntoTheCoreOfThisApp() {
+        // Core builds photoUrl with its own CORE_PUBLIC_URL, which the phone may not reach.
+        val published = "http://core.internal:3000/collection/items/12/photo?v=1763553600000"
+        assertEquals(
+            base.resolve("collection/items/12/photo?v=1763553600000").toString(),
+            interceptor.onCore(published)
+        )
+        // A photo in a friend's binder is a path relative to Core.
+        val path = "profiles/p1/binders/7/entries/3/photo"
+        val shared = interceptor.onCore(path)
+        assertEquals(base.resolve(path).toString(), shared)
+        assertTrue(interceptor.isAcceptedPhoto(shared))
+        assertEquals("Bearer $SESSION", authorizationFor(base.resolve(path)!!))
+        // Anything else is left as it is, so the session never follows it.
+        val cardImage = "https://images.example/card.png"
+        assertEquals(cardImage, interceptor.onCore(cardImage))
+        assertEquals("http://evil.test/other", interceptor.onCore("http://evil.test/other"))
+        assertFalse(interceptor.isAcceptedPhoto(interceptor.onCore("http://evil.test/other")))
+    }
+
     private companion object {
         const val SESSION = "session-token"
     }

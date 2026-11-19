@@ -1,4 +1,79 @@
-# Intégration Android — backend main / v0.1.0
+# Intégration Android — backend v0.2.0-preview
+
+## Intégration v0.2.0-preview — 19 novembre 2026
+
+Branche `feature/P2A26E1-153-brancher-backend-0.2.0`. Les quatre services sont pris au tag `v0.2.0-preview` de
+`main` : Auth `76ee1b4`, Core `7cafe46`, catalog-sync `e2de54a`, infra `c1a24e6`. En debug, **tous les
+interrupteurs `pokeledger.mock.*` valent `false`** : chaque fonctionnalité parle au vrai service. Chacun peut encore
+être remis à `true` seul (`local.properties`). La section v0.1.0 plus bas reste l’historique de l’intégration
+précédente; ce qui suit la remplace là où elles diffèrent.
+
+| Fonction | Route(s) appelée(s) | Adaptation Android restante |
+| --- | --- | --- |
+| Inscription, connexion, refresh, déconnexion | Auth `/auth/*` | Aucune |
+| Mot de passe oublié | Auth `POST /auth/forgot-password` (202), `POST /auth/reset-password` (204, `INVALID_CODE`, `EXPIRED_CODE`) | Aucune côté app; voir les écarts (SMTP) |
+| Catalogue, fiche | `GET /catalog/cards` avec `finish` et `sort` envoyés à Core | Numéro de collection : formes « tapée » et « sans zéros initiaux » demandées à Core, puis comparaison normalisée; `printedTotal` masqué |
+| Extensions, Pokémon | `GET /sets?name=&sort=`, `GET /pokemon?name=&nationalPokedexNumber=` | Plus aucune lecture complète du catalogue; vrais noms d’espèces, extensions sans carte et dates de sortie |
+| Scan | `GET /catalog/cards/match` | Aucune (classement serveur) |
+| Possessions, rayons, résumé | `/collection/items`, `GET /collection/sets`, `GET /collection/summary` | Plus de projection complète : pagination par extension et totaux du serveur |
+| Photos, couverture | `PUT/DELETE /collection/items/{id}/photo`, `PUT /collection/items/{id}/cover` | `photoUrl` ramené sur l’URL Core de l’app (voir écarts) |
+| Export, import, statistiques | `GET /collection/export`, `POST /collection/imports/preview` et `/{id}/confirm`, `GET /collection/statistics` | Aucune |
+| Valeur de la collection | `GET /collection/valuation` | Aucune; prix réels TCGplayer (USD) quand catalog-sync les a écrits |
+| Classeurs | Lectures v2 (`X-PokeLedger-Binders-Version: 2`), `PUT /binders/{id}/order`, écritures v0.1.0 | Révision comparée par une relecture juste avant chaque écriture; refus `ALREADY_IN_BINDER` d’une possession déjà placée |
+| Objectifs, wishlist, manquantes | `/goals`, `/goals/{id}?sort=number`, `/goals/missing` | Aucune (progression du serveur) |
+| Historique | `GET /history/events` par curseur, y compris `type=import` | Aucune; un compte neuf voit son vrai historique (vide au départ) |
+| Profil, avatar, recherche, classeurs d’amis | `/profiles/me`, `/profiles/me/avatar`, `/profiles?username=`, `/profiles/{id}/binders[/{binderId}]` | Chemin relatif des photos d’un classeur d’ami résolu sur l’URL Core, session envoyée à cette route seulement |
+| Amis, offres, propositions, contact | `/friend-requests`, `/friends`, `/trade-offers`, `/trade-proposals` | Aucune |
+
+Code touché : `CoreV1CatalogApi` (extensions, Pokémon, filtres), `CoreV1InventoryApi` (rayons, résumé),
+`CoreV1BindersApi` réécrit sur `CoreBinderRoutes` (plus d’état simulé de couleur ni de révision), `PrivatePhotoInterceptor.onCore`
+et `photoUrlOf`, `SocialRepositoryImpl` (photos partagées), `BindersModule`, `gradle.properties`, README.
+
+### Écarts backend v0.2.0-preview à suivre
+
+Chaque point demande une modification backend; les adaptations Android correspondantes sont à retirer une fois corrigé.
+
+1. **Classeurs** : `POST`/`PUT /binders` et `POST`/`DELETE /binders/{id}/items` ignorent `expectedRevision` (un
+   `PUT /binders/{id}` qui le contient répond 400) et répondent encore les formes v0.1.0 (identifiant numérique, lien).
+   Android relit la révision (lecture v2) juste avant d’écrire : la fenêtre de perte de mise à jour est réduite, pas fermée.
+   Lier deux fois la même possession est accepté sans changement par Core; le contrat refuse (`ALREADY_IN_BINDER`) et
+   Android le fait à partir de la même relecture. Le détail v2 envoie toujours `cover: false` dans ses possessions.
+2. **`printedTotal`** (cartes et `GET /sets`) vaut encore `catalog.sets.total`, secrètes comprises : toujours masqué.
+3. **Numéro de collection** comparé tel que stocké : « 1 » ne trouve pas « 001 ». Android demande seulement la forme
+   tapée et la forme sans zéros initiaux. Une normalisation côté Core est attendue.
+4. **`photoUrl`** est une URL absolue construite avec `CORE_PUBLIC_URL` (défaut de l’infra :
+   `http://10.0.2.2:3000`), donc inaccessible d’un téléphone qui joint Core autrement. Les photos des classeurs d’amis sont
+   des chemins relatifs. Android ramène les deux routes privées de photo sur sa propre URL Core (requête conservée);
+   toute autre URL est laissée telle quelle et ne reçoit jamais la session.
+5. **Mot de passe oublié** : l’envoi du code exige un SMTP (`AUTH_MAIL_*`, `AUTH_SMTP_*`) que l’infra ne configure pas.
+   La pile répond 202 mais aucun courriel ne part : le parcours ne peut pas être terminé de bout en bout dans la pile.
+6. **Prix** : `catalog.card_prices` n’est écrite que par une synchro ou un `verify`. Sans nouvelle synchro complète,
+   toutes les lignes ont `missingReason: "unknown"` et le total est `null` (affichage honnête « prix inconnu »).
+7. **Catalogue partiel** : les dix extensions refusées (`incomplete_set`) restent à corriger dans catalog-sync.
+8. **Sans route** : échange physique terminé (N3.10), suppression de compte (A5), préférences thème/langue sur le
+   compte, marqueur `scanned` (N4.3, non envoyé par Android).
+
+### Vérifications du 19 novembre 2026
+
+Pile isolée Docker `pokeledger-frontend-v020` (Core `http://localhost:13000/`, Auth `http://localhost:13001/`),
+construite depuis les archives des tags `v0.2.0-preview`, avec une **copie** du volume de la pile v0.1.0 (21 280 cartes)
+migrée par les migrations 0.2.0; l’ancienne pile et son volume ne sont pas modifiés. `CORE_PUBLIC_URL` y vaut
+`http://localhost:13000`.
+
+- Requêtes HTTP réelles (curl) sur chaque route du tableau : formes conformes aux DTO Android; `PUT /binders/{id}/order`
+  avec une révision dépassée → 409; `PUT /binders/{id}` avec `expectedRevision` → 400 (d’où l’écart 1).
+- `CoreV1LiveIntegrationTest` (parcours catalogue, inventaire, classeurs v2, ordre atomique, fusion, retrait) et le
+  nouveau `CoreV02LiveContractsTest` (récupération, extensions, Pokémon, scan, rayons, résumé, photo, couverture,
+  export, statistiques, import, valeur, objectifs, historique, profil, recherche, classeurs d’amis, offres,
+  propositions) réussissent contre cette pile, avec `POKELEDGER_LIVE_CORE_URL` et `POKELEDGER_LIVE_AUTH_URL`.
+- Suite JVM complète en mode CI (`-Ppokeledger.testMocks=true`) : 1 393 tests, aucun échec, deux tests ignorés (les
+  deux tests réels, sans URL de pile); `koverVerifyDebug`, `lintDebug`, `ktlintCheck` et `detekt` réussis.
+- **Non vérifié** : parcours sur téléphone (APK debug et `BackendMainInstrumentedTest`), envoi réel d’un code de
+  récupération, prix réels, deux comptes amis échangeant une proposition de bout en bout.
+
+---
+
+## Historique — backend main / v0.1.0
 
 Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` ou de branche de fonctionnalité n’est utilisé.
 
