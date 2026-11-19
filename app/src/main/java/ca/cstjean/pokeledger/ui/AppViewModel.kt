@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.domain.auth.SessionState
@@ -14,6 +15,9 @@ import kotlinx.coroutines.launch
 class AppViewModel @Inject constructor(private val sessions: SessionManager) : ViewModel() {
     val state: StateFlow<SessionState> = sessions.state
 
+    /** The ViewModels of the private screens: they live as long as one session, not as the activity. */
+    val privateViewModels = ViewModelStore()
+
     init {
         viewModelScope.launch {
             sessions.restore()
@@ -26,4 +30,9 @@ class AppViewModel @Inject constructor(private val sessions: SessionManager) : V
     fun signOut() {
         viewModelScope.launch { sessions.signOut() }
     }
+
+    /** Forgets the lists and forms of the session that ended, so no other account can reach them. */
+    fun endPrivateScreens() = privateViewModels.clear()
+
+    override fun onCleared() = privateViewModels.clear()
 }

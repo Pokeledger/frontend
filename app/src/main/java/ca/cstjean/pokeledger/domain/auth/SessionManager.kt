@@ -121,7 +121,8 @@ class SessionManager(
         }
     }
 
-    private suspend fun persist() = withContext(io) { persistNow() }
+    // Not cancellable: the state already says so, the disk must follow even if the caller leaves.
+    private suspend fun persist() = withContext(NonCancellable + io) { persistNow() }
 
     // Writes the session held now, whatever happened meanwhile: the last write always matches it.
     private fun persistNow() = synchronized(storeLock) {

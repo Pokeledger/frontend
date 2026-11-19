@@ -3,6 +3,11 @@ package ca.cstjean.pokeledger.domain.auth
 import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -84,6 +89,19 @@ class SessionManagerTest {
         assertEquals(2, threads.size)
         assertTrue(threads.none { it == caller })
         assertNull(store.saved)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun start_isSavedEvenWhenTheCallerIsCancelledBeforeTheWrite() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val subject = SessionManager(store, repository, clock, io)
+
+        val caller = launch(Dispatchers.Unconfined) { subject.start(testSession()) }
+        caller.cancel()
+        advanceUntilIdle()
+
+        assertEquals(SavedSession(testSession(), clock.now), store.saved)
     }
 
     @Test

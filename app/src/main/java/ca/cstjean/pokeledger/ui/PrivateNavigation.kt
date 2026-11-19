@@ -1,6 +1,8 @@
 package ca.cstjean.pokeledger.ui
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -170,7 +172,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val history = hiltViewModel<HistoryViewModel>(key = "history-$session")
     val valuation = hiltViewModel<ValuationViewModel>(key = "valuation-$session")
     // The theme is not tied to the session: the activity's instance is shared with the theme applied to the app.
-    val theme = hiltViewModel<ThemeViewModel>()
+    val theme =
+        hiltViewModel<ThemeViewModel>(requireNotNull(LocalActivity.current as? ComponentActivity))
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
     val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
     val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")

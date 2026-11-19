@@ -26,6 +26,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.AppViewModel
 import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
@@ -77,7 +78,17 @@ class MainActivityTest {
 
     private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
-    private fun modelKeys() = activityRule.activity.viewModelStore.keys().filterIsInstance<String>()
+    /** The ViewModels of the private screens live in the store of the session, not of the activity. */
+    private fun privateStore() =
+        ViewModelProvider(activityRule.activity)[AppViewModel::class.java].privateViewModels
+
+    private fun privateModels() = ViewModelProvider.create(
+        privateStore(),
+        activityRule.activity.defaultViewModelProviderFactory,
+        activityRule.activity.defaultViewModelCreationExtras
+    )
+
+    private fun modelKeys() = privateStore().keys().filterIsInstance<String>()
 
     private fun back() = activityRule.activity.onBackPressedDispatcher.onBackPressed()
 
@@ -261,14 +272,13 @@ class MainActivityTest {
     }
 
     private fun currentCardDetail(): CardDetailViewModel {
-        val activity = activityRule.activity
-        val key = activity.viewModelStore.keys().filterIsInstance<String>()
+        val key = modelKeys()
             .filter {
                 it.startsWith("card-") && !it.startsWith("card-binders-") &&
                     !it.startsWith("card-photo-")
             }
             .maxBy { it.substringAfterLast('-').toInt() }
-        return ViewModelProvider(activity)[key, CardDetailViewModel::class.java]
+        return privateModels()[key, CardDetailViewModel::class]
     }
 
     @Test
@@ -291,9 +301,7 @@ class MainActivityTest {
         val catalogueKey = modelKeys().single {
             it.startsWith("catalogue-")
         }
-        val catalogue = ViewModelProvider(
-            activityRule.activity
-        )[catalogueKey, CatalogueViewModel::class.java]
+        val catalogue = privateModels()[catalogueKey, CatalogueViewModel::class]
         activityRule.runOnIdle {
             catalogue.onFieldChange(SearchField.POKEDEX_NUMBER)
             catalogue.onSetChange("sv8pt5")
@@ -385,9 +393,7 @@ class MainActivityTest {
                 it != firstKey
         }
         assertEquals(1, nextKeys.size)
-        val next = ViewModelProvider(
-            activityRule.activity
-        )[nextKeys.single(), NewOfferViewModel::class.java]
+        val next = privateModels()[nextKeys.single(), NewOfferViewModel::class]
         assertEquals(
             emptyList<Possession>(),
             next.state.value.possessions

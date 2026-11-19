@@ -10,18 +10,22 @@ import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.SerializationException
+import okhttp3.ResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import retrofit2.Response
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,9 +34,18 @@ class InventoryExportViewModelTest {
     private val test = TestServer(TestServer::emptySeed)
     private val mock = MockInventoryApi(test.json, test.server, latencyMillis = 0)
     private var offline = false
+    private var failure: Exception? = null
     private val api = object : InventoryApi by mock {
-        override suspend fun exportInventory() =
-            if (offline) throw IOException("Simulated network failure") else mock.exportInventory()
+        override suspend fun exportInventory(): Response<ResponseBody> {
+            failure?.let { throw it }
+            return if (offline) {
+                throw IOException(
+                    "Simulated network failure"
+                )
+            } else {
+                mock.exportInventory()
+            }
+        }
     }
     private lateinit var viewModel: InventoryExportViewModel
 
@@ -68,6 +81,24 @@ class InventoryExportViewModelTest {
         } finally {
             destination.delete()
         }
+    }
+
+    @Test
+    fun anInconsistentReadOrASessionChange_failsTheDownloadAndAllowsRetry() = runTest {
+        test.signIn()
+        listOf(
+            SerializationException("Core changed or incomplete page"),
+            CancellationException("Session changed")
+        ).forEach {
+            failure = it
+            viewModel.prepare()
+            viewModel.status.first { status -> status != ExportStatus.DOWNLOADING }
+            assertEquals(ExportStatus.DOWNLOAD_FAILED, viewModel.status.value)
+        }
+        failure = null
+        viewModel.prepare()
+        viewModel.status.first { it != ExportStatus.DOWNLOADING }
+        assertEquals(ExportStatus.READY, viewModel.status.value)
     }
 
     @Test

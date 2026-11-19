@@ -225,7 +225,9 @@ class GoalRepositoryImpl @Inject constructor(
                     fieldError.field == "setId" -> set = set ?: setError(fieldError.code)
 
                     match != null -> {
-                        val cardId = sent.getOrNull(match.groupValues[1].toInt())?.cardId
+                        val cardId = match.groupValues[1].toIntOrNull()?.let(
+                            sent::getOrNull
+                        )?.cardId
                         val error = targetError(match.groupValues[2], fieldError.code)
                         if (cardId != null) targets.putIfAbsent(cardId, error)
                     }
