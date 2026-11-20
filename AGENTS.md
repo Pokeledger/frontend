@@ -117,6 +117,15 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   structure (`kind` : `wishlist`, `set` ou `custom`; RM-GOL-01). Un objectif d'extension se crée en choisissant
   l'extension (`GET /sets`); ses secrètes sont séparées et hors progression (RM-GOL-09). Contrat
   [`docs/api/goals-contract.md`](docs/api/goals-contract.md), proposé : Core n'a aucune route d'objectifs.
+- **Secrètes des objectifs (décision PO du 20 novembre 2026)** : les objectifs d'extension incluent désormais
+  toutes les secrètes automatiquement, avec leur propre rangée Manquantes/Acquises, hors du pourcentage principal.
+  Backend inchangé à la demande de la PO : `SetGoalSecrets` complète les lectures avec le catalogue filtré
+  `secret=true` et les possessions de l'extension (toutes les finitions). Pas d'écriture lors d'un GET.
+  Les cibles ajoutées à un ancien objectif ont quantité 1 et priorité Moyenne; les cibles explicites restent.
+  La création les envoie dans `targets`; « Enregistrer » les persiste pour un ancien objectif. Avant cela,
+  elles sont une projection Android, pas des cibles serveur. Une lecture incomplète est signalée par objectif,
+  avec les anciennes cartes marquées périmées et une reprise ciblée. Les secrètes automatiques ne se retirent
+  pas d'un objectif d'extension. Cette décision remplace l'ancien ajout uniquement explicite des secrètes.
 - **Historique de collection** (P2A26E1-107, récit P2A26E1-43) : **Plus › Historique** (écran ouvert par-dessus l'onglet, la barre du bas reste; « retour » revient à Plus). Chaque ligne montre sa date, son type écrit (Acquisition, Retrait, Correction, Import, jamais la couleur seule), la carte avec sa finition et la variation signée (« +2 exemplaires »), ou, pour un import, **une seule ligne** avec son bilan (exemplaires ajoutés, cartes nouvelles, cartes augmentées, lignes non reconnues), jamais une ligne par carte. Du plus récent au plus ancien par défaut, avec deux rangées de puces : le **type** (Tous par défaut, ou Acquisition, Retrait, Correction, Import) et l'**ordre** des dates (plus récent ou plus ancien d'abord); changer l'une relit depuis le début, et les pages suivantes gardent le même filtre et le même ordre. Lu par **curseur** opaque (`GET /history/events?cursor=&limit=&type=&order=`) : l'application ajoute les pages, ne répète jamais un identifiant, et « tirer pour rafraîchir » relit depuis le plus récent. Chargement, vide, erreur (avec « Réessayer ») et erreur d'une page suivante (la liste reste) sont des états distincts. **Aucune restauration** à une date antérieure, aucun détail par ligne d'un import, aucun graphique (option non prioritaire du récit statistiques; les événements gardent date, carte, finition et variation signée pour le permettre). Contrat [`docs/api/history.md`](docs/api/history.md), proposé : Core n'a aucune route d'historique (module `history` seulement prévu).
 - **Classeurs virtuels** (P2A26E1-31, P2A26E1-34) : Collection › onglet Classeur (le choix d'onglet est gardé par
   `InventoryViewModel`, donc conservé en ouvrant un classeur ou une fiche). Liste, création et renommage dans un

@@ -39,7 +39,8 @@ import retrofit2.Response
  * the signed-in account and are kept by [MockServer]; the quantity owned and the progress are read from the
  * simulated inventory at each request (RM-GOL-12), so adding a wanted card raises the progress. It applies
  * the rules of docs/api/goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
- * extension (secret cards stay out), invalid requests change nothing, no session answers `401`. Naming a goal
+ * extension, including secrets counted separately. Invalid requests change nothing; no session answers `401`.
+ * Naming a goal
  * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
@@ -135,7 +136,7 @@ class MockGoalsApi(
         return Response.success(HTTP_CREATED, dtoOf(stored, ownedByCard()))
     }
 
-    // A set goal starts with the base cards of its extension; explicit entries replace the defaults.
+    // All cards of the extension, secrets included; explicit entries replace the defaults.
     private fun MockUserData.expand(
         kind: GoalKind,
         body: GoalCreateRequestDto
@@ -143,7 +144,7 @@ class MockGoalsApi(
         if (kind != GoalKind.SET) return body.targets
         val priority = Priority.fromApi(body.defaultPriority) ?: Priority.MEDIUM
         val base = (if (remoteCatalog) remoteCards.values else MockCatalogData.cards)
-            .filter { it.setId == body.setId && !it.isSecret() }
+            .filter { it.setId == body.setId }
             .map { TargetRequestDto(it.id, 1, priority.apiValue) }
         val explicit = body.targets.map { it.cardId }.toSet()
         return base.filterNot { it.cardId in explicit } + body.targets
@@ -231,7 +232,16 @@ class MockGoalsApi(
     }
 
     private fun MockUserData.dtoOf(stored: StoredGoal, owned: Map<String, Int>): GoalDto {
-        val targets = stored.targets.mapNotNull { target ->
+        // Existing set goals also receive newly included secrets, without a write during a read.
+        val explicit = stored.targets.map { it.cardId }.toSet()
+        val secrets = (if (remoteCatalog) remoteCards.values else MockCatalogData.cards)
+            .filter {
+                stored.kind == GoalKind.SET.apiValue && it.setId == stored.setId &&
+                    it.isSecret() &&
+                    it.id !in explicit
+            }
+            .map { TargetRequestDto(it.id, 1, Priority.MEDIUM.apiValue) }
+        val targets = (stored.targets + secrets).mapNotNull { target ->
             cardOf(target.cardId)?.let { card ->
                 GoalTargetDto(
                     card = card,

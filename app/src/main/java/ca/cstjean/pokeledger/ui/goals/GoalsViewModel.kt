@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
+@Suppress("TooManyFunctions") // List actions and independent detail retries share the same state.
 class GoalsViewModel @Inject constructor(
     private val repository: GoalRepository,
     private val ownedPhotos: OwnedPhotos
@@ -30,6 +31,7 @@ class GoalsViewModel @Inject constructor(
     val state: StateFlow<GoalsUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var generation = 0
 
     /**
      * Reads the list and the cards of each goal again, so the progress follows the cards added since. What is
@@ -45,12 +47,14 @@ class GoalsViewModel @Inject constructor(
 
     private fun load(pulled: Boolean) {
         loadJob?.cancel()
+        val ticket = ++generation
         loadJob = viewModelScope.launch {
             mutableState.update {
                 it.copy(
                     isLoading = it.goals.isEmpty() && !pulled,
                     isRefreshing = pulled || it.goals.isNotEmpty(),
-                    failure = null
+                    failure = null,
+                    loadingDetails = emptySet()
                 )
             }
             when (val result = repository.list()) {
@@ -62,11 +66,12 @@ class GoalsViewModel @Inject constructor(
                             isLoading = false,
                             isRefreshing = true,
                             // A goal deleted elsewhere loses its strip.
-                            details = it.details.filterKeys(ids::contains)
+                            details = it.details.filterKeys(ids::contains),
+                            detailFailures = it.detailFailures.filterKeys(ids::contains)
                         )
                     }
-                    loadDetails(result.goals)
-                    loadPhotos(refresh = pulled)
+                    loadDetails(result.goals, ticket)
+                    loadPhotos(refresh = pulled, ticket = ticket)
                     mutableState.update { it.copy(isRefreshing = false) }
                 }
 
@@ -78,26 +83,73 @@ class GoalsViewModel @Inject constructor(
     }
 
     // The wanted cards of each goal, for its strip of missing and acquired cards: the list only
-    // gives counts. Read side by side; a goal that could not be read keeps its last strip, or none.
-    private suspend fun loadDetails(goals: List<GoalSummary>) = coroutineScope {
+    // gives counts. A failed detail keeps its last strip with an explicit warning and its own retry.
+    private suspend fun loadDetails(goals: List<GoalSummary>, ticket: Int) = coroutineScope {
         goals.map { goal ->
-            async {
-                val result = repository.getForList(goal.id)
-                if (result is GoalResult.Success) {
-                    mutableState.update { it.copy(details = it.details + (goal.id to result.goal)) }
-                }
-            }
+            async { readDetail(goal.id, ticket) }
         }.awaitAll()
+    }
+
+    fun retryDetail(id: String) {
+        val current = mutableState.value
+        if (current.isRefreshing || id in current.loadingDetails ||
+            current.goals.none { it.id == id }
+        ) {
+            return
+        }
+        val ticket = generation
+        mutableState.update { it.copy(loadingDetails = it.loadingDetails + id) }
+        viewModelScope.launch {
+            readDetail(id, ticket)
+            if (ticket == generation) loadPhotos(refresh = false, ticket = ticket)
+        }
+    }
+
+    private suspend fun readDetail(id: String, ticket: Int) {
+        mutableState.update { it.copy(loadingDetails = it.loadingDetails + id) }
+        val result = repository.getForList(id)
+        if (ticket != generation) return
+        mutableState.update { state ->
+            val ready = state.copy(loadingDetails = state.loadingDetails - id)
+            when (result) {
+                is GoalResult.Success -> ready.copy(
+                    details = state.details + (id to result.goal),
+                    goals = state.goals.map { summary ->
+                        if (summary.id ==
+                            id
+                        ) {
+                            summary.copy(secretProgress = result.goal.secretProgress)
+                        } else {
+                            summary
+                        }
+                    },
+                    detailFailures = state.detailFailures - id
+                )
+
+                is GoalResult.Failed -> ready.copy(
+                    detailFailures =
+                        state.detailFailures + (id to result.failure)
+                )
+
+                // Deleted between the summary and detail reads: no obsolete strip remains.
+                GoalResult.NotFound -> ready.copy(
+                    goals = state.goals.filterNot { it.id == id },
+                    details = state.details - id,
+                    detailFailures = state.detailFailures - id
+                )
+            }
+        }
     }
 
     // The acquired cards show the photo of the user's copy (from the inventory); the missing ones keep the
     // catalog picture. Without an acquired card, the inventory is not read; it is read once until it changes in
     // this app, or a pull ([refresh]) asks again. A failed page keeps the photos already shown.
-    private suspend fun loadPhotos(refresh: Boolean) {
+    private suspend fun loadPhotos(refresh: Boolean, ticket: Int) {
         val acquired = mutableState.value.details.values
             .flatMap { goal -> goal.targets.filter { it.isComplete }.map { it.card.id } }
             .toSet()
         val result = ownedPhotos.of(acquired, refresh)
+        if (ticket != generation) return
         mutableState.update {
             it.copy(photos = if (result.complete) result.photos else it.photos + result.photos)
         }

@@ -151,7 +151,12 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         editTarget(cardId) { copy(priority = priority, error = null) }
 
     fun removeTarget(cardId: String) = mutableState.update { state ->
-        state.copy(targets = state.targets.filterNot { it.card.id == cardId }, saveFailure = null)
+        state.copy(
+            targets = state.targets.filterNot {
+                it.card.id == cardId && !(state.kind == GoalKind.SET && it.isSecret)
+            },
+            saveFailure = null
+        )
     }
 
     private fun editTarget(cardId: String, change: EditorTarget.() -> EditorTarget) =

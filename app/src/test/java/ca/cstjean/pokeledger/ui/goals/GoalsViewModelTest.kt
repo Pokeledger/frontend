@@ -132,10 +132,40 @@ class GoalsViewModelTest {
         viewModel.refresh()
         advanceUntilIdle()
 
-        // The strip keeps what was read; the list itself did not fail.
+        // The strip keeps what was read, explicitly marked stale; the summary list itself did not fail.
         assertEquals(eevee, viewModel.state.value.details["g1"])
         assertNull(viewModel.state.value.failure)
         assertEquals(2, viewModel.state.value.goals.size)
+        assertEquals(
+            mapOf("g1" to RequestFailure.SERVER, "g2" to RequestFailure.SERVER),
+            viewModel.state.value.detailFailures
+        )
+
+        repository.getResult = GoalResult.Success(goal(id = "g1", targets = emptyList()))
+        viewModel.retryDetail("g1")
+        advanceUntilIdle()
+        assertEquals(2, repository.listCalls)
+        assertEquals(
+            emptyList<ca.cstjean.pokeledger.domain.goals.GoalTarget>(),
+            viewModel.state.value.details["g1"]?.targets
+        )
+        assertEquals(mapOf("g2" to RequestFailure.SERVER), viewModel.state.value.detailFailures)
+        assertTrue(viewModel.state.value.loadingDetails.isEmpty())
+    }
+
+    @Test
+    fun aFailedFirstDetailLoadIsReportedAndAMissingGoalIsRemoved() = runTest(dispatcher) {
+        repository.getResult = GoalResult.Failed(RequestFailure.NETWORK)
+        val viewModel = loaded()
+        assertTrue(viewModel.state.value.details.isEmpty())
+        assertEquals(2, viewModel.state.value.detailFailures.size)
+        repository.getResult = GoalResult.NotFound
+        viewModel.retryDetail("g1")
+        advanceUntilIdle()
+        assertEquals(listOf(set), viewModel.state.value.goals)
+        assertEquals(setOf("g2"), viewModel.state.value.detailFailures.keys)
+        viewModel.retryDetail("unknown")
+        assertTrue(viewModel.state.value.loadingDetails.isEmpty())
     }
 
     @Test

@@ -20,7 +20,7 @@ précédente; ce qui suit la remplace là où elles diffèrent.
 | Export, import, statistiques | `GET /collection/export`, `POST /collection/imports/preview` et `/{id}/confirm`, `GET /collection/statistics` | Aucune |
 | Valeur de la collection | `GET /collection/valuation` | Aucune; prix réels TCGplayer (USD) quand catalog-sync les a écrits |
 | Classeurs | Lectures v2 (`X-PokeLedger-Binders-Version: 2`), `PUT /binders/{id}/order`, écritures v0.1.0 | Révision comparée par une relecture juste avant chaque écriture; refus `ALREADY_IN_BINDER` d’une possession déjà placée |
-| Objectifs, wishlist, manquantes | `/goals`, `/goals/{id}?sort=number`, `/goals/missing` | Aucune (progression du serveur) |
+| Objectifs, wishlist, manquantes | `/goals`, `/goals/{id}?sort=number`, `/goals/missing` | Progression de base du serveur; secrètes automatiques complétées côté Android (voir décision du 20 novembre) |
 | Historique | `GET /history/events` par curseur, y compris `type=import` | Aucune; un compte neuf voit son vrai historique (vide au départ) |
 | Profil, avatar, recherche, classeurs d’amis | `/profiles/me`, `/profiles/me/avatar`, `/profiles?username=`, `/profiles/{id}/binders[/{binderId}]` | Chemin relatif des photos d’un classeur d’ami résolu sur l’URL Core, session envoyée à cette route seulement |
 | Amis, offres, propositions, contact | `/friend-requests`, `/friends`, `/trade-offers`, `/trade-proposals` | Aucune |
@@ -119,6 +119,36 @@ Validation : 22 tests ciblés réussis, puis suite complète de 1 411 tests rece
 et atteint le bouton par défilement; les autres scénarios vérifient la page 1 après une recherche échouée et
 la reprise du tri avec les anciennes extensions conservées. Aucun nouveau contrôle sur téléphone ou serveur réel.
 Preuves locales : `build/review-fourth-targeted.log` et `build/review-fourth-full.log`.
+
+### Objectifs : erreurs de détail et secrètes automatiques — 20 novembre 2026
+
+Une panne du détail d'un objectif n'est plus ignorée : ses anciennes cartes restent avec un avertissement,
+ou un message indique qu'elles n'ont pas pu être chargées. « Réessayer » relit uniquement cet objectif.
+Une nouvelle lecture globale invalide les anciennes réponses de détail et de photos; un objectif devenu
+introuvable disparaît. Les autres objectifs restent utilisables.
+
+Décision explicite de la PO : inclure **toutes les secrètes automatiquement** dans les objectifs d'extension,
+pour les nouveaux et les existants, avec une rangée Manquantes/Acquises distincte et hors du pourcentage principal.
+Cette décision remplace l'ajout uniquement manuel décrit plus haut. **Backend inchangé**, à la demande de la PO.
+`SetGoalSecrets` lit toutes les pages du catalogue filtré par extension et `secret=true`; les secrètes qui
+manquent aux cibles sont complétées avec les quantités de l'inventaire de cette extension, toutes finitions
+additionnées. Une lecture incomplète ou incohérente échoue explicitement. Le pourcentage de base reste celui
+de Core; la progression séparée porte sur toutes les secrètes affichées. Aucun nom ni classement secret inventé.
+
+La création envoie les secrètes dans les `targets` du `POST /goals` existant. Pour les anciens objectifs,
+la lecture n'écrit rien : les nouvelles cibles (quantité 1, priorité Moyenne) sont une projection Android,
+conservant les cibles explicites. Elles sont persistées au prochain « Enregistrer » par le `PATCH` existant.
+Avant cet enregistrement, les autres clients et le filtre serveur de wishlist ne connaissent pas ces cibles
+supplémentaires. Aucun service backend, schéma de données ou déploiement modifié.
+
+Validation : 192 tests ciblés réussis, puis 1 417 tests recensés dans la suite complète (1 415 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Tests de reprise ciblée, avertissement des détails anciens,
+secrètes séparées, quantités de finitions additionnées et cibles explicites dans le POST existant.
+APK debug normal installé sur le Galaxy : les objectifs existants « champion » et « delta reign » affichent
+respectivement 7 et 37 secrètes, avec les pourcentages principaux conservés à 0 % et 2 %. Captures vérifiées
+`goals-secrets-visible-s.png` et `goals-secrets-delta-s.png` dans le dossier temporaire des vérifications téléphone.
+Preuves locales : `build/goals-secrets-targeted.log`, `build/goals-secrets-full.log`, `build/goals-secrets-install.log`.
 
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,

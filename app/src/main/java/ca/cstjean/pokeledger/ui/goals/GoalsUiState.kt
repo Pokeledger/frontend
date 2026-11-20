@@ -34,6 +34,8 @@ data class GoalsUiState(
     val deleteFailure: RequestFailure? = null,
     /** The wanted cards of each goal (by id), read after the list for its strip; a goal not read has none. */
     val details: Map<String, Goal> = emptyMap(),
+    val detailFailures: Map<String, RequestFailure> = emptyMap(),
+    val loadingDetails: Set<String> = emptySet(),
     /** The photo of the user's copy of each acquired card, by card id; a card without one shows its picture. */
     val photos: Map<String, String> = emptyMap()
 )

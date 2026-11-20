@@ -142,19 +142,20 @@ class MockGoalsApiTest {
     }
 
     @Test
-    fun anExtensionGoal_startsWithTheBaseCards_andLeavesTheSecretOnesOut() = runTest {
+    fun anExtensionGoalIncludesAllSecretsOutsideItsBaseProgress() = runTest {
         val created = create(request(name = "151", kind = "set", setId = SET_151, priority = "low"))
 
         assertEquals("151", created.setName)
-        assertEquals(BASE_151, created.targets.size)
+        assertEquals(BASE_151 + 1, created.targets.size)
         assertTrue(created.targets.all { it.priority == "low" && it.targetQuantity == 1 })
-        assertTrue(created.targets.none { it.isSecret == true })
-        assertFalse(created.targets.any { it.card.name == "Charizard ex" })
-        assertEquals(BASE_151, api.listGoals().body()!!.items.single().targetCount)
+        assertEquals(1, created.targets.count { it.isSecret == true })
+        assertTrue(created.targets.any { it.card.name == "Charizard ex" })
+        assertEquals(BASE_151, created.progress!!.total)
+        assertEquals(BASE_151 + 1, api.listGoals().body()!!.items.single().targetCount)
     }
 
     @Test
-    fun aSecretCard_isAddedOnlyWhenAskedFor_andStaysOutOfTheSetProgress() = runTest {
+    fun anExplicitSecretTargetStaysOutOfTheSetProgress() = runTest {
         own(CHARIZARD, "holo")
         val created = create(
             request(

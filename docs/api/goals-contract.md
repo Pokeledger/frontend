@@ -29,10 +29,15 @@ Récits P2A26E1-37 « Gérer les objectifs et la wishlist » (RU11 ; frontend FE
 - **Doublon dans un objectif (RM-GOL-08, règle proposée)** : une même carte ne peut figurer qu'une fois dans
   un objectif. Un doublon est **refusé** (`DUPLICATE_CARD`), jamais fusionné ni additionné, donc sans double
   comptage. Pour viser plus d'exemplaires, on augmente `targetQuantity`.
-- **Cartes secrètes (RM-GOL-09)** : `isSecret` est calculé par le serveur (classement par rareté, RM-CAT-05). Un
-  objectif d'extension n'inclut **que les cartes du set de base** à sa création; une secrète n'y entre que si
-  l'utilisateur l'ajoute explicitement. L'application présente les secrètes à part et ne les compte jamais avec
-  le set de base.
+- **Cartes secrètes (RM-GOL-09, décision PO du 20 novembre 2026)** : un objectif d'extension inclut
+  **toutes les secrètes automatiquement**, séparées du set de base et hors du pourcentage principal.
+  `isSecret` vient du serveur, sans déduction Android par numéro ou rareté. Sans modification backend :
+  Android lit `GET /catalog/cards?setId=&secret=true` et les possessions de cette extension pour compléter
+  les anciens objectifs en lecture seulement (cible 1, priorité Moyenne pour les nouvelles secrètes).
+  Les quantités et priorités déjà explicites restent. À la création, les secrètes sont envoyées dans `targets`
+  avec la priorité choisie; à l'enregistrement d'un objectif existant, les cibles affichées sont persistées par
+  le `PATCH` existant. Aucune écriture automatique à l'ouverture; avant cet enregistrement, les secrètes
+  ajoutées à la lecture sont une projection Android et ne sont pas encore des cibles sur les autres clients.
 - **Objectif vide (RM-GOL-07, règle proposée)** : un objectif sans carte est valide (`targets: []`) ; l'écran
   l'affiche explicitement, sans pourcentage (« — »).
 - **Progression (règle choisie avec la PO, RM-GOL-11 toujours ouverte avec le client)** : une carte est

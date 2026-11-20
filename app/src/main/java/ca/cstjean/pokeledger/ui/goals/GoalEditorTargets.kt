@@ -138,7 +138,10 @@ internal fun LazyListScope.targetsSection(
                 actions = actions,
                 open = folding.isOpen(item.target),
                 onToggle = { folding.onToggle(item.target.card.id) },
-                focus = focusFor(item.target.card.id)
+                focus = focusFor(item.target.card.id),
+                removable =
+                    state.kind != ca.cstjean.pokeledger.domain.goals.GoalKind.SET ||
+                        !item.target.isSecret
             )
         }
     }
@@ -170,7 +173,8 @@ private fun TargetRow(
     actions: GoalEditorActions,
     open: Boolean,
     onToggle: () -> Unit,
-    focus: FocusRequester
+    focus: FocusRequester,
+    removable: Boolean
 ) {
     val cardId = target.card.id
     Surface(
@@ -205,15 +209,17 @@ private fun TargetRow(
                         tag = { GoalEditorTags.priority(cardId, it) },
                         onSelect = { actions.onPriorityChange(cardId, it) }
                     )
-                    SecondaryPill(
-                        onClick = { actions.onRemove(cardId) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag(GoalEditorTags.remove(cardId))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.goal_target_remove),
-                            color = MaterialTheme.colorScheme.error
-                        )
+                    if (removable) {
+                        SecondaryPill(
+                            onClick = { actions.onRemove(cardId) },
+                            enabled = !busy,
+                            modifier = Modifier.testTag(GoalEditorTags.remove(cardId))
+                        ) {
+                            Text(
+                                text = stringResource(R.string.goal_target_remove),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }

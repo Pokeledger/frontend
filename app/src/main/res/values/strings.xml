@@ -421,6 +421,8 @@
     <string name="goals_kind_with_set">%1$s %2$s</string>
     <!-- %1$s = extension, %2$d = exemplaires manquants. -->
     <string name="goals_loading">Chargement des objectifs…</string>
+    <string name="goals_detail_stale">Les cartes affichées datent de la dernière lecture réussie.</string>
+    <string name="goals_detail_unavailable">Impossible de charger les cartes de cet objectif.</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
     <string name="goals_set_line">Extension : %1$s</string>
@@ -487,7 +489,7 @@
     <string name="goal_kind_set_description">Toutes les cartes d\'une extension.</string>
     <string name="goal_kind_custom_description">Une sélection libre, à votre façon.</string>
     <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
-    <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
+    <string name="goal_cards_set_hint">Les cartes de base et toutes les secrètes sont incluses automatiquement. Les secrètes restent séparées et hors du pourcentage principal. Vous pouvez ajouter d\'autres cartes.</string>
     <string name="goals_menu">Actions de l\'objectif %1$s</string>
     <string name="goals_strip_missing">Manquantes %1$d</string>
     <string name="goals_strip_owned">Acquises %1$d</string>
