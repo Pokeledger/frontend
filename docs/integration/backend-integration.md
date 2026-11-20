@@ -150,6 +150,21 @@ respectivement 7 et 37 secrètes, avec les pourcentages principaux conservés à
 `goals-secrets-visible-s.png` et `goals-secrets-delta-s.png` dans le dossier temporaire des vérifications téléphone.
 Preuves locales : `build/goals-secrets-targeted.log`, `build/goals-secrets-full.log`, `build/goals-secrets-install.log`.
 
+Revue suivante des objectifs : la protection contre le retrait compare aussi l'extension de la carte à celle
+de l'objectif. Une secrète d'une autre extension ajoutée manuellement reste donc retirable; la même règle
+commande le bouton et la validation du formulaire. La reprise d'un détail actualise la progression principale
+si le serveur la fournit, en plus de celle des secrètes; sans ce champ, le résumé serveur reste la référence.
+La lecture des secrètes refuse désormais les identifiants répétés et tout écart entre le nombre de cartes
+réellement lues et le total annoncé, même si ce total n'a pas changé entre deux pages.
+
+Validation de cette reprise : 83 tests ciblés réussis, puis 1 420 tests recensés (1 418 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Régressions couvertes : retrait d'une secrète d'une autre
+extension et protection de celles du set choisi (ViewModel et interface), progression serveur actualisée après
+reprise ciblée, pagination complète sur deux pages et refus des doublons ou d'une dernière page incomplète.
+Aucune intervention backend ni nouvelle vérification mobile. Preuves :
+`build/goals-review-followup-targeted.log` et `build/goals-review-followup-full.log`.
+
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
 photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy

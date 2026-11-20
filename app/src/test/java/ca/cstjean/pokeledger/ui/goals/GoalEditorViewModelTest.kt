@@ -140,6 +140,24 @@ class GoalEditorViewModelTest {
     }
 
     @Test
+    fun onlySecretsFromTheChosenExtensionAreMandatory() = runTest(dispatcher) {
+        val viewModel = created()
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.selectSet("151")
+        val own = eevee.copy(setId = "151", isSecret = true)
+        val other = pikachu.copy(setId = "other", isSecret = true)
+        viewModel.addCard(own)
+        viewModel.addCard(other)
+        viewModel.removeTarget(own.id)
+        assertEquals(2, viewModel.state.value.targets.size)
+        viewModel.removeTarget(other.id)
+        assertEquals(listOf(own), viewModel.state.value.targets.map { it.card })
+        viewModel.selectKind(GoalKind.CUSTOM)
+        viewModel.removeTarget(own.id)
+        assertTrue(viewModel.state.value.targets.isEmpty())
+    }
+
+    @Test
     fun editingAGoalThatIsGone_isNotFound() = runTest(dispatcher) {
         goals.getResult = GoalResult.NotFound
         val viewModel = GoalEditorViewModel(goals)

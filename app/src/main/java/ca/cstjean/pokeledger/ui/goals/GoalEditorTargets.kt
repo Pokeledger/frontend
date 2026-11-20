@@ -139,9 +139,7 @@ internal fun LazyListScope.targetsSection(
                 open = folding.isOpen(item.target),
                 onToggle = { folding.onToggle(item.target.card.id) },
                 focus = focusFor(item.target.card.id),
-                removable =
-                    state.kind != ca.cstjean.pokeledger.domain.goals.GoalKind.SET ||
-                        !item.target.isSecret
+                removable = !state.isAutomaticSecret(item.target)
             )
         }
     }

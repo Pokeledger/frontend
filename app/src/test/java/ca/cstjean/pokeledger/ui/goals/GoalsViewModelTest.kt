@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
+import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalsResult
 import ca.cstjean.pokeledger.domain.goals.MissingCard
@@ -141,10 +142,14 @@ class GoalsViewModelTest {
             viewModel.state.value.detailFailures
         )
 
-        repository.getResult = GoalResult.Success(goal(id = "g1", targets = emptyList()))
+        val freshProgress = GoalProgress(1, 1, 2, 2, 0)
+        repository.getResult = GoalResult.Success(
+            goal(id = "g1", targets = emptyList()).copy(serverProgress = freshProgress)
+        )
         viewModel.retryDetail("g1")
         advanceUntilIdle()
         assertEquals(2, repository.listCalls)
+        assertEquals(freshProgress, viewModel.state.value.goals.first { it.id == "g1" }.progress)
         assertEquals(
             emptyList<ca.cstjean.pokeledger.domain.goals.GoalTarget>(),
             viewModel.state.value.details["g1"]?.targets

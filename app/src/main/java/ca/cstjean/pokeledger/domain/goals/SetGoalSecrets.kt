@@ -20,6 +20,7 @@ class SetGoalSecrets @Inject constructor(
     @Suppress("ReturnCount") // Stop on an incomplete catalogue page.
     suspend fun cards(setId: String): SearchResult {
         val found = linkedMapOf<String, CatalogCard>()
+        val seen = mutableSetOf<String>()
         var page = 1
         var total: Int? = null
         do {
@@ -35,7 +36,8 @@ class SetGoalSecrets @Inject constructor(
                     val read = result.cards
                     val changedTotal = total != null && total != read.total
                     val emptyPage = read.hasMore && read.items.isEmpty()
-                    if (changedTotal || emptyPage) {
+                    val duplicate = read.items.any { !seen.add(it.id) }
+                    if (changedTotal || emptyPage || duplicate) {
                         return SearchResult.Failed(RequestFailure.SERVER)
                     }
                     total = read.total
@@ -45,6 +47,7 @@ class SetGoalSecrets @Inject constructor(
                 }
             }
         } while (true)
+        if (found.size != total) return SearchResult.Failed(RequestFailure.SERVER)
         return SearchResult.Success(PagedResult(found.values.toList(), 1, found.size))
     }
 

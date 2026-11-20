@@ -72,6 +72,25 @@ class GoalEditorScreenTest {
     ) = GoalEditorUiState(targets = targets).change()
 
     @Test
+    fun aSecretFromAnotherExtensionHasARemovalButton() {
+        step = GoalEditorStep.CARDS
+        var removed: String? = null
+        val own = eevee.copy(setId = "151")
+        val other = secretCard.copy(setId = "other")
+        show(
+            form(listOf(EditorTarget(own, isSecret = true), EditorTarget(other, isSecret = true))) {
+                copy(kind = GoalKind.SET, setId = "151")
+            },
+            GoalEditorActions(onRemove = { removed = it })
+        )
+        composeRule.onNodeWithTag(GoalEditorTags.fold(own.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(own.id)).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.fold(other.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(other.id)).performClick()
+        assertEquals(other.id, removed)
+    }
+
+    @Test
     fun aNewGoal_hasItsTitleAndTheThreeKinds() {
         show(form())
 

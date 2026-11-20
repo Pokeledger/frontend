@@ -118,7 +118,10 @@ class GoalsViewModel @Inject constructor(
                         if (summary.id ==
                             id
                         ) {
-                            summary.copy(secretProgress = result.goal.secretProgress)
+                            summary.copy(
+                                progress = result.goal.serverProgress ?: summary.progress,
+                                secretProgress = result.goal.secretProgress
+                            )
                         } else {
                             summary
                         }

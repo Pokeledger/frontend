@@ -1,5 +1,7 @@
 package ca.cstjean.pokeledger.domain.goals
 
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -21,6 +23,23 @@ class SetGoalSecretsTest {
     private val inventory = FakeInventoryRepository()
     private val reader = SetGoalSecrets(catalog, inventory)
     private val secret = card("secret", "Secret").copy(isSecret = true, setId = "set")
+
+    @Test fun cataloguePagesMustBeCompleteAndContainNoDuplicates() = runTest {
+        val first = (1..10).map { secret.copy(id = "s$it") }
+        var last = listOf(secret.copy(id = "s11"))
+        val remote = object : CatalogRepository by catalog {
+            override suspend fun browse(query: CardQuery, page: Int) =
+                SearchResult.Success(PagedResult(if (page == 1) first else last, page, 11))
+        }
+        val reader = SetGoalSecrets(remote, inventory)
+        assertEquals(11, (reader.cards("set") as SearchResult.Success).cards.items.size)
+        last = listOf(first.first())
+        assertEquals(SearchResult.Failed(RequestFailure.SERVER), reader.cards("set"))
+        last = emptyList()
+        assertEquals(SearchResult.Failed(RequestFailure.SERVER), reader.cards("set"))
+        last = listOf(secret.copy(id = "s11", isSecret = null))
+        assertEquals(SearchResult.Failed(RequestFailure.SERVER), reader.cards("set"))
+    }
 
     @Test fun existingGoalsShowSecretsOutsideBaseProgress() = runTest {
         catalog.searchResult = SearchResult.Success(PagedResult(listOf(secret), 1, 1))

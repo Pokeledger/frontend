@@ -89,6 +89,10 @@ data class GoalEditorUiState(
     val baseTargets: List<EditorTarget> get() = targets.filterNot { it.isSecret }
 
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
+
+    /** Only secrets of this goal's extension are mandatory; other chosen cards remain removable. */
+    fun isAutomaticSecret(target: EditorTarget): Boolean =
+        kind == GoalKind.SET && setId != null && target.isSecret && target.card.setId == setId
 }
 
 /** The steps of the goal editor (mock-up D): one decision per screen. */
