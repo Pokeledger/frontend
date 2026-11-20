@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +54,7 @@ import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
 import ca.cstjean.pokeledger.ui.common.BusyLabel
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -62,6 +62,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import kotlinx.coroutines.delay
@@ -537,7 +538,7 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
             }
         },
         confirmButton = {
-            PrimaryPill(
+            DangerPill(
                 onClick = actions.onConfirmDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(GoalsTags.DELETE_CONFIRM)
@@ -551,7 +552,7 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onCancelDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(GoalsTags.DELETE_CANCEL)

@@ -32,6 +32,8 @@ import ca.cstjean.pokeledger.domain.trades.TradeProposal
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
+import ca.cstjean.pokeledger.ui.common.PillLabel
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SearchPill
 
@@ -62,14 +64,10 @@ private fun TradesScreen(
         null
     }
     Column(modifier = Modifier.fillMaxSize()) {
-        // In Social, no second « Échanges » title: only its action, at the right.
+        // In Social, no second « Échanges » title: the « + Nouvelle offre » action goes inside « Mes offres », under
+        // the sections, so the sections never move from one tab to the other.
         if (!embedded) {
             ScreenTitle(stringResource(R.string.trades_title), action = newOffer)
-        } else if (newOffer != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End
-            ) { newOffer() }
         }
         SingleChoiceSegmentedButtonRow(
             modifier = Modifier.fillMaxWidth().padding(
@@ -81,15 +79,18 @@ private fun TradesScreen(
                     selected = state.section == section,
                     onClick = { viewModel.select(section) },
                     shape = SegmentedButtonDefaults.itemShape(index, TradesSection.entries.size),
-                    modifier = Modifier.testTag("${TradeTags.SECTION}_${section.name.lowercase()}")
+                    modifier = Modifier.testTag("${TradeTags.SECTION}_${section.name.lowercase()}"),
+                    // No check mark: the filled segment already says which one is chosen, and the label keeps
+                    // its room (« Propositions » on one line).
+                    icon = {}
                 ) {
-                    Text(stringResource(section.label()))
+                    PillLabel(stringResource(section.label()))
                 }
             }
         }
         when (state.section) {
             TradesSection.OFFERS -> OffersSection(state, viewModel, actions)
-            TradesSection.MINE -> MineSection(state, viewModel, actions)
+            TradesSection.MINE -> MineSection(state, viewModel, actions, newOfferInside = embedded)
             TradesSection.PROPOSALS -> ProposalsSection(state, viewModel, actions)
         }
     }
@@ -127,7 +128,21 @@ private fun OffersSection(
 }
 
 @Composable
-private fun MineSection(state: TradesUiState, viewModel: TradesViewModel, actions: TradesActions) {
+private fun MineSection(
+    state: TradesUiState,
+    viewModel: TradesViewModel,
+    actions: TradesActions,
+    newOfferInside: Boolean
+) {
+    if (newOfferInside) {
+        PrimaryPill(
+            onClick = actions.onNewOffer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                .testTag(TradeTags.NEW_OFFER)
+        ) { PillLabel(stringResource(R.string.trades_new_offer)) }
+    }
     Text(
         stringResource(R.string.trades_mine_explanation),
         style = MaterialTheme.typography.bodySmall,

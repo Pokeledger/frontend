@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 object CardBinderTags {
@@ -120,7 +120,7 @@ internal fun AddToBinderPanel(
             )
         }
         PickerBinders(selected, state, actions, Modifier.weight(1f))
-        TextButton(
+        SecondaryPill(
             onClick = actions.onClose,
             modifier = Modifier.testTag(CardBinderTags.PICKER_CLOSE)
         ) {

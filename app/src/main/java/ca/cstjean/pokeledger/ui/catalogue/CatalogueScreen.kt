@@ -23,7 +23,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -63,6 +62,7 @@ import ca.cstjean.pokeledger.ui.common.FilterChipMenu
 import ca.cstjean.pokeledger.ui.common.FilterOption
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
 import ca.cstjean.pokeledger.ui.common.SearchPill
@@ -202,7 +202,10 @@ fun CatalogueScreen(
 @Composable
 private fun SetPickerTitle(onClose: () -> Unit) {
     ScreenTitle(stringResource(R.string.catalogue_sets_title), action = {
-        TextButton(onClick = onClose, modifier = Modifier.testTag("catalogue_set_picker_close")) {
+        SecondaryPill(
+            onClick = onClose,
+            modifier = Modifier.testTag("catalogue_set_picker_close")
+        ) {
             Text(stringResource(R.string.action_close), color = MaterialTheme.colorScheme.onSurface)
         }
     })
@@ -326,8 +329,8 @@ private fun RetryLinks(state: CatalogueUiState, actions: CatalogueActions) {
 
 @Composable
 private fun RetryLink(@StringRes text: Int, onClick: () -> Unit, tag: String) {
-    TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = 8.dp).testTag(tag)) {
-        Text(text = stringResource(text), color = MaterialTheme.colorScheme.secondary)
+    SecondaryPill(onClick = onClick, modifier = Modifier.padding(horizontal = 8.dp).testTag(tag)) {
+        PillLabel(stringResource(text))
     }
 }
 

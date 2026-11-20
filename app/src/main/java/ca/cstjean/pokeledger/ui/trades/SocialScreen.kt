@@ -45,6 +45,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.HintText
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ProfileAvatar
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
@@ -122,14 +123,11 @@ private fun SocialSections(section: Int, onSection: (Int) -> Unit) {
                 onClick = { onSection(index) },
                 shape = SegmentedButtonDefaults.itemShape(index, labels.size),
                 colors = colors,
+                // The fill marks the chosen section; without the check mark the label keeps its room.
+                icon = {},
                 modifier = Modifier.testTag("social_section_$index")
             ) {
-                Text(
-                    stringResource(label),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (section == index) FontWeight.Bold else null
-                )
+                PillLabel(stringResource(label))
             }
         }
     }

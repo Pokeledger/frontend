@@ -74,8 +74,8 @@ fun PanelDivider() {
 }
 
 /**
- * A text-only action. Material's text button uses the fill accent, too pale on the light themes (about 2:1); this
- * one uses the readable accent (≥ 4.5:1).
+ * A secondary action given by its text. It used to be text without background, which read as a stray label on the
+ * phone; it is now the same pill as every other secondary action, on one line.
  */
 @Composable
 fun LinkButton(
@@ -84,16 +84,8 @@ fun LinkButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.secondary,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    ) {
-        Text(text, fontWeight = FontWeight.Bold)
+    SecondaryPill(onClick = onClick, enabled = enabled, modifier = modifier) {
+        PillLabel(text)
     }
 }
 

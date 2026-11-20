@@ -32,9 +32,11 @@ import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
@@ -149,20 +151,28 @@ private fun OfferContent(
             }
         }
         Text(stringResource(R.string.offer_redacted), style = MaterialTheme.typography.bodySmall)
-        QuantityField(state.quantity, viewModel::changeQuantity, enabled = !state.isBusy)
+        // A withdrawn offer is read only: nothing to save or withdraw any more. An unavailable one is still
+        // corrected by its owner.
+        val active = offer.status == OfferStatus.ACTIVE
+        QuantityField(
+            state.quantity,
+            viewModel::changeQuantity,
+            enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN
+        )
         if (state.isOwn) {
             BusyButton(
                 text = stringResource(R.string.offer_save_quantity),
                 busyText = stringResource(R.string.trades_busy),
                 busy = state.isBusy,
                 onClick = viewModel::saveQuantity,
+                enabled = offer.status != OfferStatus.WITHDRAWN,
                 modifier = Modifier.testTag(TradeTags.SAVE)
             )
-            SecondaryPill(
+            DangerPill(
                 onClick = viewModel::askWithdraw,
-                enabled = !state.isBusy && offer.status == OfferStatus.ACTIVE,
+                enabled = !state.isBusy && active,
                 modifier = Modifier.fillMaxWidth().testTag(TradeTags.WITHDRAW)
-            ) { Text(stringResource(R.string.offer_withdraw)) }
+            ) { PillLabel(stringResource(R.string.offer_withdraw)) }
         } else {
             Text(
                 stringResource(R.string.offer_propose_explanation),

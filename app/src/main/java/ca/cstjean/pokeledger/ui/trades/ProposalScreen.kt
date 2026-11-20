@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.ui.trades
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import ca.cstjean.pokeledger.domain.trades.TradeProposal
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -70,6 +72,20 @@ fun ProposalRoute(
     }
 }
 
+/** The cards the requester gives in return, when there are some. */
+@Composable
+private fun CardsInReturn(proposal: TradeProposal) {
+    if (proposal.offeredCards.isEmpty()) return
+    Text(stringResource(R.string.proposal_cards_in_return))
+    proposal.offeredCards.forEach { offered ->
+        Text(
+            "${offered.card.name} · ${stringResource(
+                finishLabel(offered.finish)
+            )} ×${offered.quantity}"
+        )
+    }
+}
+
 @Composable
 @Suppress("LongParameterList") // The proposal and what each participant may do.
 private fun ProposalContent(
@@ -101,25 +117,21 @@ private fun ProposalContent(
                 stringResource(R.string.proposal_offer),
                 "${offer.card.name} · ${stringResource(finishLabel(offer.finish))}"
             )
-            SecondaryPill(onClick = { onOpenOffer(offer.id) }) {
-                Text(stringResource(R.string.proposal_open_offer))
-            }
         }
             ?: Text(
                 stringResource(R.string.proposal_offer_hidden),
                 style = MaterialTheme.typography.bodySmall
             )
-        if (proposal.offeredCards.isNotEmpty()) {
-            Text(stringResource(R.string.proposal_cards_in_return))
-            proposal.offeredCards.forEach { offered ->
-                Text(
-                    "${offered.card.name} · ${stringResource(
-                        finishLabel(offered.finish)
-                    )} ×${offered.quantity}"
-                )
+        CardsInReturn(proposal)
+        // The two ways out of the proposal on one line, as on the offer screen.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.offer?.let { offer ->
+                SecondaryPill(onClick = { onOpenOffer(offer.id) }) {
+                    PillLabel(stringResource(R.string.proposal_open_offer))
+                }
             }
+            AddFriendButton(other.id, friend, addFriend)
         }
-        AddFriendButton(other.id, friend, addFriend)
         Text(
             stringResource(R.string.proposal_no_stock_change),
             style = MaterialTheme.typography.bodySmall

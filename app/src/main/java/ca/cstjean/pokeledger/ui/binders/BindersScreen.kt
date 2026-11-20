@@ -35,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,12 +66,14 @@ import ca.cstjean.pokeledger.domain.binders.BinderRules
 import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardTextField
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
@@ -400,7 +401,7 @@ private fun FormButtons(form: BinderForm, actions: BindersActions) {
                 busy = form.isSaving
             )
         }
-        TextButton(
+        SecondaryPill(
             onClick = actions.onCancelForm,
             enabled = !form.isSaving,
             modifier = Modifier.testTag(BindersTags.FORM_CANCEL)
@@ -432,7 +433,7 @@ private fun BinderDeleteDialog(
             }
         },
         confirmButton = {
-            PrimaryPill(
+            DangerPill(
                 onClick = actions.onConfirmDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(BindersTags.DELETE_CONFIRM)
@@ -450,7 +451,7 @@ private fun BinderDeleteDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onCancelDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(BindersTags.DELETE_CANCEL)

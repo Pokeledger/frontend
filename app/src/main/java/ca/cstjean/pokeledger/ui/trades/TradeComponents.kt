@@ -29,6 +29,8 @@ import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.LinkButton
+import ca.cstjean.pokeledger.ui.common.PillLabel
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -174,7 +176,9 @@ fun TradeConfirm(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            LinkButton(confirm, onClick = onConfirm, modifier = Modifier.testTag(TradeTags.CONFIRM))
+            PrimaryPill(onClick = onConfirm, modifier = Modifier.testTag(TradeTags.CONFIRM)) {
+                PillLabel(confirm)
+            }
         },
         dismissButton = {
             LinkButton(stringResource(R.string.action_cancel), onClick = onDismiss)

@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,7 +29,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import ca.cstjean.pokeledger.R
 
 /** The shape and size of every action button of the app (the pills of the Évoli mock-up). */
@@ -68,6 +74,45 @@ fun SecondaryPill(
     contentColor = MaterialTheme.colorScheme.onSurface,
     content = content
 )
+
+/** A destructive action (remove, delete, withdraw): the pill of [SecondaryPill] with the error colour. */
+@Composable
+fun DangerPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit
+) = Pill(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    container = MaterialTheme.colorScheme.errorContainer,
+    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    content = content
+)
+
+/**
+ * The label of a pill: always one line. When the pill is narrow (a tile, a dialog, a long translation), the text
+ * shrinks a little instead of breaking into a second line or into pieces of a word.
+ */
+@Composable
+fun PillLabel(text: String, modifier: Modifier = Modifier) {
+    val style = LocalTextStyle.current
+    Text(
+        text = text,
+        maxLines = 1,
+        softWrap = false,
+        textAlign = TextAlign.Center,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = PillMinFontSize,
+            maxFontSize = style.fontSize.takeIf { it.isSpecified } ?: PillMaxFontSize
+        ),
+        modifier = modifier
+    )
+}
+
+private val PillMinFontSize = 10.sp
+private val PillMaxFontSize = 14.sp
 
 @Composable
 @Suppress("LongParameterList") // A Compose control: each parameter is one independent input.

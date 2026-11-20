@@ -65,6 +65,16 @@ Chaque point demande une modification backend; les adaptations Android correspon
 
 ### Parcours sur téléphone — 19 novembre 2026
 
+Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
+titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
+photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy
+pour Doubles, classeurs, catalogue, objectifs, historique, profil, réglages et thème. Collection et réglages également
+vérifiés en anglais. Ajout d'un Eevee holo après 8 s d'inactivité : 3 → 4; modification après une nouvelle pause de
+8 s : 4 → 3, sans erreur réseau. La quantité initiale du compte de test est restaurée. Le classeur « Pause » et
+l'offre du précédent essai sont présents en base. Ces observations ne garantissent pas l'absence d'erreur réseau
+dans toutes les conditions. Validation locale finale : 1 395 tests recensés, aucun échec, 2 tests HTTP réels ignorés
+sans leurs URL explicites; ktlint, detekt, Android Lint et seuils Kover réussis.
+
 Galaxy S25 Ultra (SM-S938W, Android 17), APK debug de cette branche, pile isolée v0.2.0 par `adb reverse`, deux
 comptes de test neufs (A et B) plus un compte existant migré depuis la base v0.1.0. Parcouru en français et en anglais :
 connexion refusée, mot de passe oublié (demande 202, code refusé `INVALID_CODE`), inscription et connexion

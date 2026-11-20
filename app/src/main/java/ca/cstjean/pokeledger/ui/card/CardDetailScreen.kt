@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +47,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.LocalBadge
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.categoryLabel
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -479,13 +478,12 @@ private fun UnownedNote(onOpenGoals: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag(CardBinderTags.UNOWNED_NOTE)
         )
-        TextButton(
+        SecondaryPill(
             onClick = onOpenGoals,
             modifier = Modifier.testTag(CardBinderTags.OPEN_GOALS)
         ) {
             Text(
-                text = stringResource(R.string.card_open_goals),
-                color = MaterialTheme.colorScheme.secondary
+                text = stringResource(R.string.card_open_goals)
             )
         }
     }

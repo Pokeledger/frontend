@@ -2,6 +2,7 @@ package ca.cstjean.pokeledger.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -95,13 +96,20 @@ fun FinishSelector(
     /** The test tag of each chip (the card detail has its own, beside the editing dialog). */
     chipTag: (Finish) -> String = ::finishChipTag
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A narrow place (a dialog) puts the last chip on the next line instead of breaking « Reverse » into pieces.
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         available.forEach { finish ->
             FilterChip(
                 selected = finish == selected,
                 onClick = { onSelect(finish) },
                 enabled = enabled,
-                label = { Text(stringResource(finishLabel(finish))) },
+                label = {
+                    Text(stringResource(finishLabel(finish)), maxLines = 1, softWrap = false)
+                },
                 // The icon of the finish: the choice does not rest on the colour alone.
                 leadingIcon = {
                     Icon(
@@ -141,14 +149,16 @@ fun ErrorBanner(text: String, modifier: Modifier = Modifier) {
 
 /** Primary button that shows [busyText] with a spinner and ignores taps while [busy]. */
 @Composable
+@Suppress("LongParameterList") // A Compose control: each parameter is one independent input.
 fun BusyButton(
     text: String,
     busyText: String,
     busy: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    PrimaryPill(onClick = onClick, enabled = !busy, modifier = modifier.fillMaxWidth()) {
+    PrimaryPill(onClick = onClick, enabled = enabled && !busy, modifier = modifier.fillMaxWidth()) {
         BusyLabel(if (busy) busyText else text, busy)
     }
 }
@@ -167,6 +177,6 @@ fun BusyLabel(text: String, busy: Boolean) {
                 color = LocalContentColor.current
             )
         }
-        Text(text)
+        PillLabel(text)
     }
 }
