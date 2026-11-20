@@ -19,6 +19,42 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TradesPaginationTest {
     @Test
+    fun friendsAndRequestsRetryTheFailedRefreshInsteadOfTheNextPage() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val api = TradeFakes()
+            val calls = mutableListOf<String>()
+            val remote = object : TradeRepository by api {
+                override suspend fun friends(page: Int) = api.friends(page).also {
+                    calls +=
+                        "friends:$page"
+                }
+                override suspend fun friendRequests(direction: Direction, page: Int) =
+                    api.friendRequests(direction, page).also { calls += "${direction.name}:$page" }
+            }
+            val viewModel = FriendsViewModel(remote)
+            viewModel.open()
+            advanceUntilIdle()
+            viewModel.moreFriends()
+            viewModel.moreRequests(Direction.INCOMING)
+            viewModel.moreRequests(Direction.OUTGOING)
+            advanceUntilIdle()
+            api.refusal = TradeResult.Failed(RequestFailure.NETWORK)
+            viewModel.open()
+            advanceUntilIdle()
+            api.refusal = null
+            calls.clear()
+            viewModel.moreFriends()
+            viewModel.moreRequests(Direction.INCOMING)
+            viewModel.moreRequests(Direction.OUTGOING)
+            advanceUntilIdle()
+            assertEquals(listOf("friends:1", "INCOMING:1", "OUTGOING:1"), calls)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun aFailedDirectionChangeRetriesItsFirstPageWithoutMixingLists() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

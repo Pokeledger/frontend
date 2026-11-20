@@ -124,13 +124,16 @@ private fun ProposalContent(
             )
         CardsInReturn(proposal)
         // The two ways out of the proposal on one line, as on the offer screen.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             state.offer?.let { offer ->
-                SecondaryPill(onClick = { onOpenOffer(offer.id) }) {
+                SecondaryPill(onClick = { onOpenOffer(offer.id) }, modifier = Modifier.weight(1f)) {
                     PillLabel(stringResource(R.string.proposal_open_offer))
                 }
             }
-            AddFriendButton(other.id, friend, addFriend)
+            AddFriendButton(other.id, friend, addFriend, Modifier.weight(1f))
         }
         Text(
             stringResource(R.string.proposal_no_stock_change),

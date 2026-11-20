@@ -45,6 +45,7 @@ import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.LocalBadge
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
@@ -480,11 +481,9 @@ private fun UnownedNote(onOpenGoals: () -> Unit) {
         )
         SecondaryPill(
             onClick = onOpenGoals,
-            modifier = Modifier.testTag(CardBinderTags.OPEN_GOALS)
+            modifier = Modifier.fillMaxWidth().testTag(CardBinderTags.OPEN_GOALS)
         ) {
-            Text(
-                text = stringResource(R.string.card_open_goals)
-            )
+            PillLabel(stringResource(R.string.card_open_goals))
         }
     }
 }

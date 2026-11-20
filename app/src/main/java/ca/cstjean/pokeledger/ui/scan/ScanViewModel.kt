@@ -35,6 +35,8 @@ class ScanViewModel @Inject constructor(
     val state: StateFlow<ScanUiState> = mutableState.asStateFlow()
 
     private var matchJob: Job? = null
+    var captureId: Long = 0
+        private set
 
     init {
         // A new visit of the scan: the photo of a previous one is never offered (another card, or another
@@ -72,6 +74,7 @@ class ScanViewModel @Inject constructor(
             return false
         }
         // A new picture: the photo of the previous one is never offered for this card.
+        captureId++
         scanPhotos.clear()
         mutableState.update { it.copy(stage = ScanStage.READING, problem = null) }
         return true
@@ -81,14 +84,14 @@ class ScanViewModel @Inject constructor(
      * The photo of the picture being read, ready to send ([photo] is null when it could not be prepared). Kept
      * in memory for the add flow; a photo that arrives after the user left the reading is dropped.
      */
-    fun onPhoto(photo: PhotoUpload?) {
-        if (mutableState.value.stage == ScanStage.PREVIEW) return
+    fun onPhoto(photo: PhotoUpload?, capture: Long = captureId) {
+        if (capture != captureId || mutableState.value.stage == ScanStage.PREVIEW) return
         scanPhotos.keep(photo)
     }
 
     /** The OCR finished: [lines] is everything it read. A result that arrives late is dropped. */
-    fun onRecognized(lines: List<OcrLine>) {
-        if (mutableState.value.stage != ScanStage.READING) return
+    fun onRecognized(lines: List<OcrLine>, capture: Long = captureId) {
+        if (capture != captureId || mutableState.value.stage != ScanStage.READING) return
         when (val reading = CardTextParser.read(lines)) {
             ScanReading.NoText -> backToPreview(ScanProblem.NO_TEXT)
             ScanReading.Unreadable -> backToPreview(ScanProblem.UNREADABLE)
@@ -97,17 +100,20 @@ class ScanViewModel @Inject constructor(
     }
 
     /** The picture or the OCR failed, or the app was interrupted while reading. */
-    fun onCaptureFailed() {
+    fun onCaptureFailed(capture: Long = captureId) {
+        if (capture != captureId) return
         if (mutableState.value.stage == ScanStage.READING) backToPreview(ScanProblem.CAPTURE_FAILED)
     }
 
     fun onCameraUnavailable() {
+        captureId++
         mutableState.update {
             it.copy(stage = ScanStage.PREVIEW, problem = ScanProblem.CAMERA_UNAVAILABLE)
         }
     }
 
     private fun backToPreview(problem: ScanProblem) {
+        captureId++
         mutableState.update { it.copy(stage = ScanStage.PREVIEW, problem = problem) }
     }
 
@@ -174,6 +180,7 @@ class ScanViewModel @Inject constructor(
 
     /** Back to the camera for another card. The permission is kept. */
     fun scanAgain() {
+        captureId++
         matchJob?.cancel()
         scanPhotos.clear()
         mutableState.update { ScanUiState(permission = it.permission, stage = ScanStage.PREVIEW) }

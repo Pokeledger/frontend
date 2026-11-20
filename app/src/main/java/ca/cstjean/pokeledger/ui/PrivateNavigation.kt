@@ -154,6 +154,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     var publicProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var friendsOpen by rememberSaveable { mutableStateOf(false) }
     var tradeVisit by rememberSaveable { mutableIntStateOf(0) }
+    var offerVisit by rememberSaveable { mutableIntStateOf(0) }
+    var pendingBinderTab by remember { mutableStateOf<MainTab?>(null) }
     // Plus › Statistiques (the import is a dialog of the Collection).
     var statisticsOpen by rememberSaveable { mutableStateOf(false) }
     var toolsVisit by rememberSaveable { mutableIntStateOf(0) }
@@ -199,7 +201,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         addOpen = true
     }
 
-    fun select(next: MainTab) {
+    fun navigate(next: MainTab) {
         // Each visit to the Scan tab starts from the camera; coming back from the addition keeps the candidates.
         if (next == MainTab.SCAN && tab != MainTab.SCAN) scanFlow++
         detailCardId = null
@@ -217,6 +219,29 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         openGoalId = null
         goalSaved = false
         tab = next
+    }
+
+    fun select(next: MainTab) {
+        if (binderId != null && binderState.isEditing) {
+            if (binderState.isSaving) return
+            if (binderState.hasChanges) {
+                pendingBinderTab = next
+                binderDetail.cancelEditing()
+                return
+            }
+            binderDetail.discardChanges()
+        }
+        navigate(next)
+    }
+
+    LaunchedEffect(binderState.isEditing, binderState.askDiscard, pendingBinderTab) {
+        val next = pendingBinderTab ?: return@LaunchedEffect
+        if (!binderState.isEditing) {
+            pendingBinderTab = null
+            navigate(next)
+        } else if (!binderState.askDiscard) {
+            pendingBinderTab = null
+        }
     }
 
     BackHandler(enabled = !addOpen && !editorOpen && detailCardId != null) { detailCardId = null }
@@ -269,7 +294,10 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     }
     fun openTradePage(offer: String? = null, proposal: String? = null, profileId: String? = null) {
         tradeVisit++
-        if (offer != null) tradeOfferId = offer
+        if (offer != null) {
+            tradeOfferId = offer
+            offerVisit = tradeVisit
+        }
         if (proposal != null) tradeProposalId = proposal
         if (profileId != null) publicProfileId = profileId
     }
@@ -429,7 +457,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                             newOfferOpen,
                             publicProfileId,
                             tradeVisit,
-                            session
+                            session,
+                            offerVisit = offerVisit
                         ),
                         trades = trades,
                         addFriend = addFriend,

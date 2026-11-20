@@ -79,6 +79,18 @@ après l'ouverture d'un autre classeur; les listes Social reprennent la page ré
 lors d'un changement de critères; la recherche d'ajout bloque sa pagination dès la saisie et écarte les réponses
 d'une recherche précédente. Le recadrage des photos applique aussi les orientations EXIF avec miroir.
 
+Seconde revue : Amis et demandes reprennent aussi la page échouée, y compris après un rafraîchissement. La barre
+du bas demande confirmation avant d'abandonner un placement modifié et bloque la sortie pendant son enregistrement.
+Consulter le profil du propriétaire d'une offre conserve le brouillon de proposition (quantité et cartes choisies).
+Les callbacks OCR et photo portent un identifiant de capture pour écarter ceux d'un scan interrompu. Les actions
+« Voir l'offre » et « Ajouter en ami » se partagent toute la largeur de la ligne; « Voir mes objectifs » occupe toute
+la largeur de la fiche, avec des libellés centrés.
+
+Validation de cette seconde série : 1 404 tests recensés, aucun échec, 2 tests HTTP réels ignorés sans URL explicite;
+ktlint, detekt, Android Lint et seuils Kover réussis. Les parcours JVM couvrent le refus puis la confirmation
+d'abandon d'un placement par la barre du bas et le brouillon conservé après consultation d'un profil. Les trois
+boutons demandés ont été vérifiés visuellement sur le Galaxy avec l'APK debug réel réinstallé.
+
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
 photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy

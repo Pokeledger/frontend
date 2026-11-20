@@ -16,7 +16,8 @@ data class TradesTabState(
     val newOfferOpen: Boolean,
     val profileId: String?,
     val visit: Int,
-    val session: String
+    val session: String,
+    val offerVisit: Int = visit
 )
 
 data class TradesTabCallbacks(
@@ -56,7 +57,11 @@ fun TradesTab(
             })
         }
 
-        state.offerId != null -> OfferTab(state, addFriend, callbacks)
+        state.offerId != null -> OfferTab(
+            state.copy(visit = state.offerVisit),
+            addFriend,
+            callbacks
+        )
 
         state.proposalId != null -> {
             val viewModel =

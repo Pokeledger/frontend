@@ -242,15 +242,22 @@ fun QuantityField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
 }
 
 @Composable
-fun AddFriendButton(profileId: String, state: AddFriendUiState, viewModel: AddFriendViewModel) {
+fun AddFriendButton(
+    profileId: String,
+    state: AddFriendUiState,
+    viewModel: AddFriendViewModel,
+    modifier: Modifier = Modifier
+) {
     val sent = profileId in state.sentTo
-    Column {
+    Column(modifier) {
         SecondaryPill(
             onClick = { viewModel.send(profileId) },
             enabled = !sent && state.busyFor == null,
-            modifier = Modifier.testTag(TradeTags.ADD_FRIEND)
+            modifier = Modifier.fillMaxWidth().testTag(TradeTags.ADD_FRIEND)
         ) {
-            Text(stringResource(if (sent) R.string.friends_request_sent else R.string.friends_add))
+            PillLabel(
+                stringResource(if (sent) R.string.friends_request_sent else R.string.friends_add)
+            )
         }
         if (state.busyFor == null) ProblemBanner(state.problem)
     }
