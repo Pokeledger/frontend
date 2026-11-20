@@ -27,12 +27,14 @@ data class TradeList<T>(
     val total: Int = 0,
     val pageSize: Int = 0,
     val isLoading: Boolean = false,
-    val problem: TradeProblem? = null
+    val problem: TradeProblem? = null,
+    val requestedPage: Int? = null
 ) {
     val isLoaded: Boolean get() = page > 0
     val hasMore: Boolean get() = isLoaded && page.toLong() * pageSize < total
 
-    fun loading() = copy(isLoading = true, problem = null)
+    fun loading(requestedPage: Int = page + 1) =
+        copy(isLoading = true, problem = null, requestedPage = requestedPage)
 
     /** Page 1 replaces the list (criteria changed, refresh); a later page is appended without repeating an id. */
     fun with(result: TradeResult<TradePage<T>>, idOf: (T) -> String): TradeList<T> = when (result) {

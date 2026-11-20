@@ -88,12 +88,14 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     val state: StateFlow<BinderDetailUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var visit = 0
 
     /** Shows binder [id]; called each time the screen is shown, so a return from a card reads it again. */
     fun open(id: String) {
         if (mutableState.value.binderId !=
             id
         ) {
+            visit++
             mutableState.value = BinderDetailUiState(binderId = id)
         }
         if (!mutableState.value.isEditing) load()
@@ -203,16 +205,17 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
             return
         }
         mutableState.update { it.copy(isSaving = true, orderError = null) }
+        val ticket = visit
         viewModelScope.launch {
-            when (
-                val result = repository.reorder(
-                    id,
-                    current.draft.map {
-                        it.id
-                    },
-                    current.revision
-                )
-            ) {
+            val result = repository.reorder(
+                id,
+                current.draft.map {
+                    it.id
+                },
+                current.revision
+            )
+            if (ticket != visit) return@launch
+            when (result) {
                 is ReorderResult.Saved -> mutableState.update {
                     it.withBinder(result.binder).copy(
                         isEditing = false,
@@ -283,8 +286,11 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
         val entry = current.pendingRemove ?: return
         if (current.isRemoving) return
         mutableState.update { it.copy(isRemoving = true, removeFailure = null) }
+        val ticket = visit
         viewModelScope.launch {
-            when (val result = repository.remove(id, entry.possession.id, current.revision)) {
+            val result = repository.remove(id, entry.possession.id, current.revision)
+            if (ticket != visit) return@launch
+            when (result) {
                 // Already out counts as removed. A conflict removed nothing: the binder changed
                 // meanwhile, and its current version is read and shown. Either way it is read again.
                 RemoveFromBinderResult.Removed,

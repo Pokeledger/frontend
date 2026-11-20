@@ -39,6 +39,31 @@ class PhotoCropTest {
     }
 
     @Test
+    fun exifOrientationsPreserveTheCorrectPixelOrder() {
+        val source = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
+        val colors =
+            intArrayOf(Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW, Color.CYAN, Color.MAGENTA)
+        source.setPixels(colors, 0, 2, 0, 0, 2, 3)
+        val expected = listOf(
+            listOf(0, 1, 2, 3, 4, 5),
+            listOf(1, 0, 3, 2, 5, 4),
+            listOf(5, 4, 3, 2, 1, 0),
+            listOf(4, 5, 2, 3, 0, 1),
+            listOf(0, 2, 4, 1, 3, 5),
+            listOf(4, 2, 0, 5, 3, 1),
+            listOf(5, 3, 1, 4, 2, 0),
+            listOf(1, 3, 5, 0, 2, 4)
+        )
+        expected.forEachIndexed { index, order ->
+            val result = PhotoReader.orient(source, index + 1)
+            assertEquals(if (index < 4) 2 else 3, result.width)
+            val pixels = IntArray(6)
+            result.getPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+            assertEquals(order.map { colors[it] }, pixels.toList())
+        }
+    }
+
+    @Test
     fun theCrop_keepsTheCardRatio_andReachesBothImageEdges() {
         val source = bitmap()
         val left = PhotoCrop(2f, 0f, 0f).apply(source)

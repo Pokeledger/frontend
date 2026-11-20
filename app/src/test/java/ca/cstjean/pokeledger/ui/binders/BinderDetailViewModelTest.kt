@@ -40,6 +40,43 @@ class BinderDetailViewModelTest {
 
     private fun ids(entries: List<BinderEntry>) = entries.map { it.id }
 
+    @Test
+    fun aLateSaveCannotReplaceAnotherBinder() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdReorder()
+        viewModel.startEditing()
+        viewModel.move(0, 2)
+        viewModel.saveOrder()
+        advanceUntilIdle()
+        val other = binder(id = "b2", name = "Autre", entries = listOf(entry("other")))
+        repository.getResult = BinderResult.Success(other)
+        viewModel.open("b2")
+        advanceUntilIdle()
+        repository.answerReorder(ReorderResult.Saved(binder()))
+        advanceUntilIdle()
+        assertEquals("b2", viewModel.state.value.binderId)
+        assertEquals("Autre", viewModel.state.value.name)
+        assertEquals(other.entries, viewModel.state.value.entries)
+        assertNull(viewModel.state.value.notice)
+    }
+
+    @Test
+    fun aLateRemovalCannotReloadAnotherBinder() = runTest(dispatcher) {
+        val viewModel = loaded()
+        repository.holdRemove()
+        viewModel.askRemove(viewModel.state.value.entries.first())
+        viewModel.confirmRemove()
+        advanceUntilIdle()
+        repository.getResult = BinderResult.Success(binder(id = "b2"))
+        viewModel.open("b2")
+        advanceUntilIdle()
+        val reads = repository.getCalls.size
+        repository.answerRemove(RemoveFromBinderResult.Removed)
+        advanceUntilIdle()
+        assertEquals(reads, repository.getCalls.size)
+        assertNull(viewModel.state.value.notice)
+    }
+
     private fun TestScope.loaded(): BinderDetailViewModel = BinderDetailViewModel(repository).also {
         it.open("b1")
         advanceUntilIdle()

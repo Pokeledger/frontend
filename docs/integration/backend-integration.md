@@ -31,6 +31,15 @@ et `photoUrlOf`, `SocialRepositoryImpl` (photos partagées), `BindersModule`, `g
 
 ### Écarts backend v0.2.0-preview à suivre
 
+**Demande de classement du scan (PO, 20 novembre 2026)** : pour `GET /catalog/cards/match`, nous souhaitons
+que le backend croise le **nom lu et le numéro de collection lu** pour trier les candidats et placer la carte la
+plus probable en premier. Il s'agit du numéro imprimé de la carte (par exemple `025/165`), pas du numéro Pokédex.
+Une concordance sur les deux critères doit passer avant une concordance sur un seul; les lectures partielles ou
+imparfaites doivent encore permettre des suggestions, avec un classement moins favorable. Les zéros initiaux
+ne doivent pas pénaliser une correspondance (`025` et `25`). Le but est de se rapprocher autant que possible de
+la bonne impression de la carte, sans présenter un candidat comme certain ni supprimer la confirmation de
+l'utilisateur. Demande à vérifier avec le backend : ce paragraphe ne certifie pas que ce classement est déjà livré.
+
 Chaque point demande une modification backend; les adaptations Android correspondantes sont à retirer une fois corrigé.
 
 1. **Classeurs** : `POST`/`PUT /binders` et `POST`/`DELETE /binders/{id}/items` ignorent `expectedRevision` (un
@@ -64,6 +73,11 @@ Chaque point demande une modification backend; les adaptations Android correspon
     `verify` ».
 
 ### Parcours sur téléphone — 19 novembre 2026
+
+Corrections de la revue statique du 20 novembre : les réponses de sauvegarde/retrait d'un classeur sont ignorées
+après l'ouverture d'un autre classeur; les listes Social reprennent la page réellement échouée et repartent à zéro
+lors d'un changement de critères; la recherche d'ajout bloque sa pagination dès la saisie et écarte les réponses
+d'une recherche précédente. Le recadrage des photos applique aussi les orientations EXIF avec miroir.
 
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,

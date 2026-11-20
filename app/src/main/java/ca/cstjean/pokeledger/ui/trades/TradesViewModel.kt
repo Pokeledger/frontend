@@ -46,6 +46,8 @@ class TradesViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(TradesUiState())
     val state: StateFlow<TradesUiState> = mutableState.asStateFlow()
     private var offersJob: Job? = null
+    private var mineJob: Job? = null
+    private var proposalsJob: Job? = null
 
     /** Reads the section shown again, from its first page. */
     fun open() {
@@ -66,17 +68,17 @@ class TradesViewModel @Inject constructor(
     }
 
     fun changeQuery(value: String) {
-        mutableState.update { it.copy(query = value) }
+        mutableState.update { it.copy(query = value, offers = TradeList()) }
         load(TradesSection.OFFERS, page = 1)
     }
 
     fun toggleWishlist() {
-        mutableState.update { it.copy(wishlistOnly = !it.wishlistOnly) }
+        mutableState.update { it.copy(wishlistOnly = !it.wishlistOnly, offers = TradeList()) }
         load(TradesSection.OFFERS, page = 1)
     }
 
     fun changeDirection(direction: Direction) {
-        mutableState.update { it.copy(direction = direction) }
+        mutableState.update { it.copy(direction = direction, proposals = TradeList()) }
         load(TradesSection.PROPOSALS, page = 1)
     }
 
@@ -87,7 +89,7 @@ class TradesViewModel @Inject constructor(
             TradesSection.MINE -> current.mine
             TradesSection.PROPOSALS -> current.proposals
         }
-        if (!list.isLoading) load(current.section, page = list.page + 1)
+        if (!list.isLoading) load(current.section, page = list.requestedPage ?: (list.page + 1))
     }
 
     private fun load(section: TradesSection, page: Int) {
@@ -102,7 +104,7 @@ class TradesViewModel @Inject constructor(
     private fun loadOffers(page: Int) {
         offersJob?.cancel()
         offersJob = viewModelScope.launch {
-            mutableState.update { it.copy(offers = it.offers.loading()) }
+            mutableState.update { it.copy(offers = it.offers.loading(page)) }
             val current = mutableState.value
             val query = OfferQuery(
                 name = current.query.trim().ifEmpty { null },
@@ -113,32 +115,38 @@ class TradesViewModel @Inject constructor(
         }
     }
 
-    private fun loadMine(page: Int) = viewModelScope.launch {
-        mutableState.update { it.copy(mine = it.mine.loading()) }
-        val me = mutableState.value.myProfileId ?: when (val result = profiles.load()) {
-            is ProfileLoadResult.Success -> result.profile.id.also { id ->
-                mutableState.update { it.copy(myProfileId = id) }
+    private fun loadMine(page: Int) {
+        mineJob?.cancel()
+        mineJob = viewModelScope.launch {
+            mutableState.update { it.copy(mine = it.mine.loading(page)) }
+            val me = mutableState.value.myProfileId ?: when (val result = profiles.load()) {
+                is ProfileLoadResult.Success -> result.profile.id.also { id ->
+                    mutableState.update { it.copy(myProfileId = id) }
+                }
+
+                ProfileLoadResult.NetworkError -> return@launch failMine(RequestFailure.NETWORK)
+
+                ProfileLoadResult.SessionExpired -> return@launch failMine(
+                    RequestFailure.SESSION_EXPIRED
+                )
+
+                ProfileLoadResult.ServerError -> return@launch failMine(RequestFailure.SERVER)
             }
-
-            ProfileLoadResult.NetworkError -> return@launch failMine(RequestFailure.NETWORK)
-
-            ProfileLoadResult.SessionExpired -> return@launch failMine(
-                RequestFailure.SESSION_EXPIRED
-            )
-
-            ProfileLoadResult.ServerError -> return@launch failMine(RequestFailure.SERVER)
+            val result = trades.offers(OfferQuery(ownerId = me), page)
+            mutableState.update { it.copy(mine = it.mine.with(result) { offer -> offer.id }) }
         }
-        val result = trades.offers(OfferQuery(ownerId = me), page)
-        mutableState.update { it.copy(mine = it.mine.with(result) { offer -> offer.id }) }
     }
 
-    private fun loadProposals(page: Int) = viewModelScope.launch {
-        mutableState.update { it.copy(proposals = it.proposals.loading()) }
-        val direction = mutableState.value.direction
-        val result = trades.proposals(direction, status = null, page = page)
-        if (mutableState.value.direction == direction) {
-            mutableState.update {
-                it.copy(proposals = it.proposals.with(result) { proposal -> proposal.id })
+    private fun loadProposals(page: Int) {
+        proposalsJob?.cancel()
+        proposalsJob = viewModelScope.launch {
+            mutableState.update { it.copy(proposals = it.proposals.loading(page)) }
+            val direction = mutableState.value.direction
+            val result = trades.proposals(direction, status = null, page = page)
+            if (mutableState.value.direction == direction) {
+                mutableState.update {
+                    it.copy(proposals = it.proposals.with(result) { proposal -> proposal.id })
+                }
             }
         }
     }
