@@ -27,6 +27,7 @@ data class NewOfferUiState(
     val total: Int = 0,
     val isLoading: Boolean = false,
     val loadFailure: RequestFailure? = null,
+    val requestedPage: Int? = null,
     val chosen: Possession? = null,
     val quantity: String = "1",
     val isPublishing: Boolean = false,
@@ -57,19 +58,23 @@ class NewOfferViewModel @Inject constructor(
     }
 
     fun changeQuery(value: String) {
-        mutableState.update { it.copy(query = value) }
+        mutableState.update {
+            it.copy(query = value, possessions = emptyList(), page = 0, total = 0)
+        }
         load(page = 1)
     }
 
     fun loadMore() {
         val current = mutableState.value
-        if (!current.isLoading) load(current.page + 1)
+        if (!current.isLoading) load(current.requestedPage ?: (current.page + 1))
     }
 
     private fun load(page: Int) {
         job?.cancel()
+        mutableState.update {
+            it.copy(isLoading = true, loadFailure = null, requestedPage = page)
+        }
         job = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, loadFailure = null) }
             val filter = InventoryFilter(text = mutableState.value.query)
             when (val result = inventory.list(page, filter, PAGE_SIZE)) {
                 is InventoryResult.Success -> mutableState.update { current ->
@@ -84,7 +89,8 @@ class NewOfferViewModel @Inject constructor(
                         },
                         page = read.page,
                         total = read.total,
-                        isLoading = false
+                        isLoading = false,
+                        requestedPage = null
                     )
                 }
 

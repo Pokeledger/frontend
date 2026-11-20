@@ -382,6 +382,24 @@ private fun LazyListScope.setList(state: CatalogueUiState, actions: CatalogueAct
         }
 
         else -> {
+            if (state.setsLoading) {
+                item(key = "sets-refreshing") {
+                    LoadingLine(
+                        stringResource(R.string.catalogue_sets_loading),
+                        CatalogueTags.SETS_LOADING
+                    )
+                }
+            }
+            if (failure != null) {
+                item(key = "sets-failure") {
+                    FailureWithRetry(
+                        failure,
+                        actions.onRetrySets,
+                        CatalogueTags.SETS_ERROR,
+                        CatalogueTags.SETS_RETRY
+                    )
+                }
+            }
             item(key = "sets-hint") {
                 Text(
                     text = stringResource(R.string.catalogue_sets_hint),

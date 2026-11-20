@@ -1,9 +1,16 @@
 package ca.cstjean.pokeledger.ui.trades
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.PagedResult
@@ -51,6 +58,25 @@ class TradeFlowsTest {
     private fun act(action: () -> Unit) {
         compose.runOnIdle(action)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun publishingANewOfferRemainsReachableInAShortWindow() {
+        val inventory = FakeInventoryRepository()
+        val chosen = Possession("stock", card(), Finish.HOLO, 3)
+        val vm = NewOfferViewModel(inventory, api)
+        vm.choose(chosen)
+        var published: String? = null
+        show {
+            Box(Modifier.height(220.dp)) {
+                NewOfferRoute(vm, {}, { published = it })
+            }
+        }
+        compose.onNodeWithTag(
+            TradeTags.PUBLISH
+        ).performScrollTo().assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals("offer", published)
     }
 
     @Test

@@ -107,6 +107,19 @@ d'une secrète, les statistiques après panne, l'identité indisponible puis rel
 retrait et la fermeture des statistiques par la barre du bas. Aucun nouveau contrôle sur téléphone ou serveur réel
 pour cette série. Preuves locales : `build/review-fixes-targeted.log` et `build/review-fixes-full.log`.
 
+Quatrième revue : la recherche de possession pour une nouvelle offre efface les résultats et la pagination
+précédents dès le changement du texte; une reprise demande la page réellement échouée. Le formulaire de
+publication défile pour garder ses commandes accessibles dans une fenêtre courte. Le catalogue garde les
+extensions déjà lues pendant un changement de tri, avec un indicateur de chargement, puis affiche l'erreur et
+« Réessayer » si la lecture échoue; la reprise utilise le tri choisi. Aucun changement backend.
+
+Validation : 22 tests ciblés réussis, puis suite complète de 1 411 tests recensés (1 409 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Le test de publication exerce une fenêtre de 220 dp de haut
+et atteint le bouton par défilement; les autres scénarios vérifient la page 1 après une recherche échouée et
+la reprise du tri avec les anciennes extensions conservées. Aucun nouveau contrôle sur téléphone ou serveur réel.
+Preuves locales : `build/review-fourth-targeted.log` et `build/review-fourth-full.log`.
+
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
 photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy
