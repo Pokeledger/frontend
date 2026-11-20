@@ -1,0 +1,47 @@
+# Versions de PokeLedger Android
+
+## 0.3.0 — 20 novembre 2026
+
+Version préparée depuis `develop` pour intégration dans `main`.
+
+### Nouveautés
+
+- Branchement de toutes les fonctionnalités debug aux services Auth et Core v0.2.0-preview, avec interrupteurs de simulation indépendants conservés pour les tests.
+- Catalogue, extensions, Pokémon, rayons et résumés lus depuis les routes dédiées du backend; classeurs v2 avec couleurs, tris et enregistrement atomique du placement.
+- Profil et avatar, amis, offres, propositions et contact; import CSV avec aperçu, statistiques et estimation de valeur lorsque les prix sont disponibles.
+- Application en français et en anglais, choix de la langue et des neuf thèmes Eeveelutions gardés sur le téléphone.
+- Toutes les cartes secrètes incluses automatiquement dans les objectifs d’extension, affichées séparément et exclues du pourcentage principal.
+- Corrections de pagination, réponses tardives, conservation des brouillons, erreurs de chargement, connexions inactives et orientations des photos; actions centrées et boutons adaptés à la largeur disponible.
+
+### Limites de cette version
+
+Les adaptations et écarts backend restent détaillés dans [le bilan d’intégration](docs/integration/backend-integration.md), notamment les révisions des classeurs, le total imprimé, les numéros de collection, les URL de photos, le SMTP et les prix. Le classement du scan par nom et numéro est une demande à vérifier côté backend.
+
+Pour les anciens objectifs, les secrètes supplémentaires sont complétées en lecture côté Android et persistées au prochain enregistrement explicite. Aucune modification backend n’accompagne cette release.
+
+Les URL HTTPS de production ne sont pas encore configurées : cette release du code ne publie aucun APK signé de production. Les garde-fous du build release restent actifs. Le scan complet d’une vraie carte et les autres limites de validation sont consignés dans le bilan d’intégration.
+
+## 0.2.0 — 13 novembre 2026
+
+Version issue de `develop`, préparée pour la troisième rencontre client.
+
+### Nouveautés
+
+- Inventaire et doubles par carte et finition, recherche, filtres et rafraîchissement conservant les données affichées.
+- Modification et retrait des possessions; classeurs virtuels, association à plusieurs classeurs et placement accessible.
+- Scan CameraX et lecture ML Kit, choix d’une correspondance puis confirmation explicite de la finition et de la quantité.
+- Progression des objectifs et cartes manquantes, améliorations du défilement et du retour Android.
+- Badges et reflets des finitions, photos des exemplaires, navigation du catalogue par extension et nouvelle icône.
+- Historique filtrable, export CSV et parcours de récupération du mot de passe.
+- Branchement du debug normal aux services Auth, catalogue, inventaire et classeurs de la version backend main/v0.1.0; lectures et caches optimisés.
+- Amélioration de la compilation et des caches de la CI Android, sans retrait des contrôles ni modification de l’étape Claude review.
+
+### Limites de cette version
+
+Les objectifs/progressions, l’historique, les correspondances du scan, l’export et la récupération restent simulés en debug. Les photos et la couverture sont locales au téléphone. Les mesures de recherche de candidats n’incluent pas la capture, l’OCR ni le rendu; le délai complet du scan reste à mesurer.
+
+L’application est livrée en français; les traductions anglaises restent préparées mais exclues de l’APK. Le debug local exige les serveurs démarrés et les relais USB décrits dans [backend-integration.md](backend-integration.md).
+
+Cette version du code ne constitue pas un APK de production distribué : les URL HTTPS de production ne sont pas encore configurées. Les garde-fous du build release restent actifs et aucun APK signé de production n’est publié.
+
+Voir [backend-integration.md](backend-integration.md) pour la matrice réel/simulé et les preuves de validation, et [ci-performance.md](ci-performance.md) pour les mesures et limites de la CI.
