@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -175,6 +178,24 @@ private fun OfferContent(
                 BusyLabel(stringResource(R.string.offer_propose), busy = state.isBusy)
             }
         }
+        OfferFeedback(state)
+    }
+}
+
+/**
+ * The answer to the last action, under its button. The button sits at the bottom of a long screen: the answer is
+ * brought into view, otherwise it stayed under the bottom bar and the user saw nothing happen (seen on the phone).
+ */
+@Composable
+private fun OfferFeedback(state: OfferUiState) {
+    val feedback = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.outcome, state.actionProblem) {
+        if (state.outcome != null || state.actionProblem != null) feedback.bringIntoView()
+    }
+    Column(
+        modifier = Modifier.bringIntoViewRequester(feedback),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         ProblemBanner(state.actionProblem)
         state.outcome?.let {
             Text(

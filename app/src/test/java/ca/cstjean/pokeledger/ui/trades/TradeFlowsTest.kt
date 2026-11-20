@@ -16,6 +16,7 @@ import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.profile.PublicProfileResult
 import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.OfferQuery
+import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
@@ -242,6 +243,8 @@ class TradeFlowsTest {
             vm.withdraw()
         }
         assertEquals(OfferOutcome.WITHDRAWN, vm.state.value.outcome)
+        // The status shown follows the withdrawal (seen "Active" under "Offer withdrawn" on the phone).
+        assertEquals(OfferStatus.WITHDRAWN, vm.state.value.offer?.status)
     }
 
     @Test fun acceptedProposalShowsContactAndCancellationRemovesIt() {

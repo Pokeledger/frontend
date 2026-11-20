@@ -52,6 +52,53 @@ Chaque point demande une modification backend; les adaptations Android correspon
 7. **Catalogue partiel** : les dix extensions refusées (`incomplete_set`) restent à corriger dans catalog-sync.
 8. **Sans route** : échange physique terminé (N3.10), suppression de compte (A5), préférences thème/langue sur le
    compte, marqueur `scanned` (N4.3, non envoyé par Android).
+9. **`GET /binders?cardId=`** ne renvoie que les classeurs qui contiennent déjà la carte; le contrat les liste tous,
+   avec `possessionIds` limité à la carte. Android fait deux lectures et les fusionne (sans cela, « Ajouter à un
+   classeur » disait « Aucun classeur »).
+10. **Tri Lignée** : le nom de base retire les suffixes (`V`, `VMAX`, `ex`…); « Eevee VMAX » évolue de « Eevee V »
+    devient donc « eevee → eevee », une boucle, et toute la lignée d’Évoli (et des autres espèces dans ce cas, 305
+    cartes en base) est classée « inconnue » (`coverage.known = 0` pour Eevee + Vaporeon). Ignorer les arêtes d’une
+    espèce vers elle-même dans `lineageKeys` (`src/binders/binder-view.ts`).
+11. **Prix** : `POST /catalog/verify` d’une carte déjà présente répond `found` sans interroger Cardex, donc sans écrire
+    `catalog.card_prices`; seule une synchro les écrit. Le CHANGELOG annonce une écriture « par la synchro et par
+    `verify` ».
+
+### Parcours sur téléphone — 19 novembre 2026
+
+Galaxy S25 Ultra (SM-S938W, Android 17), APK debug de cette branche, pile isolée v0.2.0 par `adb reverse`, deux
+comptes de test neufs (A et B) plus un compte existant migré depuis la base v0.1.0. Parcouru en français et en anglais :
+connexion refusée, mot de passe oublié (demande 202, code refusé `INVALID_CODE`), inscription et connexion
+automatique, catalogue (extensions datées, recherche, filtres Finition et Pokémon), fiche, ajout cumulatif, photo
+(galerie, recadrage, envoi, affichage privé), couverture, modification avec fusion de finitions, retrait confirmé qui
+nomme le classeur, Doubles, classeur (création en couleur, ajout, une entrée par carte, tris, glisser puis
+enregistrement atomique, renommage/couleur, suppression), objectif d’extension (progression du serveur, cibles par
+numéro, suppression), export et import CSV (aperçu, confirmation, une ligne d’historique), historique, statistiques,
+valeur (sans prix), profil (visibilité, message de contact, avatar), recherche par pseudo, demande d’ami acceptée, offre
+visible par l’ami, proposition, acceptation et contact, retrait de l’offre, scan (lecture sans carte : message propre).
+
+Défauts trouvés et corrigés dans la branche :
+
+- **Écritures après une pause** : « Impossible de joindre le serveur » sur la connexion après une déconnexion, et sur un
+  ajout. Node ferme une connexion inactive après 5 s, OkHttp la gardait 5 min et les écritures ne sont jamais rejouées.
+  Le pool garde désormais les connexions inactives 4 s au plus (`NetworkModule`); reproduit 3 fois sur 3 avant, 0 sur 3
+  après.
+- « Ajouter à un classeur » sans aucun classeur proposé (écart 9).
+- Total imprimé de Core affiché hors du catalogue (« 51/64 » dans une offre) : ignoré dans `CatalogMappers` dès que le
+  catalogue est réel.
+- Confirmation « Proposition envoyée » cachée sous la barre du bas : le retour d’une action d’offre est ramené à l’écran.
+- Offre retirée encore affichée « Active » : l’état suit la réponse de Core.
+- Pluriels : statistiques par rareté, aperçu et bilan d’import, confirmation de retrait d’un seul exemplaire.
+- Rareté non traduite dans l’écran d’ajout; texte d’inventaire vide qui proposait une saisie « à la main » (retirée par
+  la PO); consigne de placement qui parlait encore de la poignée ≡ retirée.
+
+Après ces corrections : suite JVM en mode CI **1 395 tests, aucun échec**, deux tests ignorés (les tests réels sans
+URL), `koverVerifyDebug`, `lintDebug`, `ktlintCheck`, `detekt` réussis; les deux tests réels réussissent contre la pile
+isolée (après redémarrage du seul conteneur Auth, dont la limite de 10 inscriptions par heure et par IP était atteinte).
+
+Non vérifié : scan d’une vraie carte (OCR et correspondances), prix réels, avatar envoyé depuis la caméra, refus ou
+annulation d’une proposition, conflit de révision provoqué depuis deux téléphones.
+Améliorations possibles, non faites : la puce Pokémon affiche « #133 » alors que `GET /pokemon` fournit le nom; la fiche
+d’une offre propose « Ajouter en ami » même entre amis (le refus est expliqué).
 
 ### Vérifications du 19 novembre 2026
 

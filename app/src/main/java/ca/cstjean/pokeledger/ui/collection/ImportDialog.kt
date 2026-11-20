@@ -104,13 +104,7 @@ private fun ImportContent(state: ImportUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
             result != null -> Text(
-                stringResource(
-                    R.string.import_done,
-                    result.copiesAdded,
-                    result.cardsCreated,
-                    result.cardsUpdated,
-                    result.unrecognized
-                ),
+                importDoneText(result),
                 modifier = Modifier.testTag(ImportTags.RESULT)
             )
 
@@ -122,13 +116,7 @@ private fun ImportContent(state: ImportUiState) {
                     )
                 }
                 Text(
-                    stringResource(
-                        R.string.import_summary,
-                        preview.summary.validRows,
-                        preview.summary.copiesToAdd,
-                        preview.summary.unrecognized,
-                        preview.summary.invalidRows
-                    ),
+                    importPreviewText(preview.summary),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.testTag(ImportTags.SUMMARY)
                 )

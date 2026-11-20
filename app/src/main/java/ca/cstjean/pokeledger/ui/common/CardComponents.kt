@@ -43,7 +43,8 @@ fun CardSummary(card: CatalogCard, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        val details = listOfNotNull(card.collectorNumber, card.setName, card.rarity)
+        val details =
+            listOfNotNull(card.collectorNumber, card.setName, card.rarity?.let { rarityLabel(it) })
         if (details.isNotEmpty()) {
             Text(
                 text = details.joinToString(" · "),

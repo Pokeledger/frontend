@@ -97,7 +97,17 @@ interface CoreBinderRoutes {
 class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server: MockServer) :
     BindersApi {
     override suspend fun listBinders(cardId: String?, name: String?): Response<BinderListDto> =
-        scopedResponse { remote.list(cardId, name).requiredBody() }
+        scopedResponse {
+            val all = remote.list(null, name).requiredBody()
+            if (cardId == null) return@scopedResponse all
+            // With `cardId`, Core lists only the binders that already hold the card; the contract lists them
+            // all, with `possessionIds` limited to that card.
+            val holding = remote.list(cardId, name).requiredBody().items
+                .associate { it.id to it.possessionIds }
+            BinderListDto(
+                all.items.map { it.copy(possessionIds = holding[it.id].orEmpty()) }
+            )
+        }
 
     override suspend fun getBinder(id: String, sort: String): Response<BinderDto> =
         scopedResponse { detail(id, sort) }

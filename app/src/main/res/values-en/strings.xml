@@ -239,7 +239,7 @@
     <string name="binder_sort_pokedex">Pokédex no.</string>
     <string name="binder_lineage_coverage">Evolution line known for %1$d card(s) out of %2$d. The others are sorted by number: no evolution is assumed without data.</string>
     <string name="binder_edit_placement">Edit placement</string>
-    <string name="binder_edit_hint">Drag a card by its ≡ handle to place it where you want, then save.</string>
+    <string name="binder_edit_hint">Touch a card and drag it where you want, then save.</string>
     <string name="binder_save_order">Save placement</string>
     <string name="binder_saving">Saving…</string>
     <string name="binder_move_up">Move the card up</string>
@@ -275,7 +275,7 @@
     <string name="inventory_set_empty_message">You no longer own a card of this extension.</string>
     <string name="inventory_loading">Loading your inventory…</string>
     <string name="inventory_empty_title">Your inventory is empty</string>
-    <string name="inventory_empty_message">Add your first card from the catalog, or enter one by hand.</string>
+    <string name="inventory_empty_message">Add your first card from the catalog or the scan.</string>
     <string name="inventory_no_match_title">No cards</string>
     <string name="inventory_no_match_message">No card in your collection matches these filters.</string>
     <string name="inventory_clear_filters">Clear filters</string>
@@ -288,7 +288,10 @@
     <string name="inventory_merge_hint">If you already own the selected finish, the entered quantity is added to that finish.</string>
     <string name="inventory_remove">Remove</string>
     <string name="inventory_remove_title">Remove this item?</string>
-    <string name="inventory_remove_message">Remove all %1$d copies of %2$s (%3$s) from your inventory? To keep some copies, cancel and edit the quantity.</string>
+    <plurals name="inventory_remove_message">
+        <item quantity="one">Remove %1$d copy of %2$s (%3$s) from your inventory?</item>
+        <item quantity="other">Remove all %1$d copies of %2$s (%3$s) from your inventory? To keep some copies, cancel and edit the quantity.</item>
+    </plurals>
     <string name="inventory_finish_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: choosing the card. -->
@@ -769,11 +772,27 @@
     <string name="import_choose_other">Choose another file</string>
     <string name="import_file">File: %1$s</string>
     <string name="import_previewing">Reading the file…</string>
-    <string name="import_summary">%1$d lines recognized (%2$d copies to add) · %3$d not recognized · %4$d invalid</string>
+    <string name="import_summary">%1$s (%2$s) · %3$s · %4$s</string>
+    <plurals name="import_rows_recognized">
+        <item quantity="one">%1$d line recognized</item>
+        <item quantity="other">%1$d lines recognized</item>
+    </plurals>
+    <plurals name="import_copies_to_add">
+        <item quantity="one">%1$d copy to add</item>
+        <item quantity="other">%1$d copies to add</item>
+    </plurals>
+    <plurals name="import_rows_unrecognized">
+        <item quantity="one">%1$d not recognized</item>
+        <item quantity="other">%1$d not recognized</item>
+    </plurals>
+    <plurals name="import_rows_invalid">
+        <item quantity="one">%1$d invalid</item>
+        <item quantity="other">%1$d invalid</item>
+    </plurals>
     <string name="import_cumulative">The import adds copies to your inventory; it neither replaces nor removes anything. Refused lines are ignored.</string>
     <string name="import_confirm">Confirm import</string>
     <string name="import_confirming">Importing…</string>
-    <string name="import_done">Import done: %1$d copies added, %2$d new cards, %3$d completed, %4$d lines ignored. It shows once in the history.</string>
+    <string name="import_done">Import done: %1$s, %2$s, %3$s, %4$s. It shows once in the history.</string>
     <string name="import_preview_again">Preview again</string>
     <string name="import_line">Line %1$d</string>
     <string name="import_row_change">+%1$d: %2$d → %3$d</string>
@@ -803,7 +822,14 @@
     <string name="statistics_references">Cards and finishes</string>
     <string name="statistics_duplicates">Duplicates</string>
     <string name="statistics_by_rarity">By rarity</string>
-    <string name="statistics_rarity_line">%1$d copies · %2$d cards</string>
+    <plurals name="statistics_rarity_copies">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
+    <plurals name="statistics_rarity_cards">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
     <string name="statistics_rarity_unknown">Unknown rarity</string>
     <string name="statistics_empty">No card matches.</string>
     <string name="statistics_sets">Completion by set</string>

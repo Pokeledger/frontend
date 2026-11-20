@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -115,8 +116,9 @@ internal fun RemovalDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    stringResource(
-                        R.string.inventory_remove_message,
+                    pluralStringResource(
+                        R.plurals.inventory_remove_message,
+                        removing.quantity,
                         removing.quantity,
                         removing.card.name,
                         stringResource(finishLabel(removing.finish))

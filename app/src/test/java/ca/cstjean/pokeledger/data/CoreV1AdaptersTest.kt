@@ -11,7 +11,9 @@ import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
 import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
+import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.goals.mock.ConnectedMockGoalsApi
@@ -217,22 +219,38 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun binderListsAskTheAndroidShapeOfCore() = runTest {
+    fun binderListsKeepEveryBinderAndMarkThoseHoldingTheCard() = runTest {
+        http.enqueue(
+            200,
+            """{"items":[{"id":"7","name":"Collection","cardCount":4,"possessionIds":[],""" +
+                """"color":"#AA0000","revision":3},""" +
+                """{"id":"8","name":"Collection 2","cardCount":0,"possessionIds":[],""" +
+                """"color":null,"revision":0}]}"""
+        )
         http.enqueue(
             200,
             """{"items":[{"id":"7","name":"Collection","cardCount":4,"possessionIds":["12"],""" +
                 """"color":"#AA0000","revision":3}]}"""
         )
-        val result = binders.listBinders("c1", "Coll").body()!!.items.single()
-        assertEquals("7", result.id)
-        assertEquals(4, result.cardCount)
-        assertEquals(listOf("12"), result.possessionIds)
-        assertEquals("#AA0000", result.color)
-        assertEquals(3, result.revision)
-        val request = http.server.takeRequest()
-        assertEquals("2", request.headers["X-PokeLedger-Binders-Version"])
-        assertEquals("c1", request.url.queryParameter("cardId"))
-        assertEquals("Coll", request.url.queryParameter("name"))
+        val result = binders.listBinders("c1", "Coll").body()!!.items
+        // Core answers only the binders holding the card when `cardId` is sent.
+        assertEquals(listOf("7", "8"), result.map { it.id })
+        assertEquals(listOf("12"), result.first().possessionIds)
+        assertEquals(emptyList<String>(), result.last().possessionIds)
+        assertEquals("#AA0000", result.first().color)
+        assertEquals(3, result.first().revision)
+        val all = http.server.takeRequest()
+        assertEquals("2", all.headers["X-PokeLedger-Binders-Version"])
+        assertNull(all.url.queryParameter("cardId"))
+        assertEquals("Coll", all.url.queryParameter("name"))
+        assertEquals("c1", http.server.takeRequest().url.queryParameter("cardId"))
+    }
+
+    @Test
+    fun binderListsWithoutACardAskCoreOnce() = runTest {
+        http.enqueue(200, """{"items":[]}""")
+        assertTrue(binders.listBinders(null, null).body()!!.items.isEmpty())
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
@@ -518,6 +536,15 @@ class CoreV1AdaptersTest {
         assertEquals("0133", http.server.takeRequest().url.queryParameter("number"))
         assertEquals("133", http.server.takeRequest().url.queryParameter("number"))
         assertEquals(2, http.server.requestCount)
+    }
+
+    @Test
+    fun cardsFromEveryCoreRoute_neverShowTheSetTotalAsPrinted() {
+        // Goals, offers, friends' binders and import read cards outside these adapters (seen "51/64" on the
+        // phone): the mapper itself ignores Core's total, and keeps the simulated catalogue's.
+        val dto = http.json.decodeFromString<CatalogCardDto>(card)
+        assertEquals("133", dto.toDomain(trustPrintedTotal = false).collectorNumber)
+        assertEquals("133/165", dto.toDomain(trustPrintedTotal = true).collectorNumber)
     }
 
     @Test
