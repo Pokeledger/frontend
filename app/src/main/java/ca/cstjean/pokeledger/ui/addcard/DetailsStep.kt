@@ -78,8 +78,7 @@ internal fun DetailsStep(state: AddCardUiState, actions: AddCardActions) {
                     modifier = Modifier.testTag(AddCardTags.CHANGE_CARD)
                 ) {
                     Text(
-                        text = stringResource(R.string.add_change_card),
-                        color = MaterialTheme.colorScheme.secondary
+                        text = stringResource(R.string.add_change_card)
                     )
                 }
             }

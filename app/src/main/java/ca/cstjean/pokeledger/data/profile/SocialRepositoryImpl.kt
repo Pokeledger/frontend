@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.profile
 import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
+import ca.cstjean.pokeledger.data.inventory.photoUrlOf
 import ca.cstjean.pokeledger.data.profile.remote.SocialApi
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
@@ -59,7 +60,13 @@ class SocialRepositoryImpl @Inject constructor(
             SocialPage(
                 result.items.map {
                     requireNotNull(Finish.fromApi(it.finish))
-                    SharedEntry(it.id, requireNotNull(it.card.toDomain()), it.finish, it.photoUrl)
+                    // Core answers this photo as a path relative to its base URL.
+                    SharedEntry(
+                        it.id,
+                        requireNotNull(it.card.toDomain()),
+                        it.finish,
+                        photoUrlOf(it.photoUrl)
+                    )
                 },
                 result.page,
                 result.total

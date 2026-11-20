@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +43,8 @@ import ca.cstjean.pokeledger.domain.collection.ImportRowStatus
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import java.io.ByteArrayOutputStream
@@ -88,7 +89,7 @@ private fun ImportDialog(viewModel: ImportViewModel, onClose: () -> Unit) {
         confirmButton = { ImportMainButton(state, viewModel, onClose, onChoose = ::choose) },
         dismissButton = {
             if (state.result == null) {
-                TextButton(onClick = onClose, enabled = !busy) {
+                SecondaryPill(onClick = onClose, enabled = !busy) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
@@ -104,13 +105,7 @@ private fun ImportContent(state: ImportUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
             result != null -> Text(
-                stringResource(
-                    R.string.import_done,
-                    result.copiesAdded,
-                    result.cardsCreated,
-                    result.cardsUpdated,
-                    result.unrecognized
-                ),
+                importDoneText(result),
                 modifier = Modifier.testTag(ImportTags.RESULT)
             )
 
@@ -122,13 +117,7 @@ private fun ImportContent(state: ImportUiState) {
                     )
                 }
                 Text(
-                    stringResource(
-                        R.string.import_summary,
-                        preview.summary.validRows,
-                        preview.summary.copiesToAdd,
-                        preview.summary.unrecognized,
-                        preview.summary.invalidRows
-                    ),
+                    importPreviewText(preview.summary),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.testTag(ImportTags.SUMMARY)
                 )
@@ -306,14 +295,14 @@ private fun ImportMainButton(
     val stale = state.problem == ImportProblem.STALE || state.problem == ImportProblem.EXPIRED
     when {
         // After a partial import, only « Fermer »: the user checks the inventory before anything else.
-        state.result != null || state.problem == ImportProblem.PARTIAL -> TextButton(
+        state.result != null || state.problem == ImportProblem.PARTIAL -> SecondaryPill(
             onClick = onClose,
             modifier = Modifier.testTag(ImportTags.CLOSE_AFTER)
         ) {
             Text(stringResource(R.string.import_close))
         }
 
-        state.preview != null -> TextButton(
+        state.preview != null -> PrimaryPill(
             onClick = viewModel::confirm,
             enabled = !busy,
             modifier = Modifier.testTag(ImportTags.CONFIRM)
@@ -326,13 +315,13 @@ private fun ImportMainButton(
             )
         }
 
-        stale || state.failure != null -> TextButton(
+        stale || state.failure != null -> SecondaryPill(
             onClick = viewModel::preview,
             enabled = !busy,
             modifier = Modifier.testTag(ImportTags.PREVIEW_AGAIN)
         ) { Text(stringResource(R.string.import_preview_again)) }
 
-        else -> TextButton(
+        else -> SecondaryPill(
             onClick = onChoose,
             enabled = !busy,
             modifier = Modifier.testTag(ImportTags.CHOOSE)

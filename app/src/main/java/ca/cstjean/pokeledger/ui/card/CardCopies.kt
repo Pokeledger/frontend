@@ -17,24 +17,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.common.CardImage
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.FinishBadge
+import ca.cstjean.pokeledger.ui.common.PillLabel
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
 /** What a copy tile can do: the photo menu, the inventory choice, the edition and the removal. */
@@ -97,7 +97,7 @@ private fun CopyTile(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(8.dp)
         ) {
             CardImage(
@@ -156,7 +156,7 @@ private fun CopyTile(
                 onClick = { actions.detail.onRemove(possession) },
                 enabled = true,
                 tag = CardDetailTags.remove(possession.id),
-                color = MaterialTheme.colorScheme.error
+                danger = true
             )
         }
     }
@@ -165,8 +165,10 @@ private fun CopyTile(
 // « Dans l'inventaire »: one radio per copy; the one checked shows the card in the inventory.
 @Composable
 private fun InventoryChoice(possession: Possession, selected: Boolean, actions: CopyActions) {
+    // Centred like the rest of the tile (picture, badge, buttons).
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
             .selectable(
@@ -186,31 +188,20 @@ private fun InventoryChoice(possession: Possession, selected: Boolean, actions: 
     }
 }
 
+// A pill as wide as the tile, its label on one line (« Changer la photo » used to break in two).
 @Composable
 private fun TileButton(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean,
     tag: String,
-    color: Color = MaterialTheme.colorScheme.secondary
+    danger: Boolean = false
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().testTag(tag)
-    ) {
-        // A disabled button looks disabled: its colour is not forced over the greyed one.
-        Text(
-            text = text,
-            color = if (enabled) {
-                color
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = DISABLED_ALPHA
-                )
-            },
-            textAlign = TextAlign.Center
-        )
+    val modifier = Modifier.fillMaxWidth().testTag(tag)
+    if (danger) {
+        DangerPill(onClick = onClick, enabled = enabled, modifier = modifier) { PillLabel(text) }
+    } else {
+        SecondaryPill(onClick = onClick, enabled = enabled, modifier = modifier) { PillLabel(text) }
     }
 }
 
@@ -218,4 +209,3 @@ private const val COLUMNS = 2
 private const val TILE_SPACING = 12
 private const val NEXT_TILE_PEEK = 32
 private const val TILE_IMAGE_WIDTH = 120
-private const val DISABLED_ALPHA = 0.38f

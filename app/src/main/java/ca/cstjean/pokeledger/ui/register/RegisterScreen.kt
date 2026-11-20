@@ -58,6 +58,7 @@ import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 object RegisterTags {
@@ -206,12 +207,9 @@ private fun RegisterForm(state: RegisterUiState, actions: RegisterActions) {
     PasswordFields(state, actions)
     state.failure?.let { FailureMessage(it) }
     SubmitButton(isSubmitting = state.isSubmitting, onSubmit = actions.onSubmit)
-    TextButton(
+    SecondaryPill(
         onClick = actions.onSignIn,
         enabled = !state.isSubmitting,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.secondary
-        ),
         modifier = Modifier.fillMaxWidth().testTag(RegisterTags.SIGN_IN)
     ) {
         Text(stringResource(R.string.register_sign_in))

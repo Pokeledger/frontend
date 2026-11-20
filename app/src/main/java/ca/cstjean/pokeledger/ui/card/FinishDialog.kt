@@ -9,10 +9,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -22,8 +22,11 @@ import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.domain.inventory.QuantityInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityRules
 import ca.cstjean.pokeledger.ui.common.CardTextField
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FinishSelector
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.quantityErrorMessage
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
@@ -57,7 +60,7 @@ internal fun FinishDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            PrimaryPill(
                 onClick = actions.onSave,
                 enabled = !state.isChangingFinish &&
                     state.finishError != FinishError.NotFound &&
@@ -70,7 +73,7 @@ internal fun FinishDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onDismissEdit,
                 enabled = !state.isChangingFinish,
                 modifier = Modifier.testTag(CardDetailTags.DIALOG_CANCEL)
@@ -115,8 +118,9 @@ internal fun RemovalDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    stringResource(
-                        R.string.inventory_remove_message,
+                    pluralStringResource(
+                        R.plurals.inventory_remove_message,
+                        removing.quantity,
                         removing.quantity,
                         removing.card.name,
                         stringResource(finishLabel(removing.finish))
@@ -136,7 +140,7 @@ internal fun RemovalDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DangerPill(
                 onClick = actions.onConfirmRemove,
                 enabled = !state.isRemoving && state.removeError != FinishError.NotFound,
                 modifier = Modifier.testTag(CardDetailTags.REMOVE_CONFIRM)
@@ -145,7 +149,7 @@ internal fun RemovalDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onDismissRemove,
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(CardDetailTags.REMOVE_CANCEL)

@@ -48,20 +48,25 @@ class FriendsViewModel @Inject constructor(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(FriendsUiState())
     val state: StateFlow<FriendsUiState> = mutableState.asStateFlow()
+    private var generation = 0L
 
-    fun open() = viewModelScope.launch { readAll() }
+    fun open() = viewModelScope.launch {
+        if (!mutableState.value.busy) readAll()
+    }
 
     private suspend fun readAll() {
+        val request = ++generation
         mutableState.update {
             it.copy(
-                friends = it.friends.loading(),
-                incoming = it.incoming.loading(),
-                outgoing = it.outgoing.loading()
+                friends = it.friends.loading(1),
+                incoming = it.incoming.loading(1),
+                outgoing = it.outgoing.loading(1)
             )
         }
         val friends = trades.friends(1)
         val incoming = trades.friendRequests(Direction.INCOMING, 1)
         val outgoing = trades.friendRequests(Direction.OUTGOING, 1)
+        if (request != generation) return
         mutableState.update {
             it.copy(
                 friends = it.friends.with(friends) { profile -> profile.id },
@@ -72,18 +77,33 @@ class FriendsViewModel @Inject constructor(
     }
 
     fun moreFriends() = viewModelScope.launch {
+        if (mutableState.value.busy) return@launch
         val list = mutableState.value.friends
         if (list.isLoading) return@launch
-        mutableState.update { it.copy(friends = it.friends.loading()) }
-        val result = trades.friends(list.page + 1)
+        val page = list.requestedPage ?: (list.page + 1)
+        mutableState.update { it.copy(friends = it.friends.loading(page)) }
+        val request = generation
+        val result = trades.friends(page)
+        if (request != generation) return@launch
         mutableState.update { it.copy(friends = it.friends.with(result) { profile -> profile.id }) }
     }
 
     fun moreRequests(direction: Direction) = viewModelScope.launch {
         val current = mutableState.value
+        if (current.busy) return@launch
         val list = if (direction == Direction.INCOMING) current.incoming else current.outgoing
         if (list.isLoading) return@launch
-        val result = trades.friendRequests(direction, list.page + 1)
+        val page = list.requestedPage ?: (list.page + 1)
+        mutableState.update {
+            if (direction == Direction.INCOMING) {
+                it.copy(incoming = it.incoming.loading(page))
+            } else {
+                it.copy(outgoing = it.outgoing.loading(page))
+            }
+        }
+        val request = generation
+        val result = trades.friendRequests(direction, page)
+        if (request != generation) return@launch
         mutableState.update {
             if (direction == Direction.INCOMING) {
                 it.copy(incoming = it.incoming.with(result) { request -> request.id })
@@ -151,6 +171,7 @@ class FriendsViewModel @Inject constructor(
     ) {
         if (mutableState.value.busy) return
         viewModelScope.launch {
+            generation++
             mutableState.update { it.copy(busy = true, problem = null, outcome = null) }
             val result = call()
             mutableState.update {

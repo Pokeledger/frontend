@@ -73,16 +73,22 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API en debug (catalogue et inventaire) |
 | `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.invalid/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
 | `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
-| `pokeledger.mock.auth` | `true` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
-| `pokeledger.mock.catalog` | `true` | `true` : le catalogue (Core : cartes, fiche, extensions, vérification) est simulé. Même règle que `mock.auth` |
-| `pokeledger.mock.inventory` | `true` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
-| `pokeledger.mock.goals` | `true` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
-| `pokeledger.mock.history` | `true` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
-| `pokeledger.mock.profile` | `true` | `true` : le profil (`GET/PATCH /profiles/me`, `GET /profiles/{id}` sur Core, routes absentes de main) est simulé, avec Auth simulé ou réel. Voir [`docs/api/profile-contract.md`](docs/api/profile-contract.md) |
-| `pokeledger.mock.trades` | `true` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`docs/api/trades-contract.md`](docs/api/trades-contract.md) |
-| `pokeledger.mock.import` | `true` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`docs/api/collection-tools-contract.md`](docs/api/collection-tools-contract.md) |
-| `pokeledger.mock.valuation` | `true` | Prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](docs/api/valuation-contract.md). Forcé à `false` en release |
-| `pokeledger.mock.binders` | `true` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
+| `pokeledger.mock.auth` | `false` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
+| `pokeledger.mock.recovery` | `false` | `true` : le mot de passe oublié est simulé (code `123456`), indépendamment d'Auth. Réel : `POST /auth/forgot-password` et `/auth/reset-password` d'Auth v0.2.0 (envoi du courriel par SMTP) |
+| `pokeledger.mock.catalog` | `false` | `true` : le catalogue (Core : cartes, fiche, extensions, Pokémon) est simulé. Même règle que `mock.auth` |
+| `pokeledger.mock.scan` | `false` | `true` : les correspondances du scan sont classées sur le téléphone à partir du catalogue réel, au lieu de `GET /catalog/cards/match` |
+| `pokeledger.mock.inventory` | `false` | `true` : l'inventaire (Core) est simulé, par compte, gardé sur l'appareil. Même règle que `mock.auth` |
+| `pokeledger.mock.photos` | `false` | `true` : photos d'exemplaires et couverture gardées sur le téléphone, même avec l'inventaire réel |
+| `pokeledger.mock.export` | `false` | `true` : l'export CSV est généré sur le téléphone après relecture de l'inventaire, au lieu de `GET /collection/export` |
+| `pokeledger.mock.goals` | `false` | `true` : les objectifs et la wishlist (Core) sont simulés, par compte, gardés sur l'appareil; la quantité possédée et la progression sont lues dans l'inventaire. Même règle que `mock.auth` |
+| `pokeledger.mock.history` | `false` | `true` : l'historique de collection (Core) est simulé, par compte, gardé sur l'appareil; l'inventaire simulé y écrit un événement à chaque ajout, retrait ou correction validé. Même règle que `mock.auth` |
+| `pokeledger.mock.profile` | `false` | `true` : le profil, la recherche par pseudo, l'avatar et les classeurs d'amis sont simulés, avec Auth simulé ou réel. Voir [`docs/api/profile-contract.md`](docs/api/profile-contract.md) |
+| `pokeledger.mock.trades` | `false` | `true` : amis, offres, propositions et contact (N3) sont simulés; avec l'inventaire réel, le stock réel est relu. Voir [`docs/api/trades-contract.md`](docs/api/trades-contract.md) |
+| `pokeledger.mock.import` | `false` | `true` : import CSV et statistiques (N2) sont simulés; avec l'inventaire réel, l'import écrit par `POST /collection/items`. Voir [`docs/api/collection-tools-contract.md`](docs/api/collection-tools-contract.md) |
+| `pokeledger.mock.valuation` | `false` | `true` : prix fictifs de la collection, avec inventaire réel ou simulé. Scénarios par `pokeledger.mock.valuationScenario`, voir le [contrat](docs/api/valuation-contract.md). Forcé à `false` en release |
+| `pokeledger.mock.binders` | `false` | `true` : les classeurs virtuels (Core) sont simulés, par compte, gardés sur l'appareil; ils placent les possessions de l'inventaire simulé, dont ils suivent les retraits. Même règle que `mock.auth` |
+
+Depuis l'intégration de Core et Auth **v0.2.0-preview** (19 novembre 2026), toutes les fonctionnalités sont branchées sur les vrais services en debug; chaque interrupteur peut encore être remis à `true` seul. Écarts restants : [`docs/integration/backend-integration.md`](docs/integration/backend-integration.md).
 
 Le build vérifie toutes ces URL : elles doivent commencer par `http://` ou `https://` (`https://`
 seulement en release) et finir par `/`, sinon Retrofit les refuserait au lancement de l'app. En debug,

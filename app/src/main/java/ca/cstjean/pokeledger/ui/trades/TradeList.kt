@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.trades
 
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.trades.TradePage
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.domain.trades.TradeResult
@@ -17,6 +18,13 @@ fun TradeResult<*>.problem(): TradeProblem? = when (this) {
     is TradeResult.Failed -> TradeProblem.Failed(failure)
 }
 
+internal fun ProfileLoadResult.problem(): TradeProblem? = when (this) {
+    is ProfileLoadResult.Success -> null
+    ProfileLoadResult.NetworkError -> TradeProblem.Failed(RequestFailure.NETWORK)
+    ProfileLoadResult.SessionExpired -> TradeProblem.Failed(RequestFailure.SESSION_EXPIRED)
+    ProfileLoadResult.ServerError -> TradeProblem.Failed(RequestFailure.SERVER)
+}
+
 /**
  * A paginated list on screen: the items read so far stay shown while the next page loads or after it fails
  * ([problem] then concerns the next page only).
@@ -27,12 +35,14 @@ data class TradeList<T>(
     val total: Int = 0,
     val pageSize: Int = 0,
     val isLoading: Boolean = false,
-    val problem: TradeProblem? = null
+    val problem: TradeProblem? = null,
+    val requestedPage: Int? = null
 ) {
     val isLoaded: Boolean get() = page > 0
     val hasMore: Boolean get() = isLoaded && page.toLong() * pageSize < total
 
-    fun loading() = copy(isLoading = true, problem = null)
+    fun loading(requestedPage: Int = page + 1) =
+        copy(isLoading = true, problem = null, requestedPage = requestedPage)
 
     /** Page 1 replaces the list (criteria changed, refresh); a later page is appended without repeating an id. */
     fun with(result: TradeResult<TradePage<T>>, idOf: (T) -> String): TradeList<T> = when (result) {

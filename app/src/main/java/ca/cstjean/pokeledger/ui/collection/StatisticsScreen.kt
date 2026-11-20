@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -110,7 +111,7 @@ class StatisticsViewModel @Inject constructor(
     }
 
     private fun change(update: StatisticsUiState.() -> StatisticsUiState) {
-        mutableState.update(update)
+        mutableState.update { update(it).copy(statistics = null) }
         load()
     }
 }
@@ -141,7 +142,7 @@ fun StatisticsRoute(viewModel: StatisticsViewModel, onBack: () -> Unit) {
         val statistics = state.statistics
         val failure = state.failure
         when {
-            failure != null && statistics == null ->
+            failure != null ->
                 FailureWithRetry(failure, viewModel::load, "statistics_error", "statistics_retry")
 
             statistics == null -> LoadingLine(
@@ -176,7 +177,18 @@ private fun StatisticsContent(statistics: CollectionStatistics, refreshing: Bool
             DetailRow(
                 line.rarity?.let { rarityLabel(it) }
                     ?: stringResource(R.string.statistics_rarity_unknown),
-                stringResource(R.string.statistics_rarity_line, line.copies, line.distinctCards)
+                listOf(
+                    pluralStringResource(
+                        R.plurals.statistics_rarity_copies,
+                        line.copies.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        line.copies
+                    ),
+                    pluralStringResource(
+                        R.plurals.statistics_rarity_cards,
+                        line.distinctCards,
+                        line.distinctCards
+                    )
+                ).joinToString(" · ")
             )
         }
         Heading(R.string.statistics_sets)

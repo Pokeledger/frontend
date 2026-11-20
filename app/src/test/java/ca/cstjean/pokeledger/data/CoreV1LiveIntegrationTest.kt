@@ -5,7 +5,7 @@ import ca.cstjean.pokeledger.data.auth.remote.AuthApi
 import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.data.binders.BinderRepositoryImpl
-import ca.cstjean.pokeledger.data.binders.remote.CoreV1BinderRoutes
+import ca.cstjean.pokeledger.data.binders.remote.CoreBinderRoutes
 import ca.cstjean.pokeledger.data.binders.remote.CoreV1BindersApi
 import ca.cstjean.pokeledger.data.catalog.CatalogRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
@@ -98,12 +98,7 @@ class CoreV1LiveIntegrationTest {
         val inventory = InventoryRepositoryImpl(inventoryApi, caller, InventoryChanges())
         val binders =
             BinderRepositoryImpl(
-                CoreV1BindersApi(
-                    core.create<CoreV1BinderRoutes>(),
-                    inventoryApi,
-                    catalogApi,
-                    server
-                ),
+                CoreV1BindersApi(core.create<CoreBinderRoutes>(), server),
                 caller
             )
 

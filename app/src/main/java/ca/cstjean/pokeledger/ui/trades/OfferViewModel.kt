@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
+import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
@@ -60,7 +61,12 @@ class OfferViewModel @Inject constructor(
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, loadProblem = null) }
             if (myId == null) {
-                myId = (profiles.load() as? ProfileLoadResult.Success)?.profile?.id
+                val result = profiles.load()
+                if (result !is ProfileLoadResult.Success) {
+                    mutableState.value = OfferUiState(loadProblem = result.problem())
+                    return@launch
+                }
+                myId = result.profile.id
             }
             read(offerId, keepOutcome = false)
         }
@@ -142,7 +148,16 @@ class OfferViewModel @Inject constructor(
             val (result, outcome) = call(offer, quantity)
             when (result) {
                 is TradeResult.Success -> {
-                    mutableState.update { it.copy(isBusy = false, outcome = outcome) }
+                    mutableState.update { state ->
+                        state.copy(
+                            isBusy = false,
+                            outcome = outcome,
+                            // A withdrawn offer is not read again (it may no longer be readable): its status
+                            // follows the server's acknowledgement instead of still saying "active".
+                            offer = state.offer?.takeIf { outcome == OfferOutcome.WITHDRAWN }
+                                ?.copy(status = OfferStatus.WITHDRAWN) ?: state.offer
+                        )
+                    }
                     if (outcome != OfferOutcome.WITHDRAWN) read(offer.id, keepOutcome = true)
                 }
 

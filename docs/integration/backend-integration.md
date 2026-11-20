@@ -1,4 +1,236 @@
-# Intégration Android — backend main / v0.1.0
+# Intégration Android — backend v0.2.0-preview
+
+## Intégration v0.2.0-preview — 19 novembre 2026
+
+Branche `feature/P2A26E1-153-brancher-backend-0.2.0`. Les quatre services sont pris au tag `v0.2.0-preview` de
+`main` : Auth `76ee1b4`, Core `7cafe46`, catalog-sync `e2de54a`, infra `c1a24e6`. En debug, **tous les
+interrupteurs `pokeledger.mock.*` valent `false`** : chaque fonctionnalité parle au vrai service. Chacun peut encore
+être remis à `true` seul (`local.properties`). La section v0.1.0 plus bas reste l’historique de l’intégration
+précédente; ce qui suit la remplace là où elles diffèrent.
+
+| Fonction | Route(s) appelée(s) | Adaptation Android restante |
+| --- | --- | --- |
+| Inscription, connexion, refresh, déconnexion | Auth `/auth/*` | Aucune |
+| Mot de passe oublié | Auth `POST /auth/forgot-password` (202), `POST /auth/reset-password` (204, `INVALID_CODE`, `EXPIRED_CODE`) | Aucune côté app; voir les écarts (SMTP) |
+| Catalogue, fiche | `GET /catalog/cards` avec `finish` et `sort` envoyés à Core | Numéro de collection : formes « tapée » et « sans zéros initiaux » demandées à Core, puis comparaison normalisée; `printedTotal` masqué |
+| Extensions, Pokémon | `GET /sets?name=&sort=`, `GET /pokemon?name=&nationalPokedexNumber=` | Plus aucune lecture complète du catalogue; vrais noms d’espèces, extensions sans carte et dates de sortie |
+| Scan | `GET /catalog/cards/match` | Aucune (classement serveur) |
+| Possessions, rayons, résumé | `/collection/items`, `GET /collection/sets`, `GET /collection/summary` | Plus de projection complète : pagination par extension et totaux du serveur |
+| Photos, couverture | `PUT/DELETE /collection/items/{id}/photo`, `PUT /collection/items/{id}/cover` | `photoUrl` ramené sur l’URL Core de l’app (voir écarts) |
+| Export, import, statistiques | `GET /collection/export`, `POST /collection/imports/preview` et `/{id}/confirm`, `GET /collection/statistics` | Aucune |
+| Valeur de la collection | `GET /collection/valuation` | Aucune; prix réels TCGplayer (USD) quand catalog-sync les a écrits |
+| Classeurs | Lectures v2 (`X-PokeLedger-Binders-Version: 2`), `PUT /binders/{id}/order`, écritures v0.1.0 | Révision comparée par une relecture juste avant chaque écriture; refus `ALREADY_IN_BINDER` d’une possession déjà placée |
+| Objectifs, wishlist, manquantes | `/goals`, `/goals/{id}?sort=number`, `/goals/missing` | Progression de base du serveur; secrètes automatiques complétées côté Android (voir décision du 20 novembre) |
+| Historique | `GET /history/events` par curseur, y compris `type=import` | Aucune; un compte neuf voit son vrai historique (vide au départ) |
+| Profil, avatar, recherche, classeurs d’amis | `/profiles/me`, `/profiles/me/avatar`, `/profiles?username=`, `/profiles/{id}/binders[/{binderId}]` | Chemin relatif des photos d’un classeur d’ami résolu sur l’URL Core, session envoyée à cette route seulement |
+| Amis, offres, propositions, contact | `/friend-requests`, `/friends`, `/trade-offers`, `/trade-proposals` | Aucune |
+
+Code touché : `CoreV1CatalogApi` (extensions, Pokémon, filtres), `CoreV1InventoryApi` (rayons, résumé),
+`CoreV1BindersApi` réécrit sur `CoreBinderRoutes` (plus d’état simulé de couleur ni de révision), `PrivatePhotoInterceptor.onCore`
+et `photoUrlOf`, `SocialRepositoryImpl` (photos partagées), `BindersModule`, `gradle.properties`, README.
+
+### Écarts backend v0.2.0-preview à suivre
+
+**Demande de classement du scan (PO, 20 novembre 2026)** : pour `GET /catalog/cards/match`, nous souhaitons
+que le backend croise le **nom lu et le numéro de collection lu** pour trier les candidats et placer la carte la
+plus probable en premier. Il s'agit du numéro imprimé de la carte (par exemple `025/165`), pas du numéro Pokédex.
+Une concordance sur les deux critères doit passer avant une concordance sur un seul; les lectures partielles ou
+imparfaites doivent encore permettre des suggestions, avec un classement moins favorable. Les zéros initiaux
+ne doivent pas pénaliser une correspondance (`025` et `25`). Le but est de se rapprocher autant que possible de
+la bonne impression de la carte, sans présenter un candidat comme certain ni supprimer la confirmation de
+l'utilisateur. Demande à vérifier avec le backend : ce paragraphe ne certifie pas que ce classement est déjà livré.
+
+Chaque point demande une modification backend; les adaptations Android correspondantes sont à retirer une fois corrigé.
+
+1. **Classeurs** : `POST`/`PUT /binders` et `POST`/`DELETE /binders/{id}/items` ignorent `expectedRevision` (un
+   `PUT /binders/{id}` qui le contient répond 400) et répondent encore les formes v0.1.0 (identifiant numérique, lien).
+   Android relit la révision (lecture v2) juste avant d’écrire : la fenêtre de perte de mise à jour est réduite, pas fermée.
+   Lier deux fois la même possession est accepté sans changement par Core; le contrat refuse (`ALREADY_IN_BINDER`) et
+   Android le fait à partir de la même relecture. Le détail v2 envoie toujours `cover: false` dans ses possessions.
+2. **`printedTotal`** (cartes et `GET /sets`) vaut encore `catalog.sets.total`, secrètes comprises : toujours masqué.
+3. **Numéro de collection** comparé tel que stocké : « 1 » ne trouve pas « 001 ». Android demande seulement la forme
+   tapée et la forme sans zéros initiaux. Une normalisation côté Core est attendue.
+4. **`photoUrl`** est une URL absolue construite avec `CORE_PUBLIC_URL` (défaut de l’infra :
+   `http://10.0.2.2:3000`), donc inaccessible d’un téléphone qui joint Core autrement. Les photos des classeurs d’amis sont
+   des chemins relatifs. Android ramène les deux routes privées de photo sur sa propre URL Core (requête conservée);
+   toute autre URL est laissée telle quelle et ne reçoit jamais la session.
+5. **Mot de passe oublié** : l’envoi du code exige un SMTP (`AUTH_MAIL_*`, `AUTH_SMTP_*`) que l’infra ne configure pas.
+   La pile répond 202 mais aucun courriel ne part : le parcours ne peut pas être terminé de bout en bout dans la pile.
+6. **Prix** : `catalog.card_prices` n’est écrite que par une synchro ou un `verify`. Sans nouvelle synchro complète,
+   toutes les lignes ont `missingReason: "unknown"` et le total est `null` (affichage honnête « prix inconnu »).
+7. **Catalogue partiel** : les dix extensions refusées (`incomplete_set`) restent à corriger dans catalog-sync.
+8. **Sans route** : échange physique terminé (N3.10), suppression de compte (A5), préférences thème/langue sur le
+   compte, marqueur `scanned` (N4.3, non envoyé par Android).
+9. **`GET /binders?cardId=`** ne renvoie que les classeurs qui contiennent déjà la carte; le contrat les liste tous,
+   avec `possessionIds` limité à la carte. Android fait deux lectures et les fusionne (sans cela, « Ajouter à un
+   classeur » disait « Aucun classeur »).
+10. **Tri Lignée** : le nom de base retire les suffixes (`V`, `VMAX`, `ex`…); « Eevee VMAX » évolue de « Eevee V »
+    devient donc « eevee → eevee », une boucle, et toute la lignée d’Évoli (et des autres espèces dans ce cas, 305
+    cartes en base) est classée « inconnue » (`coverage.known = 0` pour Eevee + Vaporeon). Ignorer les arêtes d’une
+    espèce vers elle-même dans `lineageKeys` (`src/binders/binder-view.ts`).
+11. **Prix** : `POST /catalog/verify` d’une carte déjà présente répond `found` sans interroger Cardex, donc sans écrire
+    `catalog.card_prices`; seule une synchro les écrit. Le CHANGELOG annonce une écriture « par la synchro et par
+    `verify` ».
+
+### Parcours sur téléphone — 19 novembre 2026
+
+Corrections de la revue statique du 20 novembre : les réponses de sauvegarde/retrait d'un classeur sont ignorées
+après l'ouverture d'un autre classeur; les listes Social reprennent la page réellement échouée et repartent à zéro
+lors d'un changement de critères; la recherche d'ajout bloque sa pagination dès la saisie et écarte les réponses
+d'une recherche précédente. Le recadrage des photos applique aussi les orientations EXIF avec miroir.
+
+Seconde revue : Amis et demandes reprennent aussi la page échouée, y compris après un rafraîchissement. La barre
+du bas demande confirmation avant d'abandonner un placement modifié et bloque la sortie pendant son enregistrement.
+Consulter le profil du propriétaire d'une offre conserve le brouillon de proposition (quantité et cartes choisies).
+Les callbacks OCR et photo portent un identifiant de capture pour écarter ceux d'un scan interrompu. Les actions
+« Voir l'offre » et « Ajouter en ami » se partagent toute la largeur de la ligne; « Voir mes objectifs » occupe toute
+la largeur de la fiche, avec des libellés centrés.
+
+Validation de cette seconde série : 1 404 tests recensés, aucun échec, 2 tests HTTP réels ignorés sans URL explicite;
+ktlint, detekt, Android Lint et seuils Kover réussis. Les parcours JVM couvrent le refus puis la confirmation
+d'abandon d'un placement par la barre du bas et le brouillon conservé après consultation d'un profil. Les trois
+boutons demandés ont été vérifiés visuellement sur le Galaxy avec l'APK debug réel réinstallé.
+
+Troisième revue : l'éditeur d'objectifs conserve `card.isSecret` dès la sélection d'une carte; une secrète
+apparaît immédiatement dans sa section, sans attendre l'enregistrement et la relecture. La règle reste inchangée :
+les secrètes d'un objectif d'extension s'ajoutent explicitement et ne comptent pas dans son pourcentage principal.
+Les statistiques effacent les anciens totaux quand les filtres changent et montrent toute erreur avec reprise.
+Les offres et propositions attendent une identité chargée avant de déterminer les actions du participant;
+un échec de profil est affiché au lieu de supposer qu'il s'agit du demandeur. Les lectures d'amis et de demandes
+ignorent les réponses antérieures à un rafraîchissement plus récent ou à une action. Enfin, changer d'onglet ferme
+Statistiques, comme les autres écrans de Plus. Ces corrections sont uniquement Android, sans changement backend.
+
+Validation de cette troisième série : 43 tests ciblés réussis, puis suite complète de 1 408 tests recensés,
+aucun échec, 2 tests HTTP réels ignorés sans URL explicite (1 406 exécutés). `ktlintCheck`, `detekt`, `lintDebug`
+et `koverVerifyDebug` réussis, y compris le seuil de récupération. Les nouveaux scénarios couvrent la sélection
+d'une secrète, les statistiques après panne, l'identité indisponible puis relue, une réponse d'amis tardive après
+retrait et la fermeture des statistiques par la barre du bas. Aucun nouveau contrôle sur téléphone ou serveur réel
+pour cette série. Preuves locales : `build/review-fixes-targeted.log` et `build/review-fixes-full.log`.
+
+Quatrième revue : la recherche de possession pour une nouvelle offre efface les résultats et la pagination
+précédents dès le changement du texte; une reprise demande la page réellement échouée. Le formulaire de
+publication défile pour garder ses commandes accessibles dans une fenêtre courte. Le catalogue garde les
+extensions déjà lues pendant un changement de tri, avec un indicateur de chargement, puis affiche l'erreur et
+« Réessayer » si la lecture échoue; la reprise utilise le tri choisi. Aucun changement backend.
+
+Validation : 22 tests ciblés réussis, puis suite complète de 1 411 tests recensés (1 409 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Le test de publication exerce une fenêtre de 220 dp de haut
+et atteint le bouton par défilement; les autres scénarios vérifient la page 1 après une recherche échouée et
+la reprise du tri avec les anciennes extensions conservées. Aucun nouveau contrôle sur téléphone ou serveur réel.
+Preuves locales : `build/review-fourth-targeted.log` et `build/review-fourth-full.log`.
+
+### Objectifs : erreurs de détail et secrètes automatiques — 20 novembre 2026
+
+Une panne du détail d'un objectif n'est plus ignorée : ses anciennes cartes restent avec un avertissement,
+ou un message indique qu'elles n'ont pas pu être chargées. « Réessayer » relit uniquement cet objectif.
+Une nouvelle lecture globale invalide les anciennes réponses de détail et de photos; un objectif devenu
+introuvable disparaît. Les autres objectifs restent utilisables.
+
+Décision explicite de la PO : inclure **toutes les secrètes automatiquement** dans les objectifs d'extension,
+pour les nouveaux et les existants, avec une rangée Manquantes/Acquises distincte et hors du pourcentage principal.
+Cette décision remplace l'ajout uniquement manuel décrit plus haut. **Backend inchangé**, à la demande de la PO.
+`SetGoalSecrets` lit toutes les pages du catalogue filtré par extension et `secret=true`; les secrètes qui
+manquent aux cibles sont complétées avec les quantités de l'inventaire de cette extension, toutes finitions
+additionnées. Une lecture incomplète ou incohérente échoue explicitement. Le pourcentage de base reste celui
+de Core; la progression séparée porte sur toutes les secrètes affichées. Aucun nom ni classement secret inventé.
+
+La création envoie les secrètes dans les `targets` du `POST /goals` existant. Pour les anciens objectifs,
+la lecture n'écrit rien : les nouvelles cibles (quantité 1, priorité Moyenne) sont une projection Android,
+conservant les cibles explicites. Elles sont persistées au prochain « Enregistrer » par le `PATCH` existant.
+Avant cet enregistrement, les autres clients et le filtre serveur de wishlist ne connaissent pas ces cibles
+supplémentaires. Aucun service backend, schéma de données ou déploiement modifié.
+
+Validation : 192 tests ciblés réussis, puis 1 417 tests recensés dans la suite complète (1 415 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Tests de reprise ciblée, avertissement des détails anciens,
+secrètes séparées, quantités de finitions additionnées et cibles explicites dans le POST existant.
+APK debug normal installé sur le Galaxy : les objectifs existants « champion » et « delta reign » affichent
+respectivement 7 et 37 secrètes, avec les pourcentages principaux conservés à 0 % et 2 %. Captures vérifiées
+`goals-secrets-visible-s.png` et `goals-secrets-delta-s.png` dans le dossier temporaire des vérifications téléphone.
+Preuves locales : `build/goals-secrets-targeted.log`, `build/goals-secrets-full.log`, `build/goals-secrets-install.log`.
+
+Revue suivante des objectifs : la protection contre le retrait compare aussi l'extension de la carte à celle
+de l'objectif. Une secrète d'une autre extension ajoutée manuellement reste donc retirable; la même règle
+commande le bouton et la validation du formulaire. La reprise d'un détail actualise la progression principale
+si le serveur la fournit, en plus de celle des secrètes; sans ce champ, le résumé serveur reste la référence.
+La lecture des secrètes refuse désormais les identifiants répétés et tout écart entre le nombre de cartes
+réellement lues et le total annoncé, même si ce total n'a pas changé entre deux pages.
+
+Validation de cette reprise : 83 tests ciblés réussis, puis 1 420 tests recensés (1 418 exécutés,
+2 tests HTTP réels ignorés sans URL explicite), aucun échec. `ktlintCheck`, `detekt`, `lintDebug` et
+`koverVerifyDebug` réussis, récupération comprise. Régressions couvertes : retrait d'une secrète d'une autre
+extension et protection de celles du set choisi (ViewModel et interface), progression serveur actualisée après
+reprise ciblée, pagination complète sur deux pages et refus des doublons ou d'une dernière page incomplète.
+Aucune intervention backend ni nouvelle vérification mobile. Preuves :
+`build/goals-review-followup-targeted.log` et `build/goals-review-followup-full.log`.
+
+Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
+titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
+photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy
+pour Doubles, classeurs, catalogue, objectifs, historique, profil, réglages et thème. Collection et réglages également
+vérifiés en anglais. Ajout d'un Eevee holo après 8 s d'inactivité : 3 → 4; modification après une nouvelle pause de
+8 s : 4 → 3, sans erreur réseau. La quantité initiale du compte de test est restaurée. Le classeur « Pause » et
+l'offre du précédent essai sont présents en base. Ces observations ne garantissent pas l'absence d'erreur réseau
+dans toutes les conditions. Validation locale finale : 1 395 tests recensés, aucun échec, 2 tests HTTP réels ignorés
+sans leurs URL explicites; ktlint, detekt, Android Lint et seuils Kover réussis.
+
+Galaxy S25 Ultra (SM-S938W, Android 17), APK debug de cette branche, pile isolée v0.2.0 par `adb reverse`, deux
+comptes de test neufs (A et B) plus un compte existant migré depuis la base v0.1.0. Parcouru en français et en anglais :
+connexion refusée, mot de passe oublié (demande 202, code refusé `INVALID_CODE`), inscription et connexion
+automatique, catalogue (extensions datées, recherche, filtres Finition et Pokémon), fiche, ajout cumulatif, photo
+(galerie, recadrage, envoi, affichage privé), couverture, modification avec fusion de finitions, retrait confirmé qui
+nomme le classeur, Doubles, classeur (création en couleur, ajout, une entrée par carte, tris, glisser puis
+enregistrement atomique, renommage/couleur, suppression), objectif d’extension (progression du serveur, cibles par
+numéro, suppression), export et import CSV (aperçu, confirmation, une ligne d’historique), historique, statistiques,
+valeur (sans prix), profil (visibilité, message de contact, avatar), recherche par pseudo, demande d’ami acceptée, offre
+visible par l’ami, proposition, acceptation et contact, retrait de l’offre, scan (lecture sans carte : message propre).
+
+Défauts trouvés et corrigés dans la branche :
+
+- **Écritures après une pause** : « Impossible de joindre le serveur » sur la connexion après une déconnexion, et sur un
+  ajout. Node ferme une connexion inactive après 5 s, OkHttp la gardait 5 min et les écritures ne sont jamais rejouées.
+  Le pool garde désormais les connexions inactives 4 s au plus (`NetworkModule`); reproduit 3 fois sur 3 avant, 0 sur 3
+  après.
+- « Ajouter à un classeur » sans aucun classeur proposé (écart 9).
+- Total imprimé de Core affiché hors du catalogue (« 51/64 » dans une offre) : ignoré dans `CatalogMappers` dès que le
+  catalogue est réel.
+- Confirmation « Proposition envoyée » cachée sous la barre du bas : le retour d’une action d’offre est ramené à l’écran.
+- Offre retirée encore affichée « Active » : l’état suit la réponse de Core.
+- Pluriels : statistiques par rareté, aperçu et bilan d’import, confirmation de retrait d’un seul exemplaire.
+- Rareté non traduite dans l’écran d’ajout; texte d’inventaire vide qui proposait une saisie « à la main » (retirée par
+  la PO); consigne de placement qui parlait encore de la poignée ≡ retirée.
+
+Après ces corrections : suite JVM en mode CI **1 395 tests, aucun échec**, deux tests ignorés (les tests réels sans
+URL), `koverVerifyDebug`, `lintDebug`, `ktlintCheck`, `detekt` réussis; les deux tests réels réussissent contre la pile
+isolée (après redémarrage du seul conteneur Auth, dont la limite de 10 inscriptions par heure et par IP était atteinte).
+
+Non vérifié : scan d’une vraie carte (OCR et correspondances), prix réels, avatar envoyé depuis la caméra, refus ou
+annulation d’une proposition, conflit de révision provoqué depuis deux téléphones.
+Améliorations possibles, non faites : la puce Pokémon affiche « #133 » alors que `GET /pokemon` fournit le nom; la fiche
+d’une offre propose « Ajouter en ami » même entre amis (le refus est expliqué).
+
+### Vérifications du 19 novembre 2026
+
+Pile isolée Docker `pokeledger-frontend-v020` (Core `http://localhost:13000/`, Auth `http://localhost:13001/`),
+construite depuis les archives des tags `v0.2.0-preview`, avec une **copie** du volume de la pile v0.1.0 (21 280 cartes)
+migrée par les migrations 0.2.0; l’ancienne pile et son volume ne sont pas modifiés. `CORE_PUBLIC_URL` y vaut
+`http://localhost:13000`.
+
+- Requêtes HTTP réelles (curl) sur chaque route du tableau : formes conformes aux DTO Android; `PUT /binders/{id}/order`
+  avec une révision dépassée → 409; `PUT /binders/{id}` avec `expectedRevision` → 400 (d’où l’écart 1).
+- `CoreV1LiveIntegrationTest` (parcours catalogue, inventaire, classeurs v2, ordre atomique, fusion, retrait) et le
+  nouveau `CoreV02LiveContractsTest` (récupération, extensions, Pokémon, scan, rayons, résumé, photo, couverture,
+  export, statistiques, import, valeur, objectifs, historique, profil, recherche, classeurs d’amis, offres,
+  propositions) réussissent contre cette pile, avec `POKELEDGER_LIVE_CORE_URL` et `POKELEDGER_LIVE_AUTH_URL`.
+- Suite JVM complète en mode CI (`-Ppokeledger.testMocks=true`) : 1 393 tests, aucun échec, deux tests ignorés (les
+  deux tests réels, sans URL de pile); `koverVerifyDebug`, `lintDebug`, `ktlintCheck` et `detekt` réussis.
+- **Non vérifié** : parcours sur téléphone (APK debug et `BackendMainInstrumentedTest`), envoi réel d’un code de
+  récupération, prix réels, deux comptes amis échangeant une proposition de bout en bout.
+
+---
+
+## Historique — backend main / v0.1.0
 
 Références distantes vérifiées le 12 novembre 2026. Aucun code de `develop` ou de branche de fonctionnalité n’est utilisé.
 

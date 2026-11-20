@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -29,9 +32,11 @@ import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.DetailRow
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
@@ -146,20 +151,28 @@ private fun OfferContent(
             }
         }
         Text(stringResource(R.string.offer_redacted), style = MaterialTheme.typography.bodySmall)
-        QuantityField(state.quantity, viewModel::changeQuantity, enabled = !state.isBusy)
+        // A withdrawn offer is read only: nothing to save or withdraw any more. An unavailable one is still
+        // corrected by its owner.
+        val active = offer.status == OfferStatus.ACTIVE
+        QuantityField(
+            state.quantity,
+            viewModel::changeQuantity,
+            enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN
+        )
         if (state.isOwn) {
             BusyButton(
                 text = stringResource(R.string.offer_save_quantity),
                 busyText = stringResource(R.string.trades_busy),
                 busy = state.isBusy,
                 onClick = viewModel::saveQuantity,
+                enabled = offer.status != OfferStatus.WITHDRAWN,
                 modifier = Modifier.testTag(TradeTags.SAVE)
             )
-            SecondaryPill(
+            DangerPill(
                 onClick = viewModel::askWithdraw,
-                enabled = !state.isBusy && offer.status == OfferStatus.ACTIVE,
+                enabled = !state.isBusy && active,
                 modifier = Modifier.fillMaxWidth().testTag(TradeTags.WITHDRAW)
-            ) { Text(stringResource(R.string.offer_withdraw)) }
+            ) { PillLabel(stringResource(R.string.offer_withdraw)) }
         } else {
             Text(
                 stringResource(R.string.offer_propose_explanation),
@@ -175,6 +188,24 @@ private fun OfferContent(
                 BusyLabel(stringResource(R.string.offer_propose), busy = state.isBusy)
             }
         }
+        OfferFeedback(state)
+    }
+}
+
+/**
+ * The answer to the last action, under its button. The button sits at the bottom of a long screen: the answer is
+ * brought into view, otherwise it stayed under the bottom bar and the user saw nothing happen (seen on the phone).
+ */
+@Composable
+private fun OfferFeedback(state: OfferUiState) {
+    val feedback = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.outcome, state.actionProblem) {
+        if (state.outcome != null || state.actionProblem != null) feedback.bringIntoView()
+    }
+    Column(
+        modifier = Modifier.bringIntoViewRequester(feedback),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         ProblemBanner(state.actionProblem)
         state.outcome?.let {
             Text(
@@ -211,15 +242,22 @@ fun QuantityField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
 }
 
 @Composable
-fun AddFriendButton(profileId: String, state: AddFriendUiState, viewModel: AddFriendViewModel) {
+fun AddFriendButton(
+    profileId: String,
+    state: AddFriendUiState,
+    viewModel: AddFriendViewModel,
+    modifier: Modifier = Modifier
+) {
     val sent = profileId in state.sentTo
-    Column {
+    Column(modifier) {
         SecondaryPill(
             onClick = { viewModel.send(profileId) },
             enabled = !sent && state.busyFor == null,
-            modifier = Modifier.testTag(TradeTags.ADD_FRIEND)
+            modifier = Modifier.fillMaxWidth().testTag(TradeTags.ADD_FRIEND)
         ) {
-            Text(stringResource(if (sent) R.string.friends_request_sent else R.string.friends_add))
+            PillLabel(
+                stringResource(if (sent) R.string.friends_request_sent else R.string.friends_add)
+            )
         }
         if (state.busyFor == null) ProblemBanner(state.problem)
     }

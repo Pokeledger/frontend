@@ -135,7 +135,8 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                 state.copy(duplicate = card)
             } else {
                 state.copy(
-                    targets = state.targets + EditorTarget(card = card),
+                    targets =
+                        state.targets + EditorTarget(card = card, isSecret = card.isSecret == true),
                     duplicate = null,
                     saveFailure = null
                 )
@@ -150,7 +151,12 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         editTarget(cardId) { copy(priority = priority, error = null) }
 
     fun removeTarget(cardId: String) = mutableState.update { state ->
-        state.copy(targets = state.targets.filterNot { it.card.id == cardId }, saveFailure = null)
+        state.copy(
+            targets = state.targets.filterNot {
+                it.card.id == cardId && !state.isAutomaticSecret(it)
+            },
+            saveFailure = null
+        )
     }
 
     private fun editTarget(cardId: String, change: EditorTarget.() -> EditorTarget) =

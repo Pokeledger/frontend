@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.CardTextField
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 
 /** One item of the targets section of the form, in the order they are shown. */
@@ -138,7 +138,8 @@ internal fun LazyListScope.targetsSection(
                 actions = actions,
                 open = folding.isOpen(item.target),
                 onToggle = { folding.onToggle(item.target.card.id) },
-                focus = focusFor(item.target.card.id)
+                focus = focusFor(item.target.card.id),
+                removable = !state.isAutomaticSecret(item.target)
             )
         }
     }
@@ -170,7 +171,8 @@ private fun TargetRow(
     actions: GoalEditorActions,
     open: Boolean,
     onToggle: () -> Unit,
-    focus: FocusRequester
+    focus: FocusRequester,
+    removable: Boolean
 ) {
     val cardId = target.card.id
     Surface(
@@ -205,15 +207,17 @@ private fun TargetRow(
                         tag = { GoalEditorTags.priority(cardId, it) },
                         onSelect = { actions.onPriorityChange(cardId, it) }
                     )
-                    TextButton(
-                        onClick = { actions.onRemove(cardId) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag(GoalEditorTags.remove(cardId))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.goal_target_remove),
-                            color = MaterialTheme.colorScheme.error
-                        )
+                    if (removable) {
+                        SecondaryPill(
+                            onClick = { actions.onRemove(cardId) },
+                            enabled = !busy,
+                            modifier = Modifier.testTag(GoalEditorTags.remove(cardId))
+                        ) {
+                            Text(
+                                text = stringResource(R.string.goal_target_remove),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }

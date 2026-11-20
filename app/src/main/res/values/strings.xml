@@ -244,7 +244,7 @@
     <string name="binder_sort_pokedex">N° Pokédex</string>
     <string name="binder_lineage_coverage">Lignée d\'évolution connue pour %1$d carte(s) sur %2$d. Les autres sont classées par numéro : aucune évolution n\'est supposée sans donnée.</string>
     <string name="binder_edit_placement">Modifier le placement</string>
-    <string name="binder_edit_hint">Faites glisser une carte par sa poignée ≡ pour la placer où vous voulez, puis enregistrez.</string>
+    <string name="binder_edit_hint">Touchez une carte et faites-la glisser pour la placer où vous voulez, puis enregistrez.</string>
     <string name="binder_save_order">Enregistrer le placement</string>
     <string name="binder_saving">Enregistrement…</string>
     <string name="binder_move_up">Monter la carte</string>
@@ -280,7 +280,7 @@
     <string name="inventory_set_empty_message">Vous ne possédez plus de carte de cette extension.</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
-    <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
+    <string name="inventory_empty_message">Ajoutez votre première carte depuis le catalogue ou le scan.</string>
     <string name="inventory_no_match_title">Aucune carte</string>
     <string name="inventory_no_match_message">Aucune carte de votre collection ne correspond à ces filtres.</string>
     <string name="inventory_clear_filters">Effacer les filtres</string>
@@ -293,7 +293,11 @@
     <string name="inventory_merge_hint">Si la finition choisie est déjà possédée, la quantité saisie s\'ajoute à celle de cette finition.</string>
     <string name="inventory_remove">Retirer</string>
     <string name="inventory_remove_title">Retirer cette possession?</string>
-    <string name="inventory_remove_message">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</string>
+    <plurals name="inventory_remove_message">
+        <item quantity="one">Retirer %1$d exemplaire de %2$s (%3$s) de votre inventaire?</item>
+        <item quantity="many">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</item>
+        <item quantity="other">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</item>
+    </plurals>
     <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : choix de la carte. -->
@@ -417,6 +421,8 @@
     <string name="goals_kind_with_set">%1$s %2$s</string>
     <!-- %1$s = extension, %2$d = exemplaires manquants. -->
     <string name="goals_loading">Chargement des objectifs…</string>
+    <string name="goals_detail_stale">Les cartes affichées datent de la dernière lecture réussie.</string>
+    <string name="goals_detail_unavailable">Impossible de charger les cartes de cet objectif.</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
     <string name="goals_set_line">Extension : %1$s</string>
@@ -483,7 +489,7 @@
     <string name="goal_kind_set_description">Toutes les cartes d\'une extension.</string>
     <string name="goal_kind_custom_description">Une sélection libre, à votre façon.</string>
     <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
-    <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
+    <string name="goal_cards_set_hint">Les cartes de base et toutes les secrètes sont incluses automatiquement. Les secrètes restent séparées et hors du pourcentage principal. Vous pouvez ajouter d\'autres cartes.</string>
     <string name="goals_menu">Actions de l\'objectif %1$s</string>
     <string name="goals_strip_missing">Manquantes %1$d</string>
     <string name="goals_strip_owned">Acquises %1$d</string>
@@ -785,11 +791,31 @@
     <string name="import_choose_other">Choisir un autre fichier</string>
     <string name="import_file">Fichier : %1$s</string>
     <string name="import_previewing">Lecture du fichier…</string>
-    <string name="import_summary">%1$d lignes reconnues (%2$d exemplaires à ajouter) · %3$d non reconnues · %4$d invalides</string>
+    <string name="import_summary">%1$s (%2$s) · %3$s · %4$s</string>
+    <plurals name="import_rows_recognized">
+        <item quantity="one">%1$d ligne reconnue</item>
+        <item quantity="many">%1$d lignes reconnues</item>
+        <item quantity="other">%1$d lignes reconnues</item>
+    </plurals>
+    <plurals name="import_copies_to_add">
+        <item quantity="one">%1$d exemplaire à ajouter</item>
+        <item quantity="many">%1$d exemplaires à ajouter</item>
+        <item quantity="other">%1$d exemplaires à ajouter</item>
+    </plurals>
+    <plurals name="import_rows_unrecognized">
+        <item quantity="one">%1$d non reconnue</item>
+        <item quantity="many">%1$d non reconnues</item>
+        <item quantity="other">%1$d non reconnues</item>
+    </plurals>
+    <plurals name="import_rows_invalid">
+        <item quantity="one">%1$d invalide</item>
+        <item quantity="many">%1$d invalides</item>
+        <item quantity="other">%1$d invalides</item>
+    </plurals>
     <string name="import_cumulative">L’import ajoute des exemplaires à votre inventaire ; il ne remplace ni ne retire rien. Les lignes refusées sont ignorées.</string>
     <string name="import_confirm">Confirmer l’import</string>
     <string name="import_confirming">Import en cours…</string>
-    <string name="import_done">Import terminé : %1$d exemplaires ajoutés, %2$d cartes nouvelles, %3$d complétées, %4$d lignes ignorées. Il apparaît une seule fois dans l’historique.</string>
+    <string name="import_done">Import terminé : %1$s, %2$s, %3$s, %4$s. Il apparaît une seule fois dans l’historique.</string>
     <string name="import_preview_again">Refaire l’aperçu</string>
     <string name="import_line">Ligne %1$d</string>
     <string name="import_row_change">+%1$d : %2$d → %3$d</string>
@@ -819,7 +845,16 @@
     <string name="statistics_references">Cartes et finitions</string>
     <string name="statistics_duplicates">Doubles</string>
     <string name="statistics_by_rarity">Par rareté</string>
-    <string name="statistics_rarity_line">%1$d ex. · %2$d cartes</string>
+    <plurals name="statistics_rarity_copies">
+        <item quantity="one">%1$d exemplaire</item>
+        <item quantity="many">%1$d exemplaires</item>
+        <item quantity="other">%1$d exemplaires</item>
+    </plurals>
+    <plurals name="statistics_rarity_cards">
+        <item quantity="one">%1$d carte</item>
+        <item quantity="many">%1$d cartes</item>
+        <item quantity="other">%1$d cartes</item>
+    </plurals>
     <string name="statistics_rarity_unknown">Rareté inconnue</string>
     <string name="statistics_empty">Aucune carte ne correspond.</string>
     <string name="statistics_sets">Complétion par extension</string>

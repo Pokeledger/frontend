@@ -53,6 +53,7 @@ class AddCardViewModel @Inject constructor(
     val state: StateFlow<AddCardUiState> = mutableState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var searchGeneration = 0
     private var started = false
 
     init {
@@ -98,27 +99,31 @@ class AddCardViewModel @Inject constructor(
 
     fun onQueryChange(value: String) {
         savedStateHandle[KEY_QUERY] = value
-        mutableState.update { it.copy(query = value) }
+        mutableState.update { it.copy(query = value, isSearching = true, hasMore = false) }
         // Live search: wait for a short pause in the typing, so "ev" does not send "e" then "ev".
         searchJob?.cancel()
+        val ticket = ++searchGeneration
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
-            runSearch(value)
+            runSearch(value, ticket)
         }
     }
 
     /** Searches the catalog from the first page; an older search still running is dropped. */
     fun search() {
         searchJob?.cancel()
-        searchJob = viewModelScope.launch { runSearch(mutableState.value.query) }
+        val ticket = ++searchGeneration
+        searchJob = viewModelScope.launch { runSearch(mutableState.value.query, ticket) }
     }
 
-    private suspend fun runSearch(query: String) {
+    private suspend fun runSearch(query: String, ticket: Int) {
         mutableState.update {
             it.copy(isSearching = true, isLoadingMore = false, searchFailure = null)
         }
         run {
-            when (val result = catalog.search(query, FIRST_PAGE)) {
+            val result = catalog.search(query, FIRST_PAGE)
+            if (ticket != searchGeneration) return
+            when (result) {
                 is SearchResult.Success -> mutableState.update {
                     it.copy(
                         cards = result.cards.items,
@@ -142,9 +147,12 @@ class AddCardViewModel @Inject constructor(
     fun loadMore() {
         val current = mutableState.value
         if (!current.hasMore || current.isLoadingMore || current.isSearching) return
+        val ticket = searchGeneration
         mutableState.update { it.copy(isLoadingMore = true, searchFailure = null) }
         searchJob = viewModelScope.launch {
-            when (val result = catalog.search(current.query, current.page + 1)) {
+            val result = catalog.search(current.query, current.page + 1)
+            if (ticket != searchGeneration) return@launch
+            when (result) {
                 is SearchResult.Success -> mutableState.update {
                     it.copy(
                         cards = it.cards + result.cards.items,

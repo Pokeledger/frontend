@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,12 +118,12 @@ internal fun PokemonNumberForm(current: Int?, onApply: (Int?) -> Unit) {
             modifier = Modifier.fillMaxWidth().testTag("${FilterTags.POKEMON}_input")
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = {
+            SecondaryPill(onClick = {
                 onApply(null)
             }, modifier = Modifier.testTag("${FilterTags.POKEMON}_all")) {
                 Text(stringResource(R.string.quantity_clear))
             }
-            TextButton(
+            SecondaryPill(
                 onClick = { onApply(number) },
                 enabled = number != null && !invalid,
                 modifier = Modifier.testTag("${FilterTags.POKEMON}_apply")

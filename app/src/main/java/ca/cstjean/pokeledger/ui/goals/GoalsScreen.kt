@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +53,9 @@ import ca.cstjean.pokeledger.domain.goals.Goal
 import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.GoalProgress
 import ca.cstjean.pokeledger.domain.goals.GoalSummary
+import ca.cstjean.pokeledger.domain.goals.GoalTarget
 import ca.cstjean.pokeledger.ui.common.BusyLabel
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -62,6 +63,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import kotlinx.coroutines.delay
@@ -114,7 +116,8 @@ data class GoalsActions(
     val onAskDelete: (GoalSummary) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onCancelDelete: () -> Unit = {},
-    val onDismissNotice: () -> Unit = {}
+    val onDismissNotice: () -> Unit = {},
+    val onRetryDetail: (String) -> Unit = {}
 )
 
 /**
@@ -140,7 +143,8 @@ fun GoalsRoute(
             onAskDelete = viewModel::askDelete,
             onConfirmDelete = viewModel::confirmDelete,
             onCancelDelete = viewModel::cancelDelete,
-            onDismissNotice = viewModel::dismissNotice
+            onDismissNotice = viewModel::dismissNotice,
+            onRetryDetail = viewModel::retryDetail
         )
     )
 }
@@ -263,7 +267,7 @@ private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(state.goals, key = { it.id }) { goal ->
-                GoalCard(goal, state.details[goal.id], state.photos, actions)
+                GoalCard(goal, state, actions)
             }
             state.failure?.let { failure ->
                 item {
@@ -278,12 +282,7 @@ private fun GoalList(state: GoalsUiState, actions: GoalsActions) {
 }
 
 @Composable
-private fun GoalCard(
-    goal: GoalSummary,
-    detail: Goal?,
-    photos: Map<String, String>,
-    actions: GoalsActions
-) {
+private fun GoalCard(goal: GoalSummary, state: GoalsUiState, actions: GoalsActions) {
     Surface(
         onClick = { actions.onOpen(goal) },
         shape = RoundedCornerShape(16.dp),
@@ -319,7 +318,39 @@ private fun GoalCard(
                 GoalMenu(goal, actions)
             }
             Column(modifier = Modifier.padding(end = 16.dp)) { ProgressDetails(goal) }
-            detail?.let { GoalStrip(goal.id, it, photos) }
+            GoalDetailStatus(goal.id, state, actions)
+            state.details[goal.id]?.let { GoalStrip(goal.id, it, state.photos) }
+        }
+    }
+}
+
+@Composable
+private fun GoalDetailStatus(id: String, state: GoalsUiState, actions: GoalsActions) {
+    Column(Modifier.padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.detailFailures[id]?.let { failure ->
+            Text(
+                stringResource(
+                    if (id in
+                        state.details
+                    ) {
+                        R.string.goals_detail_stale
+                    } else {
+                        R.string.goals_detail_unavailable
+                    }
+                ),
+                modifier = Modifier.testTag("goals_detail_warning_$id")
+            )
+            if (id !in state.loadingDetails && !state.isRefreshing) {
+                FailureWithRetry(
+                    failure,
+                    { actions.onRetryDetail(id) },
+                    "goals_detail_error_$id",
+                    "goals_detail_retry_$id"
+                )
+            }
+        }
+        if (id in state.loadingDetails) {
+            LoadingLine(stringResource(R.string.goals_loading), "goals_detail_loading_$id")
         }
     }
 }
@@ -389,9 +420,23 @@ private fun GoalMenu(goal: GoalSummary, actions: GoalsActions) {
  */
 @Composable
 private fun GoalStrip(goalId: String, goal: Goal, photos: Map<String, String>) {
-    val missing = goal.targets.filterNot { it.isComplete }.sortedBy { it.priority.ordinal }
-    val owned = goal.targets.filter { it.isComplete }
-    if (goal.targets.isEmpty()) return
+    val separate = goal.kind == GoalKind.SET
+    TargetStrip(goalId, if (separate) goal.baseTargets else goal.targets, photos)
+    if (separate && goal.secretTargets.isNotEmpty()) {
+        Text(stringResource(R.string.goal_targets_secret_title), fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.goal_targets_secret_note),
+            style = MaterialTheme.typography.bodySmall
+        )
+        TargetStrip("$goalId-secrets", goal.secretTargets, photos)
+    }
+}
+
+@Composable
+private fun TargetStrip(goalId: String, targets: List<GoalTarget>, photos: Map<String, String>) {
+    val missing = targets.filterNot { it.isComplete }.sortedBy { it.priority.ordinal }
+    val owned = targets.filter { it.isComplete }
+    if (targets.isEmpty()) return
     var showOwned by rememberSaveable(goalId) { mutableStateOf(missing.isEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -537,7 +582,7 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
             }
         },
         confirmButton = {
-            PrimaryPill(
+            DangerPill(
                 onClick = actions.onConfirmDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(GoalsTags.DELETE_CONFIRM)
@@ -551,7 +596,7 @@ private fun DeleteDialog(goal: GoalSummary, state: GoalsUiState, actions: GoalsA
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onCancelDelete,
                 enabled = !state.isDeleting,
                 modifier = Modifier.testTag(GoalsTags.DELETE_CANCEL)

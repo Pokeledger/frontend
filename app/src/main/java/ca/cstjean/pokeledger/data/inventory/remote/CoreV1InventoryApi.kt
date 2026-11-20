@@ -16,7 +16,10 @@ import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 
-/** Existing writes go to Core. Photos/cover remain explicitly simulated until their routes ship. */
+/**
+ * Inventory on Core v0.2.0-preview: possessions, shelves, summary, photos, cover and export are Core's. The
+ * photos/cover ([pending]) and the export ([exporter]) can still be simulated on this phone with their switches.
+ */
 @Suppress("TooManyFunctions", "LongParameterList") // Released routes and explicit mock boundaries.
 class CoreV1InventoryApi(
     private val remote: InventoryApi,
@@ -133,12 +136,8 @@ class CoreV1InventoryApi(
         quantity: Int?,
         minQuantity: Int?
     ): Response<CollectionSummaryDto> = coreV1Response {
-        val items = all(name, setId, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
-        CollectionSummaryDto(
-            items.sumOf { it.quantity.toLong() },
-            items.distinctBy { it.card.id }.size,
-            items.sumOf { it.duplicates.toLong() }
-        )
+        remote.summary(name, setId, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
+            .requiredBody()
     }
 
     override suspend fun listSets(
@@ -151,30 +150,15 @@ class CoreV1InventoryApi(
         quantity: Int?,
         minQuantity: Int?,
         sort: String?
-    ): Response<SetShelfPageDto> = coreV1Response {
-        val shelves = all(name, null, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
-            .groupBy { it.card.setId }.map { (setId, possessions) ->
-                val cards = possessions.groupBy { it.card.id }.values.toList()
-                SetShelfDto(
-                    setId,
-                    possessions.first().card.setName,
-                    cards.size,
-                    cards.take(PREVIEW_CARDS).flatten()
-                )
-            }
-        val byName =
-            compareBy<SetShelfDto>({ it.setId == null }, { it.setName.orEmpty().lowercase() })
-        val order = when (sort) {
-            "cards" -> compareByDescending<SetShelfDto> { it.cardCount }.then(byName)
-            "cards_asc" -> compareBy<SetShelfDto> { it.cardCount }.then(byName)
-            else -> byName
+    ): Response<SetShelfPageDto> {
+        val identity = server.currentIdentity()
+        return coreV1Response {
+            val result = remote.listSets(
+                page, pageSize, name, rarity, finish, nationalPokedexNumber, quantity, minQuantity,
+                sort
+            ).requiredBody()
+            result.copy(items = result.items.map { it.copy(items = remember(it.items, identity)) })
         }
-        SetShelfPageDto(
-            shelves.sortedWith(order).drop((page - 1) * pageSize).take(pageSize),
-            page,
-            pageSize,
-            shelves.size
-        )
     }
 
     override suspend fun addItem(body: AddItemRequestDto): Response<PossessionDto> {
@@ -252,6 +236,5 @@ class CoreV1InventoryApi(
 
     private companion object {
         const val PAGE_SIZE = 100
-        const val PREVIEW_CARDS = 10
     }
 }

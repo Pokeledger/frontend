@@ -19,7 +19,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -45,6 +44,7 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.common.BusyLabel
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
@@ -375,7 +375,7 @@ private fun RemoveEntryDialog(
             }
         },
         confirmButton = {
-            PrimaryPill(
+            DangerPill(
                 onClick = actions.onConfirmRemove,
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(BinderDetailTags.REMOVE_CONFIRM)
@@ -393,7 +393,7 @@ private fun RemoveEntryDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onCancelRemove,
                 enabled = !state.isRemoving,
                 modifier = Modifier.testTag(BinderDetailTags.REMOVE_CANCEL)
@@ -413,7 +413,7 @@ private fun DiscardDialog(actions: BinderDetailActions) {
         title = { Text(stringResource(R.string.binder_discard_title)) },
         text = { Text(stringResource(R.string.binder_discard_message)) },
         confirmButton = {
-            PrimaryPill(
+            DangerPill(
                 onClick = actions.onDiscard,
                 modifier = Modifier.testTag(BinderDetailTags.DISCARD_CONFIRM)
             ) {
@@ -421,7 +421,7 @@ private fun DiscardDialog(actions: BinderDetailActions) {
             }
         },
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onKeepEditing,
                 modifier = Modifier.testTag(BinderDetailTags.DISCARD_KEEP)
             ) {

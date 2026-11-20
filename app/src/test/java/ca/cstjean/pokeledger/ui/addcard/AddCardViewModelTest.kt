@@ -372,6 +372,20 @@ class AddCardViewModelTest {
     }
 
     @Test
+    fun paginationIsBlockedAsSoonAsTheQueryChanges() = runTest(dispatcher) {
+        catalog.searchResult = SearchResult.Success(PagedResult(listOf(eevee), 3, 100))
+        val viewModel = viewModel()
+        catalog.searches.clear()
+        viewModel.onQueryChange("vap")
+        viewModel.loadMore()
+        advanceTimeBy(299)
+        assertTrue(catalog.searches.isEmpty())
+        assertTrue(viewModel.state.value.isSearching)
+        advanceUntilIdle()
+        assertEquals(listOf("vap" to 1), catalog.searches)
+    }
+
+    @Test
     fun theSearchButton_searchesAtOnceAndReplacesThePendingLiveSearch() = runTest(dispatcher) {
         val viewModel = viewModel()
         catalog.searches.clear()

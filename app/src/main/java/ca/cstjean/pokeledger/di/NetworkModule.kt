@@ -14,6 +14,7 @@ import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -35,6 +36,8 @@ object NetworkModule {
     private const val CONNECT_TIMEOUT_SECONDS = 15L
     private const val READ_TIMEOUT_SECONDS = 45L
     private const val CALL_TIMEOUT_SECONDS = 60L
+    private const val MAX_IDLE_CONNECTIONS = 5
+    private const val KEEP_ALIVE_SECONDS = 4L
 
     @Provides
     @Singleton
@@ -45,6 +48,10 @@ object NetworkModule {
     @Provides
     @Singleton
     fun okHttpClient(sessions: Provider<SessionManager>): OkHttpClient = OkHttpClient.Builder()
+        // Auth and Core (Node) close an idle connection after 5 s. Writes are never retried (an add would be
+        // counted twice), so a write sent on a connection the server already closed failed with "server
+        // unreachable" after a short pause (seen on the phone). Idle connections are dropped before that.
+        .connectionPool(ConnectionPool(MAX_IDLE_CONNECTIONS, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS))
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)

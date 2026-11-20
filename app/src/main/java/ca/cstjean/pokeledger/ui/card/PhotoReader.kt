@@ -131,23 +131,43 @@ object PhotoReader {
 
     /** Bounded upright bitmap for the crop editor; decoding always happens off the UI thread. */
     fun forCropping(upload: PhotoUpload): Bitmap? = decode(upload.bytes)?.let {
-        rotate(scaled(it), rotationOf(upload.bytes))
-    }
-
-    private fun rotationOf(bytes: ByteArray): Int = try {
-        when (
-            ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
+        val orientation = try {
+            ExifInterface(ByteArrayInputStream(upload.bytes)).getAttributeInt(
                 ExifInterface.TAG_ORIENTATION,
                 ExifInterface.ORIENTATION_NORMAL
             )
-        ) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> DEGREES_90
-            ExifInterface.ORIENTATION_ROTATE_180 -> DEGREES_180
-            ExifInterface.ORIENTATION_ROTATE_270 -> DEGREES_270
-            else -> 0
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
         }
-    } catch (_: IOException) {
-        0
+        orient(scaled(it), orientation)
+    }
+
+    /** Applies EXIF rotation and reflection before the user chooses a crop. */
+    internal fun orient(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix().apply {
+            when (orientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+
+                ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(DEGREES_180.toFloat())
+
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    postRotate(DEGREES_90.toFloat())
+                    postScale(-1f, 1f)
+                }
+
+                ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(DEGREES_90.toFloat())
+
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    postRotate(DEGREES_270.toFloat())
+                    postScale(-1f, 1f)
+                }
+
+                ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(DEGREES_270.toFloat())
+            }
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
     private fun rotate(bitmap: Bitmap, degrees: Int): Bitmap = if (degrees % FULL_TURN == 0) {

@@ -56,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 private val PASSWORD_KEYBOARD =
@@ -204,10 +205,9 @@ private fun LoginForm(state: LoginUiState, sessionLost: Boolean, actions: LoginA
 
 @Composable
 private fun LoginLinks(state: LoginUiState, actions: LoginActions) {
-    TextButton(
+    SecondaryPill(
         onClick = actions.onForgotPassword,
         enabled = !state.isSubmitting,
-        colors = linkColors(),
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.FORGOT_PASSWORD)
     ) {
         Text(stringResource(R.string.login_forgot_password))
@@ -218,10 +218,9 @@ private fun LoginLinks(state: LoginUiState, actions: LoginActions) {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
     )
-    TextButton(
+    SecondaryPill(
         onClick = actions.onCreateAccount,
         enabled = !state.isSubmitting,
-        colors = linkColors(),
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.CREATE_ACCOUNT)
     ) {
         Text(stringResource(R.string.login_create_account))

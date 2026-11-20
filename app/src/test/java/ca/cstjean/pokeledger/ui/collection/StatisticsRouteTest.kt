@@ -75,5 +75,27 @@ class StatisticsRouteTest {
         }
         compose.waitForIdle()
         assertEquals(emptyList<RarityStatistic>(), vm.state.value.statistics?.byRarity)
+        compose.runOnIdle {
+            result = StatisticsResult.Failed(RequestFailure.NETWORK)
+            vm.changeFinish(Finish.REVERSE)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("statistics_content").assertDoesNotExist()
+        compose.onNodeWithTag("statistics_retry").assertExists()
+        assertEquals(null, vm.state.value.statistics)
+        compose.runOnIdle {
+            result = StatisticsResult.Success(totals)
+            vm.load()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("statistics_content").assertExists()
+        // A failed refresh with unchanged criteria must also expose the error and retry.
+        compose.runOnIdle {
+            result = StatisticsResult.Failed(RequestFailure.SERVER)
+            vm.load()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("statistics_content").assertDoesNotExist()
+        compose.onNodeWithTag("statistics_retry").assertExists()
     }
 }

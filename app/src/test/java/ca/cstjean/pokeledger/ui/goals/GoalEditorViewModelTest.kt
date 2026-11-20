@@ -85,6 +85,18 @@ class GoalEditorViewModelTest {
     }
 
     @Test
+    fun newlyPickedSecretCardsImmediatelyHaveTheirOwnSection() = runTest(dispatcher) {
+        val viewModel = created()
+        val secret = pikachu.copy(isSecret = true)
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.addCard(eevee.copy(isSecret = null))
+        viewModel.addCard(secret)
+
+        assertEquals(listOf(eevee), viewModel.state.value.baseTargets.map { it.card })
+        assertEquals(listOf(secret), viewModel.state.value.secretTargets.map { it.card })
+    }
+
+    @Test
     fun startingTwice_hasNoEffect() = runTest(dispatcher) {
         val viewModel = created()
         viewModel.onNameChange("typed")
@@ -125,6 +137,24 @@ class GoalEditorViewModelTest {
         assertEquals("2", state.baseTargets.single().quantityText)
         assertEquals(1, state.baseTargets.single().owned)
         assertEquals(0, goals.setsCalls)
+    }
+
+    @Test
+    fun onlySecretsFromTheChosenExtensionAreMandatory() = runTest(dispatcher) {
+        val viewModel = created()
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.selectSet("151")
+        val own = eevee.copy(setId = "151", isSecret = true)
+        val other = pikachu.copy(setId = "other", isSecret = true)
+        viewModel.addCard(own)
+        viewModel.addCard(other)
+        viewModel.removeTarget(own.id)
+        assertEquals(2, viewModel.state.value.targets.size)
+        viewModel.removeTarget(other.id)
+        assertEquals(listOf(own), viewModel.state.value.targets.map { it.card })
+        viewModel.selectKind(GoalKind.CUSTOM)
+        viewModel.removeTarget(own.id)
+        assertTrue(viewModel.state.value.targets.isEmpty())
     }
 
     @Test

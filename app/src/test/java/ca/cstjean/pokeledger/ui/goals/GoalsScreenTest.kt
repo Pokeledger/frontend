@@ -46,6 +46,61 @@ class GoalsScreenTest {
     }
 
     @Test
+    fun staleAndUnavailableGoalCardsHaveTheirOwnWarningAndRetry() {
+        var retried: String? = null
+        var state by mutableStateOf(
+            GoalsUiState(
+                goals = listOf(wishlist),
+                isLoading = false,
+                details = mapOf("g1" to goal(targets = listOf(target(card())))),
+                detailFailures = mapOf("g1" to RequestFailure.NETWORK)
+            )
+        )
+        composeRule.setContent {
+            PokeLedgerTheme {
+                GoalsScreen(state, GoalsActions(onRetryDetail = { retried = it }))
+            }
+        }
+        composeRule.onNodeWithText(
+            "Les cartes affichées datent de la dernière lecture réussie."
+        ).assertExists()
+        composeRule.onNodeWithTag("goals_detail_retry_g1").performClick()
+        assertEquals("g1", retried)
+        state = state.copy(loadingDetails = setOf("g1"))
+        composeRule.onNodeWithTag("goals_detail_loading_g1", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("goals_detail_retry_g1").assertDoesNotExist()
+        state = state.copy(details = emptyMap(), loadingDetails = emptySet())
+        composeRule.onNodeWithText(
+            "Impossible de charger les cartes de cet objectif."
+        ).assertExists()
+        state = state.copy(detailFailures = emptyMap())
+        composeRule.onNodeWithTag("goals_detail_warning_g1").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSetGoalShowsSecretCardsInTheirOwnStrip() {
+        val secret = card("secret", "Secret")
+        show(
+            GoalsUiState(
+                goals = listOf(set),
+                isLoading = false,
+                details = mapOf(
+                    "g2" to goal(
+                        kind = GoalKind.SET,
+                        targets = listOf(
+                            target(card()),
+                            target(secret, isSecret = true)
+                        )
+                    )
+                )
+            )
+        )
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2", "eevee")).assertExists()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2", "secret")).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2-secrets", "secret")).assertExists()
+    }
+
+    @Test
     fun loading_isAnnounced() {
         show(GoalsUiState(isLoading = true))
 

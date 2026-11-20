@@ -26,15 +26,36 @@ class PrivatePhotoInterceptor(coreBaseUrl: String, private val token: () -> Stri
     }
 
     /** Whether [url] is one of the private pictures of Core: a copy's photo or an avatar. */
-    fun carriesSession(url: HttpUrl): Boolean =
-        corePath(url)?.let { PHOTO_PATH.matches(it) || AVATAR_PATH.matches(it) } == true
+    fun carriesSession(url: HttpUrl): Boolean = corePath(url)?.let { path ->
+        PHOTO_PATH.matches(path) || SHARED_PHOTO_PATH.matches(path) || AVATAR_PATH.matches(path)
+    } == true
 
-    /** Whether [url] is the private photo of a copy on Core. */
-    fun isPrivatePhoto(url: HttpUrl): Boolean = corePath(url)?.let(PHOTO_PATH::matches) == true
+    /** Whether [url] is the private photo of a copy on Core, the account's or one seen in a friend's binder. */
+    fun isPrivatePhoto(url: HttpUrl): Boolean =
+        corePath(url)?.let { PHOTO_PATH.matches(it) || SHARED_PHOTO_PATH.matches(it) } == true
 
     /** Whether [url] may be shown as the photo of a copy: public HTTPS, or the private route of Core. */
     fun isAcceptedPhoto(url: String): Boolean =
         url.startsWith("https://") || url.toHttpUrlOrNull()?.let(::isPrivatePhoto) == true
+
+    /**
+     * The photo URL Core gave, as this app reaches Core. Core answers a copy's photo as an absolute URL built
+     * with its own `CORE_PUBLIC_URL` (often another host than the one the phone uses), and a photo in a
+     * friend's binder as a path relative to Core. Both are moved onto [coreBaseUrl], query kept; any other URL
+     * is returned unchanged, so the session still never leaves for another host.
+     */
+    fun onCore(url: String): String {
+        val absolute = url.toHttpUrlOrNull()
+        val relative = when {
+            absolute == null -> url
+
+            corePath(absolute) != null -> null
+
+            else -> PRIVATE_ROUTE.find(absolute.encodedPath)?.value?.removePrefix("/")
+                ?.plus(absolute.encodedQuery?.let { "?$it" }.orEmpty())
+        }
+        return relative?.let { core?.resolve(it)?.toString() } ?: url
+    }
 
     /** The path of [url] under the base URL of Core, or null when [url] is not on Core. */
     private fun corePath(url: HttpUrl): String? {
@@ -47,6 +68,8 @@ class PrivatePhotoInterceptor(coreBaseUrl: String, private val token: () -> Stri
 
     private companion object {
         val PHOTO_PATH = Regex("""/collection/items/[^/]+/photo""")
+        val SHARED_PHOTO_PATH = Regex("""/profiles/[^/]+/binders/[^/]+/entries/[^/]+/photo""")
         val AVATAR_PATH = Regex("""/profiles/avatars/[^/]+""")
+        val PRIVATE_ROUTE = Regex("(${PHOTO_PATH.pattern}|${SHARED_PHOTO_PATH.pattern})$")
     }
 }

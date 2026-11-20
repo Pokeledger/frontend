@@ -4,7 +4,9 @@ import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.domain.scan.OcrLine
+import ca.cstjean.pokeledger.domain.scan.ScanPhotoHolder
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,31 @@ class ScanViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun granted() = ScanViewModel(catalog).also { it.onPermissionResult(true, true) }
+
+    @Test
+    fun interruptedCaptureCallbacksCannotAffectTheNextCapture() = runTest {
+        val photos = ScanPhotoHolder()
+        val viewModel = ScanViewModel(catalog, photos)
+        viewModel.onPermissionResult(true, true)
+        assertTrue(viewModel.beginCapture())
+        val old = viewModel.captureId
+        viewModel.onCaptureFailed()
+        assertTrue(viewModel.beginCapture())
+        val current = viewModel.captureId
+        val photo = PhotoUpload(byteArrayOf(1), "image/jpeg")
+        viewModel.onPhoto(photo, old)
+        viewModel.onRecognized(eeveeLines, old)
+        viewModel.onCaptureFailed(old)
+        advanceUntilIdle()
+        assertNull(photos.photo.value)
+        assertTrue(catalog.matched.isEmpty())
+        assertEquals(ScanStage.READING, viewModel.state.value.stage)
+        viewModel.onPhoto(photo, current)
+        viewModel.onRecognized(eeveeLines, current)
+        advanceUntilIdle()
+        assertEquals(photo, photos.photo.value)
+        assertEquals(listOf(eeveeQuery to 1), catalog.matched)
+    }
 
     private fun page(count: Int, page: Int = 1, total: Int = count) = SearchResult.Success(
         PagedResult((1..count).map { card("c$page-$it", "Card $it") }, page, total)

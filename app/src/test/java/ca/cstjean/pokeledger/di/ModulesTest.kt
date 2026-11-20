@@ -123,8 +123,6 @@ class ModulesTest {
         val binders = BindersModule.bindersApi(
             Provider { core },
             Provider { MockBindersApi(json, server) },
-            core.create<InventoryApi>(),
-            core.create<CatalogApi>(),
             server
         )
 

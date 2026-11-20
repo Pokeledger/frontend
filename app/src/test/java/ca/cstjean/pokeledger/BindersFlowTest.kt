@@ -1,7 +1,9 @@
 package ca.cstjean.pokeledger
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -26,9 +28,12 @@ import ca.cstjean.pokeledger.ui.binders.BindersTags
 import ca.cstjean.pokeledger.ui.card.CardBinderTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.common.BACK_TAG
 import ca.cstjean.pokeledger.ui.common.finishChipTag
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.more.MoreTags
+import ca.cstjean.pokeledger.ui.trades.TradeTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -122,6 +127,80 @@ class BindersFlowTest {
         waitForTag(BindersTags.item(FAMILY))
         activityRule.onNodeWithTag(BindersTags.item(FAMILY)).performClick()
         waitForTag(BinderDetailTags.entry("seed-entry-7"))
+    }
+
+    @Test
+    fun visitingAnOfferOwnerKeepsTheProposalDraft() {
+        openAsAsh()
+        activityRule.onNodeWithTag(MainTab.TRADES.tag).performClick()
+        waitForTag("${TradeTags.OFFER}_seed-offer-1")
+        activityRule.onNodeWithTag(
+            "${TradeTags.OFFER}_seed-offer-1"
+        ).performScrollTo().performClick()
+        waitForTag(TradeTags.QUANTITY)
+        activityRule.onNodeWithTag(TradeTags.QUANTITY).performTextClearance()
+        activityRule.onNodeWithTag(TradeTags.QUANTITY).performTextInput("2")
+        activityRule.onNodeWithText("Choisir dans mon inventaire").performScrollTo().performClick()
+        waitForTag(InventoryTags.card(EEVEE))
+        activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performScrollTo().performClick()
+        waitForTag("proposal_add_card")
+        activityRule.waitUntil(WAIT_MILLIS) {
+            activityRule.onAllNodesWithTag("proposal_add_card").fetchSemanticsNodes().any {
+                !it.config.contains(SemanticsProperties.Disabled)
+            }
+        }
+        activityRule.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
+        waitForText("Retirer cette carte")
+        activityRule.onNodeWithTag(TradeTags.OPEN_PROFILE).performScrollTo().performClick()
+        waitForText("Ondine")
+        activityRule.onNodeWithTag(BACK_TAG).performClick()
+        waitForTag(TradeTags.QUANTITY)
+        activityRule.onNodeWithTag(TradeTags.QUANTITY).assertTextEquals("Quantité", "2")
+        activityRule.onNodeWithText("Retirer cette carte").assertExists()
+    }
+
+    @Test
+    fun leavingStatisticsThroughATabReturnsToTheMoreMenu() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        activityRule.onNodeWithTag(MainTab.MORE.tag).performClick()
+        waitForTag(MoreTags.STATISTICS)
+        activityRule.onNodeWithTag(MoreTags.STATISTICS).performScrollTo().performClick()
+        waitForTag("statistics_content")
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).performClick()
+        waitForTag(InventoryTags.ADD)
+        activityRule.onNodeWithTag(MainTab.MORE.tag).performClick()
+        waitForTag(MoreTags.STATISTICS)
+        activityRule.onNodeWithTag("statistics_content").assertDoesNotExist()
+    }
+
+    @Test
+    fun leavingADirtyBinderThroughATabAsksBeforeDiscarding() {
+        openAsAsh()
+        openFamily()
+        activityRule.onNodeWithTag(BinderDetailTags.EDIT).performClick()
+        val rowWidth = activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-5"))
+            .fetchSemanticsNode().size.width.toFloat()
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
+            down(center)
+            moveBy(Offset(rowWidth * 0.6f, 0f))
+        }
+        activityRule.waitForIdle()
+        activityRule.onNodeWithTag(BinderDetailTags.entry("seed-entry-7")).performTouchInput {
+            moveBy(Offset(rowWidth * 0.6f, 0f))
+            up()
+        }
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).performClick()
+        waitForTag(BinderDetailTags.DISCARD_DIALOG)
+        activityRule.onNodeWithTag(BinderDetailTags.DISCARD_KEEP).performClick()
+        waitForNoTag(BinderDetailTags.DISCARD_DIALOG)
+        assertOrder(AFTER_DRAG)
+        activityRule.onNodeWithTag(MainTab.CATALOGUE.tag).performClick()
+        waitForTag(BinderDetailTags.DISCARD_CONFIRM)
+        activityRule.onNodeWithTag(BinderDetailTags.DISCARD_CONFIRM).performClick()
+        waitForTag(CatalogueTags.SEARCH)
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).performClick()
+        openFamily()
+        assertOrder(PERSONAL)
     }
 
     @Test

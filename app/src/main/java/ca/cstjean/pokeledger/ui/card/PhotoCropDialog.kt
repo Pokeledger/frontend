@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +57,7 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.inventory.PhotoError
 import ca.cstjean.pokeledger.domain.inventory.PhotoUpload
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,7 +157,7 @@ private fun CropTopBar(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextButton(enabled = enabled, onClick = onCancel) {
+        SecondaryPill(enabled = enabled, onClick = onCancel) {
             Text(stringResource(R.string.action_cancel), color = CropText)
         }
         Text(
@@ -168,7 +168,7 @@ private fun CropTopBar(
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f)
         )
-        TextButton(enabled = canReset, onClick = onReset) {
+        SecondaryPill(enabled = canReset, onClick = onReset) {
             Text(stringResource(R.string.photo_crop_reset), color = CropText)
         }
     }

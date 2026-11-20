@@ -242,9 +242,9 @@ class ScanScreenTest {
         composeRule.onNodeWithText(
             "Lu sur la carte (à vérifier)"
         ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("133/165 · 151 · Common").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("133/165 · 151 · Commune").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "075/191 · Surging Sparks · Common"
+            "075/191 · Surging Sparks · Commune"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithTag(
             CardImageTags.PLACEHOLDER,

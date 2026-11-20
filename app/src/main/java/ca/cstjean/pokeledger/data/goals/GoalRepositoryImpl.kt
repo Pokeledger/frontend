@@ -14,6 +14,7 @@ import ca.cstjean.pokeledger.data.goals.remote.GoalUpdateRequestDto
 import ca.cstjean.pokeledger.data.goals.remote.GoalsApi
 import ca.cstjean.pokeledger.data.goals.remote.PreparedGoalReads
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
+import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.Goal
@@ -32,6 +33,7 @@ import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SaveGoalResult
 import ca.cstjean.pokeledger.domain.goals.SetError
+import ca.cstjean.pokeledger.domain.goals.SetGoalSecrets
 import ca.cstjean.pokeledger.domain.goals.SetOption
 import ca.cstjean.pokeledger.domain.goals.SetOptionsResult
 import ca.cstjean.pokeledger.domain.goals.TargetError
@@ -45,7 +47,8 @@ import retrofit2.Response
 class GoalRepositoryImpl @Inject constructor(
     private val api: GoalsApi,
     private val catalog: CatalogApi,
-    private val caller: ApiCaller
+    private val caller: ApiCaller,
+    private val secrets: SetGoalSecrets? = null
 ) : GoalRepository {
 
     override suspend fun missing(): MissingResult =
@@ -84,7 +87,10 @@ class GoalRepositoryImpl @Inject constructor(
 
     private suspend fun readGoal(call: suspend () -> Response<GoalDto>): GoalResult =
         when (val outcome = caller.execute(call)) {
-            is ApiOutcome.Success -> outcome.body.toDomain()?.let { GoalResult.Success(it) }
+            is ApiOutcome.Success -> outcome.body.toDomain()?.let {
+                secrets?.expand(it)
+                    ?: GoalResult.Success(it)
+            }
                 ?: GoalResult.Failed(RequestFailure.SERVER)
 
             is ApiOutcome.Rejected ->
@@ -110,14 +116,30 @@ class GoalRepositoryImpl @Inject constructor(
         }
 
     override suspend fun create(draft: GoalDraft): SaveGoalResult {
+        val extra = if (draft.kind == GoalKind.SET && draft.setId != null && secrets != null) {
+            when (val result = secrets.cards(draft.setId)) {
+                is SearchResult.Failed -> return SaveGoalResult.Failed(result.failure)
+
+                is SearchResult.Success -> result.cards.items.filterNot { card ->
+                    draft.targets.any {
+                        it.cardId ==
+                            card.id
+                    }
+                }
+                    .map { TargetInput(it.id, 1, draft.defaultPriority) }
+            }
+        } else {
+            emptyList()
+        }
+        val targets = draft.targets + extra
         val request = GoalCreateRequestDto(
             name = draft.name.trim(),
             kind = draft.kind.apiValue,
             setId = draft.setId.takeIf { draft.kind == GoalKind.SET },
             defaultPriority = draft.defaultPriority.apiValue,
-            targets = draft.targets.map { it.toDto() }
+            targets = targets.map { it.toDto() }
         )
-        return save(draft.targets) { api.createGoal(request) }
+        return save(targets) { api.createGoal(request) }
     }
 
     override suspend fun update(
