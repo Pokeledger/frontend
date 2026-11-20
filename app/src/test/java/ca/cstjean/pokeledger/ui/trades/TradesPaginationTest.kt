@@ -5,11 +5,13 @@ import ca.cstjean.pokeledger.domain.trades.Direction
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
 import ca.cstjean.pokeledger.domain.trades.TradeRepository
 import ca.cstjean.pokeledger.domain.trades.TradeResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
@@ -18,6 +20,41 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TradesPaginationTest {
+    @Test
+    fun anOldRefreshCannotRestoreARemovedFriend() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val api = TradeFakes()
+            val delayed = CompletableDeferred<Unit>()
+            var delayRefresh = false
+            val remote = object : TradeRepository by api {
+                override suspend fun friendRequests(direction: Direction, page: Int) =
+                    api.friendRequests(direction, page).also {
+                        if (delayRefresh && direction == Direction.INCOMING) {
+                            delayRefresh = false
+                            delayed.await()
+                        }
+                    }
+            }
+            val viewModel = FriendsViewModel(remote)
+            viewModel.open()
+            advanceUntilIdle()
+            delayRefresh = true
+            viewModel.open()
+            runCurrent()
+            api.empty = true
+            viewModel.remove(api.other)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.friends.items.isEmpty())
+            delayed.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.friends.items.isEmpty())
+            assertEquals(FriendOutcome.REMOVED, viewModel.state.value.outcome)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun friendsAndRequestsRetryTheFailedRefreshInsteadOfTheNextPage() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

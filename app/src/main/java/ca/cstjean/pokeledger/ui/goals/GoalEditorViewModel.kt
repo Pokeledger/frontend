@@ -135,7 +135,8 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                 state.copy(duplicate = card)
             } else {
                 state.copy(
-                    targets = state.targets + EditorTarget(card = card),
+                    targets =
+                        state.targets + EditorTarget(card = card, isSecret = card.isSecret == true),
                     duplicate = null,
                     saveFailure = null
                 )

@@ -85,6 +85,18 @@ class GoalEditorViewModelTest {
     }
 
     @Test
+    fun newlyPickedSecretCardsImmediatelyHaveTheirOwnSection() = runTest(dispatcher) {
+        val viewModel = created()
+        val secret = pikachu.copy(isSecret = true)
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.addCard(eevee.copy(isSecret = null))
+        viewModel.addCard(secret)
+
+        assertEquals(listOf(eevee), viewModel.state.value.baseTargets.map { it.card })
+        assertEquals(listOf(secret), viewModel.state.value.secretTargets.map { it.card })
+    }
+
+    @Test
     fun startingTwice_hasNoEffect() = runTest(dispatcher) {
         val viewModel = created()
         viewModel.onNameChange("typed")

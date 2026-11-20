@@ -66,7 +66,14 @@ class ProposalViewModel @Inject constructor(
     fun open(proposalId: String) {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, loadProblem = null) }
-            if (myId == null) myId = (profiles.load() as? ProfileLoadResult.Success)?.profile?.id
+            if (myId == null) {
+                val result = profiles.load()
+                if (result !is ProfileLoadResult.Success) {
+                    mutableState.value = ProposalUiState(loadProblem = result.problem())
+                    return@launch
+                }
+                myId = result.profile.id
+            }
             read(proposalId)
         }
     }

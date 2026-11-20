@@ -209,6 +209,7 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
         openSetKey = null
         historyOpen = false
         valuationOpen = false
+        statisticsOpen = false
         profileOpen = false
         themeOpen = false
         tradeOfferId = null

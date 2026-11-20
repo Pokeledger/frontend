@@ -32,6 +32,7 @@ import ca.cstjean.pokeledger.ui.common.BACK_TAG
 import ca.cstjean.pokeledger.ui.common.finishChipTag
 import ca.cstjean.pokeledger.ui.inventory.InventoryTags
 import ca.cstjean.pokeledger.ui.login.LoginTags
+import ca.cstjean.pokeledger.ui.more.MoreTags
 import ca.cstjean.pokeledger.ui.trades.TradeTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -156,6 +157,20 @@ class BindersFlowTest {
         waitForTag(TradeTags.QUANTITY)
         activityRule.onNodeWithTag(TradeTags.QUANTITY).assertTextEquals("Quantité", "2")
         activityRule.onNodeWithText("Retirer cette carte").assertExists()
+    }
+
+    @Test
+    fun leavingStatisticsThroughATabReturnsToTheMoreMenu() {
+        signIn(MockAuthScenarios.USER_EMAIL, MockAuthScenarios.USER_PASSWORD)
+        activityRule.onNodeWithTag(MainTab.MORE.tag).performClick()
+        waitForTag(MoreTags.STATISTICS)
+        activityRule.onNodeWithTag(MoreTags.STATISTICS).performScrollTo().performClick()
+        waitForTag("statistics_content")
+        activityRule.onNodeWithTag(MainTab.COLLECTION.tag).performClick()
+        waitForTag(InventoryTags.ADD)
+        activityRule.onNodeWithTag(MainTab.MORE.tag).performClick()
+        waitForTag(MoreTags.STATISTICS)
+        activityRule.onNodeWithTag("statistics_content").assertDoesNotExist()
     }
 
     @Test

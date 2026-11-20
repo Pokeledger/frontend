@@ -91,6 +91,22 @@ ktlint, detekt, Android Lint et seuils Kover réussis. Les parcours JVM couvrent
 d'abandon d'un placement par la barre du bas et le brouillon conservé après consultation d'un profil. Les trois
 boutons demandés ont été vérifiés visuellement sur le Galaxy avec l'APK debug réel réinstallé.
 
+Troisième revue : l'éditeur d'objectifs conserve `card.isSecret` dès la sélection d'une carte; une secrète
+apparaît immédiatement dans sa section, sans attendre l'enregistrement et la relecture. La règle reste inchangée :
+les secrètes d'un objectif d'extension s'ajoutent explicitement et ne comptent pas dans son pourcentage principal.
+Les statistiques effacent les anciens totaux quand les filtres changent et montrent toute erreur avec reprise.
+Les offres et propositions attendent une identité chargée avant de déterminer les actions du participant;
+un échec de profil est affiché au lieu de supposer qu'il s'agit du demandeur. Les lectures d'amis et de demandes
+ignorent les réponses antérieures à un rafraîchissement plus récent ou à une action. Enfin, changer d'onglet ferme
+Statistiques, comme les autres écrans de Plus. Ces corrections sont uniquement Android, sans changement backend.
+
+Validation de cette troisième série : 43 tests ciblés réussis, puis suite complète de 1 408 tests recensés,
+aucun échec, 2 tests HTTP réels ignorés sans URL explicite (1 406 exécutés). `ktlintCheck`, `detekt`, `lintDebug`
+et `koverVerifyDebug` réussis, y compris le seuil de récupération. Les nouveaux scénarios couvrent la sélection
+d'une secrète, les statistiques après panne, l'identité indisponible puis relue, une réponse d'amis tardive après
+retrait et la fermeture des statistiques par la barre du bas. Aucun nouveau contrôle sur téléphone ou serveur réel
+pour cette série. Preuves locales : `build/review-fixes-targeted.log` et `build/review-fixes-full.log`.
+
 Reprise du 20 novembre : harmonisation des boutons secondaires et de retrait, libellés adaptés sur une ligne,
 titres stabilisés et choix des finitions répartis sans couper les noms. Captures revues pour Collection, fiches,
 photos, Social, connexion, récupération, inscription, valeur et statistiques; nouvelles vérifications sur le Galaxy

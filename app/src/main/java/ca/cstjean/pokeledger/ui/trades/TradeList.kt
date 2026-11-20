@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.trades
 
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.domain.profile.ProfileLoadResult
 import ca.cstjean.pokeledger.domain.trades.TradePage
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
 import ca.cstjean.pokeledger.domain.trades.TradeResult
@@ -15,6 +16,13 @@ fun TradeResult<*>.problem(): TradeProblem? = when (this) {
     is TradeResult.Success -> null
     is TradeResult.Refused -> TradeProblem.Refused(refusal)
     is TradeResult.Failed -> TradeProblem.Failed(failure)
+}
+
+internal fun ProfileLoadResult.problem(): TradeProblem? = when (this) {
+    is ProfileLoadResult.Success -> null
+    ProfileLoadResult.NetworkError -> TradeProblem.Failed(RequestFailure.NETWORK)
+    ProfileLoadResult.SessionExpired -> TradeProblem.Failed(RequestFailure.SESSION_EXPIRED)
+    ProfileLoadResult.ServerError -> TradeProblem.Failed(RequestFailure.SERVER)
 }
 
 /**

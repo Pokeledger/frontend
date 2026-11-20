@@ -111,7 +111,7 @@ class StatisticsViewModel @Inject constructor(
     }
 
     private fun change(update: StatisticsUiState.() -> StatisticsUiState) {
-        mutableState.update(update)
+        mutableState.update { update(it).copy(statistics = null) }
         load()
     }
 }
@@ -142,7 +142,7 @@ fun StatisticsRoute(viewModel: StatisticsViewModel, onBack: () -> Unit) {
         val statistics = state.statistics
         val failure = state.failure
         when {
-            failure != null && statistics == null ->
+            failure != null ->
                 FailureWithRetry(failure, viewModel::load, "statistics_error", "statistics_retry")
 
             statistics == null -> LoadingLine(
