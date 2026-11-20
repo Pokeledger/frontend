@@ -15,8 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The goals list on a French phone, the only language shipped: in French, 0 and 1 are singular, which is
- * not what [GoalsScreenTest] (an English device) sees.
+ * The goals list in French, where 0 and 1 are singular.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w411dp-h2000dp")

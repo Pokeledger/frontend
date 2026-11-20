@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.goals.remote.TargetRequestDto
 import ca.cstjean.pokeledger.data.history.mock.MockHistoryScenarios
 import ca.cstjean.pokeledger.data.history.remote.ImportSummaryDto
+import ca.cstjean.pokeledger.data.profile.mock.MockProfileScenarios
 import java.time.Instant
 
 /**
@@ -19,44 +20,7 @@ object MockSeed {
     const val EXPIRING_ID = "8d7e6f5a-0000-4000-8000-000000000003"
 
     fun initialState(): MockState = MockState(
-        accounts = mutableListOf(
-            account(
-                ASH_ID,
-                MockAuthScenarios.USER_EMAIL,
-                MockAuthScenarios.USER_USERNAME,
-                MockAuthScenarios.USER_PASSWORD,
-                "user"
-            ),
-            account(
-                ADMIN_ID,
-                MockAuthScenarios.ADMIN_EMAIL,
-                MockAuthScenarios.ADMIN_USERNAME,
-                MockAuthScenarios.ADMIN_PASSWORD,
-                "admin"
-            ),
-            account(
-                EXPIRING_ID,
-                MockAuthScenarios.EXPIRING_EMAIL,
-                "Expire",
-                MockAuthScenarios.USER_PASSWORD,
-                "user"
-            ),
-            failingAccount(
-                MockHistoryScenarios.OFFLINE_ID,
-                MockHistoryScenarios.OFFLINE_EMAIL,
-                "Historique_Hors_Ligne"
-            ),
-            failingAccount(
-                MockHistoryScenarios.SERVER_ERROR_ID,
-                MockHistoryScenarios.SERVER_ERROR_EMAIL,
-                "Historique_Erreur"
-            ),
-            failingAccount(
-                MockHistoryScenarios.TOO_MANY_REQUESTS_ID,
-                MockHistoryScenarios.TOO_MANY_REQUESTS_EMAIL,
-                "Historique_Trop"
-            )
-        ),
+        accounts = demoAccounts(),
         users = mutableMapOf(
             ASH_ID to ashData(),
             MockHistoryScenarios.OFFLINE_ID to failingHistory(MockHistoryScenarios.OFFLINE),
@@ -65,7 +29,61 @@ object MockSeed {
             MockHistoryScenarios.TOO_MANY_REQUESTS_ID to
                 failingHistory(MockHistoryScenarios.TOO_MANY_REQUESTS)
         )
-    )
+    ).also(MockSocialSeed::addTo)
+
+    private fun demoAccounts() = listOf(
+        account(
+            ASH_ID,
+            MockAuthScenarios.USER_EMAIL,
+            MockAuthScenarios.USER_USERNAME,
+            MockAuthScenarios.USER_PASSWORD,
+            "user"
+        ),
+        account(
+            ADMIN_ID,
+            MockAuthScenarios.ADMIN_EMAIL,
+            MockAuthScenarios.ADMIN_USERNAME,
+            MockAuthScenarios.ADMIN_PASSWORD,
+            "admin"
+        ),
+        account(
+            EXPIRING_ID,
+            MockAuthScenarios.EXPIRING_EMAIL,
+            "Expire",
+            MockAuthScenarios.USER_PASSWORD,
+            "user"
+        ),
+        failingAccount(
+            MockHistoryScenarios.OFFLINE_ID,
+            MockHistoryScenarios.OFFLINE_EMAIL,
+            "Historique_Hors_Ligne"
+        ),
+        failingAccount(
+            MockHistoryScenarios.SERVER_ERROR_ID,
+            MockHistoryScenarios.SERVER_ERROR_EMAIL,
+            "Historique_Erreur"
+        ),
+        failingAccount(
+            MockHistoryScenarios.TOO_MANY_REQUESTS_ID,
+            MockHistoryScenarios.TOO_MANY_REQUESTS_EMAIL,
+            "Historique_Trop"
+        ),
+        failingAccount(
+            MockProfileScenarios.OFFLINE_ID,
+            MockProfileScenarios.OFFLINE_EMAIL,
+            "Profil_Hors_Ligne"
+        ),
+        failingAccount(
+            MockProfileScenarios.SERVER_ERROR_ID,
+            MockProfileScenarios.SERVER_ERROR_EMAIL,
+            "Profil_Erreur"
+        ),
+        failingAccount(
+            MockProfileScenarios.REFUSED_ID,
+            MockProfileScenarios.REFUSED_EMAIL,
+            "Profil_Refuse"
+        )
+    ).toMutableList()
 
     private fun failingHistory(scenario: String) = MockUserData(historyScenario = scenario)
 
@@ -128,9 +146,6 @@ object MockSeed {
             )
         )
     )
-
-    /** Stable examples for the explicitly simulated history of a real account. */
-    fun demoHistory(): MutableList<StoredHistoryEvent> = ashHistory()
 
     // One import and 25 movements: more than a page; shared instants exercise stable ordering.
     private fun ashHistory(): MutableList<StoredHistoryEvent> {

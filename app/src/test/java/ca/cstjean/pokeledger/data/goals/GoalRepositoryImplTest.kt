@@ -5,6 +5,8 @@ import ca.cstjean.pokeledger.data.CoreHttpTestSupport
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.goals.remote.GoalsApi
+import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.DeleteGoalResult
 import ca.cstjean.pokeledger.domain.goals.GoalDraft
@@ -17,10 +19,14 @@ import ca.cstjean.pokeledger.domain.goals.NameError
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.domain.goals.SaveGoalResult
 import ca.cstjean.pokeledger.domain.goals.SetError
+import ca.cstjean.pokeledger.domain.goals.SetGoalSecrets
 import ca.cstjean.pokeledger.domain.goals.SetOptionsResult
 import ca.cstjean.pokeledger.domain.goals.TargetError
 import ca.cstjean.pokeledger.domain.goals.TargetInput
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
+import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
+import ca.cstjean.pokeledger.ui.addcard.card
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -36,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.create
 
-/** Real HTTP calls against a local server returning the payloads of goals-contract.md. */
+/** Real HTTP calls against a local server returning the payloads of docs/api/goals-contract.md. */
 // Robolectric records android.util.Log, used when the HTTP stack fails unexpectedly.
 @RunWith(AndroidJUnit4::class)
 class GoalRepositoryImplTest {
@@ -68,6 +74,36 @@ class GoalRepositoryImplTest {
         defaultPriority = Priority.MEDIUM,
         targets = listOf(TargetInput("c1", 2, Priority.HIGH), TargetInput("c2", 1, Priority.LOW))
     )
+
+    @Test
+    fun creatingASetGoalSendsAllSecretsThroughTheExistingRoute() = runTest {
+        val catalog = FakeCatalogRepository()
+        catalog.searchResult = SearchResult.Success(
+            PagedResult(
+                listOf(card("c3", "Secret").copy(isSecret = true)),
+                1,
+                1
+            )
+        )
+        val adapted = GoalRepositoryImpl(
+            http.retrofit().create<GoalsApi>(),
+            http.retrofit().create<CatalogApi>(),
+            ApiCaller(http.json),
+            SetGoalSecrets(catalog, FakeInventoryRepository())
+        )
+        http.enqueue(201, goalJson)
+        assertTrue(adapted.create(draft) is SaveGoalResult.Saved)
+        val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
+        val targets = sent.getValue("targets").jsonArray
+        assertEquals(
+            listOf("c1", "c2", "c3"),
+            targets.map {
+                it.jsonObject.getValue("cardId").jsonPrimitive.content
+            }
+        )
+        catalog.searchResult = SearchResult.Failed(RequestFailure.NETWORK)
+        assertEquals(SaveGoalResult.Failed(RequestFailure.NETWORK), adapted.create(draft))
+    }
 
     @Test
     fun list_readsTheSummaries_andLeavesOutAnUnknownKind() = runTest {
@@ -282,6 +318,17 @@ class GoalRepositoryImplTest {
     @Test
     fun create_refusedWithoutAKnownField_isAServerError() = runTest {
         http.enqueueError(400, "VALIDATION_FAILED", "kind" to "INVALID")
+
+        assertEquals(SaveGoalResult.Failed(RequestFailure.SERVER), repository.create(draft))
+    }
+
+    @Test
+    fun create_refusedWithAnIndexBeyondAnInt_isAServerErrorNotACrash() = runTest {
+        http.enqueueError(
+            400,
+            "VALIDATION_FAILED",
+            "targets[99999999999].cardId" to "CARD_NOT_FOUND"
+        )
 
         assertEquals(SaveGoalResult.Failed(RequestFailure.SERVER), repository.create(draft))
     }

@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.theme
 
+import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,7 +22,7 @@ class PokeLedgerThemeTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val base = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val base = ApplicationProvider.getApplicationContext<Context>()
         .resources.configuration
 
     private fun configuration(night: Boolean) = Configuration(base).apply {

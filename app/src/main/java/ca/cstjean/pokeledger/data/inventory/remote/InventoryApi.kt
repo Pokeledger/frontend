@@ -19,7 +19,7 @@ import retrofit2.http.Streaming
 /**
  * Android inventory surface. CRUD is wired to main/v0.1.0 by CoreV1InventoryApi;
  * shelves and summaries are complete projections, photos/cover and export remain simulated.
- * Proposed annotations here are not evidence that a route exists. See backend-integration.md.
+ * Proposed annotations here are not evidence that a route exists. See docs/integration/backend-integration.md.
  */
 @Suppress("TooManyFunctions") // One function per route of the contract.
 interface InventoryApi {
@@ -72,8 +72,7 @@ interface InventoryApi {
     @POST("collection/items")
     suspend fun addItem(@Body body: AddItemRequestDto): Response<PossessionDto>
 
-    @POST("collection/local-cards")
-    suspend fun createLocalCard(@Body body: LocalCardRequestDto): Response<CatalogCardDto>
+    /** A personal card and its possession at once (`201 Possession`); never before the confirmation. */
 
     @PATCH("collection/items/{id}")
     suspend fun changeFinish(
@@ -86,7 +85,7 @@ interface InventoryApi {
 
     /**
      * Sends the photo of a copy (multipart, one `image` part; JPEG, PNG or WebP, 5 MiB at most), replacing
-     * the previous one. Proposed: the backend route is P2A26E1-148.
+     * the previous one. Proposed route.
      */
     @Multipart
     @PUT("collection/items/{id}/photo")
@@ -95,7 +94,7 @@ interface InventoryApi {
         @Part image: MultipartBody.Part
     ): Response<PossessionDto>
 
-    /** Removes the photo of a copy: the catalog picture is shown again (proposed, P2A26E1-148). */
+    /** Removes the photo of a copy: the catalog picture is shown again (proposed). */
     @DELETE("collection/items/{id}/photo")
     suspend fun removePhoto(@Path("id") id: String): Response<PossessionDto>
 

@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.domain.goals
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import kotlin.math.roundToInt
 
-/** Priority of a wanted card (RM-GOL-03). Unrelated to the priority of Jira tickets. */
+/** Priority of a wanted card (RM-GOL-03). */
 enum class Priority(val apiValue: String) {
     HIGH("high"),
     MEDIUM("medium"),
@@ -42,8 +42,6 @@ data class GoalTarget(
 
     /** RM-GOL-06: copies still to find. */
     val missing: Int get() = maxOf(targetQuantity - owned, 0)
-
-    val isOwned: Boolean get() = owned > 0
 
     val isComplete: Boolean get() = missing == 0
 }
@@ -92,16 +90,20 @@ data class Goal(
     val kind: GoalKind,
     val setId: String?,
     val setName: String?,
-    val targets: List<GoalTarget>
+    val targets: List<GoalTarget>,
+    /** The progress computed by the server; preferred to the local calculation, kept as a fallback. */
+    val serverProgress: GoalProgress? = null,
+    val serverSecretProgress: GoalProgress? = null
 ) {
     val baseTargets: List<GoalTarget> get() = targets.filterNot { it.isSecret }
 
     val secretTargets: List<GoalTarget> get() = targets.filter { it.isSecret }
 
-    val progress: GoalProgress get() = GoalRules.progress(kind, targets)
+    val progress: GoalProgress get() = serverProgress ?: GoalRules.progress(kind, targets)
 
     /** The secret cards of a set goal, counted apart from its base set (RM-GOL-09); null when there is none. */
-    val secretProgress: GoalProgress? get() = GoalRules.secretProgress(kind, targets)
+    val secretProgress: GoalProgress? get() = serverSecretProgress
+        ?: GoalRules.secretProgress(kind, targets)
 }
 
 /** A goal as listed, with its progress; the wanted cards are read when it is opened. */

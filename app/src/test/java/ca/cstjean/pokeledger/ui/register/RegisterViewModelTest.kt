@@ -40,7 +40,7 @@ class RegisterViewModelTest {
     private val savedState = SavedStateHandle()
     private val account = Account("6f1c", "ash@example.com", "ash_ketchum")
     private val store = FakeSessionStore()
-    private val sessions = SessionManager(store, repository, MutableClock())
+    private val sessions = SessionManager(store, repository, MutableClock(), dispatcher)
     private val session = Session(
         token = "t1",
         expiresAt = "2027-01-30T12:00:00.000Z",

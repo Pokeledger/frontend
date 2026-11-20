@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,13 +29,16 @@ import ca.cstjean.pokeledger.domain.binders.BinderSummary
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.binders.CardBindersUiState
 import ca.cstjean.pokeledger.ui.binders.placeErrorMessage
+import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.FinishSelector
+import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SearchPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** Test tags of the parts of the card detail that deal with binders. */
 object CardBinderTags {
     const val PICKER = "card_binder_picker"
     const val PICKER_CLOSE = "card_binder_picker_close"
@@ -119,7 +120,7 @@ internal fun AddToBinderPanel(
             )
         }
         PickerBinders(selected, state, actions, Modifier.weight(1f))
-        TextButton(
+        SecondaryPill(
             onClick = actions.onClose,
             modifier = Modifier.testTag(CardBinderTags.PICKER_CLOSE)
         ) {
@@ -131,7 +132,7 @@ internal fun AddToBinderPanel(
 @Composable
 private fun PickerStatus(state: CardBindersUiState, actions: CardBinderActions) {
     if (state.isLoading && state.binders.isNotEmpty()) {
-        ca.cstjean.pokeledger.ui.common.LoadingLine(
+        LoadingLine(
             stringResource(R.string.card_binder_loading),
             CardBinderTags.PICKER_LOADING
         )
@@ -204,7 +205,7 @@ private fun SearchFooter(state: CardBindersUiState) {
             modifier = Modifier.testTag(CardBinderTags.PICKER_SEARCH_FAILURE)
         )
 
-        state.isSearching -> ca.cstjean.pokeledger.ui.common.LoadingLine(
+        state.isSearching -> LoadingLine(
             stringResource(R.string.card_binder_searching),
             CardBinderTags.PICKER_SEARCHING
         )
@@ -229,19 +230,20 @@ private fun BinderChoice(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(text = binder.name, modifier = Modifier.weight(1f))
-        if (possession.id in binder.possessionIds) {
+        // One entry per card: a binder holding this card in any finish is done.
+        if (binder.possessionIds.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.card_binder_already),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag(CardBinderTags.inBinder(binder.id))
             )
         } else {
-            Button(
+            PrimaryPill(
                 onClick = { actions.onPlace(binder, possession) },
                 enabled = state.placingIn == null,
                 modifier = Modifier.testTag(CardBinderTags.place(binder.id))
             ) {
-                ca.cstjean.pokeledger.ui.common.BusyLabel(
+                BusyLabel(
                     busy = state.placingIn == binder.id,
                     text = stringResource(
                         if (state.placingIn == binder.id) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -19,7 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,14 +52,16 @@ import ca.cstjean.pokeledger.domain.goals.GoalKind
 import ca.cstjean.pokeledger.domain.goals.Priority
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueRoute
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
+import ca.cstjean.pokeledger.ui.common.BackPill
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
-/** Test tags of the goal form. */
 object GoalEditorTags {
     const val BACK = "goal_back"
+    const val SET_SEARCH = "goal_set_search"
     const val LOADING = "goal_loading"
     const val NOT_FOUND = "goal_not_found"
     const val LOAD_ERROR = "goal_load_error"
@@ -108,7 +111,6 @@ object GoalEditorTags {
     fun fold(cardId: String) = "goal_fold_$cardId"
 }
 
-/** Callbacks of [GoalEditorScreen], grouped so the screen stays independent from the ViewModel. */
 data class GoalEditorActions(
     val onBack: () -> Unit = {},
     val onRetryLoad: () -> Unit = {},
@@ -214,12 +216,21 @@ fun GoalEditorScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
-            )
+            // « ‹ » does what Android's back does: back a step, then leaves.
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BackPill(
+                    actions.onBack,
+                    Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             val loadFailure = state.loadFailure
             when {
                 state.isLoading -> LoadingMessage(
@@ -261,7 +272,7 @@ private fun NotFoundMessage(onBack: () -> Unit) {
         modifier = Modifier.testTag(GoalEditorTags.NOT_FOUND)
     ) {
         ErrorBanner(stringResource(R.string.goal_editor_not_found))
-        OutlinedButton(onClick = onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
+        SecondaryPill(onClick = onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
             Text(stringResource(R.string.goal_editor_back))
         }
     }
@@ -274,13 +285,13 @@ private fun LoadFailure(failure: RequestFailure, actions: GoalEditorActions) {
         modifier = Modifier.testTag(GoalEditorTags.LOAD_ERROR)
     ) {
         ErrorBanner(stringResource(requestFailureMessage(failure)))
-        OutlinedButton(
+        SecondaryPill(
             onClick = actions.onRetryLoad,
             modifier = Modifier.testTag(GoalEditorTags.RETRY)
         ) {
             Text(stringResource(R.string.action_retry))
         }
-        OutlinedButton(onClick = actions.onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
+        SecondaryPill(onClick = actions.onBack, modifier = Modifier.testTag(GoalEditorTags.BACK)) {
             Text(stringResource(R.string.goal_editor_back))
         }
     }
@@ -301,7 +312,7 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             modifier = Modifier.testTag(GoalEditorTags.SET_ERROR)
         ) {
             ErrorBanner(stringResource(requestFailureMessage(failure)))
-            OutlinedButton(
+            SecondaryPill(
                 onClick = actions.onRetrySets,
                 modifier = Modifier.testTag(GoalEditorTags.SET_RETRY)
             ) {
@@ -309,8 +320,34 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             }
         }
 
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.sets.forEach { option ->
+        else -> SearchableSets(state, actions)
+    }
+    state.setError?.let { ErrorBanner(stringResource(setErrorMessage(it))) }
+    SetHintAndPriority(state, actions)
+}
+
+/**
+ * The extensions of the catalog, narrowed as a name is typed (contains, whatever the case); the chosen one stays
+ * shown even when it does not match.
+ */
+@Composable
+private fun SearchableSets(state: GoalEditorUiState, actions: GoalEditorActions) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = state.sets.filter {
+        it.id == state.setId || query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.goal_set_search)) },
+            singleLine = true,
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.SET_SEARCH)
+        )
+        if (shown.isEmpty()) Text(stringResource(R.string.goal_set_search_empty))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { option ->
                 ChoiceChip(
                     label = option.name,
                     selected = option.id == state.setId,
@@ -321,7 +358,10 @@ internal fun SetChoice(state: GoalEditorUiState, actions: GoalEditorActions) {
             }
         }
     }
-    state.setError?.let { ErrorBanner(stringResource(setErrorMessage(it))) }
+}
+
+@Composable
+private fun SetHintAndPriority(state: GoalEditorUiState, actions: GoalEditorActions) {
     Text(
         text = stringResource(R.string.goal_set_hint),
         style = MaterialTheme.typography.bodyMedium,

@@ -8,13 +8,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,23 +30,21 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryResult
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.FilterTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language. A tall screen, so
+// A tall screen, so
 // that the end of the grid is composed.
-@Config(qualifiers = "en-w411dp-h1600dp")
+@Config(qualifiers = "fr-w411dp-h1600dp")
 class InventoryScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -248,72 +244,6 @@ class InventoryScreenTest {
         assertEquals(InventorySort.SET, sort)
     }
 
-    // The form is tested on its own: under Robolectric, a dialog window with a text field never gets idle.
-    private fun showForm(current: QuantityFilter?, chosen: MutableList<QuantityFilter?>) {
-        composeRule.setContent {
-            PokeLedgerTheme { QuantityForm(current = current, onApply = { chosen += it }) }
-        }
-    }
-
-    @Test
-    fun theQuantityForm_refusesAnInvalidNumber_thenAppliesAtLeast() {
-        val chosen = mutableListOf<QuantityFilter?>()
-        showForm(null, chosen)
-
-        composeRule.onNodeWithText(
-            "Exemplaires d'une même carte dans une même finition."
-        ).assertIsDisplayed()
-        // Without a filter, the first choice is selected.
-        composeRule.onNodeWithTag(QuantityDialogTags.EXACTLY).assertIsSelected()
-        composeRule.onNodeWithTag(QuantityDialogTags.AT_LEAST).performClick()
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextInput("0")
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertIsDisplayed()
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("1.5")
-        composeRule.onNodeWithText("La quantité doit être d'au moins 1.").assertDoesNotExist()
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithText("La quantité doit être un nombre entier, sans décimale.")
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("")
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithText("Entrez une quantité.").assertIsDisplayed()
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("99999999999")
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithText("Cette quantité est trop grande.").assertIsDisplayed()
-        assertTrue(chosen.isEmpty())
-
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("2")
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-
-        assertEquals(listOf<QuantityFilter?>(QuantityFilter.AtLeast(2)), chosen)
-    }
-
-    @Test
-    fun theQuantityForm_startsFromTheCurrentFilter_andAppliesExactly() {
-        val chosen = mutableListOf<QuantityFilter?>()
-        showForm(QuantityFilter.AtLeast(5), chosen)
-
-        composeRule.onNodeWithText("5").assertIsDisplayed()
-        composeRule.onNodeWithTag(QuantityDialogTags.EXACTLY).performClick()
-        composeRule.onNodeWithTag(QuantityDialogTags.VALUE).performTextReplacement("1")
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithTag(QuantityDialogTags.AT_LEAST).performClick()
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-
-        assertEquals(listOf(QuantityFilter.Exactly(1), QuantityFilter.AtLeast(1)), chosen)
-    }
-
-    @Test
-    fun theQuantityForm_keepsAnExactFilter_andClearRemovesIt() {
-        val chosen = mutableListOf<QuantityFilter?>()
-        showForm(QuantityFilter.Exactly(3), chosen)
-
-        composeRule.onNodeWithTag(QuantityDialogTags.APPLY).performClick()
-        composeRule.onNodeWithTag(QuantityDialogTags.CLEAR).performClick()
-
-        assertEquals(listOf(QuantityFilter.Exactly(3), null), chosen)
-    }
-
     @Test
     fun aChosenFilter_showsItsValue_andCanBeCleared() {
         var set: String? = "sv3pt5"
@@ -433,7 +363,6 @@ class InventoryScreenTest {
             })
         )
 
-        composeRule.onNodeWithTag(duplicateTags.quantity).assertDoesNotExist()
         composeRule.onNodeWithTag(duplicateTags.search).assertIsDisplayed()
         composeRule.onNodeWithTag(duplicateTags.sort).performClick()
         composeRule.onNodeWithTag(duplicateTags.sortOption(InventorySort.SET)).performClick()

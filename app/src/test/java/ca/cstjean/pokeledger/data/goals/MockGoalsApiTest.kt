@@ -21,7 +21,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 
-/** The simulated goals service applies the rules of goals-contract.md, and refuses what the server would. */
+/** The simulated goals service applies the rules of docs/api/goals-contract.md, and refuses what the server would. */
 class MockGoalsApiTest {
     private val test = TestServer(TestServer::emptySeed)
     private val inventory = MockInventoryApi(test.json, test.server, latencyMillis = 0)
@@ -80,9 +80,10 @@ class MockGoalsApiTest {
             request(targets = listOf(target(EEVEE, 3, "low"), target(PIKACHU)))
         )
 
-        assertEquals(listOf("Eevee", "Pikachu"), created.targets.map { it.card.name })
-        assertEquals(3, created.targets[0].targetQuantity)
-        assertEquals("low", created.targets[0].priority)
+        // By extension, then number: Pikachu (025) before Eevee (133).
+        assertEquals(listOf("Pikachu", "Eevee"), created.targets.map { it.card.name })
+        assertEquals(3, created.targets[1].targetQuantity)
+        assertEquals("low", created.targets[1].priority)
         assertTrue(created.targets.all { it.owned == 0 })
         // RM-GOL-04: wanting a card never adds it to the inventory.
         assertEquals(0, inventory.listItems(1, 50).body()!!.total)
@@ -141,19 +142,20 @@ class MockGoalsApiTest {
     }
 
     @Test
-    fun anExtensionGoal_startsWithTheBaseCards_andLeavesTheSecretOnesOut() = runTest {
+    fun anExtensionGoalIncludesAllSecretsOutsideItsBaseProgress() = runTest {
         val created = create(request(name = "151", kind = "set", setId = SET_151, priority = "low"))
 
         assertEquals("151", created.setName)
-        assertEquals(BASE_151, created.targets.size)
+        assertEquals(BASE_151 + 1, created.targets.size)
         assertTrue(created.targets.all { it.priority == "low" && it.targetQuantity == 1 })
-        assertTrue(created.targets.none { it.isSecret })
-        assertFalse(created.targets.any { it.card.name == "Charizard ex" })
-        assertEquals(BASE_151, api.listGoals().body()!!.items.single().targetCount)
+        assertEquals(1, created.targets.count { it.isSecret == true })
+        assertTrue(created.targets.any { it.card.name == "Charizard ex" })
+        assertEquals(BASE_151, created.progress!!.total)
+        assertEquals(BASE_151 + 1, api.listGoals().body()!!.items.single().targetCount)
     }
 
     @Test
-    fun aSecretCard_isAddedOnlyWhenAskedFor_andStaysOutOfTheSetProgress() = runTest {
+    fun anExplicitSecretTargetStaysOutOfTheSetProgress() = runTest {
         own(CHARIZARD, "holo")
         val created = create(
             request(
@@ -168,7 +170,7 @@ class MockGoalsApiTest {
         assertEquals(
             listOf("Charizard ex"),
             created.targets.filter {
-                it.isSecret
+                it.isSecret == true
             }.map { it.card.name }
         )
         // RM-GOL-09: the secret card is owned, yet the base set progress does not move.

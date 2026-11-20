@@ -29,7 +29,7 @@ class LoginViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeAuthRepository()
     private val store = FakeSessionStore()
-    private val sessions = SessionManager(store, repository, MutableClock())
+    private val sessions = SessionManager(store, repository, MutableClock(), dispatcher)
     private val savedState = SavedStateHandle()
 
     @Before

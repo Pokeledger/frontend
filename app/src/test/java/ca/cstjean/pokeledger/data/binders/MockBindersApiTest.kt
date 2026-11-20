@@ -1,11 +1,12 @@
 package ca.cstjean.pokeledger.data.binders
 
 import ca.cstjean.pokeledger.data.binders.mock.MockBindersApi
-import ca.cstjean.pokeledger.data.binders.remote.AddToBinderRequestDto
+import ca.cstjean.pokeledger.data.binders.remote.AddBinderItemDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderDto
-import ca.cstjean.pokeledger.data.binders.remote.BinderNameRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderOrderRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.BinderSummaryDto
+import ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto
+import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
 import ca.cstjean.pokeledger.data.common.mock.MockState
 import ca.cstjean.pokeledger.data.common.mock.StoredBinder
@@ -27,7 +28,10 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
 
-/** The simulated binders service applies the rules of binders-contract.md, and refuses what the server would. */
+/**
+ * The simulated binders service applies the rules of docs/api/binders-contract.md, and refuses what the server
+ * would.
+ */
 class MockBindersApiTest {
     private val test = TestServer(TestServer::emptySeed)
     private val inventory = MockInventoryApi(test.json, test.server, latencyMillis = 0)
@@ -37,7 +41,7 @@ class MockBindersApiTest {
     fun signIn() = runTest { test.signIn() }
 
     private suspend fun create(name: String = "Famille Évoli"): BinderSummaryDto {
-        val response = api.createBinder(BinderNameRequestDto(name))
+        val response = api.createBinder(CreateBinderDto(name, null))
         assertEquals(201, response.code())
         return response.body()!!
     }
@@ -46,10 +50,13 @@ class MockBindersApiTest {
         inventory.addItem(AddItemRequestDto(cardId, finish, quantity)).body()!!.id
 
     private suspend fun place(binderId: String, possessionId: String): String {
-        val response = api.addCard(binderId, AddToBinderRequestDto(possessionId))
+        val response = api.addItem(binderId, AddBinderItemDto(possessionId, rev(binderId)))
         assertEquals(201, response.code())
         return response.body()!!.id
     }
+
+    // The revision the binder has now (0 when it is unknown): every change sends it.
+    private suspend fun rev(id: String): Int = api.getBinder(id, "custom").body()?.revision ?: 0
 
     private suspend fun binder(id: String, sort: String = "custom"): BinderDto {
         val response = api.getBinder(id, sort)
@@ -72,12 +79,12 @@ class MockBindersApiTest {
 
         assertEquals(401, api.listBinders().code())
         assertEquals(401, api.getBinder("x", "custom").code())
-        assertEquals(401, api.createBinder(BinderNameRequestDto("n")).code())
-        assertEquals(401, api.renameBinder("x", BinderNameRequestDto("n")).code())
+        assertEquals(401, api.createBinder(CreateBinderDto("n", null)).code())
+        assertEquals(401, api.updateBinder("x", UpdateBinderDto("n", null, rev("x"))).code())
         assertEquals(401, api.deleteBinder("x").code())
-        assertEquals(401, api.addCard("x", AddToBinderRequestDto("p")).code())
-        assertEquals(401, api.removeCard("x", "e").code())
-        assertEquals(401, api.reorder("x", BinderOrderRequestDto(emptyList())).code())
+        assertEquals(401, api.addItem("x", AddBinderItemDto("p", rev("x"))).code())
+        assertEquals(401, api.removeItem("x", "p", 0).code())
+        assertEquals(401, api.reorder("x", BinderOrderRequestDto(emptyList(), rev("x"))).code())
         assertEquals(401, inventory.removeItem("p").code())
     }
 
@@ -114,7 +121,7 @@ class MockBindersApiTest {
             "   " to "REQUIRED",
             "x".repeat(101) to "TOO_LONG"
         ).forEach { (name, code) ->
-            val response = api.createBinder(BinderNameRequestDto(name))
+            val response = api.createBinder(CreateBinderDto(name, null))
             assertEquals(400, response.code())
             assertTrue(
                 response.errorBody()!!.string().contains("\"field\":\"name\",\"code\":\"$code\"")
@@ -126,18 +133,21 @@ class MockBindersApiTest {
     @Test
     fun theScenarioNames_makeASaveFail_andNothingIsStored() = runTest {
         try {
-            api.createBinder(BinderNameRequestDto("offline"))
+            api.createBinder(CreateBinderDto("offline", null))
             fail("expected a network failure")
         } catch (_: IOException) {
             // The simulated outage.
         }
-        assertEquals(500, api.createBinder(BinderNameRequestDto("servererror")).code())
-        assertEquals(429, api.createBinder(BinderNameRequestDto("TooMany")).code())
-        assertEquals(401, api.createBinder(BinderNameRequestDto("unauthorized")).code())
+        assertEquals(500, api.createBinder(CreateBinderDto("servererror", null)).code())
+        assertEquals(429, api.createBinder(CreateBinderDto("TooMany", null)).code())
+        assertEquals(401, api.createBinder(CreateBinderDto("unauthorized", null)).code())
         val kept = create()
-        assertEquals(500, api.renameBinder(kept.id, BinderNameRequestDto("servererror")).code())
+        assertEquals(
+            500,
+            api.updateBinder(kept.id, UpdateBinderDto("servererror", null, rev(kept.id))).code()
+        )
         try {
-            api.renameBinder(kept.id, BinderNameRequestDto("offline"))
+            api.updateBinder(kept.id, UpdateBinderDto("offline", null, rev(kept.id)))
             fail("expected a network failure")
         } catch (_: IOException) {
             // The simulated outage.
@@ -152,7 +162,10 @@ class MockBindersApiTest {
         val possession = own(EEVEE)
         place(created.id, possession)
 
-        val renamed = api.renameBinder(created.id, BinderNameRequestDto(" Évoli ")).body()!!
+        val renamed = api.updateBinder(
+            created.id,
+            UpdateBinderDto(" Évoli ", null, rev(created.id))
+        ).body()!!
 
         assertEquals("Évoli", renamed.name)
         assertEquals(1, renamed.cardCount)
@@ -163,9 +176,12 @@ class MockBindersApiTest {
     fun rename_refusesAnInvalidName_andAnUnknownBinder() = runTest {
         val created = create()
 
-        assertEquals(400, api.renameBinder(created.id, BinderNameRequestDto("")).code())
+        assertEquals(
+            400,
+            api.updateBinder(created.id, UpdateBinderDto("", null, rev(created.id))).code()
+        )
         assertEquals("Famille Évoli", api.listBinders().body()!!.items.single().name)
-        val unknown = api.renameBinder("nope", BinderNameRequestDto("x"))
+        val unknown = api.updateBinder("nope", UpdateBinderDto("x", null, rev("nope")))
         assertEquals(404, unknown.code())
         assertEquals("BINDER_NOT_FOUND", errorCode(unknown))
     }
@@ -189,13 +205,13 @@ class MockBindersApiTest {
         val created = create()
         val possession = own(EEVEE, "holo", quantity = 5)
 
-        val first = api.addCard(created.id, AddToBinderRequestDto(possession))
-        val again = api.addCard(created.id, AddToBinderRequestDto(possession))
+        val first = api.addItem(created.id, AddBinderItemDto(possession, rev(created.id)))
+        val again = api.addItem(created.id, AddBinderItemDto(possession, rev(created.id)))
 
         assertEquals(201, first.code())
         assertEquals(1, first.body()!!.position)
         assertEquals(409, again.code())
-        assertEquals("ALREADY_IN_BINDER", errorCode(again))
+        assertEquals("CARD_ALREADY_IN_BINDER", errorCode(again))
         assertEquals(1, binder(created.id).entries.size)
         assertEquals(5, inventory.listItems(1, 50).body()!!.items.single().quantity)
     }
@@ -219,11 +235,11 @@ class MockBindersApiTest {
     fun aCardNotOwned_orAnUnknownBinder_isRefusedWithoutEffect() = runTest {
         val created = create()
 
-        val notOwned = api.addCard(created.id, AddToBinderRequestDto("not-mine"))
-        val unknown = api.addCard("nope", AddToBinderRequestDto(own(EEVEE)))
+        val notOwned = api.addItem(created.id, AddBinderItemDto("not-mine", rev(created.id)))
+        val unknown = api.addItem("nope", AddBinderItemDto(own(EEVEE), rev("nope")))
 
         assertEquals(404, notOwned.code())
-        assertEquals("POSSESSION_NOT_FOUND", errorCode(notOwned))
+        assertEquals("ITEM_NOT_FOUND", errorCode(notOwned))
         assertEquals(404, unknown.code())
         assertEquals("BINDER_NOT_FOUND", errorCode(unknown))
         assertTrue(binder(created.id).entries.isEmpty())
@@ -294,7 +310,7 @@ class MockBindersApiTest {
         val b = place(created.id, own(VAPOREON))
         val c = place(created.id, own(PIKACHU))
 
-        val saved = api.reorder(created.id, BinderOrderRequestDto(listOf(c, a, b)))
+        val saved = api.reorder(created.id, BinderOrderRequestDto(listOf(c, a, b), rev(created.id)))
 
         assertEquals(200, saved.code())
         assertEquals("custom", saved.body()!!.sort)
@@ -320,11 +336,11 @@ class MockBindersApiTest {
         val b = place(created.id, own(VAPOREON))
 
         listOf(listOf(a), listOf(a, b, "extra"), listOf(a, a), listOf(a, "other")).forEach { ids ->
-            val response = api.reorder(created.id, BinderOrderRequestDto(ids))
-            assertEquals(409, response.code())
-            assertEquals("ORDER_MISMATCH", errorCode(response))
+            val response = api.reorder(created.id, BinderOrderRequestDto(ids, rev(created.id)))
+            assertEquals(400, response.code())
+            assertEquals("INVALID_ORDER", errorCode(response))
         }
-        assertEquals(404, api.reorder("nope", BinderOrderRequestDto(listOf(a))).code())
+        assertEquals(404, api.reorder("nope", BinderOrderRequestDto(listOf(a), rev("nope"))).code())
         assertEquals(listOf(a, b), binder(created.id).entries.map { it.id })
     }
 
@@ -334,14 +350,15 @@ class MockBindersApiTest {
         val possession = own(EEVEE, quantity = 2)
         val entry = place(created.id, possession)
 
-        assertEquals(200, api.removeCard(created.id, entry).code())
+        assertTrue(entry.isNotEmpty())
+        assertEquals(200, api.removeItem(created.id, possession, rev(created.id)).code())
 
         assertTrue(binder(created.id).entries.isEmpty())
         assertEquals(2, inventory.listItems(1, 50).body()!!.items.single().quantity)
-        val again = api.removeCard(created.id, entry)
+        val again = api.removeItem(created.id, possession, rev(created.id))
         assertEquals(404, again.code())
-        assertEquals("ENTRY_NOT_FOUND", errorCode(again))
-        assertEquals(404, api.removeCard("nope", entry).code())
+        assertEquals("ITEM_NOT_FOUND", errorCode(again))
+        assertEquals(404, api.removeItem("nope", possession, 0).code())
     }
 
     @Test
@@ -366,23 +383,75 @@ class MockBindersApiTest {
 
     @Test
     fun changingAFinish_intoOneAlreadyOwned_keepsASinglePlaceInEachBinder() = runTest {
-        val both = create("Both")
         val onlyMoved = create("OnlyMoved")
         val onlyKept = create("OnlyKept")
         val normal = own(EEVEE, "normal")
         val holo = own(EEVEE, "holo")
-        place(both.id, normal)
-        place(both.id, holo)
         place(onlyMoved.id, normal)
         place(onlyKept.id, holo)
 
         val merged = inventory.changeFinish(normal, ChangeFinishRequestDto("holo")).body()!!
 
         assertEquals(holo, merged.id)
-        assertEquals(listOf(holo), binder(both.id).entries.map { it.possession.id })
         assertEquals(listOf(holo), binder(onlyMoved.id).entries.map { it.possession.id })
         assertEquals(listOf(holo), binder(onlyKept.id).entries.map { it.possession.id })
-        assertEquals(2, binder(both.id).entries.single().possession.quantity)
+        assertEquals(2, binder(onlyKept.id).entries.single().possession.quantity)
+    }
+
+    @Test
+    fun aCard_isPlacedOncePerBinder_whateverTheFinish() = runTest {
+        val created = create()
+        place(created.id, own(EEVEE, "normal"))
+
+        val other = api.addItem(created.id, AddBinderItemDto(own(EEVEE, "holo"), rev(created.id)))
+
+        assertEquals(409, other.code())
+        assertEquals("CARD_ALREADY_IN_BINDER", errorCode(other))
+        assertEquals(1, binder(created.id).entries.size)
+    }
+
+    @Test
+    fun everyChange_needsTheCurrentRevision_andRaisesIt() = runTest {
+        val created = create()
+        assertEquals(0, created.revision)
+        val eevee = own(EEVEE)
+
+        val stale = api.addItem(created.id, AddBinderItemDto(eevee, 7))
+        assertEquals(409, stale.code())
+        assertEquals("REVISION_CONFLICT", errorCode(stale))
+        assertTrue(binder(created.id).entries.isEmpty())
+
+        place(created.id, eevee)
+        assertEquals(1, rev(created.id))
+        assertEquals(409, api.updateBinder(created.id, UpdateBinderDto("X", null, 0)).code())
+        val coloured = api.updateBinder(created.id, UpdateBinderDto("X", "#1565C0", 1)).body()!!
+        assertEquals("#1565C0", coloured.color)
+        assertEquals(2, coloured.revision)
+        assertEquals("#1565C0", binder(created.id).color)
+    }
+
+    @Test
+    fun aColourOutsideThePalette_isRefused() = runTest {
+        val refused = api.createBinder(CreateBinderDto("A", "#123456"))
+        assertEquals(400, refused.code())
+        assertEquals("#C62828", api.createBinder(CreateBinderDto("B", "#C62828")).body()!!.color)
+    }
+
+    @Test
+    fun anOldBinderWithTwoFinishesOfACard_keepsTheCover() = runTest {
+        val normal = own(EEVEE, "normal")
+        val holo = own(EEVEE, "holo")
+        assertEquals(200, inventory.setCover(holo).code())
+        test.server.asUser { data ->
+            data.binders += StoredBinder(
+                "old",
+                "Ancien",
+                listOf(StoredBinderEntry("e1", normal), StoredBinderEntry("e2", holo))
+            )
+        }
+
+        assertEquals(listOf(holo), binder("old").entries.map { it.possession.id })
+        assertEquals(2, inventory.listItems(1, 50).body()!!.items.size)
     }
 
     @Test

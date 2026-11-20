@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import java.time.Instant
@@ -63,7 +63,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Test tags of the history. */
 object HistoryTags {
     const val BACK = "history_back"
     const val LOADING = "history_loading"
@@ -94,7 +93,6 @@ object HistoryTags {
     fun summary(id: Int) = "history_summary_$id"
 }
 
-/** Callbacks of [HistoryScreen], grouped so the screen stays independent from the ViewModel. */
 data class HistoryActions(
     val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -130,21 +128,11 @@ fun HistoryRoute(viewModel: HistoryViewModel, onBack: () -> Unit) {
 @Composable
 fun HistoryScreen(state: HistoryUiState, actions: HistoryActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
-        TextButton(
-            onClick = actions.onBack,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag(HistoryTags.BACK)
-        ) {
-            Text(stringResource(R.string.history_back), color = MaterialTheme.colorScheme.secondary)
-        }
-        ScreenTitle(stringResource(R.string.history_title))
-        if (BuildConfig.MOCK_HISTORY) {
-            Text(
-                stringResource(R.string.history_demo_notice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        }
+        ScreenTitle(
+            stringResource(R.string.history_title),
+            onBack = actions.onBack,
+            backTag = HistoryTags.BACK
+        )
         FilterBar(state.query, actions)
         val failure = state.failure
         when {
@@ -293,7 +281,7 @@ private fun Footer(state: HistoryUiState, actions: HistoryActions) {
             modifier = Modifier.padding(16.dp).testTag(HistoryTags.MORE_ERROR)
         ) {
             ErrorBanner(stringResource(requestFailureMessage(moreFailure)))
-            OutlinedButton(
+            SecondaryPill(
                 onClick = actions.onLoadMore,
                 modifier = Modifier.testTag(HistoryTags.MORE_RETRY)
             ) {
@@ -408,7 +396,7 @@ private fun ImportDetails(event: ImportEvent) {
                 R.string.history_import_summary,
                 pluralStringResource(
                     R.plurals.history_import_copies,
-                    summary.copiesAdded,
+                    summary.copiesAdded.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                     summary.copiesAdded
                 ),
                 pluralStringResource(

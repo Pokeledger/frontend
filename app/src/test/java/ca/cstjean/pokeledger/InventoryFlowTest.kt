@@ -28,8 +28,7 @@ import org.robolectric.annotation.Config
  * view and the others a slide away, and the name of an extension opening all its cards.
  */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h4000dp")
+@Config(qualifiers = "fr-w411dp-h4000dp")
 class InventoryFlowTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()

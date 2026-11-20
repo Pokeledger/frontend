@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -58,9 +57,10 @@ import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the sign-up screen. */
 object RegisterTags {
     const val EMAIL = "register_email"
     const val USERNAME = "register_username"
@@ -72,7 +72,6 @@ object RegisterTags {
     const val SIGN_IN = "register_sign_in"
 }
 
-/** Callbacks of [RegisterScreen], grouped so the screen stays independent from the ViewModel. */
 data class RegisterActions(
     val onEmailChange: (String) -> Unit = {},
     val onUsernameChange: (String) -> Unit = {},
@@ -208,12 +207,9 @@ private fun RegisterForm(state: RegisterUiState, actions: RegisterActions) {
     PasswordFields(state, actions)
     state.failure?.let { FailureMessage(it) }
     SubmitButton(isSubmitting = state.isSubmitting, onSubmit = actions.onSubmit)
-    TextButton(
+    SecondaryPill(
         onClick = actions.onSignIn,
         enabled = !state.isSubmitting,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.secondary
-        ),
         modifier = Modifier.fillMaxWidth().testTag(RegisterTags.SIGN_IN)
     ) {
         Text(stringResource(R.string.register_sign_in))
@@ -273,7 +269,6 @@ private fun PasswordFields(state: RegisterUiState, actions: RegisterActions) {
     )
 }
 
-/** Static description of a form field. */
 private data class FieldOptions(
     @StringRes val label: Int,
     val tag: String,
@@ -352,7 +347,7 @@ private fun FailureMessage(failure: RegisterFailure) {
 
 @Composable
 private fun SubmitButton(isSubmitting: Boolean, onSubmit: () -> Unit) {
-    Button(
+    PrimaryPill(
         onClick = onSubmit,
         enabled = !isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(RegisterTags.SUBMIT)
@@ -395,7 +390,7 @@ private fun RegisterSuccess(account: Account, onContinue: () -> Unit) {
         )
         // Shown only when the automatic sign-in after the creation did not work.
         Text(text = stringResource(R.string.register_sign_in_needed))
-        Button(
+        PrimaryPill(
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth().testTag(RegisterTags.CONTINUE)
         ) {

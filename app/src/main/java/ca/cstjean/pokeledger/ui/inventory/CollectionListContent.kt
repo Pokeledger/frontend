@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import ca.cstjean.pokeledger.ui.common.FailureWithRetry
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScrollToTopButton
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
 // Content of a list of the Collection (Inventaire or Doubles): its controls, states, grid or shelves, doubles.
@@ -118,7 +118,7 @@ internal fun duplicatesSummaryText(summary: CollectionSummary): String {
 
 /**
  * A list of the Collection, pulled down to refresh. Its [header] (search and filters) is the first item of the
- * grid: it scrolls away with the cards, and « Remonter en haut » brings it back (P2A26E1-152). Every state
+ * grid: it scrolls away with the cards, and « Remonter en haut » brings it back. Every state
  * (loading, error, empty, cards, extensions) lives in the same grid, so the search field keeps its focus and
  * the keyboard while the list is read again.
  */
@@ -235,7 +235,7 @@ private fun LazyGridScope.listBody(
                     message = stringResource(textsOf(prefix).noMatchMessage),
                     tag = InventoryTags.of(prefix, "no_match")
                 )
-                OutlinedButton(
+                SecondaryPill(
                     onClick = actions.onClearFilters,
                     modifier = inset.testTag(InventoryTags.of(prefix, "clear_filters"))
                 ) {
@@ -353,7 +353,7 @@ private fun rememberSavedGridState(
     return gridState
 }
 
-/** « +1 Holo · +2 Reverse »: the extra copies of each finish that has some (Q7). */
+/** « +1 Holo · +2 Reverse »: the extra copies of each finish that has some. */
 @Composable
 private fun duplicatesDetail(owned: OwnedCard): String = owned.duplicated.map {
     stringResource(

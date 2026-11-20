@@ -14,6 +14,7 @@ import ca.cstjean.pokeledger.data.history.mock.MockHistoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.InMemoryMockPhotoFiles
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
+import ca.cstjean.pokeledger.data.valuation.mock.MockValuationApi
 import javax.inject.Provider
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -83,8 +84,7 @@ class ModulesTest {
                     core
                 },
                 Provider { MockInventoryApi(json, server, InMemoryMockPhotoFiles()) },
-                server,
-                Provider { catalog }
+                server
             )
 
         assertEquals(BuildConfig.MOCK_CATALOG, catalog is MockCatalogApi)
@@ -123,8 +123,6 @@ class ModulesTest {
         val binders = BindersModule.bindersApi(
             Provider { core },
             Provider { MockBindersApi(json, server) },
-            core.create<InventoryApi>(),
-            core.create<CatalogApi>(),
             server
         )
 
@@ -140,5 +138,15 @@ class ModulesTest {
         )
 
         assertEquals(BuildConfig.MOCK_HISTORY, history is MockHistoryApi)
+    }
+
+    @Test
+    fun valuationApi_followsItsOwnMockSwitch() {
+        val core = NetworkModule.coreRetrofit(client, json)
+        val valuation = ValuationModule.valuationApi(
+            Provider { core },
+            Provider { MockValuationApi(json, server, core.create<InventoryApi>()) }
+        )
+        assertEquals(BuildConfig.MOCK_VALUATION, valuation is MockValuationApi)
     }
 }

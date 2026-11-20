@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +50,8 @@ import ca.cstjean.pokeledger.domain.auth.RecoveryResult
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.domain.auth.RegistrationRules
 import ca.cstjean.pokeledger.ui.common.BusyLabel
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.register.errorMessage
 import ca.cstjean.pokeledger.ui.register.lengthLimits
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
@@ -140,18 +141,15 @@ fun ForgotPasswordScreen(
                             modifier = Modifier.testTag(ForgotPasswordTags.SUCCESS)
                                 .semantics { liveRegion = LiveRegionMode.Polite }
                         )
-                        Button(
+                        PrimaryPill(
                             onClick = actions.recovered,
                             modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTags.CONTINUE)
                         ) { Text(stringResource(R.string.login_submit)) }
                     } else {
                         RecoveryForm(state, actions)
                     }
-                    TextButton(
+                    SecondaryPill(
                         onClick = actions.back,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.secondary
-                        ),
                         modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTags.BACK)
                     ) { Text(stringResource(R.string.forgot_back)) }
                 }
@@ -183,7 +181,7 @@ private fun RecoveryForm(state: ForgotPasswordUiState, actions: RecoveryActions)
         ResetFields(state, actions)
     }
     state.failure?.let { RecoveryFailure(it) }
-    Button(
+    PrimaryPill(
         onClick = actions.submit,
         enabled = !state.isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTags.SUBMIT)
@@ -200,20 +198,14 @@ private fun RecoveryForm(state: ForgotPasswordUiState, actions: RecoveryActions)
         )
     }
     if (!requesting) {
-        TextButton(
+        SecondaryPill(
             onClick = actions.resend,
             enabled = !state.isSubmitting,
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.colorScheme.secondary
-            ),
             modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTags.RESEND)
         ) { Text(stringResource(R.string.forgot_resend)) }
-        TextButton(
+        SecondaryPill(
             onClick = actions.changeEmail,
-            enabled = !state.isSubmitting,
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.colorScheme.secondary
-            )
+            enabled = !state.isSubmitting
         ) {
             Text(stringResource(R.string.forgot_change_email))
         }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,8 @@ import ca.cstjean.pokeledger.domain.inventory.PhotoRules
 import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.LoadingLine
+import ca.cstjean.pokeledger.ui.common.PillLabel
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
@@ -73,11 +74,8 @@ internal fun PhotoStatus(photo: CardPhotoSectionState) {
                 photoErrorMessage(error),
                 Modifier.testTag(CardDetailTags.PHOTO_ERROR)
             )
-            TextButton(onClick = photo.actions.onClearMessage) {
-                Text(
-                    stringResource(R.string.action_close),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            SecondaryPill(onClick = photo.actions.onClearMessage) {
+                PillLabel(stringResource(R.string.action_close))
             }
         }
 
@@ -94,11 +92,8 @@ internal fun PhotoStatus(photo: CardPhotoSectionState) {
                     .testTag(CardDetailTags.PHOTO_DONE)
                     .semantics { liveRegion = LiveRegionMode.Polite }
             )
-            TextButton(onClick = photo.actions.onClearMessage) {
-                Text(
-                    stringResource(R.string.action_close),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            SecondaryPill(onClick = photo.actions.onClearMessage) {
+                PillLabel(stringResource(R.string.action_close))
             }
         }
     }
@@ -147,7 +142,7 @@ internal fun PhotoSourceDialog(possession: Possession, actions: CardPhotoActions
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(
+            SecondaryPill(
                 onClick = actions.onDismiss,
                 modifier = Modifier.testTag(CardDetailTags.PHOTO_CANCEL)
             ) {
@@ -159,11 +154,7 @@ internal fun PhotoSourceDialog(possession: Possession, actions: CardPhotoActions
 
 @Composable
 private fun DialogChoice(@StringRes text: Int, onClick: () -> Unit, tag: String) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)) {
-        Text(
-            text = stringResource(text),
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.fillMaxWidth()
-        )
+    SecondaryPill(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        PillLabel(stringResource(text))
     }
 }

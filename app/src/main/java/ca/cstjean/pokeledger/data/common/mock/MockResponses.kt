@@ -26,6 +26,10 @@ internal class MockResponses(private val json: Json) {
     fun <T> invalid(field: String, code: String): Response<T> =
         error(HTTP_BAD_REQUEST, "VALIDATION_FAILED", field to code)
 
+    /** A query value that is invalid, empty or unknown. */
+    fun <T> invalidQuery(field: String): Response<T> =
+        error(HTTP_BAD_REQUEST, "INVALID_QUERY", field to "INVALID")
+
     companion object {
         const val HTTP_BAD_REQUEST = 400
         const val HTTP_UNAUTHORIZED = 401

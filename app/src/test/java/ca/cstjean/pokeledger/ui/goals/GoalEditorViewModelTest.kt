@@ -72,8 +72,6 @@ class GoalEditorViewModelTest {
         }
     }
 
-    // --- Opening -----------------------------------------------------------------------------
-
     @Test
     fun aNewGoal_startsEmpty_andReadsTheExtensions() = runTest(dispatcher) {
         val viewModel = created()
@@ -84,6 +82,18 @@ class GoalEditorViewModelTest {
         assertEquals(GoalKind.WISHLIST, state.kind)
         assertEquals(setOptions, state.sets)
         assertTrue(state.targets.isEmpty())
+    }
+
+    @Test
+    fun newlyPickedSecretCardsImmediatelyHaveTheirOwnSection() = runTest(dispatcher) {
+        val viewModel = created()
+        val secret = pikachu.copy(isSecret = true)
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.addCard(eevee.copy(isSecret = null))
+        viewModel.addCard(secret)
+
+        assertEquals(listOf(eevee), viewModel.state.value.baseTargets.map { it.card })
+        assertEquals(listOf(secret), viewModel.state.value.secretTargets.map { it.card })
     }
 
     @Test
@@ -130,6 +140,24 @@ class GoalEditorViewModelTest {
     }
 
     @Test
+    fun onlySecretsFromTheChosenExtensionAreMandatory() = runTest(dispatcher) {
+        val viewModel = created()
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.selectSet("151")
+        val own = eevee.copy(setId = "151", isSecret = true)
+        val other = pikachu.copy(setId = "other", isSecret = true)
+        viewModel.addCard(own)
+        viewModel.addCard(other)
+        viewModel.removeTarget(own.id)
+        assertEquals(2, viewModel.state.value.targets.size)
+        viewModel.removeTarget(other.id)
+        assertEquals(listOf(own), viewModel.state.value.targets.map { it.card })
+        viewModel.selectKind(GoalKind.CUSTOM)
+        viewModel.removeTarget(own.id)
+        assertTrue(viewModel.state.value.targets.isEmpty())
+    }
+
+    @Test
     fun editingAGoalThatIsGone_isNotFound() = runTest(dispatcher) {
         goals.getResult = GoalResult.NotFound
         val viewModel = GoalEditorViewModel(goals)
@@ -167,8 +195,6 @@ class GoalEditorViewModelTest {
         assertEquals(2, goals.setsCalls)
     }
 
-    // --- Header ------------------------------------------------------------------------------
-
     @Test
     fun chosingAnExtension_keepsItsName_andTheKindCannotChangeWhenEditing() = runTest(dispatcher) {
         val viewModel = created()
@@ -204,8 +230,6 @@ class GoalEditorViewModelTest {
         assertEquals(2, goals.setsCalls)
     }
 
-    // --- Choosing cards ----------------------------------------------------------------------
-
     @Test
     fun addingACard_addsAWantedCardWithoutAnyPossession() = runTest(dispatcher) {
         val viewModel = created()
@@ -237,8 +261,6 @@ class GoalEditorViewModelTest {
         assertNull(viewModel.state.value.duplicate)
     }
 
-    // --- Editing the wanted cards ------------------------------------------------------------
-
     @Test
     fun theQuantityAndThePriority_areEditedPerCard_andACardCanBeRemoved() = runTest(dispatcher) {
         val viewModel = created()
@@ -254,8 +276,6 @@ class GoalEditorViewModelTest {
         assertEquals("4", state.targets.single().quantityText)
         assertEquals(Priority.LOW, state.targets.single().priority)
     }
-
-    // --- Saving ------------------------------------------------------------------------------
 
     @Test
     fun aValidNewGoal_isSentOnce_andOnlyTheServerConfirmationEndsTheForm() = runTest(dispatcher) {

@@ -2,7 +2,7 @@ package ca.cstjean.pokeledger.domain.goals
 
 enum class NameError { REQUIRED, TOO_LONG }
 
-/** Validation of a goal before it is sent. The server applies the same rules (goals-contract.md). */
+/** Validation of a goal before it is sent. The server applies the same rules (docs/api/goals-contract.md). */
 object GoalRules {
     const val NAME_MAX = 100
 
@@ -29,7 +29,7 @@ object GoalRules {
     }
 
     /**
-     * The secret cards of a set goal, apart from its base set (RM-GOL-09, Q8): they never enter the
+     * The secret cards of a set goal, apart from its base set (RM-GOL-09): they never enter the
      * percentage of the set. Null for another kind of goal (it counts them itself) or without secret cards.
      */
     fun secretProgress(kind: GoalKind, targets: List<GoalTarget>): GoalProgress? =

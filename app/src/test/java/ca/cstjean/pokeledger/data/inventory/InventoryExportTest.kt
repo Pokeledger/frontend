@@ -7,7 +7,6 @@ import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.inventoryCsv
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,15 +42,8 @@ class InventoryExportTest {
     fun customCardKeepsItsIdentityWithoutAnInventedExternalMatch() = runTest {
         test.signIn()
         val name = "Custom card"
-        val local = api.createLocalCard(
-            LocalCardRequestDto(
-                name = name,
-                supertype = "Pokémon",
-                verificationId = MockCatalogData.verificationIdFor(name)
-            )
-        )
-        val cardId = requireNotNull(local.body()).id
-        assertTrue(api.addItem(AddItemRequestDto(cardId, "holo", 150)).isSuccessful)
+        val local = test.legacyCard(name, "holo", 150)
+        val cardId = local.card.id
         assertEquals(
             fixture("empty.csv") + "$cardId,holo,150,,,,,,\r\n",
             api.exportInventory().body()?.use { it.string() }
@@ -64,7 +56,7 @@ class InventoryExportTest {
             .copy(name = "Pokémon, \"test\"")
         val csv = inventoryCsv(listOf(StoredPossession("owned", card.id, "normal", 3))) { card }
 
-        val row = "sv3pt5-133,normal,3,151,133,\"Pokémon, \"\"test\"\"\",,en,Pokemon\r\n"
+        val row = "sv3pt5-133,normal,3,151,133,\"Pokémon, \"\"test\"\"\",,,\r\n"
         assertEquals(fixture("empty.csv") + row, csv)
     }
 

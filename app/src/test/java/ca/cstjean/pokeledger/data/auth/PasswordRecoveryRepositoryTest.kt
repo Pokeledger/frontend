@@ -80,29 +80,62 @@ class PasswordRecoveryRepositoryTest {
         assertEquals(null, reset.headers["Authorization"])
     }
 
+    // Bodies as Auth's ApiExceptionFilter writes them (pokeledger-auth, develop).
+    private fun validationFailed(field: String, code: String) =
+        """{"statusCode":400,"code":"VALIDATION_FAILED","message":"Invalid fields.",""" +
+            """"errors":[{"field":"$field","code":"$code"}]}"""
+
+    @Test
+    fun mapsAuthValidationFailed_toTheRefusedField() = runTest {
+        mapOf(
+            validationFailed("password", "TOO_SHORT") to
+                RecoveryResult.InvalidPassword(FieldError.TOO_SHORT),
+            validationFailed("password", "TOO_LONG") to
+                RecoveryResult.InvalidPassword(FieldError.TOO_LONG),
+            validationFailed("password", "INVALID_CHARACTERS") to
+                RecoveryResult.InvalidPassword(FieldError.INVALID_CHARACTERS),
+            validationFailed("password", "SOMETHING_NEW") to
+                RecoveryResult.InvalidPassword(FieldError.UNKNOWN),
+            validationFailed("code", "INVALID_FORMAT") to
+                RecoveryResult.InvalidCodeField(FieldError.INVALID_FORMAT),
+            validationFailed("code", "REQUIRED") to
+                RecoveryResult.InvalidCodeField(FieldError.REQUIRED),
+            """{"statusCode":400,"code":"VALIDATION_FAILED","errors":[""" +
+                """{"field":"code","code":"INVALID_FORMAT"},""" +
+                """{"field":"password","code":"REQUIRED"}]}""" to
+                RecoveryResult.InvalidPassword(FieldError.REQUIRED),
+            validationFailed("email", "TOO_LONG") to RecoveryResult.Rejected,
+            """{"statusCode":400,"code":"VALIDATION_FAILED","message":"Invalid request."}""" to
+                RecoveryResult.Rejected,
+            // The former proposed code is not Auth's: it is no longer read as a field refusal.
+            """{"statusCode":400,"code":"VALIDATION_ERROR","errors":[""" +
+                """{"field":"password","code":"TOO_SHORT"}]}""" to RecoveryResult.ServerError
+        ).forEach { (body, expected) ->
+            enqueue(400, body)
+            assertEquals(body, expected, repository.resetPassword(form))
+        }
+    }
+
     @Test
     fun mapsErrorsStrictly_andNeverTreatsUnexpectedSuccessAsCompletion() = runTest {
         val cases = listOf(
-            Triple(400, """{"statusCode":400,"code":"INVALID_CODE"}""", RecoveryResult.InvalidCode),
-            Triple(410, """{"statusCode":410,"code":"EXPIRED_CODE"}""", RecoveryResult.ExpiredCode),
-            Triple(403, "", RecoveryResult.Rejected),
+            Triple(
+                400,
+                """{"statusCode":400,"code":"INVALID_CODE","message":"Invalid or unusable code."}""",
+                RecoveryResult.InvalidCode
+            ),
+            Triple(
+                410,
+                """{"statusCode":410,"code":"EXPIRED_CODE","message":"The code has expired."}""",
+                RecoveryResult.ExpiredCode
+            ),
+            Triple(403, "", RecoveryResult.ServerError),
             Triple(429, "", RecoveryResult.TooManyRequests),
             Triple(500, "", RecoveryResult.ServerError),
             Triple(200, "{}", RecoveryResult.ServerError),
             Triple(400, "not json", RecoveryResult.ServerError),
             Triple(410, """{"statusCode":410,"code":"UNKNOWN"}""", RecoveryResult.ServerError),
-            Triple(
-                400,
-                """{"statusCode":400,"code":"VALIDATION_ERROR","errors":[""" +
-                    """{"field":"email","code":"INVALID_FORMAT"}]}""",
-                RecoveryResult.Rejected
-            ),
-            Triple(
-                400,
-                """{"statusCode":400,"code":"VALIDATION_ERROR","errors":[""" +
-                    """{"field":"password","code":"TOO_SHORT"}]}""",
-                RecoveryResult.InvalidPassword(FieldError.TOO_SHORT)
-            )
+            Triple(400, """{"statusCode":400,"code":"EXPIRED_CODE"}""", RecoveryResult.ServerError)
         )
         cases.forEach { (status, body, expected) ->
             enqueue(status, body)
@@ -110,7 +143,7 @@ class PasswordRecoveryRepositoryTest {
         }
         mapOf(
             400 to RecoveryResult.Rejected,
-            403 to RecoveryResult.Rejected,
+            403 to RecoveryResult.ServerError,
             429 to RecoveryResult.TooManyRequests,
             500 to RecoveryResult.ServerError,
             200 to RecoveryResult.ServerError

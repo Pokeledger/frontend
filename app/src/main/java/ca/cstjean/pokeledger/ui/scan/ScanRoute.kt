@@ -77,17 +77,18 @@ fun ScanRoute(
             onOpenSettings = { context.openAppSettings() },
             onCapture = {
                 if (viewModel.beginCapture()) {
+                    val capture = viewModel.captureId
                     scanner.capture(
                         context,
-                        viewModel::onRecognized,
-                        viewModel::onCaptureFailed,
+                        { viewModel.onRecognized(it, capture) },
+                        { viewModel.onCaptureFailed(capture) },
                         onPicture = { bitmap, rotation ->
                             // Reduced and encoded off the main thread, while the OCR reads the picture.
                             scope.launch {
                                 val read = withContext(Dispatchers.Default) {
                                     PhotoReader.fromBitmap(bitmap, rotation)
                                 }
-                                viewModel.onPhoto((read as? PhotoRead.Ready)?.upload)
+                                viewModel.onPhoto((read as? PhotoRead.Ready)?.upload, capture)
                             }
                         }
                     )

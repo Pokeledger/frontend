@@ -10,7 +10,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.ChangeFinishRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.CollectionSummaryDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
-import ca.cstjean.pokeledger.data.inventory.remote.LocalCardRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import ca.cstjean.pokeledger.data.inventory.remote.PossessionPageDto
 import ca.cstjean.pokeledger.data.inventory.remote.RemovedItemDto
@@ -18,7 +17,6 @@ import ca.cstjean.pokeledger.data.inventory.remote.SetShelfDto
 import ca.cstjean.pokeledger.data.inventory.remote.SetShelfPageDto
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardRules
 import ca.cstjean.pokeledger.domain.history.MovementKind
 import ca.cstjean.pokeledger.domain.inventory.PhotoRules
 import java.io.IOException
@@ -35,13 +33,13 @@ import okio.Buffer
 import retrofit2.Response
 
 /**
- * Simulated inventory, enabled by `pokeledger.mock.inventory=true` (debug builds only). The possessions
+ * Simulated inventory, enabled by `pokeledger.mock.inventory=true`. The possessions
  * belong to the signed-in account and are kept by [MockServer], so they survive a restart. It applies the
  * rules of docs/api/inventory.md: additions accumulate per card and finish, a changed finish merges into
  * an existing possession, doubles are counted per card and finish, invalid requests change nothing, no
  * session answers `401`. Scenario cards, and the scenario names that make the list fail (`offline`,
  * `servererror`, `toomany`, `unauthorized`), are in [MockCatalogData]. An account without possessions
- * (the admin) shows the empty collection. Delete this package once the real service is deployed.
+ * (the admin) shows the empty collection.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockInventoryApi(
@@ -85,7 +83,11 @@ class MockInventoryApi(
             name, setId, rarity, finish, cardId, nationalPokedexNumber, quantity, minQuantity, sort
         )
         val refused = listFailure<PossessionPageDto>(criteria)
-            ?: if (page < 1) responses.invalid("page", "INVALID") else null
+            ?: when {
+                page < 1 -> responses.invalidQuery("page")
+                pageSize !in 1..MAX_PAGE_SIZE -> responses.invalidQuery("pageSize")
+                else -> null
+            }
         return refused ?: server.asUser { data ->
             val sorted = data.possessionDtos()
                 .filter(criteria::matches)
@@ -124,8 +126,9 @@ class MockInventoryApi(
             minQuantity = minQuantity
         )
         val refused = listFailure<SetShelfPageDto>(criteria) ?: when {
-            page < 1 -> responses.invalid("page", "INVALID")
-            sort != null && sort !in SHELF_SORTS -> responses.invalid("sort", "INVALID")
+            page < 1 -> responses.invalidQuery("page")
+            pageSize !in 1..MAX_PAGE_SIZE -> responses.invalidQuery("pageSize")
+            sort != null && sort !in SHELF_SORTS -> responses.invalidQuery("sort")
             else -> null
         }
         return refused ?: server.asUser { data ->
@@ -242,6 +245,7 @@ class MockInventoryApi(
             ?: return responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
         val finish = Finish.fromApi(body.finish)
         return when {
+            card.isLocal -> responses.error(MockResponses.HTTP_NOT_FOUND, "CARD_NOT_FOUND")
             body.quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
             finish == null -> responses.invalid("finish", "INVALID")
             body.finish !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
@@ -284,42 +288,6 @@ class MockInventoryApi(
         val updated = possessions[index].copy(quantity = total.toInt())
         possessions[index] = updated
         return Response.success(dtoOf(updated, card))
-    }
-
-    override suspend fun createLocalCard(body: LocalCardRequestDto): Response<CatalogCardDto> {
-        delay(latencyMillis)
-        val name = body.name.trim()
-        val category = CardCategory.fromApi(body.supertype)
-        return when {
-            name.isEmpty() -> responses.invalid("name", "REQUIRED")
-
-            name.length > LocalCardRules.NAME_MAX -> responses.invalid("name", "TOO_LONG")
-
-            category == null -> responses.invalid("supertype", "INVALID")
-
-            (body.collectorNumber?.trim()?.length ?: 0) > LocalCardRules.COLLECTOR_NUMBER_MAX ->
-                responses.invalid("collectorNumber", "TOO_LONG")
-
-            (body.rarity?.trim()?.length ?: 0) > LocalCardRules.RARITY_MAX ->
-                responses.invalid("rarity", "TOO_LONG")
-
-            body.verificationId != MockCatalogData.verificationIdFor(name) ->
-                responses.error(MockResponses.HTTP_CONFLICT, "VERIFICATION_REQUIRED")
-
-            else -> server.asUser { data ->
-                val card = CatalogCardDto(
-                    id = UUID.randomUUID().toString(),
-                    name = name,
-                    number = body.collectorNumber?.trim()?.ifEmpty { null },
-                    rarity = body.rarity?.trim()?.ifEmpty { null },
-                    supertype = category.apiValue,
-                    availableFinishes = Finish.entries.map { it.apiValue },
-                    isLocal = true
-                )
-                data.localCards += card
-                Response.success(HTTP_CREATED, card)
-            } ?: unauthorized()
-        }
     }
 
     override suspend fun changeFinish(
@@ -432,7 +400,7 @@ class MockInventoryApi(
         } ?: unauthorized()
     }
 
-    // The photo of a copy (proposed contract, backend P2A26E1-148): kept in [photos], its URL answered by
+    // The photo of a copy (proposed contract): kept in [photos], its URL answered by
     // MockPhotoInterceptor. Same rules as the real server: JPEG, PNG or WebP, 5 MiB at most.
     override suspend fun uploadPhoto(
         id: String,
@@ -565,14 +533,16 @@ class MockInventoryApi(
         private const val HTTP_PAYLOAD_TOO_LARGE = 413
         private const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
         private val SHELF_SORTS = setOf("name", "cards", "cards_asc")
-        private const val MAX_PAGE_SIZE = 50
+
+        // pageSize at most 100.
+        private const val MAX_PAGE_SIZE = 100
 
         /** A card of the catalog, or a personal card of this account. */
         fun MockUserData.cardOf(id: String): CatalogCardDto? =
             remoteCards[id] ?: localCards.firstOrNull { it.id == id }
                 ?: MockCatalogData.find(id).takeUnless { remoteCatalog }
 
-        /** Doubles per card **and** finish (Q7): every copy beyond the first one. */
+        /** Doubles per card **and** finish: every copy beyond the first one. */
         fun duplicatesOf(quantity: Int): Int = (quantity - 1).coerceAtLeast(0)
 
         private fun dtoOf(stored: StoredPossession, card: CatalogCardDto): PossessionDto =

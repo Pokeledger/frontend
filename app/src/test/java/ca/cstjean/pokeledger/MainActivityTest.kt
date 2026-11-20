@@ -21,13 +21,18 @@ import ca.cstjean.pokeledger.data.auth.mock.MockAuthScenarios
 import ca.cstjean.pokeledger.domain.auth.FakeSessionStore
 import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.SessionManager
+import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.SearchField
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import ca.cstjean.pokeledger.ui.AppTags
+import ca.cstjean.pokeledger.ui.AppViewModel
 import ca.cstjean.pokeledger.ui.MainTab
 import ca.cstjean.pokeledger.ui.addcard.AddCardTags
 import ca.cstjean.pokeledger.ui.card.CardDetailTags
 import ca.cstjean.pokeledger.ui.card.CardDetailViewModel
 import ca.cstjean.pokeledger.ui.catalogue.CatalogueTags
+import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.goals.GoalEditorRoute
 import ca.cstjean.pokeledger.ui.goals.GoalEditorTags
 import ca.cstjean.pokeledger.ui.goals.GoalsTags
@@ -43,6 +48,10 @@ import ca.cstjean.pokeledger.ui.register.RegisterTags
 import ca.cstjean.pokeledger.ui.register.RegisterViewModel
 import ca.cstjean.pokeledger.ui.scan.ScanTags
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import ca.cstjean.pokeledger.ui.trades.NewOfferViewModel
+import ca.cstjean.pokeledger.ui.trades.TradeTags
+import ca.cstjean.pokeledger.ui.valuation.ValuationTags
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -52,9 +61,9 @@ import org.robolectric.annotation.Config
 // Runs on the JVM with Robolectric so the CI can test Compose UI without an emulator. The app is
 // wired by Hilt as in production, with the simulated services and their seed (Ash's collection).
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language. A tall screen,
+// A tall screen,
 // so that the lists show their first cards without scrolling.
-@Config(qualifiers = "en-w411dp-h1600dp")
+@Config(qualifiers = "fr-w411dp-h1600dp")
 class MainActivityTest {
     @get:Rule
     val activityRule = createAndroidComposeRule<MainActivity>()
@@ -68,6 +77,18 @@ class MainActivityTest {
     }
 
     private fun count(tag: String) = activityRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    /** The ViewModels of the private screens live in the store of the session, not of the activity. */
+    private fun privateStore() =
+        ViewModelProvider(activityRule.activity)[AppViewModel::class.java].privateViewModels
+
+    private fun privateModels() = ViewModelProvider.create(
+        privateStore(),
+        activityRule.activity.defaultViewModelProviderFactory,
+        activityRule.activity.defaultViewModelCreationExtras
+    )
+
+    private fun modelKeys() = privateStore().keys().filterIsInstance<String>()
 
     private fun back() = activityRule.activity.onBackPressedDispatcher.onBackPressed()
 
@@ -117,10 +138,37 @@ class MainActivityTest {
     }
 
     @Test
+    fun valuationRefreshesOverMore_andBackOrChangingTabsKeepsInventoryAvailable() {
+        signInAsAsh()
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.TOTAL)
+        activityRule.onNodeWithTag(AppTags.BOTTOM_BAR).assertIsDisplayed()
+        activityRule.onNodeWithTag(ValuationTags.REFRESH).performClick()
+        waitForTag(ValuationTags.TOTAL)
+        back()
+        waitForTag(MoreTags.VALUATION)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.TOTAL)
+        open(MainTab.COLLECTION)
+        waitForTag(InventoryTags.SEARCH)
+        open(MainTab.MORE)
+        waitForTag(MoreTags.VALUATION)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performScrollTo().performClick()
+        waitForTag(LoginTags.SUBMIT)
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.VALUATION).performScrollTo().performClick()
+        waitForTag(ValuationTags.EMPTY)
+        assertEquals(0, count(ValuationTags.TOTAL))
+    }
+
+    @Test
     fun theCatalogue_opensACardDetail_andBackReturnsThroughTheTabs() {
         signInAsAsh()
         open(MainTab.CATALOGUE)
-        // The catalogue opens on its extensions (P2A26E1-147).
+        // The catalogue opens on its extensions.
         waitForTag(CatalogueTags.set("sv3pt5"))
         activityRule.onNodeWithTag(CatalogueTags.set("sv3pt5")).performClick()
         waitForTag(CatalogueTags.card(EEVEE))
@@ -150,7 +198,7 @@ class MainActivityTest {
         openEeveeFromTheCatalogue()
         waitForText("2 (Normale ×1, Holo ×1)")
 
-        // The detail shows the holo copy first: « Ajouter à ma collection » adds a holo (P2A26E1-147).
+        // The detail shows the holo copy first: « Ajouter à ma collection » adds a holo.
         activityRule.onNodeWithTag(CardDetailTags.ADD).performScrollTo().performClick()
         waitForTag(AddCardTags.CONFIRM)
         activityRule.onNodeWithTag(AddCardTags.CONFIRM).performScrollTo().performClick()
@@ -199,6 +247,22 @@ class MainActivityTest {
         activityRule.onNodeWithText("Famille Évoli").assertIsDisplayed()
     }
 
+    @Test
+    fun theSocialTab_switchesSections_findsOndine_andOpensMyProfile() {
+        signInAsAsh()
+        open(MainTab.TRADES)
+        waitForTag("social_section_2")
+        activityRule.onNodeWithTag("social_section_1").performClick()
+        waitForText("Mes amis")
+        activityRule.onNodeWithTag("social_section_2").performClick()
+        waitForTag("social_search_field")
+        activityRule.onNodeWithTag("social_search_field").performTextInput("ondi")
+        waitForText("@Ondine")
+        activityRule.onNodeWithText("Mon profil").performClick()
+        waitForText("Galerie")
+        activityRule.onNodeWithText("Caméra").assertIsDisplayed()
+    }
+
     private fun openEeveeFromTheCatalogue() {
         open(MainTab.CATALOGUE)
         waitForTag(CatalogueTags.set("sv3pt5"))
@@ -208,14 +272,13 @@ class MainActivityTest {
     }
 
     private fun currentCardDetail(): CardDetailViewModel {
-        val activity = activityRule.activity
-        val key = activity.viewModelStore.keys().filterIsInstance<String>()
+        val key = modelKeys()
             .filter {
                 it.startsWith("card-") && !it.startsWith("card-binders-") &&
                     !it.startsWith("card-photo-")
             }
             .maxBy { it.substringAfterLast('-').toInt() }
-        return ViewModelProvider(activity)[key, CardDetailViewModel::class.java]
+        return privateModels()[key, CardDetailViewModel::class]
     }
 
     @Test
@@ -233,26 +296,35 @@ class MainActivityTest {
     }
 
     @Test
-    fun theScanTab_opensTheManualSearch() {
+    fun theScanManualSearch_opensTheCatalogue_likeTheInventoryAddButton() {
         signInAsAsh()
+        val catalogueKey = modelKeys().single {
+            it.startsWith("catalogue-")
+        }
+        val catalogue = privateModels()[catalogueKey, CatalogueViewModel::class]
+        activityRule.runOnIdle {
+            catalogue.onFieldChange(SearchField.POKEDEX_NUMBER)
+            catalogue.onSetChange("sv8pt5")
+            catalogue.onFinishChange(Finish.HOLO)
+            catalogue.onTextChange("133")
+        }
         open(MainTab.SCAN)
         waitForTag(ScanTags.MANUAL)
 
         activityRule.onNodeWithTag(ScanTags.MANUAL).performScrollTo().performClick()
-        waitForTag(AddCardTags.QUERY)
+        waitForTag(CatalogueTags.set("sv3pt5"))
+        assertEquals(CardQuery(), catalogue.state.value.query)
         back()
 
-        waitForTag(ScanTags.MANUAL)
-        back()
         waitForTag(InventoryTags.SEARCH)
     }
 
     @Test
-    fun theInventoryAddButton_opensTheAddition_andBackReturns() {
+    fun theInventoryAddButton_opensTheCatalogue_andBackReturns() {
         signInAsAsh()
         waitForTag(InventoryTags.ADD)
         activityRule.onNodeWithTag(InventoryTags.ADD).performClick()
-        waitForTag(AddCardTags.QUERY)
+        waitForTag(CatalogueTags.set("sv3pt5"))
 
         back()
 
@@ -275,7 +347,7 @@ class MainActivityTest {
         signIn(MockAuthScenarios.USER_USERNAME, MockAuthScenarios.USER_PASSWORD)
         waitForTag(AppTags.BOTTOM_BAR)
         open(MainTab.MORE)
-        waitForTag(MoreTags.USERNAME)
+        waitForTag(MoreTags.ACCOUNT)
         activityRule.onNodeWithText("Bonjour, Ash_Ketchum!").assertIsDisplayed()
 
         activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
@@ -294,6 +366,41 @@ class MainActivityTest {
     }
 
     @Test
+    fun anotherAccountCannotReuseThePreviousNewOfferInventory() {
+        signInAsAsh()
+        open(MainTab.TRADES)
+        waitForTag(TradeTags.SECTION)
+        activityRule.onNodeWithTag("${TradeTags.SECTION}_mine").performClick()
+        waitForTag(TradeTags.NEW_OFFER)
+        activityRule.onNodeWithTag(TradeTags.NEW_OFFER).performClick()
+        waitForText("Eevee")
+        val firstKey = modelKeys().single {
+            it.startsWith("new-offer-")
+        }
+        back()
+        open(MainTab.MORE)
+        activityRule.onNodeWithTag(MoreTags.SIGN_OUT).performClick()
+        signIn(MockAuthScenarios.ADMIN_EMAIL, MockAuthScenarios.ADMIN_PASSWORD)
+        waitForTag(AppTags.BOTTOM_BAR)
+        open(MainTab.TRADES)
+        waitForTag(TradeTags.SECTION)
+        activityRule.onNodeWithTag("${TradeTags.SECTION}_mine").performClick()
+        waitForTag(TradeTags.NEW_OFFER)
+        activityRule.onNodeWithTag(TradeTags.NEW_OFFER).performClick()
+        waitForTag(TradeTags.EMPTY)
+        val nextKeys = modelKeys().filter {
+            it.startsWith("new-offer-") &&
+                it != firstKey
+        }
+        assertEquals(1, nextKeys.size)
+        val next = privateModels()[nextKeys.single(), NewOfferViewModel::class]
+        assertEquals(
+            emptyList<Possession>(),
+            next.state.value.possessions
+        )
+    }
+
+    @Test
     fun anotherAccount_neverSeesThePreviousCriteria() {
         signInAsAsh()
         open(MainTab.CATALOGUE)
@@ -307,7 +414,7 @@ class MainActivityTest {
         waitForTag(AppTags.BOTTOM_BAR)
         waitForTag(InventoryTags.EMPTY)
         open(MainTab.MORE)
-        activityRule.onNodeWithTag(MoreTags.ADMIN).assertIsDisplayed()
+        activityRule.onNodeWithTag(MoreTags.ADMIN, useUnmergedTree = true).assertIsDisplayed()
         open(MainTab.CATALOGUE)
 
         waitForTag(CatalogueTags.SETS)
@@ -383,7 +490,12 @@ class MainActivityTest {
                 key,
                 RegisterViewModel(
                     repository,
-                    SessionManager(FakeSessionStore(), repository, MutableClock()),
+                    SessionManager(
+                        FakeSessionStore(),
+                        repository,
+                        MutableClock(),
+                        Dispatchers.Unconfined
+                    ),
                     restored
                 )
             )

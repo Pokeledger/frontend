@@ -3,13 +3,12 @@ package ca.cstjean.pokeledger.ui.scan
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
-import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
@@ -19,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.cstjean.pokeledger.domain.scan.OcrLine
 import com.google.mlkit.vision.common.InputImage
@@ -31,7 +32,7 @@ import java.util.concurrent.Executors
 /**
  * The camera and the OCR, the only code that touches CameraX and ML Kit. It cannot run on the JVM
  * (no camera), so it stays thin: everything it reads goes through [ScanViewModel]. It is checked by
- * the real-phone scenarios of docs/ocr-prototype.md, and excluded from the Kover report.
+ * the real-phone scenarios of docs/prototypes/ocr-prototype.md, and excluded from the Kover report.
  *
  * One picture at a time, kept in memory only: nothing is written to the phone.
  */
@@ -47,20 +48,22 @@ class CameraScanner {
     }
     private val recognizer by recognizerHolder
 
-    internal fun bind(
-        provider: ProcessCameraProvider,
-        owner: androidx.lifecycle.LifecycleOwner,
-        view: PreviewView
-    ) {
+    internal fun bind(provider: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView) {
         val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
         provider.unbindAll()
-        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+        imageCapture.targetRotation = view.display.rotation
+        val group = UseCaseGroup.Builder()
+            .setViewPort(requireNotNull(view.viewPort))
+            .addUseCase(preview)
+            .addUseCase(imageCapture)
+            .build()
+        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, group)
     }
 
     /**
      * Takes one picture and reads it. Exactly one of [onLines] and [onFailure] is called. [onPicture] receives
      * the picture itself and its rotation, before the reading, when it could be turned into a bitmap: the add
-     * flow may offer it as the photo of the copy (P2A26E1-147). It stays in memory.
+     * flow may offer it as the photo of the copy. It stays in memory.
      */
     fun capture(
         context: Context,
@@ -87,7 +90,6 @@ class CameraScanner {
         )
     }
 
-    @OptIn(ExperimentalGetImage::class)
     private fun read(
         image: ImageProxy,
         onLines: (List<OcrLine>) -> Unit,
@@ -96,17 +98,20 @@ class CameraScanner {
     ) {
         val rotation = image.imageInfo.rotationDegrees
         // One bitmap for the photo of the copy and, when needed, for the OCR.
-        val bitmap = runCatching { image.toBitmap() }
+        val bitmap = runCatching {
+            val full = image.toBitmap()
+            val crop = image.cropRect
+            Bitmap.createBitmap(full, crop.left, crop.top, crop.width(), crop.height())
+        }
             .onFailure { Log.w(TAG, "The picture could not be turned into a bitmap", it) }
             .getOrNull()
         bitmap?.let { onPicture(it, rotation) }
         // The photo height as the OCR sees it, once turned upright.
-        val height = if (rotation % HALF_TURN == 0) image.height else image.width
+        val height = if (rotation % HALF_TURN == 0) bitmap?.height else bitmap?.width
         // The in-memory picture is not always backed by a media image (a JPEG made by CameraX is not):
         // the bitmap is the way that works for both.
         val input = runCatching {
-            image.image?.let { InputImage.fromMediaImage(it, rotation) }
-                ?: bitmap?.let { InputImage.fromBitmap(it, rotation) }
+            bitmap?.let { InputImage.fromBitmap(it, rotation) }
         }.onFailure { Log.w(TAG, "The picture could not be prepared for the OCR", it) }
             .getOrNull()
         if (input == null) {
@@ -117,7 +122,7 @@ class CameraScanner {
         recognizer.process(input)
             .addOnSuccessListener { text ->
                 image.close()
-                onLines(text.toLines(height.toFloat()))
+                onLines(text.toLines(checkNotNull(height).toFloat()))
             }
             .addOnFailureListener {
                 Log.w(TAG, "The OCR failed", it)
@@ -175,7 +180,12 @@ fun CameraPreview(
                 if (active) {
                     runCatching {
                         provider = future.get()
-                        scanner.bind(future.get(), owner, view)
+                        view.doOnLayout {
+                            if (active) {
+                                runCatching { scanner.bind(future.get(), owner, view) }
+                                    .onFailure { onUnavailable() }
+                            }
+                        }
                     }.onFailure { onUnavailable() }
                 }
             },

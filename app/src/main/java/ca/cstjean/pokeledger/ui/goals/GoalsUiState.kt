@@ -34,6 +34,8 @@ data class GoalsUiState(
     val deleteFailure: RequestFailure? = null,
     /** The wanted cards of each goal (by id), read after the list for its strip; a goal not read has none. */
     val details: Map<String, Goal> = emptyMap(),
+    val detailFailures: Map<String, RequestFailure> = emptyMap(),
+    val loadingDetails: Set<String> = emptySet(),
     /** The photo of the user's copy of each acquired card, by card id; a card without one shows its picture. */
     val photos: Map<String, String> = emptyMap()
 )
@@ -87,9 +89,13 @@ data class GoalEditorUiState(
     val baseTargets: List<EditorTarget> get() = targets.filterNot { it.isSecret }
 
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
+
+    /** Only secrets of this goal's extension are mandatory; other chosen cards remain removable. */
+    fun isAutomaticSecret(target: EditorTarget): Boolean =
+        kind == GoalKind.SET && setId != null && target.isSecret && target.card.setId == setId
 }
 
-/** The steps of the goal editor (P2A26E1-152, mock-up D): one decision per screen. */
+/** The steps of the goal editor (mock-up D): one decision per screen. */
 enum class GoalEditorStep(val label: Int) {
     KIND(R.string.goal_step_kind),
     DETAILS(R.string.goal_step_details),

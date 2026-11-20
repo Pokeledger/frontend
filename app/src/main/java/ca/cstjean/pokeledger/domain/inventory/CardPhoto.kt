@@ -56,7 +56,7 @@ object PhotoRules {
 
 /**
  * The photo of one copy (a possession: a card in one finish), taken or chosen by the user, shown instead of
- * the catalog picture (P2A26E1-147). The server keeps it (P2A26E1-148, contract proposed).
+ * the catalog picture. The server keeps it (contract proposed).
  */
 interface CardPhotoRepository {
     suspend fun upload(possessionId: String, photo: PhotoUpload): PhotoResult

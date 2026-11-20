@@ -3,7 +3,7 @@ package ca.cstjean.pokeledger.data.goals.remote
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
 import kotlinx.serialization.Serializable
 
-// JSON shapes of the goals contract (goals-contract.md).
+// JSON shapes of the goals contract (docs/api/goals-contract.md).
 
 @Serializable
 data class TargetRequestDto(val cardId: String, val targetQuantity: Int, val priority: String)
@@ -26,7 +26,8 @@ data class GoalTargetDto(
     val targetQuantity: Int,
     val priority: String,
     val owned: Int = 0,
-    val isSecret: Boolean = false
+    /** Null when the server cannot tell (never counted as secret). */
+    val isSecret: Boolean? = null
 )
 
 /**

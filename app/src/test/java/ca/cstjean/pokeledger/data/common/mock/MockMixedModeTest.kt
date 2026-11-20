@@ -11,6 +11,7 @@ import ca.cstjean.pokeledger.domain.auth.MutableClock
 import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.domain.auth.testSession
 import ca.cstjean.pokeledger.ui.register.FakeAuthRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -21,7 +22,13 @@ import org.junit.Test
 /** Real Auth identities can use simulated Core without creating simulated sessions. */
 class MockMixedModeTest {
     private val json = Json { ignoreUnknownKeys = true }
-    private val manager = SessionManager(FakeSessionStore(), FakeAuthRepository(), MutableClock())
+    private val manager =
+        SessionManager(
+            FakeSessionStore(),
+            FakeAuthRepository(),
+            MutableClock(),
+            Dispatchers.Unconfined
+        )
 
     private fun server(
         mockAuth: Boolean = false,
@@ -32,7 +39,7 @@ class MockMixedModeTest {
 
     private fun goals(server: MockServer) = MockGoalsApi(json, server, latencyMillis = 0)
 
-    private fun signIn(userId: String = "remote-user", token: String = "remote-token") {
+    private suspend fun signIn(userId: String = "remote-user", token: String = "remote-token") {
         val session = testSession(token)
         manager.start(session.copy(user = session.user.copy(id = userId)))
     }

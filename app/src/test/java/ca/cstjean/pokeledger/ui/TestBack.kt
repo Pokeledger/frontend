@@ -5,7 +5,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 
 /**
- * The system back of a screen test: the screens have no « Retour » button (P2A26E1-152), Android's back
+ * The system back of a screen test: the screens have no « Retour » button, Android's back
  * (gesture or button) leaves them. [Provide] wraps the content and remembers the activity that shows it;
  * [press] is a back gesture on that activity.
  */

@@ -32,7 +32,7 @@ Les événements du compte connecté, **du plus récent au plus ancien**, par **
 
 | Paramètre | Description |
 | --- | --- |
-| `limit` | Nombre d'événements demandés (défaut 20, 50 au plus). Absent : le défaut |
+| `limit` | Nombre d'événements demandés (défaut 20, de 1 à 50). Absent : le défaut; hors limites : `400 INVALID_QUERY` (C0 du plan du 13 novembre) |
 | `cursor` | Valeur `nextCursor` de la page précédente. Absent : le début (selon `order`) |
 | `type` | Filtre : `acquisition`, `removal`, `correction` ou `import`. Absent : tous les types |
 | `order` | `desc` (défaut : du plus récent au plus ancien) ou `asc` (du plus ancien au plus récent) |
@@ -106,7 +106,7 @@ des numéros de page, tout ce qui arrive entre deux lectures décalerait les pag
 | `finish` | texte | Finition de la possession touchée. Pour une correction de finition : la finition **obtenue**. Absent pour `import` |
 | `previousFinish` | texte | Correction de finition seulement : la finition quittée |
 | `quantityDelta` | entier | Variation signée : positive pour une acquisition, négative pour un retrait, signée pour une correction (une correction de finition porte la quantité déplacée, positive). Absente pour `import` |
-| `summary` | objet | `import` seulement : `copiesAdded` (exemplaires ajoutés), `cardsCreated` (possessions créées), `cardsUpdated` (possessions existantes augmentées), `unrecognized` (lignes non reconnues, ignorées) |
+| `summary` | objet | `import` seulement : `copiesAdded` (exemplaires ajoutés, entier 64 bits), `cardsCreated` (possessions créées), `cardsUpdated` (possessions existantes augmentées), `unrecognized` (lignes non reconnues, ignorées) |
 
 ### Erreurs
 

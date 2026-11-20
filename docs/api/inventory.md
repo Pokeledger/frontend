@@ -1,6 +1,6 @@
 # Contrat API — Catalogue et inventaire (`/cards`, `/sets`, `/catalog/*`, `/collection/*`)
 
-> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../../backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 Récits P2A26E1-22 « Ajouter des cartes du catalogue ou saisies manuellement » (RU06 ; frontend FE-09,
 backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08), P2A26E1-13 et P2A26E1-77
@@ -36,11 +36,11 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Ouvrir une fiche | `GET /cards/{cardId}` | `200` avec la carte, `404 CARD_NOT_FOUND` |
 | Lister les extensions | `GET /sets` | `200` avec toutes les extensions |
 | Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
-| Carte absente de l'API | `POST /catalog/verify`, puis `POST /collection/local-cards`, puis `POST /collection/items` | voir ci-dessous |
+| Carte absente du catalogue | Aucun ajout | Création hors catalogue supprimée |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
 | Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
 | Voir les doubles | `GET /collection/items?minQuantity=2` et `GET /collection/summary?minQuantity=2` | `200` avec les possessions doublées, puis leurs totaux |
-| Scanner une carte | `POST /catalog/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
+| Scanner une carte | `GET /catalog/cards/match` avec ce que l'OCR a lu | `200` avec une page de candidats (jamais de possession créée) |
 | Changer la finition | `PATCH /collection/items/{id}` avec `finish` | `200` avec la possession résultante |
 | Retirer une possession | `DELETE /collection/items/{id}` (après confirmation) | `200` avec `{ "id" }` |
 
@@ -145,98 +145,53 @@ retenir pour un numéro (« Eevee » plutôt que « Eevee ex ») est **à décid
 nom de carte le plus court, sans « ex »). Une panne affiche « Pokémon indisponibles. Réessayer »; les autres
 filtres restent utilisables.
 
-### `POST /catalog/verify`
+### `GET /catalog/cards/match`
 
-Demande au serveur si la carte existe chez le fournisseur (RM-CAT-14). Chemin prévu par Core (`ROUTES.md`);
-le corps et la réponse ci-dessous sont proposés.
-
-```json
-{ "name": "Pikachu des Alpes", "collectorNumber": "12/99" }
-```
-
-`200 OK` :
-
-```json
-{ "verdict": "absent", "verificationId": "c2f7e6a4-5b1d-4e0a-9f3c-1d2e3f4a5b6c", "matches": [] }
-```
-
-| `verdict` | Sens | L'application |
-| --- | --- | --- |
-| `found` | Le fournisseur connaît la carte : `matches` la liste | Propose ces cartes du catalogue; ne crée rien |
-| `absent` | Le fournisseur répond et ne la connaît pas : `verificationId` est fourni, valable 15 minutes | Permet de créer la carte locale |
-| `unavailable` | Le fournisseur ne répond pas | Message d'indisponibilité; **jamais** « non répertoriée »; création refusée |
-
-| Statut | `code` | Quand |
-| --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | `name` vide ou trop long (100 caractères au plus) |
-
-### `POST /catalog/match`
-
-Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance » (frontend, **proposé**). Propose des cartes
-du catalogue pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
+Récit P2A26E1-19 « Scanner une carte et confirmer la correspondance ». Route **livrée** sur `develop` de
+`pokeledger-core-api` (PR 28, `feature/image-scan`), qui remplace l'ancienne proposition `POST /catalog/match`
+(jamais enregistrée par Core). Référence : `docs/routes.md` du repo d'infra. Propose des cartes du catalogue
+**local** pour ce que le scan a lu sur **une** carte physique anglaise. Il ne crée **aucune possession**
 (RM-SCN-08) : l'utilisateur choisit une carte, puis `POST /collection/items` ajoute, avec la finition et la
 quantité qu'il a confirmées.
 
-Paramètres de requête : `page` (défaut 1), `pageSize` (défaut 20, 50 au plus; l'application demande 10).
+Tous les critères sont des **paramètres de requête** (aucun corps) :
 
-```json
-{ "name": "Eevee", "collectorNumber": "133/165", "pokedexNumber": 133 }
+```http
+GET /catalog/cards/match?name=Eevee&collectorNumber=133%2F165&page=1&pageSize=10
 ```
 
-| Champ | Règles |
+| Paramètre | Règles (vérifiées par Core) |
 | --- | --- |
-| `name` | Nom anglais lu par l'OCR (100 caractères au plus). Optionnel si `pokedexNumber` est fourni. Peut contenir des erreurs de lecture ou des mots en trop : le serveur le rapproche du nom des cartes |
-| `collectorNumber` | Numéro imprimé dans l'extension (`133/165`). Optionnel. Sert à départager les impressions d'une même carte |
-| `pokedexNumber` | Numéro **national** du Pokédex (1 à 1500), prioritaire pour trouver le Pokémon (confirmé par le client). Optionnel : il n'est pas imprimé de façon lisible sur toutes les cartes, voir `docs/ocr-prototype.md`. Ce n'est pas le numéro de collection |
+| `name` | Nom anglais lu par l'OCR. Peut contenir des erreurs de lecture ou des mots en trop |
+| `collectorNumber` | Numéro imprimé dans l'extension, au format `numéro/total` en chiffres seulement (`133/165`); tout autre format donne `400` |
+| `pokedexNumber` | Entier de 1 à 1500; jamais extrait par le scan Android depuis le 15 novembre 2026 |
+| `page`, `pageSize` | Pagination commune au catalogue; l'application demande `pageSize=10` |
 
-Au moins `name` ou `pokedexNumber` est exigé. Les champs absents ne sont pas envoyés (jamais de chaîne vide).
+Tout autre paramètre donne `400`. Sans aucun critère, Core répond une page vide (pas une erreur).
+L'application n'envoie jamais un champ vide et retire les espaces du numéro (`25 / 165` → `25/165`). Pour la
+route réelle seulement (`CoreV1CatalogApi`), elle **omet** un numéro de collection que Core refuserait (lettres
+comme `TG05/TG30` ou `SV001/SV122`) et un numéro Pokédex hors de 1 à 1500, au lieu de faire échouer tout le
+scan; s'il ne reste aucun critère, aucune requête n'est envoyée. La simulation (`pokeledger.mock.scan` ou
+`pokeledger.mock.catalog`) reçoit tout ce que l'OCR a lu et garde ces numéros pour classer les candidats.
 
-`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`), **classée par
-pertinence** : correspondance du numéro Pokédex d'abord, puis du numéro de collection, puis le nom le plus proche.
-Aucune correspondance donne `200` avec `items: []` et `total: 0` : ce n'est pas une erreur. Il n'y a **pas de
-plafond** sur `total`; l'application affiche les 10 premières propositions (`pageSize=10`) et un bouton « Plus… »
-qui demande la page suivante.
+`200 OK` : même forme que `GET /catalog/cards` (`items`, `page`, `pageSize`, `total`). Aucune correspondance
+donne `items: []` et `total: 0` : ce n'est pas une erreur. L'application affiche les 10 premières propositions
+et un bouton « Plus… » qui demande la page suivante. Core classe les candidats par **pertinence** (vérifié dans
+`src/cards/cards.service.ts` de `develop`, le 17 novembre 2026) : une carte n'est retenue que si son numéro
+Pokédex, son numéro de collection ou son nom (le nom lu doit être contenu dans celui de la carte) correspond,
+puis l'ordre tient compte de ces correspondances, du dénominateur imprimé et de la similarité du nom.
 
 | Statut | `code` | Quand |
 | --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | ni `name` ni `pokedexNumber`, ou `name` trop long |
+| `400` | `VALIDATION_FAILED` | paramètre inconnu, vide ou mal formé |
 | `401` | `UNAUTHORIZED` | session perdue |
 | `429` | `TOO_MANY_REQUESTS` | trop de requêtes |
 
 La recherche doit répondre en moins de 5 secondes (exigence du client).
 
-## Carte locale
+## Anciennes cartes personnelles
 
-### `POST /collection/local-cards`
-
-Crée une carte propre à l'utilisateur (RM-CAT-12) : identifiant et propriétaire propres, aucun identifiant
-Cardex, aucun set officiel. Exige un verdict `absent` récent.
-
-```json
-{
-  "name": "Pikachu des Alpes",
-  "collectorNumber": "12/99",
-  "supertype": "Pokémon",
-  "rarity": "Rare",
-  "verificationId": "c2f7e6a4-5b1d-4e0a-9f3c-1d2e3f4a5b6c"
-}
-```
-
-| Champ | Règles |
-| --- | --- |
-| `name` | Obligatoire. 100 caractères au plus. Le serveur retire les espaces autour |
-| `collectorNumber` | Optionnel. 20 caractères au plus |
-| `supertype` | Obligatoire : `Pokémon`, `Trainer`, `Energy` (comme une carte du catalogue) |
-| `rarity` | Optionnelle. 50 caractères au plus |
-| `verificationId` | Obligatoire : celui du dernier `absent` pour ce `name` |
-
-`201 Created` : la carte (même forme que dans `GET /cards`, `isLocal: true`, `setId` et `setName` à `null`,
-`number` : le numéro saisi, `availableFinishes` : les trois).
-
-| Statut | `code` | Quand |
-| --- | --- | --- |
-| `400` | `VALIDATION_FAILED` | champs invalides : `errors` en donne un par champ (`REQUIRED`, `TOO_LONG`, `INVALID`) |
-| `409` | `VERIFICATION_REQUIRED` | `verificationId` absent, expiré, d'un autre compte ou d'un autre nom : refaire la vérification |
+La création hors catalogue est supprimée du frontend (décision de la PO du 13 novembre 2026). Les anciennes cartes et possessions restent lisibles, éditables et retirables; aucune nouvelle carte personnelle ni aucun ajout sur celles-ci ne sont proposés.
 
 ## Inventaire
 
@@ -251,7 +206,7 @@ atomique : deux ajouts simultanés ne perdent aucun exemplaire.
 
 | Champ | Règles |
 | --- | --- |
-| `cardId` | Obligatoire. Une carte du catalogue ou une carte locale **du même compte** |
+| `cardId` | Obligatoire. Une carte du catalogue |
 | `finish` | Obligatoire. Une des `availableFinishes` de la carte |
 | `quantity` | Obligatoire. Entier de 1 à 2 147 483 647. **Aucun plafond de 10 000** |
 
@@ -443,7 +398,7 @@ sont annulées et leurs réponses ignorées. Au retour à son onglet, la Collect
 
 Le serveur simulé commun persiste le retrait par compte. Les objectifs/wishlist conservent leurs cibles :
 leur progression et les cartes manquantes sont recalculées depuis les possessions à chaque lecture.
-Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `binders-contract.md`) : la
+Les associations aux classeurs partent avec la possession retirée (RM-INV-09, `docs/api/binders-contract.md`) : la
 confirmation nomme les classeurs concernés et rappelle que les objectifs et la wishlist ne changent pas, et le
 serveur simulé retire ces associations.
 La résolution des modifications simultanées reste à confirmer avec le client.
@@ -506,7 +461,7 @@ affiché avant la réponse `200`.
   `normal`/`holographique`/`reverse-holo`/`full-holo` par carte de classeur, et l'utilisateur dans le chemin.
   Cela diffère des règles (RM-BND-03 : un classeur associe des possessions sans dupliquer les quantités;
   RM-INV-03 : finitions `normal`, `holo`, `reverse`; l'utilisateur vient de la session). Les classeurs de l'application suivent
-  les règles : voir `binders-contract.md`.
+  les règles : voir `docs/api/binders-contract.md`.
 
 ## État dans l'application
 
@@ -528,5 +483,5 @@ affiché avant la réponse `200`.
   doubles) et Classeur,
   Catalogue (toutes les cartes, recherche par nom, n° Pokédex ou n° de collection, filtres Extension, Rareté,
   Finition, Catégorie), fiche de la carte (possessions par finition, édition préremplie et retrait confirmé, ajout), ajout
-  (finition, quantité), carte hors catalogue (vérification puis création). Thème Évoli, clair et sombre.
-- Mock du scan : `POST /catalog/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/ocr-prototype.md`).
+  (finition, quantité), uniquement depuis le catalogue. Thème Évoli, clair et sombre.
+- Mock du scan : `GET /catalog/cards/match` est simulé par `MockCatalogApi` (voir le README, « Scénarios du scan »). Écran : onglet Scan (P2A26E1-19, voir `docs/prototypes/ocr-prototype.md`).

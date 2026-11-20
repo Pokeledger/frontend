@@ -40,6 +40,24 @@ fun mockSwitch(feature: String): String = (
 
 fun quoted(value: String): String = "\"$value\""
 
+val valuationScenario = (optionalSetting("pokeledger.mock.valuationScenario") ?: "success").also {
+    require(
+        it in
+            setOf(
+                "success",
+                "empty",
+                "unknown",
+                "source-unavailable",
+                "offline",
+                "servererror",
+                "refused",
+                "toomany"
+            )
+    ) {
+        "Invalid pokeledger.mock.valuationScenario: $it"
+    }
+}
+
 // Host of a service URL; a forbidden character (a space, for example) gets a readable error.
 fun hostOf(name: String, url: String): String? = try {
     URI(url).host
@@ -100,20 +118,17 @@ android {
         applicationId = "ca.cstjean.pokeledger"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     androidResources {
-        // French only for now (values/), whatever the phone language. The English translations stay in
-        // values-en/ and ship once the language choice task adds "en" back here.
-        // Libraries' other translations are dropped too. On a phone that is not in French, library
-        // texts (Compose and Material accessibility descriptions, for example) fall back to their
-        // English defaults: they mix with the French app until the language choice task sets the
-        // app locale.
-        localeFilters += listOf("fr")
+        // French (values/, the default) and English (values-en/), A4 of the plan: the language follows the
+        // phone, or the choice made in Plus › Langue (res/xml/locales_config.xml). The other
+        // translations of the libraries are dropped.
+        localeFilters += listOf("fr", "en")
     }
 
     // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
@@ -126,11 +141,16 @@ android {
             buildConfigField("boolean", "MOCK_PHOTOS", mockSwitch("photos"))
             buildConfigField("boolean", "MOCK_SCAN", mockSwitch("scan"))
             buildConfigField("boolean", "MOCK_EXPORT", mockSwitch("export"))
+            buildConfigField("boolean", "MOCK_PROFILE", mockSwitch("profile"))
+            buildConfigField("boolean", "MOCK_TRADES", mockSwitch("trades"))
+            buildConfigField("boolean", "MOCK_IMPORT", mockSwitch("import"))
             buildConfigField("boolean", "MOCK_CATALOG", mockSwitch("catalog"))
             buildConfigField("boolean", "MOCK_INVENTORY", mockSwitch("inventory"))
             buildConfigField("boolean", "MOCK_GOALS", mockSwitch("goals"))
             buildConfigField("boolean", "MOCK_BINDERS", mockSwitch("binders"))
             buildConfigField("boolean", "MOCK_HISTORY", mockSwitch("history"))
+            buildConfigField("boolean", "MOCK_VALUATION", mockSwitch("valuation"))
+            buildConfigField("String", "VALUATION_SCENARIO", quoted(valuationScenario))
         }
         release {
             // A release build always talks to the real services, over HTTPS.
@@ -149,11 +169,16 @@ android {
             buildConfigField("boolean", "MOCK_PHOTOS", "false")
             buildConfigField("boolean", "MOCK_SCAN", "false")
             buildConfigField("boolean", "MOCK_EXPORT", "false")
+            buildConfigField("boolean", "MOCK_PROFILE", "false")
+            buildConfigField("boolean", "MOCK_TRADES", "false")
+            buildConfigField("boolean", "MOCK_IMPORT", "false")
             buildConfigField("boolean", "MOCK_CATALOG", "false")
             buildConfigField("boolean", "MOCK_INVENTORY", "false")
             buildConfigField("boolean", "MOCK_GOALS", "false")
             buildConfigField("boolean", "MOCK_BINDERS", "false")
             buildConfigField("boolean", "MOCK_HISTORY", "false")
+            buildConfigField("boolean", "MOCK_VALUATION", "false")
+            buildConfigField("String", "VALUATION_SCENARIO", quoted("success"))
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -178,6 +203,7 @@ android {
             // Robolectric keeps one simulated app per test: a bounded heap and a fresh JVM every
             // 50 test classes keep the CI container (see bitbucket-pipelines.yml) within its memory.
             it.maxHeapSize = "1g"
+            it.maxParallelForks = 2
             it.setForkEvery(50)
         }
     }
@@ -218,7 +244,7 @@ kover {
                     // Needs the Android Keystore, absent from the JVM: checked by androidTest.
                     "*.AndroidKeystoreKey",
                     // Need a camera, CameraX and ML Kit, absent from the JVM: checked on a real phone
-                    // (docs/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
+                    // (docs/prototypes/ocr-prototype.md) and by the scan screen tests, which use a stand-in.
                     "*.CameraScanner",
                     "*.CameraScannerKt",
                     "*.ScanRouteKt",
@@ -246,7 +272,7 @@ kover {
         }
         verify {
             rule("Line coverage") {
-                minBound(90)
+                minBound(95)
             }
         }
         variant("recovery") {

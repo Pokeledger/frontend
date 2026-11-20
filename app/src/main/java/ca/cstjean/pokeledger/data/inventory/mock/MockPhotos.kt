@@ -53,7 +53,7 @@ class DirectoryMockPhotoFiles(private val directory: File) : MockPhotoFiles {
 /**
  * The simulated photo URLs. The `.invalid` domain is reserved and never resolved: [MockPhotoInterceptor]
  * answers these URLs from [MockPhotoFiles] inside the image loader of the debug app, so the screens load a
- * photo exactly as they would load the URL of the real server. Delete with the mocks.
+ * photo exactly as they would load the URL of the real server.
  */
 object MockPhotos {
     const val HOST = "photos.pokeledger.invalid"

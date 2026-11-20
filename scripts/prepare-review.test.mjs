@@ -34,3 +34,14 @@ test('budget uses UTF-8 bytes, including non-ASCII content', () => {
   assert.equal(prepareInputs(documents, diff, exact).length, 1);
   assert.throws(() => prepareInputs(documents, diff, exact - 1), /dépasse le budget/);
 });
+
+// Current references exceed the former 180 kB budget before any diff is appended.
+test('current reference volume leaves room for complete diff files', () => {
+  const references = 'é'.repeat(150_000);
+  const diff = Array.from({length: 4}, (_, i) => file(`source-${i}.kt`).replace('+new', '+' + 'x'.repeat(50_000))).join('');
+  const inputs = prepareInputs(references, diff);
+  const prefix = references + '\n=== DIFF ===\n';
+  assert.ok(inputs.length > 1);
+  assert.equal(inputs.map(input => input.slice(prefix.length)).join(''), diff);
+  assert.ok(inputs.every(input => input.startsWith(prefix) && Buffer.byteLength(input) <= 420_000));
+});

@@ -46,8 +46,8 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PriorityPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 
-/** Test tags of the page of a goal. */
 object GoalDetailTags {
     const val EDIT = "goal_detail_edit"
     const val LOADING = "goal_detail_loading"
@@ -62,7 +62,6 @@ object GoalDetailTags {
     fun card(cardId: String) = "goal_detail_card_$cardId"
 }
 
-/** Callbacks of [GoalDetailScreen]. */
 data class GoalDetailActions(
     val onEdit: () -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -91,7 +90,7 @@ fun GoalDetailRoute(
 }
 
 /**
- * The page of a goal (P2A26E1-152): its progress, then its cards, filtered (Toutes, Acquises, Manquantes,
+ * The page of a goal: its progress, then its cards, filtered (Toutes, Acquises, Manquantes,
  * Secrètes), the acquired ones in colour with a ✓, the missing ones faded. A card opens its detail; « Modifier »
  * opens the editor. Android's back returns to the goals.
  */
@@ -105,6 +104,7 @@ fun GoalDetailScreen(
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTitle(
             text = goal?.name ?: stringResource(R.string.goals_title),
+            onBack = rememberSystemBack(),
             action = if (goal != null) {
                 {
                     PillButton(

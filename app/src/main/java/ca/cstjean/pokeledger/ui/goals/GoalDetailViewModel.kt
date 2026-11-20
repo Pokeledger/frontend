@@ -41,6 +41,9 @@ data class GoalDetailUiState(
 
     val secret: List<GoalTarget> get() = goal?.secretTargets.orEmpty()
 
+    /** Whether the card [cardId] of this goal is still missing: its detail then offers to add it. */
+    fun isMissing(cardId: String): Boolean = missing.any { it.card.id == cardId }
+
     /** The cards of the filter: the missing ones first, the highest priority first. */
     val shown: List<GoalTarget>
         get() = when (filter) {

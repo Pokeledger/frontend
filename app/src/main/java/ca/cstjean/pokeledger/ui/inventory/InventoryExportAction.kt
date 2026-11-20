@@ -16,7 +16,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,9 +34,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 
 /**
- * « Exporter », a pill beside « + Ajouter » in the title of the Collection (P2A26E1-152): the same shape and
+ * « Exporter », a pill beside « + Ajouter » in the title of the Collection: the same shape and
  * colours, with a download icon, and a spinner while the file is prepared. Its dialog explains the CSV before
  * the destination is chosen.
  */
@@ -71,13 +72,13 @@ internal fun InventoryExportButton(viewModel: InventoryExportViewModel) {
             title = { Text(stringResource(R.string.inventory_export)) },
             text = { Text(stringResource(R.string.inventory_export_details)) },
             confirmButton = {
-                TextButton(onClick = {
+                PrimaryPill(onClick = {
                     showDetails = false
                     viewModel.prepare()
                 }) { Text(stringResource(R.string.inventory_export_choose)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDetails = false }) {
+                SecondaryPill(onClick = { showDetails = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
@@ -103,11 +104,12 @@ private fun ExportPill(busy: Boolean, onClick: () -> Unit) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            // Icon only (its name is read by screen readers): the title « Collection » keeps its line.
+            modifier = Modifier.padding(10.dp)
         ) {
             if (busy) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
                     color = LocalContentColor.current
                 )
@@ -115,13 +117,9 @@ private fun ExportPill(busy: Boolean, onClick: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_download),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Text(
-                text = stringResource(R.string.inventory_export_short),
-                style = MaterialTheme.typography.labelLarge
-            )
         }
     }
 }

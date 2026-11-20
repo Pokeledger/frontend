@@ -12,14 +12,20 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardSet
+import ca.cstjean.pokeledger.domain.catalog.CatalogRepository
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
+import ca.cstjean.pokeledger.domain.catalog.SetSort
+import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.ui.TestBack
+import ca.cstjean.pokeledger.ui.addcard.FakeCatalogRepository
 import ca.cstjean.pokeledger.ui.addcard.card
 import ca.cstjean.pokeledger.ui.common.CardImageTags
 import ca.cstjean.pokeledger.ui.common.FilterTags
@@ -31,9 +37,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The catalogue opens on its extensions (P2A26E1-147); the cards show their finishes, without fake pictures. */
+/** The catalogue opens on its extensions; the cards show their finishes, without fake pictures. */
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class CatalogueSetsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -47,6 +53,38 @@ class CatalogueSetsScreenTest {
         composeRule.setContent {
             PokeLedgerTheme { back.Provide { CatalogueScreen(state, actions) } }
         }
+    }
+
+    @Test
+    fun aFailedSortKeepsTheExtensionsAndOffersRetryForTheChosenOrder() {
+        var fail = false
+        val calls = mutableListOf<SetSort>()
+        val repository = object : CatalogRepository by FakeCatalogRepository() {
+            override suspend fun sets(sort: SetSort): SetsResult {
+                calls += sort
+                return if (fail) {
+                    SetsResult.Failed(RequestFailure.NETWORK)
+                } else {
+                    SetsResult.Success(if (sort == SetSort.NAME) sets.reversed() else sets)
+                }
+            }
+        }
+        val vm = CatalogueViewModel(repository, SavedStateHandle())
+        composeRule.setContent { PokeLedgerTheme { CatalogueRoute(vm, {}) } }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            fail = true
+            vm.onSetSortChange(SetSort.NAME)
+        }
+        composeRule.waitForIdle()
+        assertEquals(sets, vm.state.value.sets)
+        composeRule.onNodeWithTag(CatalogueTags.SETS_ERROR).assertExists()
+        composeRule.runOnIdle { fail = false }
+        composeRule.onNodeWithTag(CatalogueTags.SETS_RETRY).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(SetSort.RECENT, SetSort.NAME, SetSort.NAME), calls)
+        assertEquals(sets.reversed(), vm.state.value.sets)
+        composeRule.onNodeWithTag(CatalogueTags.SETS_ERROR).assertDoesNotExist()
     }
 
     @Test

@@ -4,10 +4,11 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.inventory.Possession
+import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The views of a binder added by P2A26E1-147: they order the cards, never the saved order. */
+/** The temporary views of a binder: they order the cards, never the saved order. */
 class BinderViewSortsTest {
     @Suppress("LongParameterList") // One argument per field the sorts read.
     private fun card(
@@ -45,7 +46,7 @@ class BinderViewSortsTest {
     )
 
     private fun order(sort: BinderSort) =
-        BinderSorting.sort(entries.shuffled(java.util.Random(7)), sort, LineageIndex(emptyList()))
+        BinderSorting.sort(entries.shuffled(Random(7)), sort, LineageIndex(emptyList()))
             .map { it.possession.card.name }
 
     @Test

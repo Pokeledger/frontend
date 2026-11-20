@@ -27,7 +27,9 @@ data class CatalogCardDto(
      */
     val evolvesFrom: String? = null,
     val availableFinishes: List<String> = emptyList(),
-    val isLocal: Boolean = false
+    val isLocal: Boolean = false,
+    /** True for a secret card, null when Core cannot tell (RM-CAT-05). */
+    val isSecret: Boolean? = null
 )
 
 @Serializable
@@ -43,27 +45,15 @@ data class CardSetDto(
     val id: String,
     val name: String,
     val printedTotal: Int? = null,
+    /** `YYYY-MM-DD`, or null when unknown. */
+    val releaseDate: String? = null,
     val supported: Boolean = true
 )
 
 @Serializable
 data class CardSetListDto(val items: List<CardSetDto>)
 
-@Serializable
-data class VerifyRequestDto(
-    val name: String,
-    val collectorNumber: String? = null,
-    val setId: String? = null
-)
-
-@Serializable
-data class VerifyResponseDto(
-    val verdict: String,
-    val verificationId: String? = null,
-    val matches: List<CatalogCardDto> = emptyList()
-)
-
-/** What was read on a physical card; absent fields are not sent. */
+/** What was read on a physical card (the criteria of `GET /catalog/cards/match`); absent fields are not sent. */
 @Serializable
 data class MatchRequestDto(
     val name: String? = null,

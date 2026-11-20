@@ -40,7 +40,6 @@ import ca.cstjean.pokeledger.domain.inventory.InventoryFilter
 import ca.cstjean.pokeledger.domain.inventory.InventorySort
 import ca.cstjean.pokeledger.domain.inventory.OwnedCard
 import ca.cstjean.pokeledger.domain.inventory.Possession
-import ca.cstjean.pokeledger.domain.inventory.QuantityFilter
 import ca.cstjean.pokeledger.domain.inventory.SetShelf
 import ca.cstjean.pokeledger.domain.inventory.ShelfSort
 import ca.cstjean.pokeledger.ui.common.CardFilterActions
@@ -55,7 +54,6 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 /** The tabs of the Collection screen, in their order. */
 enum class CollectionTab { INVENTORY, DUPLICATES, BINDERS }
 
-/** Test tags of the Collection screen. A tag of a list is `<prefix>_<name>` (`inventory`, `duplicates`). */
 object InventoryTags {
     const val ADD = "inventory_add"
     const val TAB_INVENTORY = "collection_tab_inventory"
@@ -96,7 +94,6 @@ object InventoryTags {
     fun of(prefix: String, name: String) = "${prefix}_$name"
 }
 
-/** Test tags of the export of the inventory. */
 object InventoryExportTags {
     const val BUTTON = "inventory_export"
     const val STATUS = "inventory_export_status"
@@ -117,7 +114,6 @@ data class CollectionListActions(
     val onFinishChange: (Finish?) -> Unit = {},
     val onPokemonChange: (Int?) -> Unit = {},
     val onToggleFilters: () -> Unit = {},
-    val onQuantityChange: (QuantityFilter?) -> Unit = {},
     val onSortChange: (InventorySort) -> Unit = {},
     val onViewChange: (byCard: Boolean) -> Unit = {},
     val onQuantityOrderChange: (InventorySort?) -> Unit = {},
@@ -134,7 +130,7 @@ data class InventoryActions(
     val duplicates: CollectionListActions = CollectionListActions()
 )
 
-private fun CollectionListViewModel.actions(
+internal fun CollectionListViewModel.actions(
     onOpenCard: (OwnedCard) -> Unit,
     onOpenSet: (SetShelf) -> Unit = {}
 ) = CollectionListActions(
@@ -151,7 +147,6 @@ private fun CollectionListViewModel.actions(
     onFinishChange = ::onFinishChange,
     onPokemonChange = ::onPokemonChange,
     onToggleFilters = ::toggleFilters,
-    onQuantityChange = ::onQuantityChange,
     onSortChange = ::onSortChange,
     onViewChange = ::onViewChange,
     onQuantityOrderChange = ::onQuantityOrderChange,
@@ -291,13 +286,13 @@ private fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) ->
 }
 
 @Composable
-private fun InventoryTab(
+internal fun InventoryTab(
     state: InventoryUiState,
     actions: CollectionListActions,
     exportStatus: @Composable () -> Unit
 ) {
     val tags = CollectionControlTags(InventoryTags.INVENTORY)
-    // The controls are the first item of the list: they scroll away with the cards (P2A26E1-152).
+    // The controls are the first item of the list: they scroll away with the cards.
     PullToRefreshList(
         state = state,
         actions = actions,
@@ -312,7 +307,7 @@ private fun InventoryTab(
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp)
         ) {
             exportStatus()
-            // Two lines, then the filters only on demand (P2A26E1-147: the list gets the room): the search by
+            // Two lines, then the filters only on demand (the list gets the room): the search by
             // name or Pokédex number, then « Par extension | Par carte | Filtres (n) ». The filters are Rareté,
             // Finition, Pokémon and the order (by name, or by quantity, in either view).
             CollectionSearchBar(state.filter, inputErrorText(state), actions, tags, Modifier)

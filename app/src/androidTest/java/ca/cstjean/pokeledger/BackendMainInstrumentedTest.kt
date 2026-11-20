@@ -1,8 +1,10 @@
 package ca.cstjean.pokeledger
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,7 +26,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.MatchRequestDto
 import ca.cstjean.pokeledger.domain.common.PagedResult
 import ca.cstjean.pokeledger.ui.AppTags
 import ca.cstjean.pokeledger.ui.MainTab
@@ -110,7 +111,7 @@ class BackendMainInstrumentedTest {
         activity.onNodeWithTag("${FilterTags.SET}_search").performTextReplacement("")
         activity.runOnUiThread {
             activity.activity.getSystemService(
-                android.view.inputmethod.InputMethodManager::class.java
+                InputMethodManager::class.java
             )
                 .hideSoftInputFromWindow(activity.activity.window.decorView.windowToken, 0)
         }
@@ -224,9 +225,13 @@ class BackendMainInstrumentedTest {
         ).catalog()
         (api as CoreV1CatalogApi).invalidateSnapshot()
         runBlocking(Dispatchers.IO) {
-            val query = MatchRequestDto(name = "Eevee", pokedexNumber = 133)
             started = SystemClock.elapsedRealtime()
-            val first = api.matchCards(query, 1, 10).body()!!
+            val first = api.matchCards(
+                name = "Eevee",
+                pokedexNumber = 133,
+                page = 1,
+                pageSize = 10
+            ).body()!!
             assertTrue(first.items.isNotEmpty() && first.items.size <= 10)
             assertTrue(
                 first.items.all {
@@ -239,7 +244,12 @@ class BackendMainInstrumentedTest {
                 "scanCandidateColdMs=${SystemClock.elapsedRealtime() - started}"
             )
             started = SystemClock.elapsedRealtime()
-            val second = api.matchCards(query, 2, 10).body()!!
+            val second = api.matchCards(
+                name = "Eevee",
+                pokedexNumber = 133,
+                page = 2,
+                pageSize = 10
+            ).body()!!
             assertTrue(first.items.none { a -> second.items.any { it.id == a.id } })
             Log.i(
                 "PokeLedgerTiming",
@@ -335,7 +345,7 @@ class BackendMainInstrumentedTest {
             File(instrumentation.targetContext.getExternalFilesDir(null), "integration-screens")
         folder.mkdirs()
         File(folder, "$name.png").outputStream().use {
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
+            bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
         }
         bitmap.recycle()
     }

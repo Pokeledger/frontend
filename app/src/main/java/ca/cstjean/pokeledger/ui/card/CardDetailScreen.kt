@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,15 +45,18 @@ import ca.cstjean.pokeledger.ui.common.FinishSelector
 import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.LocalBadge
+import ca.cstjean.pokeledger.ui.common.PillLabel
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.categoryLabel
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import ca.cstjean.pokeledger.ui.common.ownedSummary
 import ca.cstjean.pokeledger.ui.common.rarityLabel
+import ca.cstjean.pokeledger.ui.common.rememberSystemBack
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
-/** Test tags of the card detail. */
 object CardDetailTags {
     const val NAME = "card_name"
     const val OWNED = "card_owned"
@@ -106,7 +106,7 @@ object CardDetailTags {
 
 data class CardDetailActions(
     /**
-     * « Ajouter à ma collection », with the finish chosen on the detail (P2A26E1-147). Null hides the button: a
+     * « Ajouter à ma collection », with the finish chosen on the detail. Null hides the button: a
      * detail opened from the collection is about the copies owned, the catalogue is where cards are added.
      */
     val onAdd: ((CatalogCard, Finish?) -> Unit)? = { _, _ -> },
@@ -120,10 +120,11 @@ data class CardDetailActions(
     val onDismissRemove: () -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     /** A card that is not owned is followed in the wishlist, which lives in the goals. */
-    val onOpenGoals: () -> Unit = {}
+    val onOpenGoals: () -> Unit = {},
+    val onPropose: ((Possession) -> Unit)? = null
 )
 
-/** Callbacks of the photo of a copy (P2A26E1-147). */
+/** Callbacks of the photo of a copy. */
 data class CardPhotoActions(
     val onChoose: (Possession) -> Unit = {},
     val onDismiss: () -> Unit = {},
@@ -240,7 +241,7 @@ fun CardDetailScreen(
     }
     Column(modifier = modifier.fillMaxSize()) {
         // No « Retour »: Android's back closes the picker, then leaves the card.
-        ScreenTitle(stringResource(R.string.card_detail_title))
+        ScreenTitle(stringResource(R.string.card_detail_title), onBack = rememberSystemBack())
         val card = state.card
         val failure = state.failure
         when {
@@ -304,7 +305,7 @@ private fun CardContent(
     onOpenPicker: () -> Unit,
     photo: CardPhotoSectionState
 ) {
-    // The finish looked at, and added by « Ajouter à ma collection » (P2A26E1-147).
+    // The finish looked at, and added by « Ajouter à ma collection ».
     var chosen by rememberSaveable(card.id) { mutableStateOf<Finish?>(null) }
     val shown = chosen?.takeIf { it in card.availableFinishes } ?: initialFinish(card, state.owned)
     val shownPossession = state.owned?.possessions?.firstOrNull { it.finish == shown }
@@ -353,9 +354,13 @@ private fun CardContent(
                 stringResource(R.string.card_category),
                 stringResource(categoryLabel(card.category))
             )
+            if (actions.onPropose != null) {
+                ProposalCardAction(state, shownPossession, actions)
+                return@Column
+            }
             OwnedRows(state, actions, photo)
             if (bindersState.isLoading) {
-                ca.cstjean.pokeledger.ui.common.LoadingLine(
+                LoadingLine(
                     stringResource(R.string.card_binder_loading),
                     "card_binders_loading"
                 )
@@ -374,9 +379,10 @@ private fun CardContent(
                 )
             }
         }
+        if (actions.onPropose != null) return@Column
         val owned = state.owned
         CardButtons(
-            onAdd = actions.onAdd?.let { add -> { add(card, shown) } },
+            onAdd = actions.onAdd?.takeUnless { card.isLocal }?.let { add -> { add(card, shown) } },
             enabled = !state.isMutating,
             binder = BinderButton(
                 enabled = owned?.possessions?.isNotEmpty() == true && !state.isMutating,
@@ -386,6 +392,26 @@ private fun CardContent(
             )
         )
     }
+}
+
+/** The only action available when the detail is opened to compose a trade. */
+@Composable
+private fun ProposalCardAction(
+    state: CardDetailUiState,
+    possession: Possession?,
+    actions: CardDetailActions
+) {
+    DetailRow(stringResource(R.string.card_owned), state.owned?.let { ownedSummary(it) } ?: "")
+    if (state.isLoading) LoadingLine(stringResource(R.string.card_loading), CardDetailTags.LOADING)
+    state.failure?.let {
+        FailureWithRetry(it, actions.onRetry, CardDetailTags.ERROR, CardDetailTags.RETRY)
+    }
+    PrimaryPill(
+        enabled = possession != null && possession.quantity > 0 && !possession.card.isLocal &&
+            !state.isLoading && state.failure == null,
+        onClick = { possession?.let { actions.onPropose?.invoke(it) } },
+        modifier = Modifier.fillMaxWidth().testTag("proposal_add_card")
+    ) { Text(stringResource(R.string.proposal_add_card)) }
 }
 
 /** The binder button of the mock-up: only for a card that is owned (RM-BND-07). */
@@ -410,10 +436,9 @@ private fun bindersSummary(state: CardBindersUiState): String = when {
 private fun CardButtons(onAdd: (() -> Unit)?, enabled: Boolean, binder: BinderButton) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (onAdd != null) {
-            Button(
+            PrimaryPill(
                 onClick = onAdd,
                 enabled = enabled,
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp)
@@ -428,14 +453,9 @@ private fun CardButtons(onAdd: (() -> Unit)?, enabled: Boolean, binder: BinderBu
             UnownedNote(binder.onOpenGoals)
             return@Column
         }
-        Button(
+        PrimaryPill(
             onClick = binder.onOpenPicker,
             enabled = binder.enabled,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)
@@ -459,14 +479,11 @@ private fun UnownedNote(onOpenGoals: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag(CardBinderTags.UNOWNED_NOTE)
         )
-        TextButton(
+        SecondaryPill(
             onClick = onOpenGoals,
-            modifier = Modifier.testTag(CardBinderTags.OPEN_GOALS)
+            modifier = Modifier.fillMaxWidth().testTag(CardBinderTags.OPEN_GOALS)
         ) {
-            Text(
-                text = stringResource(R.string.card_open_goals),
-                color = MaterialTheme.colorScheme.secondary
-            )
+            PillLabel(stringResource(R.string.card_open_goals))
         }
     }
 }
@@ -488,7 +505,7 @@ private fun OwnedRows(
     Column(modifier = Modifier.testTag(CardDetailTags.OWNED)) {
         DetailRow(stringResource(R.string.card_owned), value)
         if (state.isLoading) {
-            ca.cstjean.pokeledger.ui.common.LoadingLine(
+            LoadingLine(
                 stringResource(R.string.card_loading),
                 "card_owned_loading"
             )

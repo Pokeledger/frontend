@@ -22,7 +22,7 @@ data class HistoryCard(val id: String, val name: String, val setName: String?, v
  * the server did not recognize. There is never one line per card.
  */
 data class ImportSummary(
-    val copiesAdded: Int,
+    val copiesAdded: Long,
     val cardsCreated: Int,
     val cardsUpdated: Int,
     val unrecognized: Int

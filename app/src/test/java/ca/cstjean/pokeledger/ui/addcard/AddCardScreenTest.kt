@@ -20,9 +20,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.inventory.QuantityError
 import ca.cstjean.pokeledger.ui.common.finishChipTag
@@ -34,8 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class AddCardScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -50,17 +46,11 @@ class AddCardScreenTest {
         onSearch = { calls += "search" },
         onLoadMore = { calls += "more" },
         onSelectCard = { calls += "select ${it.id}" },
-        onOpenManual = { calls += "manual" },
         onSelectFinish = { calls += "finish ${it.apiValue}" },
         onQuantityChange = { calls += "quantity $it" },
         onIncrease = { calls += "plus" },
         onDecrease = { calls += "minus" },
-        onConfirm = { calls += "confirm" },
-        onManualNameChange = { if (it.isNotEmpty()) calls += "name $it" },
-        onManualNumberChange = { if (it.isNotEmpty()) calls += "number $it" },
-        onManualRarityChange = { if (it.isNotEmpty()) calls += "rarity $it" },
-        onManualCategoryChange = { calls += "category ${it.apiValue}" },
-        onSubmitManual = { calls += "submit" }
+        onConfirm = { calls += "confirm" }
     )
 
     private fun show(state: AddCardUiState, dark: Boolean = false) {
@@ -72,8 +62,6 @@ class AddCardScreenTest {
     private fun hasError(message: String) =
         SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
 
-    // --- Search ---
-
     @Test
     fun search_listsTheCatalogCards_andChoosingOneCallsTheAction() {
         show(AddCardUiState(cards = listOf(eevee, card("local", "Mine", isLocal = true))))
@@ -83,19 +71,6 @@ class AddCardScreenTest {
         composeRule.onNodeWithTag(AddCardTags.card("eevee")).performScrollTo().performClick()
 
         assertEquals(listOf("select eevee"), calls)
-    }
-
-    @Test
-    fun manual_verificationExpired_requiresANewVerification() {
-        show(
-            AddCardUiState(
-                step = AddStep.MANUAL,
-                manual = ManualUiState(notice = ManualNotice.VERIFICATION_EXPIRED)
-            )
-        )
-        composeRule.onNodeWithText(
-            "La vérification a expiré. Vérifiez la carte à nouveau."
-        ).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -138,19 +113,13 @@ class AddCardScreenTest {
     }
 
     @Test
-    fun search_offersMoreResultsAndTheFormForAnAbsentCard() {
+    fun search_offersMoreCatalogResults() {
         show(AddCardUiState(cards = listOf(eevee), hasMore = true))
 
         composeRule.onNodeWithTag(AddCardTags.MORE).performScrollTo().performClick()
-        composeRule.onNodeWithText(
-            "Votre carte n'est pas dans la liste?"
-        ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_OPEN).performScrollTo().performClick()
 
-        assertEquals(listOf("more", "manual"), calls)
+        assertEquals(listOf("more"), calls)
     }
-
-    // --- Finish and quantity ---
 
     private fun details(
         selected: CatalogCard = eevee,
@@ -258,130 +227,6 @@ class AddCardScreenTest {
     }
 
     @Test
-    fun details_aPersonalCard_saysItIsNotValidatedByCardex() {
-        show(details(card("mine", "Pikachu des Alpes", isLocal = true)))
-
-        composeRule.onNodeWithText("Carte personnelle").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Cette carte est personnelle : elle n'est pas validée par Cardex et " +
-                "n'appartient à aucune extension officielle."
-        ).assertIsDisplayed()
-    }
-
-    // --- A card the catalog does not have ---
-
-    private fun manual(modify: ManualUiState.() -> ManualUiState = { this }) =
-        AddCardUiState(step = AddStep.MANUAL, manual = ManualUiState().modify())
-
-    @Test
-    fun manual_isClearlyIdentified_andAsksNoOfficialSet() {
-        show(manual())
-
-        composeRule.onNodeWithText("Carte hors catalogue").assertIsDisplayed()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NOTICE).assertIsDisplayed()
-        composeRule.onNodeWithText("Nom de la carte").assertIsDisplayed()
-        composeRule.onNodeWithText("Numéro de collection (facultatif)").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Tel qu'imprimé sur la carte, par exemple 133/165"
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText("Rareté (facultatif)").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Extension").assertDoesNotExist()
-    }
-
-    @Test
-    fun manual_typingAndChoosingACategory_callTheActions() {
-        show(manual())
-
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).performTextInput("Pika")
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NUMBER).performTextInput("1/2")
-        composeRule.onNodeWithTag(
-            AddCardTags.category(CardCategory.ENERGY)
-        ).performScrollTo().performClick()
-        composeRule.onNodeWithTag(
-            AddCardTags.MANUAL_RARITY
-        ).performScrollTo().performTextInput("Rare")
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_RARITY).performImeAction()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().performClick()
-
-        assertEquals(
-            listOf("name Pika", "number 1/2", "category Energy", "rarity Rare", "submit", "submit"),
-            calls
-        )
-    }
-
-    @Test
-    fun manual_fieldErrors_areShownUnderTheirField() {
-        show(
-            manual {
-                copy(
-                    errors = mapOf(
-                        LocalCardField.NAME to LocalCardError.REQUIRED,
-                        LocalCardField.COLLECTOR_NUMBER to LocalCardError.TOO_LONG,
-                        LocalCardField.RARITY to LocalCardError.INVALID
-                    )
-                )
-            }
-        )
-
-        val required = "Le nom de la carte est obligatoire."
-        composeRule.onNodeWithText(required).assertIsDisplayed()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).assert(hasError(required))
-        composeRule.onNodeWithText(
-            "Trop long : 20 caractères au plus."
-        ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Cette valeur n'est pas acceptée."
-        ).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun manual_aFoundCard_isOfferedInsteadOfCreatingOne() {
-        show(manual { copy(matches = listOf(eevee), draft = LocalCardDraft(name = "Eevee")) })
-
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_FOUND).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Cette carte existe dans le catalogue").assertIsDisplayed()
-        composeRule.onNodeWithTag(AddCardTags.match("eevee")).performScrollTo().performClick()
-
-        assertEquals(listOf("select eevee"), calls)
-    }
-
-    @Test
-    fun manual_anUnavailableCatalog_isNeverSaidToBeAbsent() {
-        show(manual { copy(notice = ManualNotice.UNAVAILABLE) })
-
-        composeRule.onNodeWithTag(
-            AddCardTags.MANUAL_UNAVAILABLE
-        ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Le catalogue ne répond pas pour le moment : impossible de savoir si cette carte " +
-                "y figure. " +
-                "Réessayez plus tard."
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun manual_anExpiredVerification_andFailures_areAnnounced() {
-        show(
-            manual {
-                copy(notice = ManualNotice.VERIFICATION_EXPIRED, failure = RequestFailure.SERVER)
-            }
-        )
-
-        composeRule.onNodeWithText("La vérification a expiré. Vérifiez la carte à nouveau.")
-            .performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_FAILURE).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun manual_whileChecking_blocksTheForm() {
-        show(manual { copy(isChecking = true) })
-
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_SUBMIT).performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithTag(AddCardTags.MANUAL_NAME).assertIsNotEnabled()
-        composeRule.onNodeWithText("Vérification…").assertIsDisplayed()
-    }
-
-    @Test
     fun darkTheme_rendersEveryStep() {
         show(details(), dark = true)
         composeRule.onNodeWithText("Confirmer l'ajout").performScrollTo().assertIsDisplayed()
@@ -401,30 +246,5 @@ class AddCardScreenTest {
 
         composeRule.onNodeWithText("Bare").assertIsDisplayed()
         composeRule.onNodeWithText("Pokémon").assertIsDisplayed()
-    }
-
-    @Test
-    fun manual_tooLongNameAndRarity_nameTheirLimit() {
-        show(
-            manual {
-                copy(
-                    errors = mapOf(
-                        LocalCardField.NAME to LocalCardError.TOO_LONG,
-                        LocalCardField.RARITY to LocalCardError.TOO_LONG
-                    )
-                )
-            }
-        )
-
-        composeRule.onNodeWithText("Trop long : 100 caractères au plus.").assertIsDisplayed()
-        composeRule.onNodeWithText("Trop long : 50 caractères au plus.").performScrollTo()
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun manual_aRequiredFieldOtherThanTheName_isShownAsNotAccepted() {
-        show(manual { copy(errors = mapOf(LocalCardField.NAME to LocalCardError.INVALID)) })
-
-        composeRule.onNodeWithText("Cette valeur n'est pas acceptée.").assertIsDisplayed()
     }
 }

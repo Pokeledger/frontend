@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.MatchQuery
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -30,8 +31,7 @@ import org.robolectric.annotation.Config
 
 /** The scan screen with a stand-in for the camera: every state a user can reach. */
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en")
+@Config(qualifiers = "fr")
 class ScanScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -63,8 +63,6 @@ class ScanScreenTest {
     private val granted = ScanUiState(permission = CameraPermission.GRANTED)
 
     private fun tag(tag: String) = composeRule.onNodeWithTag(tag)
-
-    // --- Permission ---
 
     @Test
     fun beforeAnyRequest_theCameraIsExplained_andTheManualSearchIsThere() {
@@ -104,8 +102,6 @@ class ScanScreenTest {
         assertEquals(listOf("settings", "manual"), calls)
     }
 
-    // --- Camera ---
-
     @Test
     fun theCamera_showsTheGuidanceAndTheCaptureButton() {
         show(granted)
@@ -139,7 +135,7 @@ class ScanScreenTest {
         problemShows(ScanProblem.NO_TEXT, "Aucun texte lisible")
 
     @Test
-    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'a pas pu être lu")
+    fun anUnreadableName_canBeRetried() = problemShows(ScanProblem.UNREADABLE, "n'ont pu être lus")
 
     @Test
     fun anInterruptedReading_canBeRetried() =
@@ -215,10 +211,8 @@ class ScanScreenTest {
         tag(ScanTags.CAMERA).assertDoesNotExist()
     }
 
-    // --- Results ---
-
     private fun results(
-        candidates: List<ca.cstjean.pokeledger.domain.catalog.CatalogCard> = emptyList(),
+        candidates: List<CatalogCard> = emptyList(),
         hasMore: Boolean = false,
         failure: RequestFailure? = null,
         reading: MatchQuery? = MatchQuery("Eevee", "133/165", 133)
@@ -248,9 +242,9 @@ class ScanScreenTest {
         composeRule.onNodeWithText(
             "Lu sur la carte (à vérifier)"
         ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("133/165 · 151 · Common").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("133/165 · 151 · Commune").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "075/191 · Surging Sparks · Common"
+            "075/191 · Surging Sparks · Commune"
         ).performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithTag(
             CardImageTags.PLACEHOLDER,

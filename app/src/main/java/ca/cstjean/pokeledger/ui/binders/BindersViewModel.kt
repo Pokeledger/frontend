@@ -20,13 +20,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the list confirms after the server answered: nothing is announced before that. */
-enum class BindersNotice { CREATED, RENAMED, DELETED }
+enum class BindersNotice { CREATED, RENAMED, DELETED, CONFLICT }
 
 /** The create / rename form. What the user typed survives every error. */
 data class BinderForm(
     /** The binder being renamed; null when creating. */
     val binderId: String? = null,
     val name: String = "",
+    /** The colour chosen, one of BinderColors or null for the default. */
+    val color: String? = null,
+    /** The binder as read, whose revision is sent with the change; null when creating. */
+    val source: BinderSummary? = null,
     val error: BinderNameError? = null,
     val isSaving: Boolean = false,
     val failure: RequestFailure? = null
@@ -92,7 +96,15 @@ class BindersViewModel @Inject constructor(private val repository: BinderReposit
     fun startCreate() = mutableState.update { it.copy(form = BinderForm(), notice = null) }
 
     fun startRename(binder: BinderSummary) = mutableState.update {
-        it.copy(form = BinderForm(binderId = binder.id, name = binder.name), notice = null)
+        it.copy(
+            form = BinderForm(
+                binderId = binder.id,
+                name = binder.name,
+                color = binder.color,
+                source = binder
+            ),
+            notice = null
+        )
     }
 
     fun onNameChange(value: String) = mutableState.update { state ->
@@ -100,6 +112,10 @@ class BindersViewModel @Inject constructor(private val repository: BinderReposit
             form = state.form?.takeIf { !it.isSaving }
                 ?.copy(name = value, error = null, failure = null) ?: state.form
         )
+    }
+
+    fun onColorChange(color: String?) = mutableState.update { state ->
+        state.copy(form = state.form?.takeIf { !it.isSaving }?.copy(color = color) ?: state.form)
     }
 
     fun cancelForm() {
@@ -119,10 +135,11 @@ class BindersViewModel @Inject constructor(private val repository: BinderReposit
         }
         mutableState.update { it.copy(form = form.copy(isSaving = true, failure = null)) }
         viewModelScope.launch {
-            val result = if (form.binderId == null) {
-                repository.create(form.name)
+            val source = form.source
+            val result = if (source == null) {
+                repository.create(form.name, form.color)
             } else {
-                repository.rename(form.binderId, form.name)
+                repository.update(source, form.name, form.color)
             }
             when (result) {
                 is SaveBinderResult.Saved -> {
@@ -137,6 +154,12 @@ class BindersViewModel @Inject constructor(private val repository: BinderReposit
 
                 is SaveBinderResult.Rejected -> mutableState.update {
                     it.copy(form = form.copy(isSaving = false, error = result.error))
+                }
+
+                // Changed from another phone: the list shows it as it is now, and says so.
+                SaveBinderResult.Conflict -> {
+                    mutableState.update { it.copy(form = null, notice = BindersNotice.CONFLICT) }
+                    refresh()
                 }
 
                 // Renamed binder deleted elsewhere: nothing to rename, the list shows what is left.

@@ -28,12 +28,11 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
 /**
- * Simulated Auth service, enabled by `pokeledger.mock.auth=true` (debug builds only).
+ * Simulated Auth service, enabled by `pokeledger.mock.auth=true`.
  * It answers with the DTOs of docs/api/auth.md, so the real API is a drop-in replacement.
  * Scenarios are chosen with the values in [MockAuthScenarios]. Accounts and sessions are kept by
  * [MockServer], like a real server: an account created by sign-up can sign in after a restart, and a
- * saved session is still accepted at the next renewal. Delete this package once the real service is
- * deployed.
+ * saved session is still accepted at the next renewal.
  */
 class MockAuthApi(
     private val json: Json,

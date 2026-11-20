@@ -28,7 +28,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The photo of the scan as the photo of the copy (P2A26E1-147): offered when the card comes from the scan,
+ * The photo of the scan as the photo of the copy: offered when the card comes from the scan,
  * sent only if the user checks it, after the card is added.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

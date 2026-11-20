@@ -67,7 +67,39 @@
     <!-- Scan et Plus : écrans provisoires. -->
     <string name="scan_title">Scanner</string>
     <string name="more_title">Plus</string>
-    <string name="more_profile">Profil</string>
+
+    <!-- Profil personnalisé (P2A26E1-71). -->
+    <string name="profile_title">Mon profil</string>
+    <string name="profile_loading">Chargement du profil…</string>
+    <string name="profile_account_heading">Compte</string>
+    <string name="profile_username">Pseudo unique</string>
+    <string name="profile_id">Pseudo unique</string>
+    <string name="profile_id_hint">Votre pseudo unique est choisi à l’inscription et ne peut pas être modifié.</string>
+    <string name="profile_copy_id">Copier mon pseudo</string>
+    <string name="profile_visibility_heading">Visibilité</string>
+    <string name="profile_visibility">Profil</string>
+    <string name="profile_visibility_private">Privé</string>
+    <string name="profile_visibility_public">Public</string>
+    <string name="profile_visibility_private_explanation">Seuls vos amis voient votre profil et vos offres d’échange.</string>
+    <string name="profile_visibility_public_explanation">Tous les comptes voient votre profil et vos offres d’échange.</string>
+    <string name="profile_contact_heading">Contact après un échange</string>
+    <string name="profile_contact_message">Message de contact</string>
+    <string name="profile_contact_explanation">Facultatif. Montré seulement à l’autre participant d’une proposition acceptée, jamais dans votre profil, vos offres ni à vos amis. Il disparaît si la proposition est annulée.</string>
+    <string name="profile_contact_limit">%1$d / %2$d caractères</string>
+    <string name="profile_not_set">Aucun</string>
+    <string name="profile_error_too_long">Au plus %1$d caractères.</string>
+    <string name="profile_edit">Modifier</string>
+    <string name="profile_save">Enregistrer</string>
+    <string name="profile_saving">Enregistrement…</string>
+    <string name="profile_cancel">Annuler</string>
+    <string name="profile_saved">Profil enregistré.</string>
+    <string name="profile_error_network">Impossible de joindre le serveur. Votre saisie est conservée.</string>
+    <string name="profile_error_session">La session a expiré. Connectez-vous de nouveau.</string>
+    <string name="profile_error_rejected">Le serveur a refusé cette modification. Vérifiez les champs et réessayez.</string>
+    <string name="profile_error_conflict">Le profil a été modifié ailleurs (autre téléphone). Voici la version actuelle : refaites vos changements au besoin.</string>
+    <string name="profile_error_server">Le profil n’a pas pu être chargé ou enregistré. Réessayez.</string>
+    <string name="profile_retry">Réessayer</string>
+    <string name="profile_retry_save">Réessayer l’enregistrement</string>
 
 <string name="app_tagline">Votre collection de cartes Pokémon, toujours à jour.</string>
 
@@ -139,13 +171,6 @@
     <string name="sort_label">Tri</string>
     <string name="sort_name">Nom (A → Z)</string>
     <string name="sort_set">Extension, puis numéro</string>
-    <string name="filter_quantity">Quantité</string>
-    <string name="quantity_chip_exactly">Quantité = %1$d</string>
-    <string name="quantity_chip_at_least">Quantité ≥ %1$d</string>
-    <string name="quantity_dialog_title">Filtrer par quantité</string>
-    <string name="quantity_dialog_message">Exemplaires d\'une même carte dans une même finition.</string>
-    <string name="quantity_mode_exactly">Exactement</string>
-    <string name="quantity_mode_at_least">Au moins</string>
     <string name="quantity_apply">Appliquer</string>
     <string name="quantity_clear">Effacer</string>
     <string name="collection_tab_binders">Classeur</string>
@@ -173,7 +198,7 @@
     <string name="card_binder_search">Rechercher un classeur</string>
     <string name="card_binder_searching">Recherche…</string>
     <string name="card_binder_no_match">Aucun classeur ne correspond à cette recherche.</string>
-    <string name="card_binder_error_already_in">Cet exemplaire est déjà dans ce classeur. Rien n\'a changé.</string>
+    <string name="card_binder_error_already_in">Cette carte est déjà dans ce classeur, dans cette finition ou une autre. Rien n’a changé.</string>
     <string name="card_binder_error_possession_gone">Cet exemplaire n\'est plus dans votre collection. Rien n\'a changé.</string>
     <string name="card_binder_error_binder_gone">Ce classeur n\'existe plus. Rien n\'a changé.</string>
     <string name="binders_title">Mes classeurs</string>
@@ -185,11 +210,11 @@
         <item quantity="one">%d carte</item>
         <item quantity="other">%d cartes</item>
     </plurals>
-    <string name="binders_rename">Renommer</string>
+    <string name="binders_rename">Modifier (nom, couleur)</string>
     <string name="binders_delete">Supprimer</string>
     <string name="binders_actions">Actions du classeur %1$s</string>
     <string name="binders_new_title">Nouveau classeur</string>
-    <string name="binders_rename_title">Renommer le classeur</string>
+    <string name="binders_rename_title">Modifier le classeur</string>
     <string name="binders_name_label">Nom du classeur</string>
     <string name="binders_name_hint">%1$d caractères au plus</string>
     <string name="binders_name_required">Donnez un nom au classeur.</string>
@@ -219,13 +244,11 @@
     <string name="binder_sort_pokedex">N° Pokédex</string>
     <string name="binder_lineage_coverage">Lignée d\'évolution connue pour %1$d carte(s) sur %2$d. Les autres sont classées par numéro : aucune évolution n\'est supposée sans donnée.</string>
     <string name="binder_edit_placement">Modifier le placement</string>
-    <string name="binder_edit_hint">Faites glisser une carte par sa poignée ≡ pour la placer où vous voulez, puis enregistrez.</string>
+    <string name="binder_edit_hint">Touchez une carte et faites-la glisser pour la placer où vous voulez, puis enregistrez.</string>
     <string name="binder_save_order">Enregistrer le placement</string>
     <string name="binder_saving">Enregistrement…</string>
     <string name="binder_move_up">Monter la carte</string>
     <string name="binder_move_down">Descendre la carte</string>
-    <string name="binder_drag_handle">Poignée pour déplacer la carte</string>
-    <string name="binder_remove">Retirer</string>
     <string name="binder_remove_card">Retirer %1$s du classeur</string>
     <string name="binder_remove_title">Retirer du classeur?</string>
     <string name="binder_remove_message">« %1$s » sera retirée du classeur « %2$s ». Elle reste dans votre inventaire.</string>
@@ -242,10 +265,6 @@
     <string name="inventory_add">+ Ajouter</string>
     <string name="inventory_view_by_set">Par extension</string>
     <string name="inventory_view_by_card">Par carte</string>
-    <string name="inventory_sort_label">Trier par</string>
-    <string name="inventory_sort_name">Nom</string>
-    <string name="inventory_sort_rarity">Rareté</string>
-    <string name="inventory_quantity">Quantité</string>
     <string name="inventory_quantity_default">Ordre par défaut</string>
     <string name="inventory_quantity_asc">Croissant : les moins détenues d\'abord</string>
     <string name="inventory_quantity_desc">Décroissant : les plus détenues d\'abord</string>
@@ -261,13 +280,11 @@
     <string name="inventory_set_empty_message">Vous ne possédez plus de carte de cette extension.</string>
     <string name="inventory_loading">Chargement de l\'inventaire…</string>
     <string name="inventory_empty_title">Votre inventaire est vide</string>
-    <string name="inventory_empty_message">Ajoutez votre première carte du catalogue, ou saisissez-en une à la main.</string>
+    <string name="inventory_empty_message">Ajoutez votre première carte depuis le catalogue ou le scan.</string>
     <string name="inventory_no_match_title">Aucune carte</string>
     <string name="inventory_no_match_message">Aucune carte de votre collection ne correspond à ces filtres.</string>
     <string name="inventory_clear_filters">Effacer les filtres</string>
     <string name="inventory_load_more">Voir la suite</string>
-    <string name="inventory_change_finish">Changer la finition</string>
-    <string name="inventory_finish_dialog_title">Finition de %1$s</string>
     <string name="inventory_finish_error_not_available">Cette finition n\'est pas offerte pour cette carte.</string>
     <string name="inventory_finish_error_not_found">Cette possession n\'existe plus. Aucune modification n\'a été enregistrée.</string>
     <string name="inventory_edit">Modifier</string>
@@ -276,7 +293,11 @@
     <string name="inventory_merge_hint">Si la finition choisie est déjà possédée, la quantité saisie s\'ajoute à celle de cette finition.</string>
     <string name="inventory_remove">Retirer</string>
     <string name="inventory_remove_title">Retirer cette possession?</string>
-    <string name="inventory_remove_message">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</string>
+    <plurals name="inventory_remove_message">
+        <item quantity="one">Retirer %1$d exemplaire de %2$s (%3$s) de votre inventaire?</item>
+        <item quantity="many">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</item>
+        <item quantity="other">Retirer les %1$d exemplaires de %2$s (%3$s) de votre inventaire? Pour en conserver une partie, annulez et modifiez la quantité.</item>
+    </plurals>
     <string name="inventory_finish_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : choix de la carte. -->
@@ -287,8 +308,6 @@
     <string name="add_search_empty">Aucune carte du catalogue ne correspond à cette recherche.</string>
     <string name="add_search_more">Voir la suite</string>
     <string name="add_pick_card">Choisir %1$s</string>
-    <string name="add_manual_prompt">Votre carte n\'est pas dans la liste?</string>
-    <string name="add_manual_button">Saisir une carte hors catalogue</string>
 
     <!-- Ajout : finition et quantité. -->
     <string name="add_details_title">Ajouter à ma collection</string>
@@ -308,22 +327,6 @@
     <string name="add_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : carte hors catalogue. Argument : %1$d = nombre maximal de caractères. -->
-    <string name="manual_title">Carte hors catalogue</string>
-    <string name="manual_notice">Cette carte est personnelle : elle n\'est pas validée par Cardex et n\'appartient à aucune extension officielle.</string>
-    <string name="manual_label_name">Nom de la carte</string>
-    <string name="manual_label_number">Numéro de collection (facultatif)</string>
-    <string name="manual_hint_number">Tel qu\'imprimé sur la carte, par exemple 133/165</string>
-    <string name="manual_label_category">Catégorie</string>
-    <string name="manual_label_rarity">Rareté (facultatif)</string>
-    <string name="manual_submit">Vérifier et continuer</string>
-    <string name="manual_checking">Vérification…</string>
-    <string name="manual_error_required">Le nom de la carte est obligatoire.</string>
-    <string name="manual_error_too_long">Trop long : %1$d caractères au plus.</string>
-    <string name="manual_error_invalid">Cette valeur n\'est pas acceptée.</string>
-    <string name="manual_found_title">Cette carte existe dans le catalogue</string>
-    <string name="manual_found_message">Choisissez-la plutôt que de créer une carte personnelle.</string>
-    <string name="manual_unavailable">Le catalogue ne répond pas pour le moment : impossible de savoir si cette carte y figure. Réessayez plus tard.</string>
-    <string name="manual_verification_expired">La vérification a expiré. Vérifiez la carte à nouveau.</string>
     <string name="register_sign_in">Vous avez déjà un compte? Se connecter</string>
 
     <!-- Connexion (P2A26E1-68). -->
@@ -378,7 +381,7 @@
     <string name="scan_reading">Lecture de la carte…</string>
     <string name="scan_matching">Recherche des correspondances…</string>
     <string name="scan_problem_no_text">Aucun texte lisible. La photo est peut-être floue ou trop sombre : réessayez, ou cherchez la carte à la main.</string>
-    <string name="scan_problem_unreadable">Le nom de la carte n\'a pas pu être lu. Réessayez, ou cherchez la carte à la main.</string>
+    <string name="scan_problem_unreadable">Ni le nom ni le numéro de collection n\'ont pu être lus. Réessayez, ou cherchez la carte à la main.</string>
     <string name="scan_problem_capture_failed">La lecture a été interrompue. Réessayez, ou cherchez la carte à la main.</string>
     <string name="scan_problem_camera_unavailable">La caméra n\'est pas disponible pour le moment. Cherchez la carte à la main.</string>
     <string name="scan_reading_label">Lu sur la carte (à vérifier)</string>
@@ -418,6 +421,8 @@
     <string name="goals_kind_with_set">%1$s %2$s</string>
     <!-- %1$s = extension, %2$d = exemplaires manquants. -->
     <string name="goals_loading">Chargement des objectifs…</string>
+    <string name="goals_detail_stale">Les cartes affichées datent de la dernière lecture réussie.</string>
+    <string name="goals_detail_unavailable">Impossible de charger les cartes de cet objectif.</string>
     <string name="goals_empty_title">Aucun objectif</string>
     <string name="goals_empty_message">Créez une wishlist ou un objectif pour planifier vos acquisitions. Ajouter une carte recherchée ne change pas votre inventaire.</string>
     <string name="goals_set_line">Extension : %1$s</string>
@@ -484,12 +489,8 @@
     <string name="goal_kind_set_description">Toutes les cartes d\'une extension.</string>
     <string name="goal_kind_custom_description">Une sélection libre, à votre façon.</string>
     <string name="goal_cards_hint">Cherchez une carte, puis choisissez combien d\'exemplaires vous voulez et sa priorité.</string>
-    <string name="goal_cards_set_hint">Les cartes du set de base sont ajoutées automatiquement. Ajoutez ici les cartes secrètes ou d\'autres cartes que vous cherchez.</string>
+    <string name="goal_cards_set_hint">Les cartes de base et toutes les secrètes sont incluses automatiquement. Les secrètes restent séparées et hors du pourcentage principal. Vous pouvez ajouter d\'autres cartes.</string>
     <string name="goals_menu">Actions de l\'objectif %1$s</string>
-    <plurals name="goals_missing_count">
-        <item quantity="one">%1$d manquante</item>
-        <item quantity="other">%1$d manquantes</item>
-    </plurals>
     <string name="goals_strip_missing">Manquantes %1$d</string>
     <string name="goals_strip_owned">Acquises %1$d</string>
     <string name="goals_strip_none_missing">Toutes les cartes sont acquises.</string>
@@ -531,7 +532,6 @@
     <string name="catalogue_sets_unsupported">Extension non prise en charge</string>
     <string name="catalogue_search_everywhere">Résultats dans tout le catalogue</string>
     <string name="filter_pokemon">Pokémon</string>
-    <string name="filter_pokemon_option">n° %1$d · %2$s</string>
     <string name="filter_pokemon_retry">Pokémon indisponibles. Réessayer</string>
     <string name="card_photo_cover_done">Cet exemplaire s\'affiche maintenant dans votre inventaire.</string>
     <string name="card_copies_title">Mes exemplaires</string>
@@ -557,7 +557,6 @@
     <string name="history_order_newest">Plus récent d\'abord</string>
     <string name="history_order_oldest">Plus ancien d\'abord</string>
     <string name="history_empty_filtered_message">Aucun événement de ce type pour le moment.</string>
-    <string name="history_back">Retour</string>
     <string name="history_loading">Chargement de l\'historique…</string>
     <string name="history_loading_more">Chargement de la suite…</string>
     <string name="history_empty_title">Aucun événement</string>
@@ -604,9 +603,8 @@
     </plurals>
     <!-- P2A26E1-116: inventory export. -->
     <string name="inventory_export">Exporter l’inventaire</string>
-    <string name="inventory_export_short">Exporter</string>
     <string name="scroll_to_top">Remonter en haut</string>
-    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Pour mTCG, vérifiez les correspondances avant l’import. Les cartes personnalisées et certaines finitions peuvent être ignorées. mTCG accepte jusqu’à 5 000 lignes, 5 Mo et 99 exemplaires par ligne.</string>
+    <string name="inventory_export_details">Le CSV contient les cartes, les quantités et les finitions de tout votre inventaire. Les cartes personnalisées restent identifiées par leur ID PokeLedger. Les colonnes variante, langue et jeu sont vides : PokeLedger relit le fichier, mais un service qui exige la variante (comme mTCG) peut ignorer des lignes ou demander de confirmer la finition. Seul le CSV PokeLedger est offert à l’export.</string>
     <string name="inventory_export_choose">Choisir la destination</string>
     <string name="inventory_export_downloading">Téléchargement de l’inventaire…</string>
     <string name="inventory_export_writing">Écriture du fichier…</string>
@@ -615,19 +613,312 @@
     <string name="inventory_export_write_error">Enregistrement impossible. Réessayez.</string>
     <string name="inventory_export_picker_error">Le sélecteur de documents est indisponible. Réessayez.</string>
     <string name="binder_order_partial">Le placement peut avoir été enregistré en partie. Le classeur est relu avant un nouvel essai.</string>
-    <string name="manual_verification_set_hint">Cette extension sert uniquement à vérifier le catalogue. Votre carte personnelle restera sans extension officielle.</string>
-    <string name="manual_verification_set">Extension à vérifier</string>
-    <string name="manual_reload_sets">Recharger les extensions</string>
-    <string name="manual_loading_sets">Chargement…</string>
-    <string name="manual_set_required">Choisissez une extension pour vérifier le catalogue.</string>
     <string name="category_unknown">Non renseignée</string>
     <string name="recovery_demo_notice">Parcours de démonstration : il ne change pas le mot de passe de votre compte sur le serveur.</string>
     <string name="more_local_photos_notice">Les photos personnelles restent pour le moment sur ce téléphone. Les objectifs, l’historique et l’export sont encore en démonstration.</string>
-    <string name="manual_label_number_required">Numéro de collection</string>
-    <string name="manual_number_required">Le numéro de collection est obligatoire.</string>
     <string name="filter_pokemon_number">Numéro national du Pokémon</string>
     <string name="filter_set_search">Rechercher une extension</string>
     <string name="filter_set_all">Tout le catalogue</string>
     <string name="filter_set_clear_search">Effacer la recherche</string>
-    <string name="history_demo_notice">Données de démonstration — historique simulé.</string>
+
+    <!-- Theme chooser (RU23) -->
+    <string name="theme_title">Choix du thème</string>
+    <string name="theme_current">Thème actuel : %1$s</string>
+    <string name="theme_mode_light">Clair</string>
+    <string name="theme_mode_dark">Sombre</string>
+    <string name="theme_mode_label">Apparence</string>
+    <string name="theme_apply">Appliquer le thème</string>
+    <string name="theme_save_failed">Thème appliqué, mais non enregistré : il ne sera pas retrouvé au redémarrage.</string>
+    <string name="theme_eevee">Évoli</string>
+    <string name="theme_vaporeon">Aquali</string>
+    <string name="theme_jolteon">Voltali</string>
+    <string name="theme_flareon">Pyroli</string>
+    <string name="theme_espeon">Mentali</string>
+    <string name="theme_umbreon">Noctali</string>
+    <string name="theme_leafeon">Phyllali</string>
+    <string name="theme_glaceon">Givrali</string>
+    <string name="theme_sylveon">Nymphali</string>
+    <!-- Échanges, amis (N3, docs/api/trades-contract.md) -->
+    <string name="tab_trades">Social</string>
+    <string name="trades_title">Échanges</string>
+    <string name="trades_busy">Envoi…</string>
+    <string name="trades_loading">Chargement…</string>
+    <string name="trade_more">Voir la suite</string>
+    <string name="trades_section_offers">Offres</string>
+    <string name="trades_section_mine">Mes offres</string>
+    <string name="trades_section_proposals">Propositions</string>
+    <string name="trades_search">Nom de la carte</string>
+    <string name="trades_wishlist_filter">Ma wishlist</string>
+    <string name="trades_new_offer">+ Nouvelle offre</string>
+    <string name="trades_offers_empty_title">Aucune offre</string>
+    <string name="trades_offers_empty">Aucune offre visible ne correspond. Les offres d’un profil privé ne sont visibles que par ses amis.</string>
+    <string name="trades_mine_explanation">Vos offres sont visibles selon la visibilité de votre profil. Publier une offre ne retire aucune carte de votre inventaire.</string>
+    <string name="trades_mine_empty_title">Aucune offre publiée</string>
+    <string name="trades_mine_empty">Rien n’est publié automatiquement. Touchez « + Nouvelle offre » pour offrir une carte.</string>
+    <string name="trades_received">Reçues</string>
+    <string name="trades_sent">Envoyées</string>
+    <string name="trades_proposals_empty_title">Aucune proposition</string>
+    <string name="trades_proposals_empty">Les propositions faites sur des offres apparaissent ici, pour leurs deux participants seulement.</string>
+    <string name="trades_quantity">Quantité</string>
+    <string name="trade_profile_line">%1$s · %2$s</string>
+    <string name="trade_open_profile">Voir le profil</string>
+    <string name="trade_error_invalid">Vérifiez la quantité ou l’identifiant saisi.</string>
+    <string name="trade_error_not_found">Introuvable ou non visible pour votre compte.</string>
+    <string name="trade_error_already_friends">Vous êtes déjà amis, ou une demande est déjà en attente.</string>
+    <string name="trade_error_offer_unavailable">Cette offre n’est plus disponible pour cette quantité.</string>
+    <string name="trade_error_conflict">Modifié entre-temps (autre téléphone). La version actuelle est affichée.</string>
+    <string name="trade_error_transition">Cette proposition ne permet plus cette action. Son état actuel est affiché.</string>
+    <string name="trade_error_contact">Le contact n’est pas disponible pour cette proposition.</string>
+    <string name="offer_title">Offre d’échange</string>
+    <string name="offer_mine">Mon offre</string>
+    <string name="offer_quantity_badge">%1$s ×%2$d</string>
+    <string name="offer_open_card">Fiche de la carte</string>
+    <string name="offer_finish">Finition</string>
+    <string name="offer_quantity">Exemplaires offerts</string>
+    <string name="offer_status">État</string>
+    <string name="offer_owner">Proposée par</string>
+    <string name="offer_status_active">Active</string>
+    <string name="offer_status_withdrawn">Retirée</string>
+    <string name="offer_status_unavailable">Indisponible</string>
+    <string name="offer_redacted">Seuls la carte, sa finition et la quantité offerte sont partagés : ni votre inventaire, ni vos photos.</string>
+    <string name="offer_propose_explanation">Proposer n’engage aucun transfert : si la proposition est acceptée, vous verrez chacun le message de contact de l’autre.</string>
+    <string name="offer_propose">Proposer un échange</string>
+    <string name="offer_proposed_without_cards">Proposition envoyée, mais le serveur n’a pas joint vos cartes en échange. Ne la renvoyez pas : suivez-la dans Propositions › Envoyées.</string>
+    <string name="offer_proposed_done">Proposition envoyée. Suivez-la dans Propositions › Envoyées.</string>
+    <string name="offer_save_quantity">Enregistrer la quantité</string>
+    <string name="offer_changed_done">Quantité enregistrée.</string>
+    <string name="offer_withdraw">Retirer l’offre</string>
+    <string name="offer_withdraw_title">Retirer cette offre ?</string>
+    <string name="offer_withdraw_text">Elle ne sera plus visible. Vos cartes restent dans votre inventaire.</string>
+    <string name="offer_withdrawn_done">Offre retirée. Vos cartes restent dans votre inventaire.</string>
+    <string name="new_offer_title">Nouvelle offre</string>
+    <string name="new_offer_pick">Choisissez l’exemplaire à offrir. Les cartes personnelles ne peuvent pas être offertes.</string>
+    <string name="new_offer_search">Rechercher dans mon inventaire</string>
+    <string name="new_offer_empty">Aucune carte de votre inventaire ne correspond.</string>
+    <string name="new_offer_local_refused">Carte personnelle : ne peut pas être offerte.</string>
+    <string name="new_offer_quantity_hint">Vous en possédez %1$d dans cette finition.</string>
+    <string name="new_offer_explanation">L’offre est visible selon la visibilité de votre profil. Rien n’est retiré de votre inventaire.</string>
+    <string name="new_offer_publish">Publier l’offre</string>
+    <string name="new_offer_other">Choisir une autre carte</string>
+    <string name="proposal_title">Proposition</string>
+    <string name="proposal_from">De %1$s</string>
+    <string name="proposal_to">À %1$s</string>
+    <string name="proposal_quantity">Exemplaires demandés : %1$d</string>
+    <string name="proposal_status">État</string>
+    <string name="proposal_requester">Demandée par</string>
+    <string name="proposal_owner">Offre de</string>
+    <string name="proposal_quantity_label">Exemplaires demandés</string>
+    <string name="proposal_offer">Offre</string>
+    <string name="proposal_open_offer">Voir l’offre</string>
+    <string name="proposal_offer_hidden">L’offre n’est plus visible pour votre compte.</string>
+    <string name="proposal_no_stock_change">Aucune quantité de votre inventaire n’est modifiée par une proposition, acceptée ou non. L’échange en personne se règle entre vous.</string>
+    <string name="proposal_status_pending">En attente</string>
+    <string name="proposal_status_accepted">Acceptée</string>
+    <string name="proposal_status_rejected">Refusée</string>
+    <string name="proposal_status_cancelled">Annulée</string>
+    <string name="proposal_status_completed">Terminée</string>
+    <string name="proposal_accept">Accepter</string>
+    <string name="proposal_reject">Refuser</string>
+    <string name="proposal_cancel">Annuler la proposition</string>
+    <string name="proposal_accept_title">Accepter cette proposition ?</string>
+    <string name="proposal_accept_text">Vous et l’autre participant verrez vos messages de contact. Votre inventaire n’est pas modifié.</string>
+    <string name="proposal_reject_title">Refuser cette proposition ?</string>
+    <string name="proposal_reject_text">L’autre participant verra qu’elle est refusée. Votre offre reste active.</string>
+    <string name="proposal_cancel_title">Annuler cette proposition ?</string>
+    <string name="proposal_cancel_text">Si elle était acceptée, les messages de contact ne seront plus visibles. Aucun inventaire n’est modifié.</string>
+    <string name="proposal_contact_title">Contact</string>
+    <string name="proposal_contact_explanation">Visible par les deux participants tant que la proposition reste acceptée.</string>
+    <string name="proposal_contact_none">Aucun message de contact renseigné.</string>
+    <string name="public_profile_title">Profil</string>
+    <string name="public_profile_no_contact">Le message de contact n’est jamais montré sur un profil.</string>
+    <string name="public_profile_missing">Ce profil n’existe pas ou n’est pas visible pour votre compte.</string>
+    <string name="more_friends">Amis</string>
+    <string name="friends_title">Amis</string>
+    <string name="friends_add_heading">Ajouter un ami</string>
+    <string name="friends_add_explanation">Entrez le pseudo unique complet de la personne.</string>
+    <string name="friends_send">Envoyer la demande</string>
+    <string name="friends_add">Ajouter en ami</string>
+    <string name="friends_request_sent">Demande envoyée</string>
+    <string name="friends_incoming">Demandes reçues</string>
+    <string name="friends_incoming_empty">Aucune demande reçue.</string>
+    <string name="friends_outgoing">Demandes envoyées</string>
+    <string name="friends_outgoing_empty">Aucune demande en attente.</string>
+    <string name="friends_pending">En attente</string>
+    <string name="friends_accept">Accepter</string>
+    <string name="friends_reject">Refuser</string>
+    <string name="friends_list">Mes amis</string>
+    <string name="friends_no_contact">Vos amis voient votre profil privé et vos offres, jamais votre message de contact.</string>
+    <string name="friends_empty">Aucun ami pour le moment.</string>
+    <string name="friends_remove">Retirer</string>
+    <string name="friends_remove_title">Retirer cet ami ?</string>
+    <string name="friends_remove_text">%1$s ne verra plus votre profil privé ni vos offres, et vous ne verrez plus les siens.</string>
+    <string name="friends_accepted_done">Demande acceptée.</string>
+    <string name="friends_rejected_done">Demande refusée.</string>
+    <string name="friends_removed_done">Ami retiré.</string>
+    <!-- O1 catalogue -->
+    <string name="rarity_secret">Secrètes</string>
+    <string name="catalogue_sort_recent">Plus récentes</string>
+    <string name="catalogue_sort_name">A → Z</string>
+    <string name="catalogue_set_released">Sortie le %1$s</string>
+    <string name="catalogue_set_date_unknown">Date de sortie inconnue</string>
+    <!-- O3 / N1 classeurs -->
+    <string name="binder_error_conflict">Ce classeur a été modifié ailleurs (autre téléphone). Sa version actuelle est affichée.</string>
+    <string name="binder_color_label">Couleur</string>
+    <string name="binder_color_default">Couleur par défaut</string>
+    <string-array name="binder_color_names">
+        <item>Rouge</item>
+        <item>Orange</item>
+        <item>Ambre</item>
+        <item>Vert</item>
+        <item>Sarcelle</item>
+        <item>Bleu</item>
+        <item>Indigo</item>
+        <item>Violet</item>
+        <item>Rose</item>
+        <item>Brun</item>
+    </string-array>
+    <!-- A4 langue -->
+    <string name="more_language">Langue</string>
+    <string name="language_system">Système</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
+    <!-- N2 import et statistiques -->
+    <string name="import_open">Importer</string>
+    <string name="import_title">Importer un CSV</string>
+    <string name="import_close">Fermer</string>
+    <string name="import_explanation">Fichier CSV, 1 Mio et 10 000 lignes au plus. Formats compatibles : export PokeLedger et fichiers de type CollectHolo ou Collectr (colonnes product_name, set_name, collector_number, printing_variance, quantity). Les cartes sont trouvées par identifiant, ou par extension, numéro et nom exacts. Prix, état et langues autres que l’anglais ne sont pas importés. Un aperçu est montré d’abord : rien n’est ajouté avant « Confirmer l’import ».</string>
+    <string name="import_choose">Choisir un fichier</string>
+    <string name="import_choose_other">Choisir un autre fichier</string>
+    <string name="import_file">Fichier : %1$s</string>
+    <string name="import_previewing">Lecture du fichier…</string>
+    <string name="import_summary">%1$s (%2$s) · %3$s · %4$s</string>
+    <plurals name="import_rows_recognized">
+        <item quantity="one">%1$d ligne reconnue</item>
+        <item quantity="many">%1$d lignes reconnues</item>
+        <item quantity="other">%1$d lignes reconnues</item>
+    </plurals>
+    <plurals name="import_copies_to_add">
+        <item quantity="one">%1$d exemplaire à ajouter</item>
+        <item quantity="many">%1$d exemplaires à ajouter</item>
+        <item quantity="other">%1$d exemplaires à ajouter</item>
+    </plurals>
+    <plurals name="import_rows_unrecognized">
+        <item quantity="one">%1$d non reconnue</item>
+        <item quantity="many">%1$d non reconnues</item>
+        <item quantity="other">%1$d non reconnues</item>
+    </plurals>
+    <plurals name="import_rows_invalid">
+        <item quantity="one">%1$d invalide</item>
+        <item quantity="many">%1$d invalides</item>
+        <item quantity="other">%1$d invalides</item>
+    </plurals>
+    <string name="import_cumulative">L’import ajoute des exemplaires à votre inventaire ; il ne remplace ni ne retire rien. Les lignes refusées sont ignorées.</string>
+    <string name="import_confirm">Confirmer l’import</string>
+    <string name="import_confirming">Import en cours…</string>
+    <string name="import_done">Import terminé : %1$s, %2$s, %3$s, %4$s. Il apparaît une seule fois dans l’historique.</string>
+    <string name="import_preview_again">Refaire l’aperçu</string>
+    <string name="import_line">Ligne %1$d</string>
+    <string name="import_row_change">+%1$d : %2$d → %3$d</string>
+    <string name="import_row_unrecognized">Non reconnue : %1$s</string>
+    <string name="import_row_invalid">Invalide : %1$s</string>
+    <string name="import_reason_card">carte inconnue de PokeLedger</string>
+    <string name="import_reason_finish">finition inconnue</string>
+    <string name="import_reason_finish_unavailable">finition qui n’existe pas pour cette carte</string>
+    <string name="import_reason_quantity">quantité invalide</string>
+    <string name="import_reason_columns">nombre de colonnes différent de l’en-tête</string>
+    <string name="import_reason_overflow">quantité totale trop grande pour cette carte</string>
+    <string name="import_reason_identity">carte non identifiée (identifiant, ou extension, numéro et nom)</string>
+    <string name="import_reason_ambiguous">plusieurs cartes correspondent : aucune n’est choisie</string>
+    <string name="import_reason_unsupported">variante, langue, jeu, gradation ou produit scellé non pris en charge</string>
+    <string name="import_reason_other">refusée par le serveur</string>
+    <string name="import_problem_too_large">Le fichier dépasse 1 Mio ou 10 000 lignes.</string>
+    <string name="import_problem_unsupported">Ce format de fichier n’est pas accepté.</string>
+    <string name="import_problem_invalid">Le fichier ne peut pas être lu : vérifiez l’en-tête du CSV.</string>
+    <string name="import_problem_stale">Votre inventaire a changé depuis l’aperçu. Refaites l’aperçu avant de confirmer.</string>
+    <string name="import_problem_partial">L’import s’est arrêté en cours de route : une partie des cartes a peut-être été ajoutée. Vérifiez votre inventaire avant d’importer ce fichier de nouveau, sinon ces cartes seraient ajoutées deux fois.</string>
+    <string name="import_problem_expired">L’aperçu a expiré. Refaites l’aperçu avant de confirmer.</string>
+    <string name="import_problem_unreadable">Le fichier n’a pas pu être lu sur le téléphone.</string>
+    <string name="more_statistics">Statistiques</string>
+    <string name="statistics_title">Statistiques</string>
+    <string name="statistics_copies">Exemplaires</string>
+    <string name="statistics_distinct">Cartes différentes</string>
+    <string name="statistics_references">Cartes et finitions</string>
+    <string name="statistics_duplicates">Doubles</string>
+    <string name="statistics_by_rarity">Par rareté</string>
+    <plurals name="statistics_rarity_copies">
+        <item quantity="one">%1$d exemplaire</item>
+        <item quantity="many">%1$d exemplaires</item>
+        <item quantity="other">%1$d exemplaires</item>
+    </plurals>
+    <plurals name="statistics_rarity_cards">
+        <item quantity="one">%1$d carte</item>
+        <item quantity="many">%1$d cartes</item>
+        <item quantity="other">%1$d cartes</item>
+    </plurals>
+    <string name="statistics_rarity_unknown">Rareté inconnue</string>
+    <string name="statistics_empty">Aucune carte ne correspond.</string>
+    <string name="statistics_sets">Complétion par extension</string>
+    <string name="statistics_sets_rule">Règle provisoire : une carte compte dès un exemplaire ; les secrètes à part ; les cartes personnelles hors complétion.</string>
+    <string name="statistics_sets_unknown">Complétion indisponible : le nombre total de cartes de ces extensions n’est pas connu.</string>
+    <string name="statistics_base">Cartes de base</string>
+    <string name="statistics_secret">Secrètes</string>
+    <string name="statistics_progress">%1$s : %2$d sur %3$d</string>
+    <!-- Plus, mise en page -->
+    <string name="more_section_account">Compte</string>
+    <string name="more_section_collection">Collection</string>
+    <string name="more_section_preferences">Préférences</string>
+    <string name="more_profile_hint">Visibilité, identifiant et message de contact</string>
+    <string name="more_friends_hint">Demandes reçues, envoyées et amis</string>
+    <string name="more_history_hint">Ajouts, retraits, corrections et imports</string>
+    <string name="more_statistics_hint">Exemplaires, raretés et complétion</string>
+    <string name="more_valuation_hint">Estimation de la valeur de vos cartes</string>
+    <string name="more_theme">Thème</string>
+    <string name="more_theme_hint">Choisir parmi les 9 thèmes Eeveelutions</string>
+    <string name="goal_set_search">Rechercher une extension</string>
+    <string name="goal_set_search_empty">Aucune extension ne correspond.</string>
+    <string name="action_back">Retour</string>
+    <string name="photo_crop_title">Recadrer la photo</string>
+    <string name="photo_crop_reset">Réinitialiser</string>
+    <string name="photo_crop_hint">Pincez pour zoomer, glissez pour déplacer, touchez deux fois pour agrandir.</string>
+    <string name="photo_crop_zoom_in">Agrandir</string>
+    <string name="photo_crop_zoom_out">Réduire</string>
+    <string name="photo_crop_left">Déplacer vers la gauche</string>
+    <string name="photo_crop_right">Déplacer vers la droite</string>
+    <string name="photo_crop_up">Déplacer vers le haut</string>
+    <string name="photo_crop_down">Déplacer vers le bas</string>
+    <string name="photo_crop_save">Utiliser ce cadrage</string>
+    <string name="proposal_choose_inventory_cards">Choisir dans mon inventaire</string>
+    <string name="proposal_available">Disponible : %1$d</string>
+    <string name="proposal_remove_card">Retirer cette carte</string>
+    <string name="proposal_cards_in_return">Cartes proposées en échange</string>
+    <string name="proposal_add_card">Ajouter à la proposition</string>
+    <string name="social_title">Social</string>
+    <string name="social_search">Rechercher</string>
+    <string name="social_search_hint">Rechercher un pseudo</string>
+    <string name="social_display_name">Nom affiché</string>
+    <string name="social_name_rule">1 à 20 caractères, espaces et accents permis.</string>
+    <string name="social_friend">Ami</string>
+    <string name="social_received">Demande reçue</string>
+    <string name="social_private">Profil privé : ses classeurs sont réservés à ses amis.</string>
+    <string name="social_no_results">Aucun pseudo correspondant.</string>
+    <string name="social_error">Impossible de charger ces données. Réessayez.</string>
+    <string name="social_more">Voir la suite / Réessayer</string>
+    <string name="social_binders">Classeurs</string>
+    <string name="social_all_binders">‹ Tous les classeurs</string>
+    <string name="social_read_only">Lecture seule</string>
+    <string name="social_empty_binders">Aucun contenu à afficher.</string>
+    <string name="social_refresh">Rafraîchir</string>
+    <string name="social_remove_avatar">Retirer la photo de profil</string>
+    <string name="social_avatar_error">Photo non enregistrée. Vérifiez le format ou rechargez le profil avant de réessayer.</string>
+    <string name="social_avatar_gallery">Galerie</string>
+    <string name="social_avatar_camera">Caméra</string>
+    <string name="social_search_explanation">Tapez un pseudo, en entier ou en partie. Les profils privés apparaissent aussi, pour leur envoyer une demande d’ami.</string>
+    <plurals name="social_binder_cards">
+        <item quantity="one">%1$d carte</item>
+        <item quantity="many">%1$d cartes</item>
+        <item quantity="other">%1$d cartes</item>
+    </plurals>
+    <string name="social_relationship_checking">Vérification du lien d’amitié…</string>
+    <string name="social_relationship_unknown">Impossible de vérifier le lien d’amitié pour le moment.</string>
+    <string name="social_demo">Profils et classeurs sociaux : démonstration locale.</string>
 </resources>

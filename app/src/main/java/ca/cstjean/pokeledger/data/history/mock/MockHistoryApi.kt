@@ -24,13 +24,13 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated history, enabled by `pokeledger.mock.history=true` (debug builds only). The events belong to the
+ * Simulated history, enabled by `pokeledger.mock.history=true`. The events belong to the
  * signed-in account and are kept by [MockServer]; the simulated inventory writes one for each validated
  * addition, removal or correction, in the same step as the change (RM-HIS-01, RM-HIS-03), and a refused
  * request writes none. It applies docs/api/history.md: newest first by default (`type` and `order` narrow
  * and reverse it), ties broken by the identifier, paging by an opaque cursor so that events arriving
  * meanwhile never repeat a line (RM-HIS-05), no session answers `401`. An account without events (the admin) shows the empty history. The accounts of [MockHistoryScenarios]
- * make it fail (`offline`, `servererror`, `toomany`). Delete this package once the real service is deployed.
+ * make it fail (`offline`, `servererror`, `toomany`).
  */
 class MockHistoryApi(json: Json, private val server: MockServer, private val latencyMillis: Long) :
     HistoryApi {
@@ -47,20 +47,17 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
     ): Response<HistoryPageDto> {
         val identity = server.currentIdentity()
         delay(latencyMillis)
-        val size = (limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+        val size = limit ?: DEFAULT_LIMIT
         val kind = type?.let { HistoryType.fromApi(it) }
         val sorting = order?.let { HistoryOrder.fromApi(it) }
         val unknownType = type != null && kind == null
         val unknownOrder = order != null && sorting == null
-        if (unknownType || unknownOrder) return invalidQuery()
+        // A limit outside 1..50 is refused, never adjusted silently.
+        if (unknownType || unknownOrder || size !in 1..MAX_LIMIT) return invalidQuery()
         return server.asUser(identity, persist = false) { data ->
-            val shown = if (identity is MockIdentity.Remote && data.history.isEmpty()) {
-                MockUserData(history = MockSeed.demoHistory())
-            } else {
-                data
-            }
+            // An account without events gets an honest empty history, never examples.
             scenarioFailure<HistoryPageDto>(data.historyScenario)
-                ?: shown.page(cursor, size, kind, sorting ?: HistoryOrder.NEWEST_FIRST)
+                ?: data.page(cursor, size, kind, sorting ?: HistoryOrder.NEWEST_FIRST)
         } ?: unauthorized()
     }
 

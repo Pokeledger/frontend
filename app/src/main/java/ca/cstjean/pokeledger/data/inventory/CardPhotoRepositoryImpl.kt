@@ -18,8 +18,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 
 /**
- * Sends and removes the photo of a copy (proposed contract, docs/api/inventory.md; backend P2A26E1-148).
- * Works the same with the real and the simulated API. A picture the server would refuse is refused here
+ * Sends and removes the photo of a copy (proposed contract, docs/api/inventory.md).
+ * A picture the server would refuse is refused here
  * first, without sending it.
  */
 class CardPhotoRepositoryImpl @Inject constructor(

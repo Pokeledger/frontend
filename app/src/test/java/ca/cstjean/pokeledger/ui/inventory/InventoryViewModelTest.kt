@@ -297,10 +297,10 @@ class InventoryViewModelTest {
     }
 
     @Test
-    fun theQuantityAndTheOrder_areSent_andClearingKeepsTheOrderAndTheField() = runTest(dispatcher) {
+    fun theFinishAndTheOrder_areSent_andClearingKeepsTheOrderAndTheField() = runTest(dispatcher) {
         val viewModel = loaded()
 
-        viewModel.onQuantityChange(QuantityFilter.Exactly(1))
+        viewModel.onFinishChange(Finish.HOLO)
         advanceUntilIdle()
         viewModel.onSortChange(InventorySort.SET)
         advanceUntilIdle()
@@ -310,7 +310,7 @@ class InventoryViewModelTest {
         assertEquals(
             InventoryFilter(
                 field = SearchField.POKEDEX_NUMBER,
-                quantity = QuantityFilter.Exactly(1),
+                finish = Finish.HOLO,
                 sort = InventorySort.SET
             ),
             repository.filters.last()

@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +38,14 @@ import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.CardSummary
 import ca.cstjean.pokeledger.ui.common.PillButton
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.finishLabel
 import kotlinx.coroutines.delay
 
 /**
- * « Ajouter des cartes » of the goal editor (P2A26E1-152): the catalogue — its extensions, search and filters —
+ * « Ajouter des cartes » of the goal editor: the catalogue — its extensions, search and filters —
  * in which a card opens a sheet whose only action is « Ajouter à l'objectif » (no binder, no collection). The
  * user stays in it to add several cards; a card already in the goal is marked. « Terminer » (in the title) returns
  * to the cards of the goal. Android's back closes the sheet,
@@ -162,7 +162,7 @@ private fun GoalCardSheet(card: CatalogCard, inGoal: Boolean, onAdd: () -> Unit)
                 }
                 if (inGoal) {
                     // Already wanted: its quantity is changed in the goal, never by adding it twice (RM-GOL-08).
-                    OutlinedButton(
+                    SecondaryPill(
                         onClick = {},
                         enabled = false,
                         modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.SHEET_IN_GOAL)
@@ -170,7 +170,7 @@ private fun GoalCardSheet(card: CatalogCard, inGoal: Boolean, onAdd: () -> Unit)
                         Text(stringResource(R.string.goal_in_goal))
                     }
                 } else {
-                    Button(
+                    PrimaryPill(
                         onClick = onAdd,
                         modifier = Modifier.fillMaxWidth().testTag(GoalEditorTags.SHEET_ADD)
                     ) {

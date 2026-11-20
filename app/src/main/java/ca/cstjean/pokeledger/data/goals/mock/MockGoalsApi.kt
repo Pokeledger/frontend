@@ -35,13 +35,13 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
- * Simulated goals service, enabled by `pokeledger.mock.goals=true` (debug builds only). The goals belong to
+ * Simulated goals service, enabled by `pokeledger.mock.goals=true`. The goals belong to
  * the signed-in account and are kept by [MockServer]; the quantity owned and the progress are read from the
  * simulated inventory at each request (RM-GOL-12), so adding a wanted card raises the progress. It applies
- * the rules of goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
- * extension (secret cards stay out), invalid requests change nothing, no session answers `401`. Naming a goal
- * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that. Delete this package
- * once the real service is deployed.
+ * the rules of docs/api/goals-contract.md: a card appears once in a goal, a set goal starts with the base cards of its
+ * extension, including secrets counted separately. Invalid requests change nothing; no session answers `401`.
+ * Naming a goal
+ * `offline`, `servererror`, `toomany` or `unauthorized` makes the save fail like that.
  */
 @Suppress("TooManyFunctions") // One simulated service: a function per route and per rule.
 class MockGoalsApi(
@@ -94,7 +94,7 @@ class MockGoalsApi(
         } ?: unauthorized()
     }
 
-    override suspend fun getGoal(id: String): Response<GoalDto> {
+    override suspend fun getGoal(id: String, sort: String): Response<GoalDto> {
         val identity = server.currentIdentity()
         delay(latencyMillis)
         return server.asUser(identity, persist = false) { data ->
@@ -136,7 +136,7 @@ class MockGoalsApi(
         return Response.success(HTTP_CREATED, dtoOf(stored, ownedByCard()))
     }
 
-    // A set goal starts with the base cards of its extension; explicit entries replace the defaults.
+    // All cards of the extension, secrets included; explicit entries replace the defaults.
     private fun MockUserData.expand(
         kind: GoalKind,
         body: GoalCreateRequestDto
@@ -144,7 +144,7 @@ class MockGoalsApi(
         if (kind != GoalKind.SET) return body.targets
         val priority = Priority.fromApi(body.defaultPriority) ?: Priority.MEDIUM
         val base = (if (remoteCatalog) remoteCards.values else MockCatalogData.cards)
-            .filter { it.setId == body.setId && !it.isSecret() }
+            .filter { it.setId == body.setId }
             .map { TargetRequestDto(it.id, 1, priority.apiValue) }
         val explicit = body.targets.map { it.cardId }.toSet()
         return base.filterNot { it.cardId in explicit } + body.targets
@@ -232,7 +232,16 @@ class MockGoalsApi(
     }
 
     private fun MockUserData.dtoOf(stored: StoredGoal, owned: Map<String, Int>): GoalDto {
-        val targets = stored.targets.mapNotNull { target ->
+        // Existing set goals also receive newly included secrets, without a write during a read.
+        val explicit = stored.targets.map { it.cardId }.toSet()
+        val secrets = (if (remoteCatalog) remoteCards.values else MockCatalogData.cards)
+            .filter {
+                stored.kind == GoalKind.SET.apiValue && it.setId == stored.setId &&
+                    it.isSecret() &&
+                    it.id !in explicit
+            }
+            .map { TargetRequestDto(it.id, 1, Priority.MEDIUM.apiValue) }
+        val targets = (stored.targets + secrets).mapNotNull { target ->
             cardOf(target.cardId)?.let { card ->
                 GoalTargetDto(
                     card = card,
@@ -242,7 +251,7 @@ class MockGoalsApi(
                     isSecret = card.isSecret()
                 )
             }
-        }.sortedBy { it.card.name }
+        }.sortedWith(byNumber)
         val dto = GoalDto(
             id = stored.id,
             name = stored.name,
@@ -286,6 +295,19 @@ class MockGoalsApi(
     }
 
     private companion object {
+        /**
+         * By extension, then the printed number (numeric part first, then as written), then id; the cards
+         * without extension or number come last.
+         */
+        val byNumber: Comparator<GoalTargetDto> = compareBy<GoalTargetDto>(
+            { it.card.setId == null },
+            { it.card.setId },
+            { it.card.number == null },
+            { it.card.number?.takeWhile(Char::isDigit)?.toIntOrNull() ?: Int.MAX_VALUE },
+            { it.card.number },
+            { it.card.id }
+        )
+
         const val DEFAULT_LATENCY_MILLIS = 450L
         const val HTTP_CREATED = 201
 
@@ -304,7 +326,7 @@ class MockGoalsApi(
                     targetQuantity = it.targetQuantity,
                     priority = Priority.fromApi(it.priority) ?: Priority.MEDIUM,
                     owned = it.owned,
-                    isSecret = it.isSecret
+                    isSecret = it.isSecret == true
                 )
             }
         )

@@ -1,8 +1,6 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1CatalogApi
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalItem
-import ca.cstjean.pokeledger.data.catalog.remote.CoreV1LocalRoutes
+import ca.cstjean.pokeledger.data.catalog.remote.withoutUnreliablePrintedTotal
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
@@ -12,19 +10,22 @@ import ca.cstjean.pokeledger.data.common.readCorePagesConcurrent
 import ca.cstjean.pokeledger.data.common.requiredBody
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi
 import ca.cstjean.pokeledger.data.inventory.mock.MockPhotos
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 
-/** Existing writes go to Core. Photos/cover remain explicitly simulated until their routes ship. */
+/**
+ * Inventory on Core v0.2.0-preview: possessions, shelves, summary, photos, cover and export are Core's. The
+ * photos/cover ([pending]) and the export ([exporter]) can still be simulated on this phone with their switches.
+ */
 @Suppress("TooManyFunctions", "LongParameterList") // Released routes and explicit mock boundaries.
 class CoreV1InventoryApi(
     private val remote: InventoryApi,
     private val pending: InventoryApi,
     private val server: MockServer,
-    private val local: CoreV1LocalRoutes,
-    private val exporter: InventoryApi = pending,
-    private val catalog: CoreV1CatalogApi? = null
+    private val exporter: InventoryApi = pending
 ) : InventoryApi by pending {
     private val usesSimulation: Boolean get() = pending is MockInventoryApi ||
         exporter is MockInventoryApi
@@ -53,12 +54,12 @@ class CoreV1InventoryApi(
         if (pending is MockInventoryApi) {
             syncForMocks()
             if (server.currentIdentity() != identity) {
-                throw kotlinx.coroutines.CancellationException("Session changed")
+                throw CancellationException("Session changed")
             }
             val exists =
                 server.asUser(identity) { data -> data.possessions.any { it.id == id } } == true
             if (!exists) {
-                return@coreV1Response MockResponses(kotlinx.serialization.json.Json)
+                return@coreV1Response MockResponses(Json)
                     .error<PossessionDto>(
                         MockResponses.HTTP_NOT_FOUND,
                         "ITEM_NOT_FOUND"
@@ -135,12 +136,8 @@ class CoreV1InventoryApi(
         quantity: Int?,
         minQuantity: Int?
     ): Response<CollectionSummaryDto> = coreV1Response {
-        val items = all(name, setId, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
-        CollectionSummaryDto(
-            items.sumOf { it.quantity.toLong() },
-            items.distinctBy { it.card.id }.size,
-            items.sumOf { it.duplicates.toLong() }
-        )
+        remote.summary(name, setId, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
+            .requiredBody()
     }
 
     override suspend fun listSets(
@@ -153,47 +150,14 @@ class CoreV1InventoryApi(
         quantity: Int?,
         minQuantity: Int?,
         sort: String?
-    ): Response<SetShelfPageDto> = coreV1Response {
-        val shelves = all(name, null, rarity, finish, nationalPokedexNumber, quantity, minQuantity)
-            .groupBy { it.card.setId }.map { (setId, possessions) ->
-                val cards = possessions.groupBy { it.card.id }.values.toList()
-                SetShelfDto(
-                    setId,
-                    possessions.first().card.setName,
-                    cards.size,
-                    cards.take(PREVIEW_CARDS).flatten()
-                )
-            }
-        val byName =
-            compareBy<SetShelfDto>({ it.setId == null }, { it.setName.orEmpty().lowercase() })
-        val order = when (sort) {
-            "cards" -> compareByDescending<SetShelfDto> { it.cardCount }.then(byName)
-            "cards_asc" -> compareBy<SetShelfDto> { it.cardCount }.then(byName)
-            else -> byName
-        }
-        SetShelfPageDto(
-            shelves.sortedWith(order).drop((page - 1) * pageSize).take(pageSize),
-            page,
-            pageSize,
-            shelves.size
-        )
-    }
-
-    suspend fun addLocal(body: CoreV1LocalItem): Response<PossessionDto> {
+    ): Response<SetShelfPageDto> {
         val identity = server.currentIdentity()
-        return try {
-            coreV1Response {
-                remember(
-                    listOf(
-                        local.add(
-                            body.copy(number = body.number.substringBefore('/').trim())
-                        ).requiredBody()
-                    ),
-                    identity
-                ).single()
-            }
-        } finally {
-            catalog?.invalidateSnapshot()
+        return coreV1Response {
+            val result = remote.listSets(
+                page, pageSize, name, rarity, finish, nationalPokedexNumber, quantity, minQuantity,
+                sort
+            ).requiredBody()
+            result.copy(items = result.items.map { it.copy(items = remember(it.items, identity)) })
         }
     }
 
@@ -231,13 +195,14 @@ class CoreV1InventoryApi(
 
     /** Local debug overlays attach to real ids, and can never write inventory quantities to Core. */
     private suspend fun remember(
-        items: List<PossessionDto>,
+        received: List<PossessionDto>,
         identity: MockIdentity?,
         forMock: Boolean = false
     ): List<PossessionDto> {
         if (server.currentIdentity() != identity) {
-            throw kotlinx.coroutines.CancellationException("Session changed")
+            throw CancellationException("Session changed")
         }
+        val items = received.map { it.copy(card = it.card.withoutUnreliablePrintedTotal()) }
         if (!usesSimulation && !forMock) return items
         return server.asUser(identity, persist = false) { data ->
             val previousById = data.possessions.associateBy { it.id }
@@ -271,6 +236,5 @@ class CoreV1InventoryApi(
 
     private companion object {
         const val PAGE_SIZE = 100
-        const val PREVIEW_CARDS = 10
     }
 }

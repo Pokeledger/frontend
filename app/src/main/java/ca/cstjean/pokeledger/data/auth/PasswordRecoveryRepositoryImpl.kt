@@ -11,7 +11,6 @@ import ca.cstjean.pokeledger.domain.auth.RecoveryResult
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_ACCEPTED
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
-import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_GONE
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import javax.inject.Inject
@@ -28,8 +27,12 @@ class PasswordRecoveryRepositoryImpl @Inject constructor(
         val response = api.requestCode(RecoveryRequestDto(email.trim().lowercase()))
         when (response.code()) {
             HTTP_ACCEPTED -> RecoveryResult.Success
-            HTTP_BAD_REQUEST, HTTP_FORBIDDEN -> RecoveryResult.Rejected
+
+            // Auth only refuses the email field (missing or too long); its answer stays neutral.
+            HTTP_BAD_REQUEST -> RecoveryResult.Rejected
+
             HTTP_TOO_MANY_REQUESTS -> RecoveryResult.TooManyRequests
+
             else -> RecoveryResult.ServerError
         }
     }
@@ -41,7 +44,6 @@ class PasswordRecoveryRepositoryImpl @Inject constructor(
         when (response.code()) {
             HTTP_NO_CONTENT -> RecoveryResult.Success
             HTTP_BAD_REQUEST, HTTP_GONE -> response.rejection()
-            HTTP_FORBIDDEN -> RecoveryResult.Rejected
             HTTP_TOO_MANY_REQUESTS -> RecoveryResult.TooManyRequests
             else -> RecoveryResult.ServerError
         }
@@ -54,12 +56,13 @@ class PasswordRecoveryRepositoryImpl @Inject constructor(
 
             code() == HTTP_BAD_REQUEST && error.code == "INVALID_CODE" -> RecoveryResult.InvalidCode
 
-            code() == HTTP_BAD_REQUEST && error.code == "VALIDATION_ERROR" -> {
+            code() == HTTP_BAD_REQUEST && error.code == VALIDATION_FAILED -> {
                 val password = error.errors.firstOrNull { it.field == "password" }
-                if (password == null) {
-                    RecoveryResult.Rejected
-                } else {
-                    RecoveryResult.InvalidPassword(fieldErrorOf(password.code))
+                val code = error.errors.firstOrNull { it.field == "code" }
+                when {
+                    password != null -> RecoveryResult.InvalidPassword(fieldErrorOf(password.code))
+                    code != null -> RecoveryResult.InvalidCodeField(fieldErrorOf(code.code))
+                    else -> RecoveryResult.Rejected
                 }
             }
 
@@ -83,5 +86,8 @@ class PasswordRecoveryRepositoryImpl @Inject constructor(
     private companion object {
         const val TAG = "PasswordRecovery"
         const val HTTP_TOO_MANY_REQUESTS = 429
+
+        /** Shared by Auth and Core for a refused field (Auth's error-catalogue.ts). */
+        const val VALIDATION_FAILED = "VALIDATION_FAILED"
     }
 }

@@ -1,6 +1,6 @@
 package ca.cstjean.pokeledger.domain.catalog
 
-/** What the search text means. The backend keeps these criteria distinct (P2A26E1-16). */
+/** What the search text means. The backend keeps these criteria distinct. */
 enum class SearchField { NAME, POKEDEX_NUMBER, COLLECTOR_NUMBER }
 
 enum class SearchInputError { NAME_TOO_LONG, INVALID_POKEDEX_NUMBER, INVALID_COLLECTOR_NUMBER }
@@ -68,6 +68,10 @@ data class CardQuery(
          * Rarities offered by the rarity filter, as the provider writes them. Provisional list: the backend
          * has no route for the rarities of the catalog yet.
          */
+
+        // The « Secrètes » choice of the catalogue: sent as `secret=true` (choice of the PO).
+        const val SECRET = "secret"
+
         val KNOWN_RARITIES = listOf(
             "Common",
             "Uncommon",

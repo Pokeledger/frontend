@@ -2,13 +2,18 @@ package ca.cstjean.pokeledger.data.common.mock
 
 import ca.cstjean.pokeledger.domain.auth.SessionManager
 import ca.cstjean.pokeledger.domain.auth.SessionState
+import java.security.MessageDigest
 import javax.inject.Provider
 
 /** The identity presented to simulated Core services; remote tokens are never copied to the mock. */
 sealed interface MockIdentity {
     data class Simulated(val token: String) : MockIdentity
 
-    data class Remote(val userId: String, val sessionKey: String? = null) : MockIdentity
+    data class Remote(
+        val userId: String,
+        val sessionKey: String? = null,
+        val username: String? = null
+    ) : MockIdentity
 }
 
 fun interface MockIdentitySource {
@@ -29,11 +34,12 @@ class SessionMockIdentitySource(
                 MockIdentity.Remote(
                     it.user.id,
                     manager.token?.let { token ->
-                        java.security.MessageDigest.getInstance("SHA-256")
+                        MessageDigest.getInstance("SHA-256")
                             .digest(token.toByteArray()).joinToString("") { byte ->
                                 "%02x".format(byte)
                             }
-                    }
+                    },
+                    it.user.username
                 )
             }
         }

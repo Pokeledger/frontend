@@ -77,7 +77,18 @@ object PhotoReader {
         PhotoRules.check(bytes.size.toLong(), mimeType) == null ->
             PhotoRead.Ready(PhotoUpload(bytes, checkNotNull(mimeType)))
 
-        else -> reduced(bytes, mimeType)
+        else -> {
+            val decoded = forCropping(PhotoUpload(bytes, mimeType.orEmpty()))
+            decoded?.let(::encode) ?: PhotoRead.Refused(
+                if (mimeType in
+                    PhotoRules.TYPES
+                ) {
+                    PhotoError.TooLarge
+                } else {
+                    PhotoError.UnsupportedType
+                }
+            )
+        }
     }
 
     /**
@@ -86,13 +97,6 @@ object PhotoReader {
      */
     fun fromBitmap(bitmap: Bitmap, rotation: Int): PhotoRead =
         encode(rotate(scaled(bitmap), rotation))
-
-    private fun reduced(bytes: ByteArray, mimeType: String?): PhotoRead {
-        val decoded = decode(bytes) ?: return PhotoRead.Refused(
-            if (mimeType in PhotoRules.TYPES) PhotoError.TooLarge else PhotoError.UnsupportedType
-        )
-        return encode(rotate(scaled(decoded), rotationOf(bytes)))
-    }
 
     private fun encode(bitmap: Bitmap): PhotoRead {
         val bytes = ByteArrayOutputStream().use { out ->
@@ -125,20 +129,45 @@ object PhotoReader {
         )
     }
 
-    private fun rotationOf(bytes: ByteArray): Int = try {
-        when (
-            ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
+    /** Bounded upright bitmap for the crop editor; decoding always happens off the UI thread. */
+    fun forCropping(upload: PhotoUpload): Bitmap? = decode(upload.bytes)?.let {
+        val orientation = try {
+            ExifInterface(ByteArrayInputStream(upload.bytes)).getAttributeInt(
                 ExifInterface.TAG_ORIENTATION,
                 ExifInterface.ORIENTATION_NORMAL
             )
-        ) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> DEGREES_90
-            ExifInterface.ORIENTATION_ROTATE_180 -> DEGREES_180
-            ExifInterface.ORIENTATION_ROTATE_270 -> DEGREES_270
-            else -> 0
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
         }
-    } catch (_: IOException) {
-        0
+        orient(scaled(it), orientation)
+    }
+
+    /** Applies EXIF rotation and reflection before the user chooses a crop. */
+    internal fun orient(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix().apply {
+            when (orientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+
+                ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(DEGREES_180.toFloat())
+
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    postRotate(DEGREES_90.toFloat())
+                    postScale(-1f, 1f)
+                }
+
+                ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(DEGREES_90.toFloat())
+
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    postRotate(DEGREES_270.toFloat())
+                    postScale(-1f, 1f)
+                }
+
+                ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(DEGREES_270.toFloat())
+            }
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
     private fun rotate(bitmap: Bitmap, degrees: Int): Bitmap = if (degrees % FULL_TURN == 0) {

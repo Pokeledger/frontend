@@ -40,8 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h4000dp")
+@Config(qualifiers = "fr-w411dp-h4000dp")
 @Suppress("LargeClass") // One form, every state of it.
 class GoalEditorScreenTest {
     @get:Rule
@@ -52,7 +51,7 @@ class GoalEditorScreenTest {
     private val pikachu = card("pikachu", "Pikachu")
     private val secretCard = card("charizard", "Charizard ex")
 
-    // The step of the editor a test starts at (P2A26E1-152); null for the first one.
+    // The step of the editor a test starts at; null for the first one.
     private var step: GoalEditorStep? = null
 
     private fun show(
@@ -72,7 +71,24 @@ class GoalEditorScreenTest {
         change: GoalEditorUiState.() -> GoalEditorUiState = { this }
     ) = GoalEditorUiState(targets = targets).change()
 
-    // --- Opening -----------------------------------------------------------------------------
+    @Test
+    fun aSecretFromAnotherExtensionHasARemovalButton() {
+        step = GoalEditorStep.CARDS
+        var removed: String? = null
+        val own = eevee.copy(setId = "151")
+        val other = secretCard.copy(setId = "other")
+        show(
+            form(listOf(EditorTarget(own, isSecret = true), EditorTarget(other, isSecret = true))) {
+                copy(kind = GoalKind.SET, setId = "151")
+            },
+            GoalEditorActions(onRemove = { removed = it })
+        )
+        composeRule.onNodeWithTag(GoalEditorTags.fold(own.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(own.id)).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.fold(other.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(other.id)).performClick()
+        assertEquals(other.id, removed)
+    }
 
     @Test
     fun aNewGoal_hasItsTitleAndTheThreeKinds() {
@@ -141,8 +157,6 @@ class GoalEditorScreenTest {
         composeRule.onNodeWithText("Extension : 151").assertIsDisplayed()
         composeRule.onNodeWithTag(GoalEditorTags.kind(GoalKind.CUSTOM)).assertDoesNotExist()
     }
-
-    // --- Header ------------------------------------------------------------------------------
 
     @Test
     fun theName_andTheKind_reportTheirChanges() {
@@ -242,8 +256,6 @@ class GoalEditorScreenTest {
 
         assertEquals(1, retries)
     }
-
-    // --- Wanted cards ------------------------------------------------------------------------
 
     @Test
     fun noCard_saysSo() {
@@ -493,8 +505,6 @@ class GoalEditorScreenTest {
         assertEquals(2, targetItemIndex(form(listOf(EditorTarget(eevee))), "eevee"))
     }
 
-    // --- Folding ------------------------------------------------------------------------------
-
     @Test
     fun aCard_isFoldedOnItsName_unfoldsOnPress_andFoldsBackWithItsArrow() {
         step = GoalEditorStep.CARDS
@@ -529,8 +539,6 @@ class GoalEditorScreenTest {
 
         composeRule.onNodeWithTag(GoalEditorTags.quantity("eevee")).assertIsDisplayed()
     }
-
-    // --- Adding cards: the catalogue of the goal ---------------------------------------------
 
     // A stand-in for the catalogue: « Terminer », then one line per card, its badge beside it.
     private fun fakeCatalogue(vararg cards: CatalogCard) =

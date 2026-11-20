@@ -85,8 +85,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         }
     )
 
-    // --- Header: name, kind, extension -------------------------------------------------------
-
     fun onNameChange(value: String) =
         mutableState.update { it.copy(name = value, nameError = null, saveFailure = null) }
 
@@ -130,8 +128,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
 
     fun retrySets() = loadSets()
 
-    // --- Choosing cards ----------------------------------------------------------------------
-
     /** Adds [card] to the wanted cards. A card already in the goal is refused and named (RM-GOL-08). */
     fun addCard(card: CatalogCard) {
         mutableState.update { state ->
@@ -139,15 +135,14 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                 state.copy(duplicate = card)
             } else {
                 state.copy(
-                    targets = state.targets + EditorTarget(card = card),
+                    targets =
+                        state.targets + EditorTarget(card = card, isSecret = card.isSecret == true),
                     duplicate = null,
                     saveFailure = null
                 )
             }
         }
     }
-
-    // --- Editing the wanted cards ------------------------------------------------------------
 
     fun onQuantityChange(cardId: String, value: String) =
         editTarget(cardId) { copy(quantityText = value, error = null) }
@@ -156,7 +151,12 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         editTarget(cardId) { copy(priority = priority, error = null) }
 
     fun removeTarget(cardId: String) = mutableState.update { state ->
-        state.copy(targets = state.targets.filterNot { it.card.id == cardId }, saveFailure = null)
+        state.copy(
+            targets = state.targets.filterNot {
+                it.card.id == cardId && !state.isAutomaticSecret(it)
+            },
+            saveFailure = null
+        )
     }
 
     private fun editTarget(cardId: String, change: EditorTarget.() -> EditorTarget) =
@@ -166,8 +166,6 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                 saveFailure = null
             )
         }
-
-    // --- Saving ------------------------------------------------------------------------------
 
     /** Checks the form, then asks the server. Repeated taps are ignored while a request is running. */
     fun save() {
@@ -200,7 +198,7 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
     }
 
     /**
-     * « Suivant » of the « Nom » step of the editor (P2A26E1-152): the name, and the extension of an extension
+     * « Suivant » of the « Nom » step of the editor: the name, and the extension of an extension
      * goal, are checked before the cards. True when they are valid; otherwise their errors are shown.
      */
     fun checkDetails(): Boolean {

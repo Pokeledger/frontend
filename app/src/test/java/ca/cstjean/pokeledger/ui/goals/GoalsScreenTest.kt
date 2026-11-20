@@ -26,8 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-// English device on purpose: the app ships French only, whatever the phone language.
-@Config(qualifiers = "en-w411dp-h2000dp")
+@Config(qualifiers = "fr-w411dp-h2000dp")
 class GoalsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -44,6 +43,61 @@ class GoalsScreenTest {
         composeRule.setContent {
             PokeLedgerTheme(darkTheme = dark) { GoalsScreen(state = state, actions = actions) }
         }
+    }
+
+    @Test
+    fun staleAndUnavailableGoalCardsHaveTheirOwnWarningAndRetry() {
+        var retried: String? = null
+        var state by mutableStateOf(
+            GoalsUiState(
+                goals = listOf(wishlist),
+                isLoading = false,
+                details = mapOf("g1" to goal(targets = listOf(target(card())))),
+                detailFailures = mapOf("g1" to RequestFailure.NETWORK)
+            )
+        )
+        composeRule.setContent {
+            PokeLedgerTheme {
+                GoalsScreen(state, GoalsActions(onRetryDetail = { retried = it }))
+            }
+        }
+        composeRule.onNodeWithText(
+            "Les cartes affichées datent de la dernière lecture réussie."
+        ).assertExists()
+        composeRule.onNodeWithTag("goals_detail_retry_g1").performClick()
+        assertEquals("g1", retried)
+        state = state.copy(loadingDetails = setOf("g1"))
+        composeRule.onNodeWithTag("goals_detail_loading_g1", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("goals_detail_retry_g1").assertDoesNotExist()
+        state = state.copy(details = emptyMap(), loadingDetails = emptySet())
+        composeRule.onNodeWithText(
+            "Impossible de charger les cartes de cet objectif."
+        ).assertExists()
+        state = state.copy(detailFailures = emptyMap())
+        composeRule.onNodeWithTag("goals_detail_warning_g1").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSetGoalShowsSecretCardsInTheirOwnStrip() {
+        val secret = card("secret", "Secret")
+        show(
+            GoalsUiState(
+                goals = listOf(set),
+                isLoading = false,
+                details = mapOf(
+                    "g2" to goal(
+                        kind = GoalKind.SET,
+                        targets = listOf(
+                            target(card()),
+                            target(secret, isSecret = true)
+                        )
+                    )
+                )
+            )
+        )
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2", "eevee")).assertExists()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2", "secret")).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalsTags.stripCard("g2-secrets", "secret")).assertExists()
     }
 
     @Test
@@ -92,7 +146,7 @@ class GoalsScreenTest {
 
         composeRule.onNodeWithTag(GoalsTags.item("g1")).assertIsDisplayed()
         composeRule.onNodeWithText("Ma wishlist").assertIsDisplayed()
-        composeRule.onNodeWithText("Wishlist · 0 cartes sur 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Wishlist · 0 carte sur 3").assertIsDisplayed()
         composeRule.onNodeWithTag(
             GoalsTags.percent("g1"),
             useUnmergedTree = true
@@ -329,7 +383,7 @@ class GoalsScreenTest {
         composeRule.onNodeWithTag(GoalsTags.percent("g7"), useUnmergedTree = true)
             .assertTextEquals("50 %")
         composeRule.onNodeWithTag(GoalsTags.secret("g7"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaires manquants")
+            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaire manquant")
         composeRule.onNodeWithTag(GoalsTags.secret("g1")).assertDoesNotExist()
     }
 

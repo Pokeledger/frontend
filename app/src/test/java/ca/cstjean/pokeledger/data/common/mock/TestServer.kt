@@ -1,5 +1,7 @@
 package ca.cstjean.pokeledger.data.common.mock
 
+import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
+import ca.cstjean.pokeledger.data.inventory.remote.PossessionDto
 import kotlinx.serialization.json.Json
 
 /** Token a test session is opened with by [TestServer.signIn]. */
@@ -19,6 +21,33 @@ class TestServer(
 
     suspend fun signIn(userId: String = MockSeed.ASH_ID) {
         server.transaction { it.sessions[TEST_TOKEN] = userId }
+    }
+
+    /** A possession from an older version; production no longer creates personal cards. */
+    suspend fun legacyCard(
+        name: String,
+        finish: String = "normal",
+        quantity: Int = 1
+    ): PossessionDto {
+        val card = CatalogCardDto(
+            id = "legacy-$name",
+            name = name,
+            number = "1",
+            isLocal = true,
+            availableFinishes = listOf("normal", "holo", "reverse")
+        )
+        val id = "possession-${card.id}"
+        server.asUser {
+            it.localCards += card
+            it.possessions += StoredPossession(id, card.id, finish, quantity)
+        }
+        return PossessionDto(
+            id,
+            card,
+            finish,
+            quantity,
+            quantity - 1
+        )
     }
 
     companion object {

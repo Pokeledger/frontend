@@ -14,8 +14,10 @@ import ca.cstjean.pokeledger.domain.catalog.PokemonSpecies
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchInputError
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
+import ca.cstjean.pokeledger.domain.catalog.SetSort
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
+import ca.cstjean.pokeledger.ui.common.clearAll
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -45,12 +47,14 @@ data class CatalogueUiState(
     val setsLoading: Boolean = false,
     val pokemon: List<PokemonSpecies> = emptyList(),
     val pokemonFailure: RequestFailure? = null,
-    val pokemonLoading: Boolean = false
+    val pokemonLoading: Boolean = false,
+    /** Order of the extensions: most recent first by default. */
+    val setSort: SetSort = SetSort.RECENT
 ) {
     val hasCriteria: Boolean get() = query.trimmed.isNotEmpty() || query.hasFilter
 
     /**
-     * The catalogue opens on its extensions (P2A26E1-147): without a text, an extension or a filter, the
+     * The catalogue opens on its extensions: without a text, an extension or a filter, the
      * extensions are listed instead of the cards. Choosing one lists its cards; a text or a filter searches
      * the whole catalogue.
      */
@@ -61,7 +65,7 @@ data class CatalogueUiState(
 }
 
 /**
- * The catalogue (P2A26E1-13, P2A26E1-77, P2A26E1-147): first the extensions, then the cards of the one
+ * The catalogue: first the extensions, then the cards of the one
  * chosen, or of the whole catalog for a search, page by page, searched and filtered by the server. Every
  * change of criteria starts again from page 1; an answer is only applied if no newer search started since
  * its request. The criteria survive the recreation of the activity.
@@ -72,11 +76,13 @@ class CatalogueViewModel @Inject constructor(
     private val repository: CatalogRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    override fun onCleared() = savedStateHandle.clearAll()
 
     private val mutableState = MutableStateFlow(CatalogueUiState(query = restoredQuery()))
     val state: StateFlow<CatalogueUiState> = mutableState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var setsJob: Job? = null
 
     // Incremented by each search: an older answer never replaces a newer search.
     private var generation = 0
@@ -109,6 +115,12 @@ class CatalogueViewModel @Inject constructor(
     fun retry() = search(debounce = false)
 
     fun retrySets() = loadSets()
+
+    fun onSetSortChange(sort: SetSort) {
+        if (sort == mutableState.value.setSort) return
+        mutableState.update { it.copy(setSort = sort) }
+        loadSets()
+    }
 
     fun retryPokemon() = loadPokemon()
 
@@ -205,9 +217,11 @@ class CatalogueViewModel @Inject constructor(
     }
 
     private fun loadSets() {
+        // Only the last order asked is shown: an older answer never replaces it.
+        setsJob?.cancel()
         mutableState.update { it.copy(setsFailure = null, setsLoading = true) }
-        viewModelScope.launch {
-            when (val result = repository.sets()) {
+        setsJob = viewModelScope.launch {
+            when (val result = repository.sets(mutableState.value.setSort)) {
                 is SetsResult.Success -> mutableState.update {
                     it.copy(sets = result.sets, setsLoading = false)
                 }

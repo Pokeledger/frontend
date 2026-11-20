@@ -1,5 +1,26 @@
 # Versions de PokeLedger Android
 
+## 0.3.0 — 20 novembre 2026
+
+Version préparée depuis `develop` pour intégration dans `main`.
+
+### Nouveautés
+
+- Branchement de toutes les fonctionnalités debug aux services Auth et Core v0.2.0-preview, avec interrupteurs de simulation indépendants conservés pour les tests.
+- Catalogue, extensions, Pokémon, rayons et résumés lus depuis les routes dédiées du backend; classeurs v2 avec couleurs, tris et enregistrement atomique du placement.
+- Profil et avatar, amis, offres, propositions et contact; import CSV avec aperçu, statistiques et estimation de valeur lorsque les prix sont disponibles.
+- Application en français et en anglais, choix de la langue et des neuf thèmes Eeveelutions gardés sur le téléphone.
+- Toutes les cartes secrètes incluses automatiquement dans les objectifs d’extension, affichées séparément et exclues du pourcentage principal.
+- Corrections de pagination, réponses tardives, conservation des brouillons, erreurs de chargement, connexions inactives et orientations des photos; actions centrées et boutons adaptés à la largeur disponible.
+
+### Limites de cette version
+
+Les adaptations et écarts backend restent détaillés dans [le bilan d’intégration](docs/integration/backend-integration.md), notamment les révisions des classeurs, le total imprimé, les numéros de collection, les URL de photos, le SMTP et les prix. Le classement du scan par nom et numéro est une demande à vérifier côté backend.
+
+Pour les anciens objectifs, les secrètes supplémentaires sont complétées en lecture côté Android et persistées au prochain enregistrement explicite. Aucune modification backend n’accompagne cette release.
+
+Les URL HTTPS de production ne sont pas encore configurées : cette release du code ne publie aucun APK signé de production. Les garde-fous du build release restent actifs. Le scan complet d’une vraie carte et les autres limites de validation sont consignés dans le bilan d’intégration.
+
 ## 0.2.0 — 13 novembre 2026
 
 Version issue de `develop`, préparée pour la troisième rencontre client.

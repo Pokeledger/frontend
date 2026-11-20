@@ -39,7 +39,6 @@ interface SessionStore {
 enum class SignOutReason { SESSION_LOST }
 
 sealed interface SessionState {
-    /** The saved session is being read. */
     data object Restoring : SessionState
 
     data class SignedOut(val reason: SignOutReason? = null) : SessionState

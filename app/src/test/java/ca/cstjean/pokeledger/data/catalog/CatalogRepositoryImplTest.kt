@@ -9,13 +9,9 @@ import ca.cstjean.pokeledger.domain.catalog.CardQuery
 import ca.cstjean.pokeledger.domain.catalog.CardResult
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.Finish
-import ca.cstjean.pokeledger.domain.catalog.LocalCardDraft
-import ca.cstjean.pokeledger.domain.catalog.LocalCardError
-import ca.cstjean.pokeledger.domain.catalog.LocalCardField
 import ca.cstjean.pokeledger.domain.catalog.SearchField
 import ca.cstjean.pokeledger.domain.catalog.SearchResult
 import ca.cstjean.pokeledger.domain.catalog.SetsResult
-import ca.cstjean.pokeledger.domain.catalog.VerifyResult
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -194,101 +190,5 @@ class CatalogRepositoryImplTest {
             SearchResult.Failed(RequestFailure.NETWORK),
             repository.search("", 1)
         )
-    }
-
-    @Test
-    fun verify_sendsTheDraftWithoutBlankOptionalFields() = runTest {
-        http.enqueue(200, """{"verdict":"absent","verificationId":"v1"}""")
-
-        val result = repository.verify(
-            LocalCardDraft(name = " Pikachu des Alpes ", collectorNumber = " ")
-        )
-
-        assertEquals(VerifyResult.Absent("v1"), result)
-        val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
-        assertEquals("Pikachu des Alpes", sent.getValue("name").jsonPrimitive.content)
-        assertFalse("collectorNumber" in sent)
-    }
-
-    @Test
-    fun verify_found_listsTheCatalogCards() = runTest {
-        http.enqueue(200, """{"verdict":"found","matches":[${CoreHttpTestSupport.CARD}]}""")
-
-        val found = repository.verify(LocalCardDraft(name = "Eevee")) as VerifyResult.Found
-
-        assertEquals(listOf("c1"), found.cards.map { it.id })
-    }
-
-    @Test
-    fun verify_unavailable_isNeverAbsent() = runTest {
-        http.enqueue(200, """{"verdict":"unavailable"}""")
-
-        assertEquals(VerifyResult.Unavailable, repository.verify(LocalCardDraft(name = "X")))
-    }
-
-    @Test
-    fun verify_anAbsentVerdictWithoutAnId_orAnUnknownVerdict_isAServerProblem() = runTest {
-        http.enqueue(200, """{"verdict":"absent"}""")
-        assertEquals(
-            VerifyResult.Failed(RequestFailure.SERVER),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-        http.enqueue(200, """{"verdict":"maybe"}""")
-        assertEquals(
-            VerifyResult.Failed(RequestFailure.SERVER),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-    }
-
-    @Test
-    fun verify_fieldErrors_areRejected() = runTest {
-        http.enqueueError(
-            400,
-            "VALIDATION_FAILED",
-            "name" to "TOO_LONG",
-            "name" to "REQUIRED",
-            "other" to "X"
-        )
-
-        assertEquals(
-            VerifyResult.Rejected(mapOf(LocalCardField.NAME to LocalCardError.TOO_LONG)),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-    }
-
-    @Test
-    fun verify_anUnknownErrorCode_isInvalid() = runTest {
-        http.enqueueError(400, "VALIDATION_FAILED", "rarity" to "SOMETHING_NEW")
-
-        assertEquals(
-            VerifyResult.Rejected(mapOf(LocalCardField.RARITY to LocalCardError.INVALID)),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-    }
-
-    @Test
-    fun verify_anUnreadableRefusal_isAServerProblem() = runTest {
-        http.enqueue(400, "")
-
-        assertEquals(
-            VerifyResult.Failed(RequestFailure.SERVER),
-            repository.verify(LocalCardDraft(name = "X"))
-        )
-    }
-
-    @Test
-    fun verify_sendsTheCollectorNumber_andReadsItsErrors() = runTest {
-        http.enqueueError(400, "VALIDATION_FAILED", "collectorNumber" to "TOO_LONG")
-
-        val result = repository.verify(LocalCardDraft(name = "X", collectorNumber = " 12/99 "))
-
-        assertEquals(
-            VerifyResult.Rejected(
-                mapOf(LocalCardField.COLLECTOR_NUMBER to LocalCardError.TOO_LONG)
-            ),
-            result
-        )
-        val sent = Json.parseToJsonElement(http.server.takeRequest().body!!.utf8()).jsonObject
-        assertEquals("12/99", sent.getValue("collectorNumber").jsonPrimitive.content)
     }
 }

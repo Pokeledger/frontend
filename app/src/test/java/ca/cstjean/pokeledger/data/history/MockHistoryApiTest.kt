@@ -1,6 +1,9 @@
 package ca.cstjean.pokeledger.data.history
 
+import ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage
+import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockSeed
+import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.mock.TestServer
 import ca.cstjean.pokeledger.data.history.mock.MockHistoryApi
 import ca.cstjean.pokeledger.data.history.mock.MockHistoryScenarios
@@ -43,27 +46,19 @@ class MockHistoryApiTest {
     private suspend fun newestFirst() = history.events(null, null).body()!!.items
 
     @Test
-    fun aRealAccountGetsStableDemoHistory_withoutSeedingItsInventoryOrGoals() = runTest {
-        val storage = ca.cstjean.pokeledger.data.common.mock.InMemoryMockStorage()
-        val server = ca.cstjean.pokeledger.data.common.mock.MockServer(
+    fun aRealAccountWithoutEvents_getsAnHonestEmptyHistory() = runTest {
+        val storage = InMemoryMockStorage()
+        val server = MockServer(
             test.json,
             storage,
-            { ca.cstjean.pokeledger.data.common.mock.MockIdentity.Remote("real", "session") }
+            { MockIdentity.Remote("real", "session") }
         )
         val api = MockHistoryApi(test.json, server)
+
+        // No example is shown; the history fills with the real changes of the account.
         val first = api.events(null, 20, null, null).body()!!
-        assertTrue(first.items.isNotEmpty())
-        assertEquals(first, api.events(null, 20, null, null).body()!!)
-        assertNotNull(first.nextCursor)
-        val next = api.events(first.nextCursor, 20, null, null).body()!!
-        assertTrue(next.items.isNotEmpty())
-        assertTrue(
-            (
-                first.items.map {
-                    it.id
-                }.toSet() intersect next.items.map { it.id }.toSet()
-                ).isEmpty()
-        )
+        assertTrue(first.items.isEmpty())
+        assertNull(first.nextCursor)
         server.asUser(persist = false) {
             assertTrue(it.history.isEmpty())
             assertTrue(it.possessions.isEmpty())
@@ -252,13 +247,15 @@ class MockHistoryApiTest {
     }
 
     @Test
-    fun theLimit_isKeptBetween1And50() = runTest {
+    fun aLimitOutside1To50_isRefused_neverAdjusted() = runTest {
         test.signIn()
 
-        assertEquals(1, history.events(null, 0).body()!!.items.size)
-        assertEquals(1, history.events(null, -4).body()!!.items.size)
+        // An invalid value answers 400 INVALID_QUERY.
+        assertEquals(400, history.events(null, 0).code())
+        assertEquals(400, history.events(null, -4).code())
+        assertEquals(400, history.events(null, 51).code())
         assertEquals(20, history.events(null, null).body()!!.items.size)
-        assertEquals(26, history.events(null, 500).body()!!.items.size)
+        assertEquals(26, history.events(null, 50).body()!!.items.size)
     }
 
     @Test

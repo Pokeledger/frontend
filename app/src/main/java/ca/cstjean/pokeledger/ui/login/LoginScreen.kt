@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -56,12 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 private val PASSWORD_KEYBOARD =
     KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
 
-/** Test tags of the sign-in screen. */
 object LoginTags {
     const val IDENTIFIER = "login_identifier"
     const val PASSWORD = "login_password"
@@ -72,7 +72,6 @@ object LoginTags {
     const val CREATE_ACCOUNT = "login_create_account"
 }
 
-/** Callbacks of [LoginScreen], grouped so the screen stays independent from the ViewModel. */
 data class LoginActions(
     val onIdentifierChange: (String) -> Unit = {},
     val onPasswordChange: (String) -> Unit = {},
@@ -206,10 +205,9 @@ private fun LoginForm(state: LoginUiState, sessionLost: Boolean, actions: LoginA
 
 @Composable
 private fun LoginLinks(state: LoginUiState, actions: LoginActions) {
-    TextButton(
+    SecondaryPill(
         onClick = actions.onForgotPassword,
         enabled = !state.isSubmitting,
-        colors = linkColors(),
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.FORGOT_PASSWORD)
     ) {
         Text(stringResource(R.string.login_forgot_password))
@@ -220,10 +218,9 @@ private fun LoginLinks(state: LoginUiState, actions: LoginActions) {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
     )
-    TextButton(
+    SecondaryPill(
         onClick = actions.onCreateAccount,
         enabled = !state.isSubmitting,
-        colors = linkColors(),
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.CREATE_ACCOUNT)
     ) {
         Text(stringResource(R.string.login_create_account))
@@ -248,7 +245,6 @@ private fun PasswordToggle(state: LoginUiState, actions: LoginActions) {
     }
 }
 
-/** Static description of a form field. */
 private data class LoginFieldOptions(
     val field: LoginField,
     @StringRes val label: Int,
@@ -304,7 +300,7 @@ private fun LoginTextField(
 
 @Composable
 private fun SubmitButton(isSubmitting: Boolean, onSubmit: () -> Unit) {
-    Button(
+    PrimaryPill(
         onClick = onSubmit,
         enabled = !isSubmitting,
         modifier = Modifier.fillMaxWidth().testTag(LoginTags.SUBMIT)

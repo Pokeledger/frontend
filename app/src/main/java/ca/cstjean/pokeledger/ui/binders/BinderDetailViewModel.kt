@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the detail confirms after the server answered. */
-enum class BinderNotice { ORDER_SAVED, REMOVED }
+enum class BinderNotice { ORDER_SAVED, REMOVED, CONFLICT }
 
 /** Why the new order was not saved; the order the user made is kept either way. */
 sealed interface OrderError {
@@ -41,6 +41,10 @@ sealed interface OrderError {
 data class BinderDetailUiState(
     val binderId: String? = null,
     val name: String = "",
+    /** Colour of the binder, null for the default. */
+    val color: String? = null,
+    /** Revision read, sent back with every change. */
+    val revision: Int = 0,
     val sort: BinderSort = BinderSort.CUSTOM,
     /** The sort asked and not yet answered by the server: shown as chosen, with the cards of [sort]. */
     val pendingSort: BinderSort? = null,
@@ -84,12 +88,14 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     val state: StateFlow<BinderDetailUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var visit = 0
 
     /** Shows binder [id]; called each time the screen is shown, so a return from a card reads it again. */
     fun open(id: String) {
         if (mutableState.value.binderId !=
             id
         ) {
+            visit++
             mutableState.value = BinderDetailUiState(binderId = id)
         }
         if (!mutableState.value.isEditing) load()
@@ -131,6 +137,8 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
 
     private fun BinderDetailUiState.withBinder(binder: Binder) = copy(
         name = binder.name,
+        color = binder.color,
+        revision = binder.revision,
         entries = binder.entries,
         coverage = binder.coverage,
         isLoading = false,
@@ -187,7 +195,7 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     }
 
     /** Saves the order; the placement stays open, with the moves, if the server did not confirm. */
-    @Suppress("ReturnCount") // Guard clauses.
+    @Suppress("ReturnCount", "LongMethod") // Guard clauses, then one branch per answer.
     fun saveOrder() {
         val current = mutableState.value
         val id = current.binderId ?: return
@@ -197,8 +205,17 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
             return
         }
         mutableState.update { it.copy(isSaving = true, orderError = null) }
+        val ticket = visit
         viewModelScope.launch {
-            when (val result = repository.reorder(id, current.draft.map { it.id })) {
+            val result = repository.reorder(
+                id,
+                current.draft.map {
+                    it.id
+                },
+                current.revision
+            )
+            if (ticket != visit) return@launch
+            when (result) {
                 is ReorderResult.Saved -> mutableState.update {
                     it.withBinder(result.binder).copy(
                         isEditing = false,
@@ -262,23 +279,30 @@ class BinderDetailViewModel @Inject constructor(private val repository: BinderRe
     }
 
     /** Takes the card out of the binder once the user confirmed; the possession stays in the inventory. */
-    @Suppress("ReturnCount") // Guard clauses.
+    @Suppress("ReturnCount", "LongMethod") // Guard clauses, then one branch per answer.
     fun confirmRemove() {
         val current = mutableState.value
         val id = current.binderId ?: return
         val entry = current.pendingRemove ?: return
         if (current.isRemoving) return
         mutableState.update { it.copy(isRemoving = true, removeFailure = null) }
+        val ticket = visit
         viewModelScope.launch {
-            when (val result = repository.remove(id, entry.id)) {
-                // Already out counts as removed: the binder is read again either way.
-                RemoveFromBinderResult.Removed, RemoveFromBinderResult.NotFound -> {
+            val result = repository.remove(id, entry.possession.id, current.revision)
+            if (ticket != visit) return@launch
+            when (result) {
+                // Already out counts as removed. A conflict removed nothing: the binder changed
+                // meanwhile, and its current version is read and shown. Either way it is read again.
+                RemoveFromBinderResult.Removed,
+                RemoveFromBinderResult.NotFound,
+                RemoveFromBinderResult.Conflict -> {
+                    val notice = if (result == RemoveFromBinderResult.Conflict) {
+                        BinderNotice.CONFLICT
+                    } else {
+                        BinderNotice.REMOVED
+                    }
                     mutableState.update {
-                        it.copy(
-                            isRemoving = false,
-                            pendingRemove = null,
-                            notice = BinderNotice.REMOVED
-                        )
+                        it.copy(isRemoving = false, pendingRemove = null, notice = notice)
                     }
                     load()
                 }

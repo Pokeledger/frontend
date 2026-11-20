@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -60,30 +62,53 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
 import ca.cstjean.pokeledger.domain.goals.Priority
+import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.goals.priorityLabel
 
-/** Title of a main screen (« Collection », « Catalogue »…), with an optional action on the right. */
+/**
+ * Title of a screen (« Collection », « Catalogue »…), with an optional action on the right and, for a screen opened
+ * over another one, « ‹ » on the left ([onBack]): the same place and size everywhere, on the line of the title.
+ */
 @Composable
 fun ScreenTitle(
     text: String,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    backTag: String = BACK_TAG,
     action: (@Composable () -> Unit)? = null
 ) {
+    // Always the height of a touch target (48 dp, like the icon actions of the Collection): a title with or
+    // without actions (the Collection's tabs) never moves.
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .heightIn(min = TITLE_MIN_HEIGHT),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        onBack?.let { BackPill(it, Modifier.padding(end = 12.dp), backTag) }
+        // One line: beside an action (« Actualiser »), a long title shrinks instead of breaking in two.
         Text(
             text = text,
             style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = TITLE_MIN_FONT_SP.sp,
+                maxFontSize = MaterialTheme.typography.headlineSmall.fontSize
+            ),
             modifier = Modifier.weight(1f).semantics { heading() }
         )
-        action?.invoke()
+        action?.let {
+            Spacer(Modifier.width(8.dp))
+            it()
+        }
     }
 }
 
@@ -106,7 +131,7 @@ fun PillButton(text: String, onClick: () -> Unit, tag: String, modifier: Modifie
 }
 
 /**
- * The rounded search field of the mock-up, its placeholder on one line from the left (P2A26E1-152).
+ * The rounded search field of the mock-up, its placeholder on one line from the left.
  * [compact] makes it lower (about 40 dp instead of 56 dp).
  */
 @Composable
@@ -423,7 +448,9 @@ fun DetailRow(label: String, value: String, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = label, modifier = Modifier.weight(1f))
+            // The label keeps its width; the value takes the rest (« 6 (Normale ×3, Holo ×3) » used to break
+            // inside half the row).
+            Text(text = label, modifier = Modifier.padding(end = 16.dp))
             Text(
                 text = value,
                 fontWeight = FontWeight.Medium,
@@ -472,7 +499,7 @@ fun FailureWithRetry(
         modifier = modifier.padding(16.dp).testTag(tag)
     ) {
         ErrorBanner(stringResource(requestFailureMessage(failure)))
-        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(retryTag)) {
+        SecondaryPill(onClick = onRetry, modifier = Modifier.testTag(retryTag)) {
             Text(stringResource(R.string.action_retry))
         }
     }
@@ -504,6 +531,8 @@ fun InfoPanel(title: String, message: String, tag: String, modifier: Modifier = 
 
 /** Beyond this many choices, a filter menu is a lazy list of a fixed size. */
 private const val LAZY_MENU_THRESHOLD = 30
+private const val TITLE_MIN_FONT_SP = 16
+private val TITLE_MIN_HEIGHT = 48.dp
 private val LAZY_MENU_WIDTH = 240.dp
 private val LAZY_MENU_HEIGHT = 360.dp
 

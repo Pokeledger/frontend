@@ -2,11 +2,11 @@ package ca.cstjean.pokeledger.data.catalog
 
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogApi
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
-import ca.cstjean.pokeledger.data.catalog.remote.VerifyRequestDto
 import ca.cstjean.pokeledger.di.NetworkModule
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,7 +97,19 @@ class MockCatalogApiTest {
         assertEquals(165, api.card("sv3pt5-133").body()!!.printedTotal)
         assertEquals(404, api.card("nope").code())
         val sets = api.sets().body()!!.items
-        assertEquals(MockCatalogData.SET_151, sets.first().id)
+        // Most recent first: equal dates by name, unknown dates last.
+        assertEquals(
+            listOf(
+                MockCatalogData.SET_EMPTY,
+                MockCatalogData.SET_PRISMATIC,
+                MockCatalogData.SET_151,
+                MockCatalogData.SET_SCARLET_VIOLET
+            ),
+            sets.take(4).map { it.id }
+        )
+        assertTrue(sets.drop(4).all { it.releaseDate == null })
+        assertEquals(MockCatalogData.SET_151, api.sets(sort = "name_asc").body()!!.items.first().id)
+        assertEquals(listOf("sv3pt5"), api.sets(name = "15").body()!!.items.map { it.id })
         assertTrue(sets.any { !it.supported })
     }
 
@@ -108,16 +120,5 @@ class MockCatalogApiTest {
         assertEquals(401, api.cards(name = "unauthorized", page = 1, pageSize = 10).code())
         val offline = runCatching { api.cards(name = "offline", page = 1, pageSize = 10) }
         assertTrue(offline.exceptionOrNull() is IOException)
-    }
-
-    @Test
-    fun theVerification_answersFoundAbsentOrUnavailable() = runTest {
-        assertEquals("found", api.verify(VerifyRequestDto("eevee")).body()!!.verdict)
-        assertEquals("unavailable", api.verify(VerifyRequestDto("Unavailable")).body()!!.verdict)
-        val absent = api.verify(VerifyRequestDto(" Pikachu des Alpes ")).body()!!
-        assertEquals("absent", absent.verdict)
-        assertEquals(MockCatalogData.verificationIdFor("Pikachu des Alpes"), absent.verificationId)
-        assertEquals(400, api.verify(VerifyRequestDto(" ")).code())
-        assertEquals(400, api.verify(VerifyRequestDto("a".repeat(101))).code())
     }
 }
