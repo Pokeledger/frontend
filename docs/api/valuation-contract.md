@@ -17,8 +17,16 @@ jamais du service de prix. Les ViewModels sont séparés par session.
 
 Une ligne par possession (carte + finition) : nom, extension/numéro disponibles, finition,
 quantité, prix unitaire, devise ISO explicite, source, date de référence et sous-total.
-Les avertissements, le résumé et chaque possession occupent des panneaux arrondis distincts;
-des séparateurs isolent les informations de prix et les exemplaires exclus du total.
+**Présentation compacte (P2A26E1-205, rencontre #4 : trop long à faire défiler).** Un panneau de
+résumé en tête : total des prix connus en grand, date d'estimation, deux tuiles (exemplaires avec
+prix · exemplaires exclus du total et nombre de cartes sans prix), puis les avertissements.
+Sous le résumé, une barre reste fixe pendant le défilement : filtre « Toutes / Avec prix / Sans
+prix » (nombre de lignes de chacun) et tri « Valeur » (sous-total décroissant, lignes sans prix à la
+fin, jamais classées comme zéro) ou « Nom ». Chaque possession tient sur une ligne de deux rangées
+(nom; finition, extension · numéro, ×quantité; sous-total à droite, ou « Prix inconnu » /
+« Source indisponible »). Toucher la ligne déplie le prix unitaire, le sous-total, la source et la
+date de référence, ou la raison d'exclusion du total. Filtre et tri sont locaux à l'écran : la route
+et le corps de la réponse ne changent pas.
 Le total est celui des **seuls exemplaires avec prix**, quantités incluses; le nombre de cartes
 distinctes ayant au moins une finition sans prix et le nombre d'exemplaires exclus sont affichés.
 Un prix inconnu n'est jamais zéro. Un prix connu de zéro est valide. Sans aucun prix connu, le
