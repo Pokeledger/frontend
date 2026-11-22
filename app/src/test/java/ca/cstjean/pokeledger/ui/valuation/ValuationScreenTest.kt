@@ -1,9 +1,11 @@
 package ca.cstjean.pokeledger.ui.valuation
 
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,20 +53,75 @@ class ValuationScreenTest {
     }
 
     @Test
-    fun pricesShowCurrencySourceDateFinishAndQuantity_andUnknownIsExcluded() {
+    fun theSummary_showsTheTotal_whatItCounts_andWhatItLeavesOut() {
+        show(ValuationUiState(snapshot, isLoading = false))
+        compose.onNodeWithTag(ValuationTags.TOTAL).assertTextContains("9,00 CAD")
+        compose.onNodeWithText("Total des prix connus").assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.PRICED).assertTextContains("2")
+        compose.onNodeWithTag(ValuationTags.UNPRICED)
+            .assertTextContains("2")
+            .assertTextContains("Cartes sans prix : 1")
+    }
+
+    @Test
+    fun aLine_holdsNameFinishSetQuantityAndSubtotal_andUnfoldsItsSourceAndDate() {
+        show(ValuationUiState(snapshot, isLoading = false))
+        compose.onNodeWithTag(ValuationTags.row("p1"))
+            .assertTextContains("Eevee · 151 · 133")
+            .assertContentDescriptionContains("Holo")
+            .assertTextContains("×2")
+            .assertTextContains("9,00 CAD")
+        compose.onNodeWithTag(ValuationTags.details("p1"), useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        compose.onNodeWithTag(ValuationTags.row("p1")).performClick()
+
+        compose.onNodeWithTag(ValuationTags.row("p1"))
+            .assertTextContains("Eevee · Holo · 151 · 133 · ×2")
+            .assertTextContains("Prix unitaire estimé : 4,50 CAD")
+            .assertTextContains("Sous-total estimé : 9,00 CAD")
+            .assertTextContains("Source : Example source", substring = true)
+            .assertTextContains("2026", substring = true)
+    }
+
+    @Test
+    fun anUnknownPrice_isSaid_neverZero_andUnfoldsWhyItIsExcluded() {
+        show(ValuationUiState(snapshot, isLoading = false))
+        compose.onNodeWithTag(ValuationTags.row("p2")).assertTextContains("Prix inconnu")
+        compose.onNodeWithTag(ValuationTags.row("p2")).performClick()
+        compose.onNodeWithTag(ValuationTags.row("p2"))
+            .assertTextContains("Prix inconnu · exclu du total")
+    }
+
+    @Test
+    fun theFilter_keepsPricedOrUnpricedLines_andSaysWhenNoneIsLeft() {
+        show(ValuationUiState(snapshot, isLoading = false))
+        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.ALL)).assertIsSelected()
+        compose.onNodeWithText("Sans prix (1)").performClick()
+        compose.onNodeWithTag(ValuationTags.row("p2")).assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.row("p1")).assertDoesNotExist()
+
+        compose.onNodeWithText("Avec prix (1)").performClick()
+        compose.onNodeWithTag(ValuationTags.row("p1")).assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.row("p2")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFilterWithNoLine_saysSo() {
+        show(ValuationUiState(snapshot.copy(items = listOf(known)), isLoading = false))
+        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.UNPRICED)).performClick()
+        compose.onNodeWithTag(ValuationTags.FILTER_NONE).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w411dp-h891dp", fontScale = 2f)
+    fun aLargeFont_keepsTheTotalAndTheLinesReadable() {
         show(ValuationUiState(snapshot, isLoading = false))
         compose.onNodeWithTag(ValuationTags.TOTAL).assertIsDisplayed()
-        compose.onNodeWithText("Total des prix connus : 9,00 CAD").assertIsDisplayed()
-        compose.onNodeWithText(
-            "Cartes sans prix : 1 · exemplaires exclus du total : 2"
-        ).assertIsDisplayed()
-        compose.onAllNodesWithText("Holo").assertCountEquals(2)
-        compose.onNodeWithText("Source : Example source", substring = true).assertIsDisplayed()
-        compose.onAllNodesWithText("2026", substring = true).assertCountEquals(2)
-        compose.onNodeWithTag(ValuationTags.LIST).performScrollToNode(
-            androidx.compose.ui.test.hasText("Prix inconnu · exclu du total")
-        )
-        compose.onNodeWithText("Prix inconnu · exclu du total").assertIsDisplayed()
+        compose.onNodeWithTag(
+            ValuationTags.LIST
+        ).performScrollToNode(hasTestTag(ValuationTags.row("p2")))
+        compose.onNodeWithTag(ValuationTags.row("p2")).assertIsDisplayed()
     }
 
     @Test
@@ -108,9 +165,10 @@ class ValuationScreenTest {
                 isLoading = false
             )
         )
-        compose.onNodeWithText("Total des prix connus : indisponible").assertIsDisplayed()
-        compose.onNodeWithText("Vaporeon").assertIsDisplayed()
-        compose.onNodeWithText("Source indisponible · exclu du total").assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.TOTAL).assertTextContains("Indisponible")
+        compose.onNodeWithTag(ValuationTags.row("p2"))
+            .assertTextContains("Vaporeon", substring = true)
+            .assertTextContains("Source indisponible")
         compose.onNodeWithTag(ValuationTags.EMPTY).assertDoesNotExist()
     }
 }
