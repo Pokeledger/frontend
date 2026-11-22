@@ -3,7 +3,6 @@ package ca.cstjean.pokeledger.ui.valuation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,12 +11,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -53,26 +48,27 @@ import java.util.Locale
  */
 @Composable
 @Suppress("LongMethod") // The row, then its unfolded details.
-internal fun ValuationRow(item: ValuedPossession, currency: String) {
-    var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
+internal fun ValuationRow(
+    item: ValuedPossession,
+    currency: String,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
     val expandedText = stringResource(R.string.valuation_row_expanded)
     val collapsedText = stringResource(R.string.valuation_row_collapsed)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { expanded = !expanded }
+            .clickable(role = Role.Button, onClick = onToggle)
             .semantics(mergeDescendants = true) {
                 stateDescription = if (expanded) expandedText else collapsedText
             }
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag(ValuationTags.row(item.id))
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        LineLayout {
             FinishBadge(item.finish, compact = true)
-            val muted = MaterialTheme.colorScheme.onSurfaceVariant
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(item.name) }
@@ -82,15 +78,14 @@ internal fun ValuationRow(item: ValuedPossession, currency: String) {
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 stringResource(R.string.valuation_row_quantity, item.quantity),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                softWrap = false
+                overflow = TextOverflow.Ellipsis
             )
             RowAmount(item, currency)
             Icon(
@@ -110,6 +105,53 @@ internal fun ValuationRow(item: ValuedPossession, currency: String) {
     )
 }
 
+/**
+ * The single row of a line: badge, name, quantity, amount, chevron, left to right. The room goes first
+ * to the badge, the chevron and the amount, then to the quantity; the name takes what is left and gives
+ * way with « … ». An amount wider than the whole row ends with « … » (never cut silently); the unfolded
+ * line shows it whole.
+ */
+@Composable
+private fun LineLayout(content: @Composable () -> Unit) {
+    Layout(content = content) { measurables, constraints ->
+        require(measurables.size == LINE_PARTS)
+        val gap = LINE_GAP.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        var left = constraints.maxWidth - gap * (LINE_PARTS - 1)
+        fun measure(index: Int) = measurables[index]
+            .measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
+            .also { left -= it.width }
+        val badge = measure(BADGE)
+        val chevron = measure(CHEVRON)
+        val amount = measure(AMOUNT)
+        val quantity = measure(QUANTITY)
+        val name = measure(NAME)
+        val placeables = listOf(badge, name, quantity, amount, chevron)
+        val height = placeables.maxOf { it.height }
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            placeables.forEachIndexed { index, placeable ->
+                // The name fills the room left, so the quantity and the amount stay aligned at the end.
+                val slot = if (index == 1) {
+                    placeable.width + left.coerceAtLeast(0)
+                } else {
+                    placeable.width
+                }
+                placeable.placeRelative(x, (height - placeable.height) / 2)
+                x += slot + gap
+            }
+        }
+    }
+}
+
+private const val BADGE = 0
+private const val NAME = 1
+private const val QUANTITY = 2
+private const val AMOUNT = 3
+private const val CHEVRON = 4
+private const val LINE_PARTS = 5
+private const val LINE_GAP = 8
+
 private fun metadata(item: ValuedPossession): String? =
     listOfNotNull(item.setName, item.number).joinToString(" · ").ifBlank { null }
 
@@ -124,7 +166,7 @@ private fun RowAmount(item: ValuedPossession, currency: String) {
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.End,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis
         )
     } else {
         Text(
@@ -139,7 +181,7 @@ private fun RowAmount(item: ValuedPossession, currency: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

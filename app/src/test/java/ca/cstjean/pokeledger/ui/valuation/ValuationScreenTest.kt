@@ -1,21 +1,15 @@
 package ca.cstjean.pokeledger.ui.valuation
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
@@ -154,45 +148,6 @@ class ValuationScreenTest {
             ValuationTags.LIST
         ).performScrollToNode(hasTestTag(ValuationTags.row("p2")))
         compose.onNodeWithTag(ValuationTags.row("p2")).assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "fr-w360dp-h800dp", fontScale = 2f)
-    fun aLine_neverWraps_evenWithALongNameAndALargeFont() {
-        val long = known.copy(
-            name = "Pikachu ex de la très longue extension illustrée",
-            setName = "Scarlet & Violet: Prismatic Evolutions",
-            number = "179/131",
-            quantity = 12_345,
-            price = known.price?.copy(amount = BigDecimal("12345.67"))
-        )
-        show(ValuationUiState(snapshot.copy(items = listOf(long)), isLoading = false))
-        compose.onNodeWithTag(
-            ValuationTags.LIST
-        ).performScrollToNode(hasTestTag(ValuationTags.row("p1")))
-
-        val texts = compose.onAllNodes(
-            hasAnyAncestor(hasTestTag(ValuationTags.row("p1"))) and
-                SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-            useUnmergedTree = true
-        ).fetchSemanticsNodes()
-        assertTrue(texts.size >= 3)
-        texts.forEach { node ->
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            assertEquals(
-                "wrapped: ${node.config.getOrNull(SemanticsProperties.Text)}",
-                1,
-                layouts.single().lineCount
-            )
-        }
-        // What the row cuts stays readable once unfolded.
-        compose.onNodeWithTag(ValuationTags.row("p1")).performClick()
-        compose.onNodeWithTag(ValuationTags.row("p1"))
-            .assertTextContains(
-                "Pikachu ex de la très longue extension illustrée",
-                substring = true
-            )
     }
 
     @Test

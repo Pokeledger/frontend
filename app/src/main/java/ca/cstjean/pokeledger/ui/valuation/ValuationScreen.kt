@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,19 +89,25 @@ fun ValuationScreen(
 
 /**
  * P2A26E1-205: with many cards, the summary stays on top, the filter and the order stick under the title
- * while the lines scroll, and each line holds on one or two rows; its price details unfold on a tap.
+ * while the lines scroll, and each line holds on a single row; its price details unfold on a tap.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ValuationList(state: ValuationUiState, onRefresh: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf(ValuationFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(ValuationSort.VALUE) }
+    // Only the lines unfolded are kept, not a flag per line seen: thousands of lines may scroll by.
+    var unfolded by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val valuation = state.valuation
+    val shown = remember(valuation, filter, sort) {
+        valuation?.visibleItems(filter, sort).orEmpty()
+    }
     LazyColumn(
         contentPadding = PaddingValues(bottom = 16.dp),
         modifier = Modifier.fillMaxSize().testTag(ValuationTags.LIST)
     ) {
         statusItems(state, onRefresh)
-        val valuation = state.valuation ?: return@LazyColumn
+        if (valuation == null) return@LazyColumn
         if (valuation.items.isEmpty()) {
             item {
                 InfoPanel(
@@ -121,7 +128,6 @@ private fun ValuationList(state: ValuationUiState, onRefresh: () -> Unit) {
                 onSort = { sort = it }
             )
         }
-        val shown = valuation.visibleItems(filter, sort)
         if (shown.isEmpty()) {
             item {
                 Text(
@@ -131,7 +137,16 @@ private fun ValuationList(state: ValuationUiState, onRefresh: () -> Unit) {
                 )
             }
         }
-        items(shown, key = { it.id }) { ValuationRow(it, valuation.currency) }
+        items(shown, key = { it.id }) { item ->
+            ValuationRow(
+                item = item,
+                currency = valuation.currency,
+                expanded = item.id in unfolded,
+                onToggle = {
+                    unfolded = if (item.id in unfolded) unfolded - item.id else unfolded + item.id
+                }
+            )
+        }
     }
 }
 
@@ -263,7 +278,7 @@ private fun ValuationControls(
     onFilter: (ValuationFilter) -> Unit,
     onSort: (ValuationSort) -> Unit
 ) {
-    val counts = valuation.counts
+    val counts = remember(valuation) { valuation.counts }
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
