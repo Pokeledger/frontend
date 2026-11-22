@@ -56,10 +56,13 @@ internal fun ValuationRow(
 ) {
     val expandedText = stringResource(R.string.valuation_row_expanded)
     val collapsedText = stringResource(R.string.valuation_row_collapsed)
+    val actionText = stringResource(
+        if (expanded) R.string.valuation_row_hide else R.string.valuation_row_show
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onToggle)
+            .clickable(onClickLabel = actionText, role = Role.Button, onClick = onToggle)
             .semantics(mergeDescendants = true) {
                 stateDescription = if (expanded) expandedText else collapsedText
             }

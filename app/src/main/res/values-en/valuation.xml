@@ -31,5 +31,7 @@
     <string name="valuation_row_unknown">Unknown price</string>
     <string name="valuation_row_source_unavailable">Source unavailable</string>
     <string name="valuation_row_expanded">Details shown</string>
-    <string name="valuation_row_collapsed">Tap for price details</string>
+    <string name="valuation_row_collapsed">Details hidden</string>
+    <string name="valuation_row_show">show price details</string>
+    <string name="valuation_row_hide">hide price details</string>
 </resources>

@@ -22,10 +22,12 @@ résumé en tête : total des prix connus en grand, date d'estimation, deux tuil
 prix · exemplaires exclus du total et nombre de cartes sans prix), puis les avertissements.
 Sous le résumé, une barre reste fixe pendant le défilement : filtre « Toutes / Avec prix / Sans
 prix » (nombre de lignes de chacun) et tri « Valeur » (sous-total décroissant, lignes sans prix à la
-fin, jamais classées comme zéro) ou « Nom ». Chaque possession tient sur une ligne de deux rangées
-(nom; finition, extension · numéro, ×quantité; sous-total à droite, ou « Prix inconnu » /
-« Source indisponible »). Toucher la ligne déplie le prix unitaire, le sous-total, la source et la
-date de référence, ou la raison d'exclusion du total. Filtre et tri sont locaux à l'écran : la route
+fin, jamais classées comme zéro) ou « Nom ». Chaque possession tient sur une seule rangée qui ne
+passe jamais à la ligne : icône de finition, nom · extension · numéro, ×quantité, puis sous-total à
+droite (ou « Prix inconnu » / « Source indisponible »). La place va d'abord au montant puis à la
+quantité; seul le nom cède avec « … » (un montant plus large que la rangée finit lui aussi par « … »,
+jamais coupé sans signe). Toucher la ligne déplie le nom complet, le prix unitaire, le sous-total, la
+source et la date de référence, ou la raison d'exclusion du total. Filtre et tri sont locaux à l'écran : la route
 et le corps de la réponse ne changent pas.
 Le total est celui des **seuls exemplaires avec prix**, quantités incluses; le nombre de cartes
 distinctes ayant au moins une finition sans prix et le nombre d'exemplaires exclus sont affichés.

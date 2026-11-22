@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.valuation.CollectionValuation
@@ -134,5 +136,41 @@ class ValuationLineFitTest {
         compose.onNodeWithTag(ValuationTags.row("p1")).performClick()
         compose.onNodeWithTag(ValuationTags.row("p1"))
             .assertTextContains("296,15 CAD", substring = true)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w411dp-h891dp") // A standard phone.
+    fun manyCards_holdOnScreen_inCompactLines() {
+        val many = (1..30).map {
+            known.copy(id = "p$it", cardId = "c$it", name = "Carte $it")
+        }
+        compose.setContent {
+            PokeLedgerTheme {
+                ValuationScreen(
+                    ValuationUiState(CollectionValuation("CAD", at, null, many), isLoading = false),
+                    onBack = {},
+                    onRefresh = {}
+                )
+            }
+        }
+        // The summary, the controls and the first lines are seen without scrolling.
+        compose.onNodeWithTag(ValuationTags.TOTAL).assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.ALL)).assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.row("p1")).assertIsDisplayed()
+        // One line is a single row of text, not a panel: about fifteen lines per screen once scrolled.
+        val height = compose.onNodeWithTag(ValuationTags.row("p1")).fetchSemanticsNode()
+            .boundsInRoot.height
+        val maxHeight = with(compose.density) { MAX_LINE_HEIGHT.dp.toPx() }
+        assertTrue("line height $height px > $maxHeight px", height <= maxHeight)
+        // The controls stay on screen while the list scrolls down to the last line.
+        compose.onNodeWithTag(
+            ValuationTags.LIST
+        ).performScrollToNode(hasTestTag(ValuationTags.row("p30")))
+        compose.onNodeWithTag(ValuationTags.row("p30")).assertIsDisplayed()
+        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.ALL)).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val MAX_LINE_HEIGHT = 56 // The former panel took about 230 dp.
     }
 }

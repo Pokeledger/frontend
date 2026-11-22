@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.common.RequestFailure
@@ -22,7 +21,6 @@ import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import java.math.BigDecimal
 import java.time.Instant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,30 +114,6 @@ class ValuationScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "fr-w411dp-h891dp") // A standard phone.
-    fun manyCards_holdOnScreen_inCompactLines() {
-        val many = (1..30).map {
-            known.copy(id = "p$it", cardId = "c$it", name = "Carte $it")
-        }
-        show(ValuationUiState(snapshot.copy(items = many), isLoading = false))
-        // The summary, the controls and the first lines are seen without scrolling.
-        compose.onNodeWithTag(ValuationTags.TOTAL).assertIsDisplayed()
-        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.ALL)).assertIsDisplayed()
-        compose.onNodeWithTag(ValuationTags.row("p1")).assertIsDisplayed()
-        // One line is a single row of text, not a panel: about fifteen lines per screen once scrolled.
-        val height = compose.onNodeWithTag(ValuationTags.row("p1")).fetchSemanticsNode()
-            .boundsInRoot.height
-        val maxHeight = with(compose.density) { MAX_LINE_HEIGHT.dp.toPx() }
-        assertTrue("line height $height px > $maxHeight px", height <= maxHeight)
-        // The controls stay on screen while the list scrolls down to the last line.
-        compose.onNodeWithTag(
-            ValuationTags.LIST
-        ).performScrollToNode(hasTestTag(ValuationTags.row("p30")))
-        compose.onNodeWithTag(ValuationTags.row("p30")).assertIsDisplayed()
-        compose.onNodeWithTag(ValuationTags.filter(ValuationFilter.ALL)).assertIsDisplayed()
-    }
-
-    @Test
     @Config(qualifiers = "fr-w411dp-h891dp", fontScale = 2f)
     fun aLargeFont_keepsTheTotalAndTheLinesReadable() {
         show(ValuationUiState(snapshot, isLoading = false))
@@ -196,9 +170,5 @@ class ValuationScreenTest {
             .assertTextContains("Vaporeon", substring = true)
             .assertTextContains("Source indisponible")
         compose.onNodeWithTag(ValuationTags.EMPTY).assertDoesNotExist()
-    }
-
-    private companion object {
-        const val MAX_LINE_HEIGHT = 56 // The former panel took about 230 dp.
     }
 }
