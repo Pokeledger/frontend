@@ -222,6 +222,12 @@ En-tête : `Authorization: Bearer <token>`. Corps : `{ "password": "<mot de pass
 
 Attention : les deux `401` se distinguent par `code`. Seul `UNAUTHORIZED` veut dire « session perdue ».
 
+**Adaptation Android requise** : `SessionLostInterceptor` traite aujourd'hui tout `401` avec token (hors
+`/auth/login`) comme une session perdue, sans lire `code`. Tel quel, un mauvais mot de passe sur `DELETE /auth/account`
+déconnecterait l'utilisateur. Avant de brancher la route : exclure `/auth/account` de l'intercepteur comme
+`/auth/login` (l'écran lit lui-même `code` : `INVALID_CREDENTIALS` → erreur sur le champ, `UNAUTHORIZED` → session
+perdue), ou faire lire `code` à l'intercepteur et ne déconnecter que sur `UNAUTHORIZED`.
+
 ### Appeler Core
 
 Même en-tête : `Authorization: Bearer <token>`. Core répond `401 UNAUTHORIZED` si la session n'est plus
@@ -401,4 +407,5 @@ Section propre au frontend : ce que l'application Android fait déjà de ce cont
 | Écart avec les extraits de ce contrat | `refresh` et `logout` reçoivent le token en paramètre (`@Header("Authorization")`) au lieu de le prendre à l'intercepteur : un renouvellement ou une déconnexion qui se termine après une nouvelle connexion ne touche ainsi jamais la nouvelle session. Sur le réseau, la requête est identique |
 | Après l'inscription (point 3) | Pas de token à l'inscription : « Continuer » ouvre l'écran de connexion avec le courriel prérempli |
 | Session perdue | Écran de connexion avec le message « Votre session a expiré ou n'est plus valide. Connectez-vous de nouveau pour continuer. » |
+| `DELETE /auth/account` (P2A26E1-199) | **Pas encore branché** (contrat ci-dessus, décision de la PO à confirmer). À faire en même temps : exclure `/auth/account` de `SessionLostInterceptor` (ou lui faire lire `code`), sinon un mauvais mot de passe déconnecte. Sur `204` : effacer le token et ouvrir l'écran de connexion |
 | Récupération du mot de passe | Le lien « Mot de passe oublié? » mène à un écran provisoire; la récupération elle-même est dans P2A26E1-130 |
