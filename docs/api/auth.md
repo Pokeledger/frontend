@@ -201,6 +201,27 @@ En-tête : `Authorization: Bearer <token>`.
 | --- | --- | --- |
 | `401` | `UNAUTHORIZED` | l'en-tête `Authorization` est absent ou malformé |
 
+### `DELETE /auth/account` (P2A26E1-199)
+
+Supprime le compte connecté, **tout de suite et sans retour** : compte, **toutes** ses sessions (tous les appareils)
+et, dans la minute qui suit côté Core, toutes ses données (profil, possessions et photos, classeurs, objectifs,
+historique, amis, offres et propositions d'échange, cartes locales). Le courriel et le pseudo redeviennent libres.
+Proposition publiée dans le ticket, à confirmer par la PO.
+
+En-tête : `Authorization: Bearer <token>`. Corps : `{ "password": "<mot de passe actuel>" }` (Retrofit :
+`@HTTP(method = "DELETE", path = "auth/account", hasBody = true)`).
+
+`204 No Content` : effacer la session locale et revenir à l'écran de connexion.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | `password` absent ou vide (`errors` : `password` `REQUIRED`) |
+| `401` | `INVALID_CREDENTIALS` | mauvais mot de passe : **rien n'est supprimé**, la session reste valide ; afficher l'erreur sur le champ |
+| `401` | `UNAUTHORIZED` | session absente, expirée, ou compte déjà supprimé (requête rejouée) : retour à la connexion |
+| `429` | `TOO_MANY_REQUESTS` | même limite que la connexion |
+
+Attention : les deux `401` se distinguent par `code`. Seul `UNAUTHORIZED` veut dire « session perdue ».
+
 ### Appeler Core
 
 Même en-tête : `Authorization: Bearer <token>`. Core répond `401 UNAUTHORIZED` si la session n'est plus
