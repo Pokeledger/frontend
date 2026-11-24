@@ -413,6 +413,9 @@ change.
 - Core origin/main expose actuellement `set.total` (secrètes comprises) comme `printedTotal`
   (`src/cards/card-view.ts`). L'adaptation Android retire ce dénominateur non fiable des cartes réelles,
   y compris dans les possessions; elle garde le numéro et ne fabrique aucune taille imprimée.
+  Core `develop` (P2A26E1-192) renvoie désormais `printedTotal: null` partout et ajoute `total` à `GET /sets`
+  (total fournisseur, secrètes comprises, jamais affiché comme total imprimé); l'adaptation reste jusqu'à un vrai
+  total imprimé. Détail dans `docs/integration/backend-integration.md` (« Numéros imprimés et scan »).
   Le backend doit conserver séparément le total du catalogue et le total imprimé fourni par la source.
   Les DTO des mocks gardent leurs vrais dénominateurs imprimés.
 
