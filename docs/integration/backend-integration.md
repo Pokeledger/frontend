@@ -47,7 +47,10 @@ Chaque point demande une modification backend; les adaptations Android correspon
    Android relit la révision (lecture v2) juste avant d’écrire : la fenêtre de perte de mise à jour est réduite, pas fermée.
    Lier deux fois la même possession est accepté sans changement par Core; le contrat refuse (`ALREADY_IN_BINDER`) et
    Android le fait à partir de la même relecture. Le détail v2 envoie toujours `cover: false` dans ses possessions.
-2. **`printedTotal`** (cartes et `GET /sets`) vaut encore `catalog.sets.total`, secrètes comprises : toujours masqué.
+2. **`printedTotal`** (cartes et `GET /sets`) : depuis P2A26E1-192 (Core PR #69, `develop`), Core renvoie toujours
+   `null`, faute de source fiable pour le total imprimé hors secrètes. `GET /sets` ajoute `total`, le total général
+   du fournisseur (secrètes comprises), que l'application n'affiche pas. Le dénominateur reste donc absent; il reste
+   à stocker et renvoyer un vrai total imprimé (voir « Numéros imprimés et scan »).
 3. **Numéro de collection** comparé tel que stocké : « 1 » ne trouve pas « 001 ». Android demande seulement la forme
    tapée et la forme sans zéros initiaux. Une normalisation côté Core est attendue.
 4. **`photoUrl`** est une URL absolue construite avec `CORE_PUBLIC_URL` (défaut de l’infra :
@@ -492,6 +495,20 @@ la stocker et la retourner dans `printedTotal`; ne pas remplacer `total`, néces
 et à la pagination. Android masque temporairement ce dénominateur dans l'adaptation Core, sans table
 locale de valeurs inventées. Le numéro de collection reste visible. Le matcher compare le dénominateur
 seulement quand il est fiable; avec Core actuel il classe nom + numéro avant le nom seul.
+
+Mise à jour du 24 novembre 2026 (P2A26E1-192, Core PR #69 fusionnée dans `develop`) : Core ne renvoie plus
+`catalog.sets.total` comme `printedTotal`. Le champ vaut `null` sur toutes les cartes (catalogue, correspondances
+du scan, possessions, classeurs, objectifs) et sur `GET /sets`. `GET /sets` ajoute `total` (total général du
+fournisseur, secrètes comprises), par exemple `{"id":"sv1","total":258,"printedTotal":null}`. Côté Android :
+
+- aucun changement de comportement : le dénominateur était déjà masqué, et `null` donne le même affichage
+  (numéro seul, sans `/total`);
+- `total` est ignoré (`ignoreUnknownKeys`) : `CardSetDto` ne le lit pas et ne doit pas l'afficher comme total imprimé;
+- l'adaptation qui force `printedTotal = null` (`CoreV1PrintedTotal.kt`, `CoreV1CatalogApi.kt`, `trustPrintedTotal` dans `CatalogMappers.kt`) devient redondante
+  avec ce Core, mais reste utile tant qu'un Core antérieur (`main`, v0.2.0) peut encore être joint. À retirer quand
+  Core renverra un vrai total imprimé, pas avant;
+- demande backend inchangée : stocker un total imprimé hors secrètes depuis une source vérifiée et le renvoyer
+  dans `printedTotal`.
 
 Le scan n'extrait plus le Pokédex : nom partiel et/ou numéro XX/XX suffisent. Les requêtes Core ciblent
 les mots lisibles et le numéro avant `/`, avec pagination complète des seuls candidats et cache de

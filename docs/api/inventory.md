@@ -93,7 +93,7 @@ route actuelle de Core, à valider :
 | Champ | Règles |
 | --- | --- |
 | `id` | Identifiant opaque du fournisseur, comme `catalog.cards.id` (`sv3pt5-133`). L'application n'en déduit rien |
-| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi |
+| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi. `printedTotal` peut être `null` : l'application affiche alors le numéro seul. Core (`develop`, P2A26E1-192) le renvoie toujours `null` faute de source fiable hors secrètes |
 | `setId`, `setName` | Extension officielle; `null` pour une carte locale (jamais dans un set officiel) |
 | `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
@@ -120,6 +120,10 @@ Toutes les extensions, sans pagination (environ 200), pour les filtres Extension
 ```json
 { "items": [{ "id": "sv3pt5", "name": "151", "printedTotal": 165, "supported": true }] }
 ```
+
+Core (`develop`, P2A26E1-192) répond aujourd'hui `{ "id", "name", "printedTotal": null, "total", "releaseDate",
+"supported" }`. `total` est le total général du fournisseur, cartes secrètes comprises : l'application ne le lit
+pas et ne l'affiche jamais comme taille imprimée. `printedTotal` reste `null` tant que Core n'a pas de source fiable.
 
 `supported: false` : extension affichée mais non prise en charge (RM-CAT-09). Une liste incomplète ne doit
 jamais être présentée comme complète : en cas de panne, l'application affiche « Réessayer ».
