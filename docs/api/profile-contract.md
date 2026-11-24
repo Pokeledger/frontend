@@ -66,8 +66,9 @@ Les profils sont gardés dans l'état social partagé du serveur simulé (`MockS
 
 ## Préférences d'affichage du compte (P2A26E1-200)
 
-Livré côté Core (PR P2A26E1-200) ; proposition publiée dans le ticket, à confirmer par la PO. Android garde
-aujourd'hui ces réglages en local seulement (`PreferencesThemeStore`, `AppLanguage`) : le branchement reste à faire.
+Implémenté dans Core (`develop`, PR #71 de `pokeledger-core-api`) ; branchement Android en attente de la
+validation de la PO (proposition publiée dans le ticket). Android garde aujourd'hui ces réglages en local seulement
+(`PreferencesThemeStore`, `AppLanguage`).
 
 ```typescript
 type Preferences = {
@@ -82,7 +83,10 @@ type Preferences = {
 | `GET` | `/profiles/me/preferences` | — | `200 Preferences` ; défauts `eevee`, `system`, `system` si rien n'est enregistré |
 | `PATCH` | `/profiles/me/preferences` | `Partial<Preferences>` | `200 Preferences` ; seuls les champs envoyés changent |
 
-Erreurs : `400 VALIDATION_FAILED` (`UNKNOWN_FIELD` ou `INVALID_VALUE` par champ), `401`. Pas de `revision` : le
+Un `PATCH {}` ne change rien et renvoie `200` avec les valeurs actuelles.
+
+Erreurs : `400 VALIDATION_FAILED` (`UNKNOWN_FIELD` ou `INVALID_VALUE` par champ ; corps qui n'est pas un objet
+JSON : `INVALID_VALUE` sur le champ `body`), `401`. Pas de `revision` : le
 dernier écrit gagne (réglage d'affichage). Un client qui n'appelle pas ces routes n'est pas touché.
 
 Priorité proposée : à la connexion, Android lit `GET` et applique la valeur du compte (elle remplace le local) ;
