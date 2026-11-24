@@ -206,7 +206,12 @@ En-tête : `Authorization: Bearer <token>`.
 Supprime le compte connecté, **tout de suite et sans retour** : compte, **toutes** ses sessions (tous les appareils)
 et, dans la minute qui suit côté Core, toutes ses données (profil, possessions et photos, classeurs, objectifs,
 historique, amis, offres et propositions d'échange, cartes locales). Le courriel et le pseudo redeviennent libres.
-Proposition publiée dans le ticket, à confirmer par la PO.
+Implémenté dans Auth (`develop`, PR #18 de `pokeledger-auth`) et Core (purge, `develop`, PR #71 de
+`pokeledger-core-api`) ; proposition publiée dans le ticket, à confirmer par la PO.
+
+Effet sur les **autres** utilisateurs : la purge supprime toutes les propositions d'échange où le compte participe,
+**même acceptées**, donc aussi chez l'autre participant ; ses amitiés et demandes d'ami disparaissent des listes des
+autres. Point signalé à la PO par Core.
 
 En-tête : `Authorization: Bearer <token>`. Corps : `{ "password": "<mot de passe actuel>" }` (Retrofit :
 `@HTTP(method = "DELETE", path = "auth/account", hasBody = true)`).
@@ -221,6 +226,10 @@ En-tête : `Authorization: Bearer <token>`. Corps : `{ "password": "<mot de pass
 | `429` | `TOO_MANY_REQUESTS` | même limite que la connexion |
 
 Attention : les deux `401` se distinguent par `code`. Seul `UNAUTHORIZED` veut dire « session perdue ».
+
+Ordre des contrôles d'Auth : forme de l'en-tête (`401 UNAUTHORIZED`), puis corps (`400`), puis session et mot de
+passe (`401`). Un token bien formé mais expiré, envoyé sans mot de passe, reçoit donc `400` et non `401`. Le
+futur écran devrait refuser un champ vide avant l'envoi pour ne jamais tomber dans ce cas.
 
 **Adaptation Android requise** : `SessionLostInterceptor` traite aujourd'hui tout `401` avec token (hors
 `/auth/login`) comme une session perdue, sans lire `code`. Tel quel, un mauvais mot de passe sur `DELETE /auth/account`
