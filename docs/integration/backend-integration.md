@@ -75,6 +75,121 @@ Chaque point demande une modification backend; les adaptations Android correspon
     `catalog.card_prices`; seule une synchro les écrit. Le CHANGELOG annonce une écriture « par la synchro et par
     `verify` ».
 
+### Revalidation sur le Galaxy — 25 novembre 2026 (P2A26E1-185, P2A26E1-186)
+
+Revalidation des correctifs des 19 et 20 novembre, dont plusieurs n'avaient été vérifiés qu'en JVM.
+La validation n'a d'abord demandé aucun changement de code. Les écarts qu'elle a relevés sont corrigés plus bas,
+dans « Corrections du 25 novembre ».
+
+**Versions vérifiées.** APK debug **0.3.0** (`versionCode 3`), commit `e0e6478` (fusion de `codex/release-0.3.0`),
+construit avec `-Ppokeledger.authBaseUrl=http://localhost:13001/` et `-Ppokeledger.coreBaseUrl=http://localhost:13000/`.
+Backend : pile isolée `pokeledger-frontend-v020`, construite sur **`v0.2.0-preview`** (dernier tag d'Auth, de Core et
+de catalog-sync au 25 novembre), jointe par `adb reverse`. Téléphone : Galaxy S25 Ultra (SM-S938W, Android 17).
+Compte : le compte de test existant, plus un compte de test neuf créé pour la pagination des offres.
+
+**Suites.** `testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true` :
+**1 420 tests, 0 échec, 0 erreur, 2 ignorés** (les tests HTTP réels sans URL); ktlint, detekt, Android Lint et
+Kover réussis (`BUILD SUCCESSFUL`).
+
+**Méthode.** Pour provoquer des pannes, des réponses lentes ou une page incohérente sans toucher au backend, le
+téléphone passait par un proxy local de test placé devant Core (`adb reverse tcp:13000 tcp:13100`). Une seule
+vérification (statistiques) a utilisé une pause du conteneur Core. Les écritures ont été contrôlées par requêtes SQL
+en lecture sur la base de la pile.
+
+| Critère | Langue | Résultat |
+| --- | --- | --- |
+| Objectif existant : secrètes du set ajoutées, à part du % principal | EN, FR | ✅ « delta reign » : 0 %, base 0/104, secrètes 0/37 dans leur propre rangée. À l'enregistrement, les 37 secrètes sont persistées (141 cibles en base, 104 avant). |
+| Cibles explicites conservées | EN | ✅ Heracross passé à quantité 2 et priorité Haute : relu `me6-1:2:high` après l'enregistrement, sans être écrasé par la projection. |
+| Secrète d'un autre set retirable, secrète du set protégée | EN | ✅ Pikachu `bw1-115` (Rare Secret) : « Remove » présent avant et après persistance, puis retrait enregistré (secrètes 38 → 37). Une secrète du set (Zinnia's Trust) n'a pas de « Remove ». |
+| Nouvel objectif | FR | ✅ Classic Collection (`me55c`) : le `POST /goals` envoie 30 cibles, dont les 3 secrètes; affichage 0/27 et secrètes 0/3. |
+| Reprise d'un détail en erreur | EN | ✅ `GET /goals/4` en 503 : les anciennes cartes restent affichées, avec un avertissement et « Try again ». La reprise relit seulement `GET /goals/4`, sans relire la liste. |
+| Pagination incohérente rejetée | EN | ✅ Une carte en double dans la page 1 des secrètes : la lecture s'arrête et l'erreur s'affiche, sans progression inventée. |
+| Statistiques après erreur | EN | ✅ Les anciens totaux disparaissent au changement de filtre. L'erreur s'affiche avec « Try again »; la reprise garde le filtre « Common ». Changer d'onglet ferme Statistiques. |
+| Classeurs : écritures, placement, confirmation de sortie | FR, EN | ✅ Ajouts et retraits confirmés en base, `PUT /binders/13/order` 200. La barre du bas demande une confirmation : « Continuer » garde le placement, « Discard » laisse l'ordre en base inchangé. |
+| Réponses tardives entre classeurs | FR | ✅ Pendant un retrait ralenti de 6 s, la boîte « Retrait… » reste modale et bloque le retour. L'autre classeur ouvert ensuite ne reçoit ni message ni contenu étranger. |
+| Brouillon d'offre conservé | FR | ✅ Mewtwo ajouté à la proposition, puis « Voir le profil » et retour : le brouillon est intact. |
+| Pagination et reprise des offres | FR, EN | ✅ 25 offres (23 créées pour le test) : « Voir la suite » / « Show more » vers la page 2 en 503, puis « Réessayer » / « Try again » relit **page=2**. |
+| Recherche de possession (nouvelle offre) | FR | ✅ Avec des réponses ralenties, passer de « Abra » à « Bulb » vide aussitôt les résultats; seuls ceux de « Bulb » s'affichent. |
+| Formulaire de publication sur écran court | FR | ✅ `wm size 1080x1150` : « Publier l'offre » est atteignable en défilant. |
+| Reprise du tri du catalogue (écran court) | FR | ✅ `GET /sets?sort=release_date_desc` en 503 : les extensions A → Z restent affichées avec l'erreur. « Réessayer » relit avec le tri choisi. |
+| Photo et orientations EXIF | FR | ✅ JPEG de test en orientation 2 (miroir) et 5 (transposée) choisis dans la galerie : le recadrage et la photo enregistrée sont à l'endroit. |
+| Callback OCR tardif | FR | ✅ Lecture lancée puis écran quitté aussitôt : au retour, aucun résultat ni message, et aucun appel `match`. Témoin sans interruption : « Aucun texte lisible… ». |
+| Boutons et libellés | FR, EN | ✅ « Voir le profil » / « View profile » et « Ajouter en ami » / « Add as friend » sur une même ligne; « See my goals » centré sur toute la largeur. Les libellés tiennent sur une ligne. |
+
+**Écarts relevés pendant la validation** (non bloquants, aucun ne touche le backend). Les quatre premiers sont
+corrigés plus bas :
+
+1. **Objectifs :** quitter l'éditeur avec la flèche Retour abandonne les changements sans confirmation. La
+   confirmation existe seulement pour le placement d'un classeur.
+2. **Objectifs :** une carte de **base** d'un objectif d'extension propose « Remove ». Un toucher dans la zone de
+   l'ancien bouton, après la fermeture du clavier, a retiré Heracross sans confirmation (non enregistré).
+3. **Libellés FR :**
+   - Il manque l'espace avant « ? » dans « Abandonner le placement? » et « Retirer du classeur? ».
+   - La forme varie entre « manque 105 » (base) et « 37 exemplaires manquants » (secrètes).
+4. **Recherche de possession :** une requête part à chaque touche, sans délai d'attente. Les réponses périmées sont
+   bien écartées.
+5. **Statistiques :** quand Core ne répond pas du tout (conteneur en pause), l'erreur n'apparaît qu'au délai d'appel,
+   environ 60 s. Une erreur HTTP s'affiche tout de suite. **Non modifié** : les délais d'OkHttp
+   (`NetworkModule`, 15 s de connexion, 45 s de lecture, 60 s par appel) valent pour toute l'app, y compris l'envoi
+   de photos et l'import. Les raccourcir pour cet écran toucherait ces envois.
+
+**Corrections du 25 novembre (Android seulement).**
+
+1. **Sortie de l'éditeur d'objectif :** avec des changements non enregistrés, « ‹ » ou le retour système demande
+   « Abandonner les modifications ? » (« Discard your changes? »). « Continuer » garde le formulaire; « Abandonner »
+   le ferme sans enregistrer. Sans changement, la sortie reste immédiate. Une suppression refusée ou un doublon
+   refusé ne comptent pas comme des changements. Code : `GoalEditorViewModel.requestClose`, `GoalEditorScreen`.
+2. **Cartes de base d'un objectif d'extension :** décision de la PO du 25 novembre, elles ne peuvent pas être
+   retirées. Désormais, **toute carte de l'extension de l'objectif**, de base ou secrète, n'a pas de bouton de
+   retrait, et le ViewModel refuse aussi son retrait (`GoalEditorUiState.isLocked`). Les cartes d'autres
+   extensions restent retirables, y compris les secrètes.
+3. **Libellés FR :**
+   - une espace précède désormais « ? » dans les onze titres et questions qui l'oubliaient, comme le reste de l'app;
+   - les secrètes suivent la forme de la base : « Cartes secrètes : 0 sur 37 · manque 37 » (EN : « · 37 missing »).
+4. **Recherche de possession :** les résultats précédents s'effacent toujours à la première touche, mais la requête
+   n'est envoyée qu'après une pause de 300 ms, la même que les autres recherches de l'app
+   (`NewOfferViewModel`, `SEARCH_DEBOUNCE_MILLIS`).
+
+Validation des corrections :
+- **Suite complète** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 428 tests, 0 échec, 2 ignorés**; ktlint, detekt, Android Lint et Kover réussis. Rejouée sur la branche de
+  la PR, basée sur `develop` (`fc2b6d9`) : **1 440 tests, 0 échec, 2 ignorés**, mêmes analyses réussies.
+- **Nouveaux tests :**
+  - sortie avec ou sans changements, puis « Continuer » et « Abandonner » (ViewModel et écran);
+  - cartes de base verrouillées, alors que les cartes d'une autre extension restent retirables (ViewModel et écran);
+  - une seule requête pour une saisie rapide de possession.
+- **Tests ajustés aux nouveaux libellés :** titres de dialogue avec « ? », et forme des secrètes.
+
+APK reconstruit et réinstallé sur le Galaxy, vérifié en français :
+- les progressions affichent « manque 37 » et « manque 3 »;
+- Heracross n'a plus « Retirer »;
+- une modification puis « ‹ » ouvre la question; « Continuer » reste dans le formulaire;
+- un retour système redemande, puis « Abandonner » ferme : la base garde `2 | high`;
+- sans modification, la sortie est immédiate;
+- le titre du classeur affiche « Retirer du classeur ? »;
+- la recherche « Bulb » trouve Bulbasaur.
+
+Preuves : `fixes-full.log`, `fixes-targeted.log`, `fixes-install.log` et les captures `f01` à `f04`.
+
+**Non vérifié :**
+- Lecture OCR d'une vraie carte, et photo EXIF prise par la caméra plutôt que par la galerie.
+- Pagination des amis, des demandes et de la recherche par pseudo : la base ne compte que 17 profils, et Auth limite
+  les inscriptions à 10 par heure. Ces cas sont couverts par les tests JVM.
+- Un backend plus récent que `v0.2.0-preview` : aucun tag n'existe.
+
+**Données de test laissées dans la pile isolée :**
+- Compte `qa_reval_a9b572` et ses 23 offres.
+- Objectif « QA reval classic » et classeur « QA reval B ».
+- Pour le compte de test existant :
+  - Abra et Bulbasaur dans « eevee »;
+  - photo de test sur Abra;
+  - Heracross à quantité 2 et priorité Haute dans « delta reign ».
+
+**Preuves** (non versionnées) dans `build/integration-evidence/2026-11-25/` :
+- `full-suite.log`, `assemble.log` et `install.log`;
+- 42 captures dans `captures/`, préfixées par domaine et par langue. Elles ne montrent que des comptes de test;
+- dans `outils/`, le proxy de pannes, le script d'amorçage des offres et le pilote ADB.
+
 ### Parcours sur téléphone — 19 novembre 2026
 
 Corrections de la revue statique du 20 novembre : les réponses de sauvegarde/retrait d'un classeur sont ignorées

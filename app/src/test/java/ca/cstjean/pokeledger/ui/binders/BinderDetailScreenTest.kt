@@ -255,7 +255,7 @@ class BinderDetailScreenTest {
         )
 
         composeRule.onNodeWithTag(BinderDetailTags.REMOVE_DIALOG).assertIsDisplayed()
-        composeRule.onNodeWithText("Retirer du classeur?").assertIsDisplayed()
+        composeRule.onNodeWithText("Retirer du classeur ?").assertIsDisplayed()
         composeRule.onNodeWithText(
             "« Eevee » sera retirée du classeur « Famille Évoli ». Elle reste dans votre inventaire."
         ).assertIsDisplayed()
@@ -285,7 +285,7 @@ class BinderDetailScreenTest {
         )
 
         composeRule.onNodeWithTag(BinderDetailTags.DISCARD_DIALOG).assertIsDisplayed()
-        composeRule.onNodeWithText("Abandonner le placement?").assertIsDisplayed()
+        composeRule.onNodeWithText("Abandonner le placement ?").assertIsDisplayed()
         composeRule.onNodeWithTag(BinderDetailTags.DISCARD_CONFIRM).performClick()
         composeRule.onNodeWithTag(BinderDetailTags.DISCARD_KEEP).performClick()
 

@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -51,6 +52,33 @@ class TradesPaginationTest {
             assertEquals("Pikachu", inventory.filters.last().text)
             assertEquals(listOf(next), viewModel.state.value.possessions)
             assertEquals(null, viewModel.state.value.requestedPage)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun typingQuickly_asksTheServerOnceTheTypingPauses() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val inventory = FakeInventoryRepository()
+            val old = Possession("old", card(), Finish.HOLO, 3)
+            inventory.listResult = InventoryResult.Success(PagedResult(listOf(old), 1, 1))
+            val viewModel = NewOfferViewModel(inventory, TradeFakes())
+            viewModel.open()
+            advanceUntilIdle()
+
+            listOf("B", "Bu", "Bul", "Bulb").forEach {
+                viewModel.changeQuery(it)
+                advanceTimeBy(100)
+            }
+            // The old results are gone at once, before any answer.
+            assertTrue(viewModel.state.value.possessions.isEmpty())
+            assertEquals(listOf(1), inventory.listCalls)
+            advanceUntilIdle()
+
+            assertEquals(listOf(1, 1), inventory.listCalls)
+            assertEquals("Bulb", inventory.filters.last().text)
         } finally {
             Dispatchers.resetMain()
         }

@@ -226,7 +226,7 @@ class BindersScreenTest {
         )
 
         composeRule.onNodeWithTag(BindersTags.DELETE_DIALOG).assertIsDisplayed()
-        composeRule.onNodeWithText("Supprimer ce classeur?").assertIsDisplayed()
+        composeRule.onNodeWithText("Supprimer ce classeur ?").assertIsDisplayed()
         composeRule.onNodeWithText(
             "« Famille Évoli » sera supprimé. Vos cartes restent dans votre inventaire : " +
                 "seule l'organisation du classeur disparaît."

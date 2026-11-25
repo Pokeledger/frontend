@@ -139,7 +139,7 @@ internal fun LazyListScope.targetsSection(
                 open = folding.isOpen(item.target),
                 onToggle = { folding.onToggle(item.target.card.id) },
                 focus = focusFor(item.target.card.id),
-                removable = !state.isAutomaticSecret(item.target)
+                removable = !state.isLocked(item.target)
             )
         }
     }

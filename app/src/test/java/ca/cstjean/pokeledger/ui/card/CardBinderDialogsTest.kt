@@ -295,9 +295,9 @@ class CardBinderDialogsTest {
             )
         )
 
-        composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
+        composeRule.onNodeWithText("Retirer cette possession ?").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Retirer les 2 exemplaires de Eevee (Holo) de votre inventaire? " +
+            "Retirer les 2 exemplaires de Eevee (Holo) de votre inventaire ? " +
                 "Pour en conserver une partie, annulez et modifiez la quantité."
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Elle sera aussi retirée de 1 classeur : « Famille Évoli ».")

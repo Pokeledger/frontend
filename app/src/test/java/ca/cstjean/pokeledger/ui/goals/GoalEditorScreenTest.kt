@@ -91,6 +91,22 @@ class GoalEditorScreenTest {
     }
 
     @Test
+    fun aBaseCardOfTheChosenExtensionHasNoRemovalButton() {
+        step = GoalEditorStep.CARDS
+        val base = eevee.copy(setId = "151")
+        val other = pikachu.copy(setId = "other")
+        show(
+            form(listOf(EditorTarget(base), EditorTarget(other))) {
+                copy(kind = GoalKind.SET, setId = "151")
+            }
+        )
+        composeRule.onNodeWithTag(GoalEditorTags.fold(base.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(base.id)).assertDoesNotExist()
+        composeRule.onNodeWithTag(GoalEditorTags.fold(other.id)).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.remove(other.id)).assertIsDisplayed()
+    }
+
+    @Test
     fun aNewGoal_hasItsTitleAndTheThreeKinds() {
         show(form())
 
@@ -107,6 +123,24 @@ class GoalEditorScreenTest {
         show(GoalEditorUiState(goalId = "g1", isLoading = true))
         composeRule.onNodeWithTag(GoalEditorTags.LOADING).assertIsDisplayed()
         composeRule.onNodeWithText("Modifier l'objectif").assertIsDisplayed()
+    }
+
+    @Test
+    fun leavingWithChanges_asksToKeepOrDiscard() {
+        var kept = 0
+        var discarded = 0
+        show(
+            form { copy(goalId = "g1", name = "Compléter", hasChanges = true, askLeave = true) },
+            GoalEditorActions(onKeepEditing = { kept++ }, onDiscard = { discarded++ })
+        )
+
+        composeRule.onNodeWithTag(GoalEditorTags.LEAVE_DIALOG).assertIsDisplayed()
+        composeRule.onNodeWithText("Abandonner les modifications ?").assertIsDisplayed()
+        composeRule.onNodeWithTag(GoalEditorTags.LEAVE_KEEP).performClick()
+        composeRule.onNodeWithTag(GoalEditorTags.LEAVE_DISCARD).performClick()
+
+        assertEquals(1, kept)
+        assertEquals(1, discarded)
     }
 
     @Test
