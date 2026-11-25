@@ -1,6 +1,60 @@
-# Intégration Android — backend v0.2.0-preview
+# Intégration Android — backend v0.3.0
 
-## Intégration v0.2.0-preview — 19 novembre 2026
+## Intégration v0.3.0 — 25 novembre 2026
+
+Branche `claude/sync-releases-features-522157`, basée sur `develop` (`e9070d6`). Les services sont pris aux
+releases du 25 novembre : Auth, Core, catalog-sync et infra au tag **`v0.3.0`**, admin au tag `v0.3.1` (hors
+périmètre de l'app). En debug, tous les interrupteurs `pokeledger.mock.*` restent à `false`. Les mocks ne servent
+plus qu'aux tests (`-Ppokeledger.testMocks=true`) et suivent les mêmes contrats.
+
+| Écart v0.2.0 (liste plus bas) | Corrigé par | Changement Android |
+| --- | --- | --- |
+| 1. Écritures de classeurs sans `expectedRevision`, réponses v0.1.0 | Core P2A26E1-187 | `CoreV1BindersApi` envoie la révision à `PUT /binders/{id}`, `POST /binders/{id}/items` (corps) et `DELETE /binders/{id}/items/{itemId}?expectedRevision=`, avec l'en-tête v2. Les relectures avant écriture sont supprimées : Core compare la révision dans la transaction. `addItem`/`removeItem` renvoient le détail du classeur. Lier la même possession deux fois : Core renvoie le classeur inchangé, Android en fait `409 ALREADY_IN_BINDER` sans autre requête |
+| 1. (suite) `cover: false` dans le détail v2 | Core P2A26E1-189 | Aucun (la valeur est lue) |
+| 9. `GET /binders?cardId=` incomplet | Core P2A26E1-188 | Une seule lecture, plus de fusion |
+| 10. Tri Lignée (boucle Évoli) | Core P2A26E1-190 | Aucun (tri serveur) |
+| 5. SMTP absent de l'infra | Infra P2A26E1-194 | Aucun; l'envoi réel exige des identifiants SMTP dans `.env` |
+| 7. Dix extensions refusées (`incomplete_set`) | catalog-sync P2A26E1-197 | Aucun; demande une nouvelle synchro complète |
+| 8. Sans route : échange terminé | Core P2A26E1-198 | Bouton « Échange terminé » sur une proposition acceptée (`ProposalAction.COMPLETE`) |
+| 8. Sans route : suppression de compte | Auth + Core P2A26E1-199 | Plus › « Supprimer mon compte » (mot de passe), `/auth/account` exclu de `SessionLostInterceptor` |
+| 8. Sans route : préférences thème/langue | Core P2A26E1-200 | `GET` à la connexion, `PATCH` à chaque choix (`AccountPreferencesViewModel`) |
+| 8. Marqueur `scanned` non envoyé | Core P2A26E1-201 | `scanned: true` quand l'ajout confirme le candidat choisi au scan |
+| 3. Numéro de collection comparé tel que stocké | Core P2A26E1-191 (absent du CHANGELOG) | Un seul `GET /catalog/cards?number=` avec le numéro imprimé, plus de lecture complète des deux formes ni de comparaison locale |
+| 11. Prix non écrits par `verify` | catalog-sync P2A26E1-196 (noté « À venir » dans le CHANGELOG, mais dans le tag) | Aucun |
+| Demande de la PO du 20 novembre : classement du scan | Core P2A26E1-191 | Aucun : `GET /catalog/cards/match` met d’abord les cartes qui concordent sur le nom **et** le numéro, puis le numéro seul, zéros initiaux ignorés |
+
+### Écarts backend encore ouverts après v0.3.0
+
+Ces points demandent une modification backend; l'adaptation Android est gardée tant qu'ils ne sont pas livrés.
+
+1. **`printedTotal`** : toujours `null` (P2A26E1-192); le dénominateur reste absent.
+2. **`photoUrl`** absolue (`CORE_PUBLIC_URL`) et photos de classeurs d'amis relatives : Android les ramène sur son
+   URL Core.
+3. **Historique** : `GET /history/events` expose `scanned` sur les acquisitions; l'application l'ignore (aucun écran
+   ne l'affiche, aucune demande de la PO).
+
+### Vérifications du 25 novembre 2026
+
+- **Pile isolée `pokeledger-frontend-v030`** (Core `http://localhost:13000/`, Auth `http://localhost:13001/`), construite
+  depuis les archives des tags `v0.3.0` (Auth, Core, catalog-sync, infra), sur une **copie** du volume de la pile v0.2.0
+  migrée par les migrations 0.3.0; l'ancienne pile et son volume ne sont pas modifiés. Auth et catalog-sync se lancent
+  avec les profils Compose `auth` et `workers` de l'infra v0.3.0.
+- **Tests réels** contre cette pile (`POKELEDGER_LIVE_CORE_URL`, `POKELEDGER_LIVE_AUTH_URL`) : `CoreV1LiveIntegrationTest`
+  (classeurs v2 par l'adaptateur, dont révision et doublon), `CoreV02LiveContractsTest` et le nouveau
+  `CoreV03LiveContractsTest` (numéro `00…` trouvé, `scanned` dans l'historique, `?cardId=` sur tous les classeurs, `409`
+  d'une révision périmée, préférences par défaut puis partielles, échange accepté puis terminé par le demandeur et
+  `409` au second `complete`, suppression refusée avec un mauvais mot de passe puis acceptée, session perdue et
+  connexion refusée ensuite) : **3 tests, 0 ignoré, 0 échec**. Les deux comptes de test sont supprimés à la fin.
+- **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 466 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
+- **Non vérifié** : parcours sur téléphone (APK debug), envoi réel d'un courriel de récupération (aucun SMTP configuré
+  dans la pile), synchro complète des dix extensions corrigées, prix écrits par `verify`.
+
+---
+
+## Historique — backend v0.2.0-preview
+
+### Intégration v0.2.0-preview — 19 novembre 2026
 
 Branche `feature/P2A26E1-153-brancher-backend-0.2.0`. Les quatre services sont pris au tag `v0.2.0-preview` de
 `main` : Auth `76ee1b4`, Core `7cafe46`, catalog-sync `e2de54a`, infra `c1a24e6`. En debug, **tous les

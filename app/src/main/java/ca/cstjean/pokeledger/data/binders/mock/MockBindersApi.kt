@@ -10,7 +10,6 @@ import ca.cstjean.pokeledger.data.binders.remote.BindersApi
 import ca.cstjean.pokeledger.data.binders.remote.CreateBinderDto
 import ca.cstjean.pokeledger.data.binders.remote.DeletedBinderDto
 import ca.cstjean.pokeledger.data.binders.remote.LineageCoverageDto
-import ca.cstjean.pokeledger.data.binders.remote.RemovedEntryDto
 import ca.cstjean.pokeledger.data.binders.remote.UpdateBinderDto
 import ca.cstjean.pokeledger.data.catalog.mock.MockCatalogData
 import ca.cstjean.pokeledger.data.catalog.toDomain
@@ -155,7 +154,7 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
         }
     }
 
-    override suspend fun addItem(id: String, body: AddBinderItemDto): Response<BinderEntryDto> =
+    override suspend fun addItem(id: String, body: AddBinderItemDto): Response<BinderDto> =
         answer { data ->
             val index = data.binders.indexOfFirst { it.id == id }
             val possession = data.possessionDtos().firstOrNull { it.id == body.itemId }
@@ -176,19 +175,12 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
 
                 else -> {
                     val entry = StoredBinderEntry(UUID.randomUUID().toString(), possession.id)
-                    data.binders[index] =
-                        binder.copy(
-                            entries = binder.entries + entry,
-                            revision = binder.revision + 1
-                        )
-                    Response.success(
-                        HTTP_CREATED,
-                        BinderEntryDto(
-                            entry.id,
-                            possession,
-                            binder.entries.size + 1
-                        )
+                    val added = binder.copy(
+                        entries = binder.entries + entry,
+                        revision = binder.revision + 1
                     )
+                    data.binders[index] = added
+                    Response.success(HTTP_CREATED, data.dtoOf(added, BinderSort.CUSTOM))
                 }
             }
         }
@@ -197,7 +189,7 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
         id: String,
         itemId: String,
         expectedRevision: Int
-    ): Response<RemovedEntryDto> = answer { data ->
+    ): Response<BinderDto> = answer { data ->
         val index = data.binders.indexOfFirst { it.id == id }
         val binder = data.binders.getOrNull(index)
         val entry = binder?.entries?.firstOrNull { it.possessionId == itemId }
@@ -209,11 +201,12 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
             expectedRevision != binder.revision -> conflict()
 
             else -> {
-                data.binders[index] = binder.copy(
+                val removed = binder.copy(
                     entries = binder.entries.filterNot { it.id == entry.id },
                     revision = binder.revision + 1
                 )
-                Response.success(RemovedEntryDto(entry.id))
+                data.binders[index] = removed
+                Response.success(data.dtoOf(removed, BinderSort.CUSTOM))
             }
         }
     }

@@ -162,7 +162,12 @@ class FakeCardPhotoRepository : CardPhotoRepository {
 }
 
 class FakeInventoryRepository : InventoryRepository {
-    data class Addition(val cardId: String, val finish: Finish, val quantity: Int)
+    data class Addition(
+        val cardId: String,
+        val finish: Finish,
+        val quantity: Int,
+        val scanned: Boolean = false
+    )
 
     val additions = mutableListOf<Addition>()
     val changes = mutableListOf<Pair<String, Finish>>()
@@ -232,8 +237,13 @@ class FakeInventoryRepository : InventoryRepository {
         return summaryHold.awaitOr { summaryResult }
     }
 
-    override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
-        additions += Addition(cardId, finish, quantity)
+    override suspend fun add(
+        cardId: String,
+        finish: Finish,
+        quantity: Int,
+        scanned: Boolean
+    ): AddResult {
+        additions += Addition(cardId, finish, quantity, scanned)
         return addHold.awaitOr { checkNotNull(addResult) }
     }
 

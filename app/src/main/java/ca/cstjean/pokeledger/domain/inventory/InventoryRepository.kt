@@ -109,8 +109,16 @@ interface InventoryRepository {
      */
     suspend fun sets(page: Int, filter: InventoryFilter = InventoryFilter()): ShelvesResult
 
-    /** Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. */
-    suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult
+    /**
+     * Adds [quantity] copies: it accumulates on the existing possession of the same card and finish. [scanned]
+     * says this addition confirms a candidate of the scan (the history keeps it per acquisition).
+     */
+    suspend fun add(
+        cardId: String,
+        finish: Finish,
+        quantity: Int,
+        scanned: Boolean = false
+    ): AddResult
 
     suspend fun changeFinish(possessionId: String, finish: Finish): ChangeFinishResult
 

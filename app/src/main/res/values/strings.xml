@@ -340,6 +340,7 @@
     <string name="login_forgot_password">Mot de passe oublié ?</string>
     <string name="login_no_account">Pas encore de compte ?</string>
     <string name="login_create_account">Créer un compte</string>
+    <string name="login_account_deleted">Votre compte a été supprimé, avec toutes ses données.</string>
     <string name="login_session_lost">Votre session a expiré ou n\'est plus valide. Connectez-vous de nouveau pour continuer.</string>
     <string name="login_error_required">Ce champ est obligatoire.</string>
     <string name="login_error_invalid_credentials">Courriel, nom d\'utilisateur ou mot de passe incorrect.</string>
@@ -730,6 +731,9 @@
     <string name="proposal_reject_text">L’autre participant verra qu’elle est refusée. Votre offre reste active.</string>
     <string name="proposal_cancel_title">Annuler cette proposition ?</string>
     <string name="proposal_cancel_text">Si elle était acceptée, les messages de contact ne seront plus visibles. Aucun inventaire n’est modifié.</string>
+    <string name="proposal_complete">Échange terminé</string>
+    <string name="proposal_complete_title">Confirmer l’échange terminé ?</string>
+    <string name="proposal_complete_text">La proposition passe à « Terminée » pour vous deux, et les messages de contact ne sont plus visibles. Mettez votre inventaire à jour vous-même : il n’est pas modifié.</string>
     <string name="proposal_contact_title">Contact</string>
     <string name="proposal_contact_explanation">Visible par les deux participants tant que la proposition reste acceptée.</string>
     <string name="proposal_contact_none">Aucun message de contact renseigné.</string>
@@ -868,6 +872,18 @@
     <string name="statistics_secret">Secrètes</string>
     <string name="statistics_progress">%1$s : %2$d sur %3$d</string>
     <!-- Plus, mise en page -->
+    <string name="delete_account_entry">Supprimer mon compte</string>
+    <string name="delete_account_title">Supprimer votre compte ?</string>
+    <string name="delete_account_text">Votre compte et toutes ses données (collection, photos, classeurs, objectifs, historique, amis, offres et propositions d’échange, même acceptées) sont supprimés tout de suite et pour de bon, sur tous vos appareils. Entrez votre mot de passe pour confirmer.</string>
+    <string name="delete_account_password">Mot de passe actuel</string>
+    <string name="delete_account_confirm">Supprimer définitivement</string>
+    <string name="delete_account_deleting">Suppression…</string>
+    <string name="delete_account_keep">Garder mon compte</string>
+    <string name="delete_account_empty_password">Entrez votre mot de passe.</string>
+    <string name="delete_account_wrong_password">Mot de passe incorrect. Rien n’a été supprimé.</string>
+    <string name="delete_account_too_many">Trop d’essais. Réessayez dans quelques minutes.</string>
+    <string name="delete_account_network">Impossible de joindre le serveur. Rien n’a été supprimé.</string>
+    <string name="delete_account_server">Le serveur n’a pas pu supprimer le compte. Réessayez plus tard.</string>
     <string name="more_section_account">Compte</string>
     <string name="more_section_collection">Collection</string>
     <string name="more_section_preferences">Préférences</string>

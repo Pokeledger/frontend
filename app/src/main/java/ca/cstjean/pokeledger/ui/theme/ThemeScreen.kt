@@ -41,14 +41,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 
-/** Opened from « Plus »: reads and saves the theme through [viewModel]. */
+/** Opened from « Plus »: reads and saves the theme through [viewModel]; [onApplied] keeps it on the account. */
 @Composable
-fun ThemeRoute(viewModel: ThemeViewModel, onBack: () -> Unit) {
+fun ThemeRoute(
+    viewModel: ThemeViewModel,
+    onBack: () -> Unit,
+    onApplied: (ThemeChoice) -> Unit = {}
+) {
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     ThemeScreen(
         current = choice,
-        onApply = viewModel::apply,
+        onApply = {
+            viewModel.apply(it)
+            onApplied(it)
+        },
         onBack = onBack,
         saveFailed = saveFailed
     )

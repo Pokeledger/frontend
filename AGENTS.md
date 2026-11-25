@@ -40,14 +40,20 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
 
 ## État actuel
 
-- **Suppression de compte (P2A26E1-199) — pas encore branchée** : contrat dans `docs/api/auth.md`. Critère
-  d'acceptation du branchement : `DELETE /auth/account` est exclu de `SessionLostInterceptor` comme `/auth/login`
-  (ou l'intercepteur lit `code` et ne déconnecte que sur `UNAUTHORIZED`), avec un test qui prouve qu'un
-  `401 INVALID_CREDENTIALS` laisse la session ouverte et affiche l'erreur sur le champ.
+- **Backend v0.3.0 branché (25 novembre 2026)** : détail et preuves dans
+  [`docs/integration/backend-integration.md`](docs/integration/backend-integration.md), section v0.3.0.
+  - **Suppression de compte (P2A26E1-199)** : Plus › « Supprimer mon compte », mot de passe actuel obligatoire
+    (`DeleteAccountViewModel`, `SessionManager.deleteAccount`). `DELETE /auth/account` est exclu de
+    `SessionLostInterceptor` comme `/auth/login`; un `401 INVALID_CREDENTIALS` laisse la session ouverte et affiche
+    l'erreur sous le champ (tests `SessionInterceptorsTest`, `DeleteAccountViewModelTest`, `DeleteAccountDialogTest`).
+  - **Préférences du compte (P2A26E1-200)** : thème, mode et langue lus à la connexion et envoyés à chaque choix
+    (`AccountPreferencesViewModel`, contrat dans `docs/api/profile-contract.md`).
+  - **Échange terminé (N3.10, P2A26E1-198)**, **marqueur `scanned`** (P2A26E1-201) et **écritures v2 des classeurs**
+    (révision contrôlée par Core, P2A26E1-187/188) : voir les contrats correspondants.
 
 - **Lisibilité des actions (20 novembre 2026)** : les actions secondaires utilisent un bouton arrondi avec fond (`SecondaryPill`, y compris `LinkButton`); les retraits utilisent `DangerPill`. `PillLabel` garde les libellés adaptés sur une ligne, y compris pendant le chargement (`BusyLabel`). Les finitions se répartissent sur plusieurs rangées si nécessaire, sans couper leur nom. Les titres partagent une hauteur minimale de 48 dp pour stabiliser les en-têtes avec ou sans action.
 
-- **Thèmes Eeveelutions (P2A26E1-133, RU23)** : Plus › Thème de l’application ouvre « Choix du thème » (Clair/Sombre, grille 3×3 des 9 thèmes, « Appliquer le thème »). Évoli reste le défaut; sans choix, le mode clair/sombre suit le système. Le choix est gardé **localement** (`PreferencesThemeStore`, `SharedPreferences` « pokeledger_theme »), lu au démarrage par `ThemeViewModel` dans `MainActivity`; il survit au redémarrage et à la déconnexion, **ne suit pas le compte** sur un autre téléphone, et n’appelle encore aucun service : Core offre depuis P2A26E1-200 `GET`/`PATCH /profiles/me/preferences` (contrat dans `docs/api/profile-contract.md`), mais le branchement Android reste à faire et attend la confirmation de la PO. Changer de thème ne touche ni la langue ni les données. Palettes dans `ThemePalette.kt` (Évoli) et `EeveelutionPalettes.kt`, échantillonnées sur `docs/maquettes` puis ajustées pour garder un contraste d’au moins 4,5:1 (`ThemeTest`). **Aquali est volontairement plus foncé que Givrali** (décision du client, plus foncé que la maquette) : un test vérifie l’écart de luminance et de teinte. `MainActivity` peint la fenêtre avec le fond du thème enregistré avant la première image et règle les icônes des barres système selon le mode **choisi** (pas celui du téléphone); `window_background` n’est que le repli avant `onCreate`. L’écriture se fait hors du fil principal : si elle échoue, le thème s’applique et un message prévient qu’il ne sera pas retrouvé. Logos du sélecteur : `res/drawable-nodpi/theme_logo_*.webp` (copiés, réduits à 192 px et convertis en WebP sans perte depuis `docs/logo`).
+- **Thèmes Eeveelutions (P2A26E1-133, RU23)** : Plus › Thème de l’application ouvre « Choix du thème » (Clair/Sombre, grille 3×3 des 9 thèmes, « Appliquer le thème »). Évoli reste le défaut; sans choix, le mode clair/sombre suit le système. Le choix est gardé **localement** (`PreferencesThemeStore`, `SharedPreferences` « pokeledger_theme »), lu au démarrage par `ThemeViewModel` dans `MainActivity`; il survit au redémarrage et à la déconnexion. Depuis Core v0.3.0 (P2A26E1-200), il **suit aussi le compte** : `GET /profiles/me/preferences` à la connexion remplace le choix du téléphone, chaque thème appliqué part en `PATCH` (`AccountPreferencesViewModel`, contrat dans `docs/api/profile-contract.md`). Changer de thème ne touche ni la langue ni les données. Palettes dans `ThemePalette.kt` (Évoli) et `EeveelutionPalettes.kt`, échantillonnées sur `docs/maquettes` puis ajustées pour garder un contraste d’au moins 4,5:1 (`ThemeTest`). **Aquali est volontairement plus foncé que Givrali** (décision du client, plus foncé que la maquette) : un test vérifie l’écart de luminance et de teinte. `MainActivity` peint la fenêtre avec le fond du thème enregistré avant la première image et règle les icônes des barres système selon le mode **choisi** (pas celui du téléphone); `window_background` n’est que le repli avant `onCreate`. L’écriture se fait hors du fil principal : si elle échoue, le thème s’applique et un message prévient qu’il ne sera pas retrouvé. Logos du sélecteur : `res/drawable-nodpi/theme_logo_*.webp` (copiés, réduits à 192 px et convertis en WebP sans perte depuis `docs/logo`).
 
 - **Estimation de valeur** (P2A26E1-113) : Plus › Valeur de la collection, avec prix unitaire par
   possession/finition, devise explicite, source et date; total des seuls exemplaires avec prix, cartes
@@ -179,7 +185,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   - **Échanges** (N3) : 6ᵉ onglet Échanges; Profil et Amis dans Plus; toutes les copies peuvent être offertes, jamais
     une carte personnelle; offre publiée depuis Échanges › Mes offres seulement; proposition annulable par les deux
     participants même acceptée (le contact est alors retiré); demande d'ami depuis une offre, une proposition ou un
-    identifiant de profil. N3.10 (échange physique) n'a aucun bouton. Mock : `pokeledger.mock.trades`.
+    identifiant de profil. N3.10 : « Échange terminé » sur une proposition acceptée, par l'un ou l'autre participant (Core v0.3.0). Mock : `pokeledger.mock.trades`.
   - **Classeurs** (N1) : une entrée par carte (possession représentative), palette fixe de dix couleurs ou défaut;
     les anciens classeurs gardent la copie de couverture, sinon la première dans l'ordre.
   - **Catalogue** (O1) : « Secrètes » = `secret=true`. **Objectifs** (A1) : toutes les finitions additionnées; pas de
@@ -188,7 +194,7 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
     Mock : `pokeledger.mock.import`.
   - **Langue** (A4) : APK FR/EN, choix Système/Français/English dans Plus. Les tests Robolectric sont fixés en `fr`
     (`robolectric.properties`) : les pluriels suivent le français (« 0 carte »).
-  - **Marqueur `scanned`** (N4.3) : pas envoyé, en attente de validation.
+  - **Marqueur `scanned`** (N4.3) : envoyé (`true`) quand l’ajout confirme un candidat du scan (Core v0.3.0, P2A26E1-201).
 - **Import de fichiers externes** (P2A26E1-119) : pas de nouveau format; Core lit `pokeledger_csv_v1` par nom de colonne et accepte les alias CollectHolo/Collectr (`docs/api/import-export-research.md`). L’export garde `variant`, `language`, `game` vides comme Core.
 - **Mocks** : un serveur simulé commun (`data/common/mock/MockServer`) sert Auth, catalogue, inventaire, objectifs,
   classeurs et historique; ses données (comptes, sessions, possessions, cartes personnelles, objectifs, par compte) sont gardées

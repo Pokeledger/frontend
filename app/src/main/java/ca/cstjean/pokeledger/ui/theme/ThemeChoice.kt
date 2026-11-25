@@ -9,7 +9,7 @@ data class ThemeChoice(val theme: AppTheme = AppTheme.EEVEE, val dark: Boolean? 
     fun isDark(systemDark: Boolean): Boolean = dark ?: systemDark
 }
 
-/** Keeps the [ThemeChoice] on this phone only: no backend service is involved. */
+/** Keeps the [ThemeChoice] on this phone; the account keeps it too (AccountPreferencesViewModel). */
 interface ThemeStore {
     /** Read once at startup: the first frame needs the theme. The file is tiny. */
     fun read(): ThemeChoice

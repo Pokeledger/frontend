@@ -126,6 +126,8 @@ class TradeRepositoryImpl @Inject constructor(
 
     override suspend fun cancel(proposal: TradeProposal) = transition(proposal, "cancel")
 
+    override suspend fun complete(proposal: TradeProposal) = transition(proposal, "complete")
+
     override suspend fun contact(proposalId: String) = call({ api.contact(proposalId) }) { body ->
         body.participants.map { TradeContact(it.profileId, it.username, it.contactMessage) }
     }

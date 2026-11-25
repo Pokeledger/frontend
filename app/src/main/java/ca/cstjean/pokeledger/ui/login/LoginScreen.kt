@@ -68,6 +68,7 @@ object LoginTags {
     const val SUBMIT = "login_submit"
     const val FAILURE = "login_failure"
     const val SESSION_LOST = "login_session_lost"
+    const val ACCOUNT_DELETED = "login_account_deleted"
     const val FORGOT_PASSWORD = "login_forgot_password"
     const val CREATE_ACCOUNT = "login_create_account"
 }
@@ -83,16 +84,19 @@ data class LoginActions(
 
 /**
  * Sign-in screen bound to [LoginViewModel]. [sessionLost] explains why the user is back here when the
- * server ended the session; [prefilledIdentifier] is the email of an account just created. Signing
- * in successfully does not call back: the session manager switches the app to its private screens.
+ * server ended the session, [accountDeleted] when the user deleted the account; [prefilledIdentifier] is
+ * the email of an account just created. Signing in successfully does not call back: the session manager
+ * switches the app to its private screens.
  */
 @Composable
+@Suppress("LongParameterList") // The two reasons of a sign-out, the prefill and the two ways out.
 fun LoginRoute(
     sessionLost: Boolean,
     prefilledIdentifier: String,
     onForgotPassword: () -> Unit,
     onCreateAccount: () -> Unit,
-    viewModel: LoginViewModel = hiltViewModel()
+    viewModel: LoginViewModel = hiltViewModel(),
+    accountDeleted: Boolean = false
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(prefilledIdentifier) {
@@ -101,6 +105,7 @@ fun LoginRoute(
     LoginScreen(
         state = state,
         sessionLost = sessionLost,
+        accountDeleted = accountDeleted,
         actions = LoginActions(
             onIdentifierChange = viewModel::onIdentifierChange,
             onPasswordChange = viewModel::onPasswordChange,
@@ -117,7 +122,8 @@ fun LoginScreen(
     state: LoginUiState,
     sessionLost: Boolean,
     actions: LoginActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accountDeleted: Boolean = false
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -152,7 +158,7 @@ fun LoginScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LoginForm(state, sessionLost, actions)
+                    LoginForm(state, sessionLost, accountDeleted, actions)
                 }
             }
         }
@@ -160,13 +166,21 @@ fun LoginScreen(
 }
 
 @Composable
-private fun LoginForm(state: LoginUiState, sessionLost: Boolean, actions: LoginActions) {
+private fun LoginForm(
+    state: LoginUiState,
+    sessionLost: Boolean,
+    accountDeleted: Boolean,
+    actions: LoginActions
+) {
     Text(
         text = stringResource(R.string.login_title),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() }
     )
     if (sessionLost) Notice(R.string.login_session_lost, LoginTags.SESSION_LOST, isError = false)
+    if (accountDeleted) {
+        Notice(R.string.login_account_deleted, LoginTags.ACCOUNT_DELETED, isError = false)
+    }
     LoginTextField(
         value = state.identifier,
         onValueChange = actions.onIdentifierChange,

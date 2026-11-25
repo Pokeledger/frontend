@@ -2,7 +2,15 @@
 
 > **Mise à jour du 13 novembre 2026 (plan O3/N1)** : le contrat Android suit désormais le plan backend du 13 novembre 2026 : `PUT /binders/{id}` `{name,color,expectedRevision}` (remplace `PATCH`), `POST /binders/{id}/items` `{itemId,expectedRevision}` (remplace `/cards` et `possessionId`), `DELETE /binders/{id}/items/{itemId}?expectedRevision=` par **possession** (plus par entrée), `PUT /binders/{id}/order` `{entryIds,expectedRevision}` (`400 INVALID_ORDER`, `409 REVISION_CONFLICT`, remplace `ORDER_MISMATCH`). Une seule entrée par carte, toutes finitions (`409 CARD_ALREADY_IN_BINDER`); couleur de palette ou `null`; `color` et `revision` dans `BinderSummary` et `Binder`. Les passages ci-dessous qui disent le contraire sont remplacés.
 
-> Intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
+> **Core v0.3.0 (25 novembre 2026)** : toutes les routes ci-dessus existent. Avec `X-PokeLedger-Binders-Version: 2`,
+> `POST`/`PUT /binders` et `POST`/`DELETE /binders/{id}/items` comparent `expectedRevision` dans la même transaction
+> (`409 REVISION_CONFLICT` sans modification) et répondent par le **détail du classeur** (ordre personnel). Android
+> renvoie donc ce détail pour l'ajout et le retrait (`BindersApi.addItem`/`removeItem`), plus l'entrée seule ni
+> l'identifiant de l'entrée retirée. Lier de nouveau la même possession : Core répond le classeur inchangé (même
+> révision); Android le traduit en `409 ALREADY_IN_BINDER`, sans relecture. `GET /binders?cardId=` liste tous les
+> classeurs (une seule lecture).
+>
+> Historique, intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 Récits P2A26E1-31 « Gérer les classeurs virtuels » (RU09, EF06) et P2A26E1-34 « Associer une carte à
 plusieurs classeurs » (RU10, EF06). Service : **Core**. Règles : RM-BND-01 à 08 (`pokeledger-infra/docs`).

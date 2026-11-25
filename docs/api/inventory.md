@@ -35,7 +35,7 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Parcourir ou chercher le catalogue | `GET /cards?name=eevee&page=1&pageSize=10` | `200` avec une page de cartes |
 | Ouvrir une fiche | `GET /cards/{cardId}` | `200` avec la carte, `404 CARD_NOT_FOUND` |
 | Lister les extensions | `GET /sets` | `200` avec toutes les extensions |
-| Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
+| Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` et, si l’ajout confirme un candidat du scan, `scanned: true` (Core v0.3.0, P2A26E1-201; absent sinon, lu `false`) | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente du catalogue | Aucun ajout | Création hors catalogue supprimée |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
 | Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |

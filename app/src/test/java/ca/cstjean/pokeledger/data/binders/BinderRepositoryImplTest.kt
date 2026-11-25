@@ -209,7 +209,11 @@ class BinderRepositoryImplTest {
 
     @Test
     fun add_sendsThePossession_andSortsTheRefusals() = runTest {
-        http.enqueue(201, """{"id":"e1","possession":$possession,"position":1}""")
+        http.enqueue(
+            201,
+            """{"id":"b1","name":"A","sort":"custom","revision":3,""" +
+                """"entries":[{"id":"e1","possession":$possession,"position":1}]}"""
+        )
         assertEquals(AddToBinderResult.Added, repository.add("b1", "p1", 2))
         val request = http.server.takeRequest()
         assertEquals("/binders/b1/items", request.url.encodedPath)
@@ -238,7 +242,7 @@ class BinderRepositoryImplTest {
 
     @Test
     fun remove_takesTheEntryOut_orItIsAlreadyOut() = runTest {
-        http.enqueue(200, """{"id":"e1"}""")
+        http.enqueue(200, """{"id":"b1","name":"A","sort":"custom","revision":4,"entries":[]}""")
         assertEquals(RemoveFromBinderResult.Removed, repository.remove("b1", "p1", 3))
         val request = http.server.takeRequest()
         assertEquals("DELETE", request.method)

@@ -84,6 +84,14 @@ class SessionInterceptorsTest {
     }
 
     @Test
+    fun a401_onAccountDeletion_isReadByTheScreen_notALostSession() {
+        // A wrong password answers 401 INVALID_CREDENTIALS: the session must stay.
+        call("/auth/account")
+
+        assertEquals(emptyList<String>(), lost)
+    }
+
+    @Test
     fun a401_withoutAToken_reportsNothing() {
         token = null
 

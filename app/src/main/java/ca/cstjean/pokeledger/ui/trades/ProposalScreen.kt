@@ -186,22 +186,26 @@ private fun ProposalAction.label() = when (this) {
     ProposalAction.ACCEPT -> R.string.proposal_accept
     ProposalAction.REJECT -> R.string.proposal_reject
     ProposalAction.CANCEL -> R.string.proposal_cancel
+    ProposalAction.COMPLETE -> R.string.proposal_complete
 }
 
 private fun ProposalAction.title() = when (this) {
     ProposalAction.ACCEPT -> R.string.proposal_accept_title
     ProposalAction.REJECT -> R.string.proposal_reject_title
     ProposalAction.CANCEL -> R.string.proposal_cancel_title
+    ProposalAction.COMPLETE -> R.string.proposal_complete_title
 }
 
 private fun ProposalAction.explanation() = when (this) {
     ProposalAction.ACCEPT -> R.string.proposal_accept_text
     ProposalAction.REJECT -> R.string.proposal_reject_text
     ProposalAction.CANCEL -> R.string.proposal_cancel_text
+    ProposalAction.COMPLETE -> R.string.proposal_complete_text
 }
 
 private fun ProposalAction.tag() = when (this) {
     ProposalAction.ACCEPT -> TradeTags.ACCEPT
     ProposalAction.REJECT -> TradeTags.REJECT
     ProposalAction.CANCEL -> TradeTags.CANCEL
+    ProposalAction.COMPLETE -> TradeTags.COMPLETE
 }

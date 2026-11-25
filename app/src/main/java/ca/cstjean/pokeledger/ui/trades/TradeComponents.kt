@@ -202,6 +202,7 @@ object TradeTags {
     const val ACCEPT = "trades_accept"
     const val REJECT = "trades_reject"
     const val CANCEL = "trades_cancel"
+    const val COMPLETE = "trades_complete"
     const val CONTACT = "trades_contact"
     const val ADD_FRIEND = "trades_add_friend"
     const val OPEN_PROFILE = "trades_open_profile"

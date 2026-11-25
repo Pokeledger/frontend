@@ -85,7 +85,7 @@ fun MoreScreen(
                 )
             }
             Section(R.string.more_section_preferences) {
-                LanguageChoice()
+                LanguageChoice(actions.onLanguageChosen)
                 RowDivider()
                 MoreRow(
                     icon = R.drawable.ic_more_theme,
@@ -96,6 +96,7 @@ fun MoreScreen(
                 )
             }
             SignOut(actions.onSignOut)
+            DeleteAccountEntry(actions.onDeleteAccount)
         }
     }
 }

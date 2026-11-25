@@ -56,6 +56,9 @@ class AddCardViewModel @Inject constructor(
     private var searchGeneration = 0
     private var started = false
 
+    // The candidate of the scan the flow opened on: adding this card is a scanned acquisition (P2A26E1-201).
+    private var scanCandidateId: String? = null
+
     init {
         search()
     }
@@ -89,6 +92,7 @@ class AddCardViewModel @Inject constructor(
             }
         }
         if (card != null) {
+            if (fromScan) scanCandidateId = card.id
             startWith(card, finish)
         } else if (query.isNotBlank()) {
             savedStateHandle[KEY_QUERY] = query
@@ -263,7 +267,13 @@ class AddCardViewModel @Inject constructor(
     private fun add(card: CatalogCard, finish: Finish, quantity: Int) {
         mutableState.update { it.copy(isSubmitting = true, quantityError = null, failure = null) }
         viewModelScope.launch {
-            val result = inventory.add(card.id, finish, quantity)
+            val result = inventory.add(
+                card.id,
+                finish,
+                quantity,
+                scanned =
+                    card.id == scanCandidateId
+            )
             val photo = mutableState.value.scanPhoto.takeIf { mutableState.value.useScanPhoto }
             if (result is AddResult.Success && photo != null) {
                 // The card is added: its copy gets the photo of the scan before the flow closes.

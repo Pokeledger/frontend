@@ -21,29 +21,25 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** A binder as Core writes it back after `POST`/`PUT /binders` (numeric id). */
+/** Body of `POST /binders`: `color` null is the default colour, `complete` is left to Core. */
 @Serializable
-data class CoreBinder(
-    val id: Int,
-    val name: String,
-    val color: String? = null,
-    val revision: Int = 0
-)
+data class CoreBinderCreate(val name: String, val color: String?)
 
-/** Body of `POST`/`PUT /binders`: `color` null is the default colour, `complete` is left to Core. */
+/** Body of `PUT /binders/{id}`: Core compares [expectedRevision] in the same transaction as the change. */
 @Serializable
-data class CoreBinderWrite(val name: String, val color: String?)
+data class CoreBinderUpdate(val name: String, val color: String?, val expectedRevision: Int)
 
+/** Body of `POST /binders/{id}/items`: Core's possession ids are numeric. */
 @Serializable
-data class CoreItemLink(val itemId: Int)
+data class CoreItemLink(val itemId: Int, val expectedRevision: Int)
 
 @Serializable
 data class CoreDeleted(val deleted: Boolean)
 
 /**
- * Binder routes of Core v0.2.0-preview. The reads carry `X-PokeLedger-Binders-Version: 2` to get the Android
- * shapes (string ids, colour, revision, possessions, server sorts); the writes of the binder and of its entries
- * still answer the v0.1.0 shapes.
+ * Binder routes of Core v0.3.0, all with `X-PokeLedger-Binders-Version: 2`: string ids, colour, revision,
+ * possessions and server sorts. The writes compare `expectedRevision` in their own transaction
+ * (`409 REVISION_CONFLICT` without a change) and answer the detail of the binder in the personal order.
  */
 interface CoreBinderRoutes {
     @GET("binders")
@@ -61,19 +57,35 @@ interface CoreBinderRoutes {
     ): Response<BinderDto>
 
     @POST("binders")
-    suspend fun create(@Body body: CoreBinderWrite): Response<CoreBinder>
+    suspend fun create(
+        @Body body: CoreBinderCreate,
+        @Header(VERSION_HEADER) version: String = VERSION
+    ): Response<BinderDto>
 
     @PUT("binders/{id}")
-    suspend fun update(@Path("id") id: String, @Body body: CoreBinderWrite): Response<CoreBinder>
+    suspend fun update(
+        @Path("id") id: String,
+        @Body body: CoreBinderUpdate,
+        @Header(VERSION_HEADER) version: String = VERSION
+    ): Response<BinderDto>
 
     @DELETE("binders/{id}")
     suspend fun delete(@Path("id") id: String): Response<CoreDeleted>
 
     @POST("binders/{id}/items")
-    suspend fun add(@Path("id") id: String, @Body body: CoreItemLink): Response<Unit>
+    suspend fun add(
+        @Path("id") id: String,
+        @Body body: CoreItemLink,
+        @Header(VERSION_HEADER) version: String = VERSION
+    ): Response<BinderDto>
 
     @DELETE("binders/{id}/items/{itemId}")
-    suspend fun remove(@Path("id") id: String, @Path("itemId") itemId: Int): Response<CoreDeleted>
+    suspend fun remove(
+        @Path("id") id: String,
+        @Path("itemId") itemId: Int,
+        @Query("expectedRevision") expectedRevision: Int,
+        @Header(VERSION_HEADER) version: String = VERSION
+    ): Response<BinderDto>
 
     @PUT("binders/{id}/order")
     suspend fun order(
@@ -88,57 +100,30 @@ interface CoreBinderRoutes {
 }
 
 /**
- * Translates [BindersApi] to Core v0.2.0-preview. Lists, details, sorts, lineage coverage, colour, revision, one
- * entry per card and the atomic order are Core's. Core does not check `expectedRevision` on the writes of a
- * binder or of its entries yet: the revision is compared with a fresh read just before the write, which narrows
- * the window of a lost update without closing it (docs/integration/backend-integration.md).
+ * Translates [BindersApi] to Core v0.3.0. Lists (every binder, `possessionIds` limited to `cardId`), details,
+ * sorts, lineage coverage, colour, revision, one entry per card, the revision check of every write and the atomic
+ * order are Core's. Only the numeric possession ids and the summaries built from Core's detail are translated here.
  */
-@Suppress("TooManyFunctions") // One function per route of the contract, plus the revision check.
 class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server: MockServer) :
     BindersApi {
     override suspend fun listBinders(cardId: String?, name: String?): Response<BinderListDto> =
-        scopedResponse {
-            val all = remote.list(null, name).requiredBody()
-            if (cardId == null) return@scopedResponse all
-            // With `cardId`, Core lists only the binders that already hold the card; the contract lists them
-            // all, with `possessionIds` limited to that card.
-            val holding = remote.list(cardId, name).requiredBody().items
-                .associate { it.id to it.possessionIds }
-            BinderListDto(
-                all.items.map { it.copy(possessionIds = holding[it.id].orEmpty()) }
-            )
-        }
+        scopedResponse { remote.list(cardId, name).requiredBody() }
 
     override suspend fun getBinder(id: String, sort: String): Response<BinderDto> =
-        scopedResponse { detail(id, sort) }
+        scopedResponse { remote.detail(id, sort).requiredBody().withoutUnreliablePrintedTotals() }
 
     override suspend fun createBinder(body: CreateBinderDto): Response<BinderSummaryDto> =
         scopedResponse {
-            val binder = remote.create(CoreBinderWrite(body.name, body.color)).requiredBody()
-            BinderSummaryDto(
-                binder.id.toString(),
-                binder.name,
-                0,
-                emptyList(),
-                binder.color,
-                binder.revision
-            )
+            remote.create(CoreBinderCreate(body.name, body.color)).requiredBody().toSummary()
         }
 
     override suspend fun updateBinder(
         id: String,
         body: UpdateBinderDto
     ): Response<BinderSummaryDto> = scopedResponse {
-        val current = checkRevision(id, body.expectedRevision)
-        val binder = remote.update(id, CoreBinderWrite(body.name, body.color)).requiredBody()
-        BinderSummaryDto(
-            binder.id.toString(),
-            binder.name,
-            current.entries.size,
-            emptyList(),
-            binder.color,
-            binder.revision
-        )
+        remote.update(id, CoreBinderUpdate(body.name, body.color, body.expectedRevision))
+            .requiredBody()
+            .toSummary()
     }
 
     override suspend fun deleteBinder(id: String): Response<DeletedBinderDto> = scopedResponse {
@@ -146,44 +131,35 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
         DeletedBinderDto(id)
     }
 
-    override suspend fun addItem(id: String, body: AddBinderItemDto): Response<BinderEntryDto> =
+    override suspend fun addItem(id: String, body: AddBinderItemDto): Response<BinderDto> =
         scopedResponse {
-            val current = checkRevision(id, body.expectedRevision)
-            // Core accepts the same possession twice without a change; the contract refuses it.
-            if (current.entries.any { it.possession.id == body.itemId }) {
+            val itemId = body.itemId.toIntOrNull() ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            val binder = remote.add(id, CoreItemLink(itemId, body.expectedRevision)).requiredBody()
+            // Core answers the same possession linked again with the binder unchanged (same revision); the
+            // contract refuses it (RM-BND-04). The answer itself says so: no extra read, no race window.
+            if (binder.revision ==
+                body.expectedRevision
+            ) {
                 refusal(HTTP_CONFLICT, "ALREADY_IN_BINDER")
             }
-            val itemId = body.itemId.toIntOrNull() ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
-            remote.add(id, CoreItemLink(itemId)).requiredBody()
-            // Core answers the v0.1.0 link: the entry with its possession is read back in the personal order.
-            detail(id, CUSTOM).entries.firstOrNull { it.possession.id == body.itemId }
-                ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+            binder.withoutUnreliablePrintedTotals()
         }
 
     override suspend fun removeItem(
         id: String,
         itemId: String,
         expectedRevision: Int
-    ): Response<RemovedEntryDto> = scopedResponse {
-        val current = checkRevision(id, expectedRevision)
-        val entry = current.entries.firstOrNull { it.possession.id == itemId }
-            ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
+    ): Response<BinderDto> = scopedResponse {
         val possession = itemId.toIntOrNull() ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
-        check(remote.remove(id, possession).requiredBody().deleted)
-        RemovedEntryDto(entry.id)
+        remote.remove(
+            id,
+            possession,
+            expectedRevision
+        ).requiredBody().withoutUnreliablePrintedTotals()
     }
 
     override suspend fun reorder(id: String, body: BinderOrderRequestDto): Response<BinderDto> =
         scopedResponse { remote.order(id, body).requiredBody().withoutUnreliablePrintedTotals() }
-
-    private suspend fun detail(id: String, sort: String): BinderDto =
-        remote.detail(id, sort).requiredBody().withoutUnreliablePrintedTotals()
-
-    private suspend fun checkRevision(id: String, expected: Int): BinderDto {
-        val current = detail(id, CUSTOM)
-        if (current.revision != expected) refusal(HTTP_CONFLICT, "REVISION_CONFLICT")
-        return current
-    }
 
     private suspend fun <T> scopedResponse(block: suspend () -> T): Response<T> {
         val identity = server.currentIdentity()
@@ -202,11 +178,10 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
             )
         )
     )
-
-    private companion object {
-        const val CUSTOM = "custom"
-    }
 }
+
+private fun BinderDto.toSummary() =
+    BinderSummaryDto(id, name, entries.size, emptyList(), color, revision)
 
 private fun BinderDto.withoutUnreliablePrintedTotals(): BinderDto = copy(
     entries = entries.map { entry ->

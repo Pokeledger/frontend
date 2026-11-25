@@ -107,6 +107,8 @@ internal class TradeFakes :
         transition(proposal, ProposalStatus.REJECTED)
     override suspend fun cancel(proposal: TradeProposal) =
         transition(proposal, ProposalStatus.CANCELLED)
+    override suspend fun complete(proposal: TradeProposal) =
+        transition(proposal, ProposalStatus.COMPLETED)
     override suspend fun contact(proposalId: String) =
         result(listOf(TradeContact(other.id, other.username, "Contact autorisé")))
 }

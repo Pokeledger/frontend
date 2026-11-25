@@ -219,31 +219,26 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun binderListsKeepEveryBinderAndMarkThoseHoldingTheCard() = runTest {
+    fun binderListsForACardAreCoresSingleAnswer() = runTest {
         http.enqueue(
             200,
-            """{"items":[{"id":"7","name":"Collection","cardCount":4,"possessionIds":[],""" +
+            """{"items":[{"id":"7","name":"Collection","cardCount":4,"possessionIds":["12"],""" +
                 """"color":"#AA0000","revision":3},""" +
                 """{"id":"8","name":"Collection 2","cardCount":0,"possessionIds":[],""" +
                 """"color":null,"revision":0}]}"""
         )
-        http.enqueue(
-            200,
-            """{"items":[{"id":"7","name":"Collection","cardCount":4,"possessionIds":["12"],""" +
-                """"color":"#AA0000","revision":3}]}"""
-        )
         val result = binders.listBinders("c1", "Coll").body()!!.items
-        // Core answers only the binders holding the card when `cardId` is sent.
+        // Since Core v0.3.0 (P2A26E1-188), `cardId` lists every binder and limits `possessionIds` to the card.
         assertEquals(listOf("7", "8"), result.map { it.id })
         assertEquals(listOf("12"), result.first().possessionIds)
         assertEquals(emptyList<String>(), result.last().possessionIds)
         assertEquals("#AA0000", result.first().color)
         assertEquals(3, result.first().revision)
-        val all = http.server.takeRequest()
-        assertEquals("2", all.headers["X-PokeLedger-Binders-Version"])
-        assertNull(all.url.queryParameter("cardId"))
-        assertEquals("Coll", all.url.queryParameter("name"))
-        assertEquals("c1", http.server.takeRequest().url.queryParameter("cardId"))
+        val request = http.server.takeRequest()
+        assertEquals("2", request.headers["X-PokeLedger-Binders-Version"])
+        assertEquals("c1", request.url.queryParameter("cardId"))
+        assertEquals("Coll", request.url.queryParameter("name"))
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
@@ -270,42 +265,47 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun removingABinderEntryAddressesThePossessionAndAnswersTheEntry() = runTest {
-        http.enqueue(200, binder())
-        http.enqueue(200, """{"deleted":true}""")
-        assertEquals("3", binders.removeItem("7", "12", 2).body()!!.id)
-        http.server.takeRequest()
+    fun removingABinderEntrySendsTheRevisionAndAnswersTheBinder() = runTest {
+        http.enqueue(200, binder(revision = 3, entries = ""))
+        val result = binders.removeItem("7", "12", 2).body()!!
+        assertEquals(3, result.revision)
+        assertTrue(result.entries.isEmpty())
         val request = http.server.takeRequest()
         assertEquals("DELETE", request.method)
         assertEquals("/binders/7/items/12", request.url.encodedPath)
+        assertEquals("2", request.url.queryParameter("expectedRevision"))
+        assertEquals("2", request.headers["X-PokeLedger-Binders-Version"])
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
-    fun aStaleRevisionIsRefusedBeforeAnyWrite() = runTest {
-        http.enqueue(200, binder(revision = 5))
+    fun aStaleRevisionIsCoresRefusal() = runTest {
+        http.enqueueError(409, "REVISION_CONFLICT")
         assertEquals(409, binders.removeItem("7", "12", 2).code())
-        http.enqueue(200, binder(revision = 5))
+        http.enqueueError(409, "REVISION_CONFLICT")
         assertEquals(409, binders.addItem("7", AddBinderItemDto("12", 2)).code())
-        assertEquals(2, http.server.requestCount)
+        http.enqueueError(409, "REVISION_CONFLICT")
+        assertEquals(409, binders.updateBinder("7", UpdateBinderDto("A", null, 2)).code())
+        assertEquals(3, http.server.requestCount)
     }
 
     @Test
-    fun addingAnEntryReadsItBackWithItsPossession() = runTest {
-        http.enqueue(200, binder(entries = ""))
-        http.enqueue(201, """{"id":3,"binderId":7,"itemId":12,"cardId":"c1","position":0}""")
-        http.enqueue(200, binder(revision = 3))
-        val entry = binders.addItem("7", AddBinderItemDto("12", 2)).body()!!
-        assertEquals("3", entry.id)
-        assertEquals("Eevee", entry.possession.card.name)
-        http.server.takeRequest()
+    fun addingAnEntrySendsTheRevisionAndAnswersTheBinder() = runTest {
+        http.enqueue(201, binder(revision = 3))
+        val result = binders.addItem("7", AddBinderItemDto("12", 2)).body()!!
+        assertEquals("Eevee", result.entries.single().possession.card.name)
+        assertNull(result.entries.single().possession.card.printedTotal)
         val post = http.server.takeRequest()
         assertEquals("POST", post.method)
-        assertEquals("""{"itemId":12}""", post.body!!.utf8())
+        assertEquals("""{"itemId":12,"expectedRevision":2}""", post.body!!.utf8())
+        assertEquals("2", post.headers["X-PokeLedger-Binders-Version"])
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
-    fun aPossessionAlreadyPlacedIsRefusedWithoutAWrite() = runTest {
-        http.enqueue(200, binder())
+    fun aPossessionAlreadyPlacedIsRefusedFromCoresUnchangedRevision() = runTest {
+        // Core links the same possession again without a change: the revision it answers is the one sent.
+        http.enqueue(200, binder(revision = 2))
         val response = binders.addItem("7", AddBinderItemDto("12", 2))
         assertEquals(409, response.code())
         assertTrue(response.errorBody()!!.string().contains("ALREADY_IN_BINDER"))
@@ -314,7 +314,6 @@ class CoreV1AdaptersTest {
 
     @Test
     fun aCardAlreadyInTheBinderKeepsCoreRefusal() = runTest {
-        http.enqueue(200, binder(entries = ""))
         http.enqueueError(409, "CARD_ALREADY_IN_BINDER")
         assertEquals(409, binders.addItem("7", AddBinderItemDto("12", 2)).code())
     }
@@ -348,17 +347,16 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun collectorNumbersAskOnlyTheirPrintedFormsOfCore() = runTest {
-        http.enqueue(200, page(card, 1))
+    fun collectorNumbersAreOneRequestNormalizedByCore() = runTest {
         http.enqueue(200, page(card, 1))
         val result =
-            catalog.cards(number = "0133/165", finish = "holo", page = 1, pageSize = 10).body()!!
+            catalog.cards(number = "0133/165", finish = "holo", page = 2, pageSize = 10).body()!!
         assertEquals(1, result.total)
-        val first = http.server.takeRequest().url
-        assertEquals("0133", first.queryParameter("number"))
-        assertEquals("holo", first.queryParameter("finish"))
-        assertEquals("133", http.server.takeRequest().url.queryParameter("number"))
-        assertEquals(2, http.server.requestCount)
+        val request = http.server.takeRequest().url
+        assertEquals("0133", request.queryParameter("number"))
+        assertEquals("holo", request.queryParameter("finish"))
+        assertEquals("2", request.queryParameter("page"))
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
@@ -407,30 +405,31 @@ class CoreV1AdaptersTest {
     fun binderCreationSendsTheColourAndLetsCoreDefaultTheCompleteFlag() = runTest {
         http.enqueue(
             201,
-            """{"id":7,"name":"New","complete":false,"color":"#AA0000","revision":0}"""
+            """{"id":"7","name":"New","color":"#AA0000","revision":0,"sort":"custom","entries":[]}"""
         )
         val created = binders.createBinder(CreateBinderDto("New", "#AA0000")).body()!!
         assertEquals("7", created.id)
         assertEquals("#AA0000", created.color)
-        val body = http.server.takeRequest().body!!.utf8()
-        assertEquals("""{"name":"New","color":"#AA0000"}""", body)
+        assertEquals(0, created.cardCount)
+        val request = http.server.takeRequest()
+        assertEquals("""{"name":"New","color":"#AA0000"}""", request.body!!.utf8())
+        assertEquals("2", request.headers["X-PokeLedger-Binders-Version"])
     }
 
     @Test
-    fun binderUpdateChecksTheRevisionThenSendsNameAndColour() = runTest {
-        http.enqueue(200, binder())
-        http.enqueue(
-            200,
-            """{"id":7,"name":"Renamed","complete":false,"color":null,"revision":3}"""
-        )
+    fun binderUpdateSendsNameColourAndRevisionToCore() = runTest {
+        http.enqueue(200, binder(revision = 3).replace("\"color\":\"#AA0000\"", "\"color\":null"))
         val updated = binders.updateBinder("7", UpdateBinderDto("Renamed", null, 2)).body()!!
         assertEquals(3, updated.revision)
         assertEquals(1, updated.cardCount)
         assertNull(updated.color)
-        http.server.takeRequest()
         val update = http.server.takeRequest()
         assertEquals("PUT", update.method)
-        assertEquals("""{"name":"Renamed","color":null}""", update.body!!.utf8())
+        assertEquals(
+            """{"name":"Renamed","color":null,"expectedRevision":2}""",
+            update.body!!.utf8()
+        )
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test
@@ -525,17 +524,15 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun numberOnlyScan_asksBothNumberForms_andDoesNotInventAPrintedDenominator() = runTest {
-        http.enqueue(200, page(card, 1))
+    fun numberOnlyScan_asksThePrintedNumberOnce_andDoesNotInventAPrintedDenominator() = runTest {
         http.enqueue(200, page(card, 1))
         val response =
             catalog.matchCards(collectorNumber = "0133/165", page = 1, pageSize = 10).body()!!
         assertEquals(1, response.total)
         assertEquals(null, response.items.single().printedTotal)
-        // Core compares the number as stored: both forms are asked, the same card counts once.
+        // Core ignores the leading zeros (P2A26E1-191): one read.
         assertEquals("0133", http.server.takeRequest().url.queryParameter("number"))
-        assertEquals("133", http.server.takeRequest().url.queryParameter("number"))
-        assertEquals(2, http.server.requestCount)
+        assertEquals(1, http.server.requestCount)
     }
 
     @Test

@@ -399,7 +399,7 @@ class MockTradesApi(
             val proposal = state.participating(me, proposalId)
                 ?: return@answer responses.notFound("PROPOSAL_NOT_FOUND")
             if (action !in
-                setOf(ACCEPT, REJECT, CANCEL)
+                setOf(ACCEPT, REJECT, CANCEL, COMPLETE)
             ) {
                 return@answer responses.notFound("ROUTE_NOT_FOUND")
             }
@@ -414,6 +414,7 @@ class MockTradesApi(
                 action == REJECT && isOwner && proposal.status == PENDING -> REJECTED
                 action == CANCEL && !isOwner && proposal.status == PENDING -> CANCELLED
                 action == CANCEL && proposal.status == ACCEPTED -> CANCELLED
+                action == COMPLETE && proposal.status == ACCEPTED -> COMPLETED
                 else -> return@answer responses.conflict("INVALID_TRANSITION")
             }
             if (next == ACCEPTED && !state.stillOffered(proposal)) {
@@ -534,11 +535,13 @@ class MockTradesApi(
         private const val ACCEPTED = "accepted"
         private const val REJECTED = "rejected"
         private const val CANCELLED = "cancelled"
+        private const val COMPLETED = "completed"
         private const val ACTIVE = "active"
         private const val WITHDRAWN = "withdrawn"
         private const val ACCEPT = "accept"
         private const val REJECT = "reject"
         private const val CANCEL = "cancel"
+        private const val COMPLETE = "complete"
         private val FINISHES = setOf("normal", "holo", "reverse")
         private val PROPOSAL_STATUSES = setOf(PENDING, ACCEPTED, REJECTED, CANCELLED, "completed")
 

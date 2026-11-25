@@ -5,7 +5,6 @@ import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.requiredBody
-import ca.cstjean.pokeledger.domain.catalog.sameCollectorNumber
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -53,43 +52,19 @@ class CoreV1CatalogApi(
         type: String?,
         sort: String?
     ): Response<CatalogPageDto> {
-        // Core v0.2.0 filters secret, type and finish and sorts (relevance|name_asc) itself. It still compares the
-        // collector number as stored ("025" is not "25"): only that criterion is normalized here on complete reads.
-        if (number == null) {
-            return coreV1Response {
-                remote.cards(
-                    name, setId, rarity, supertype, null, nationalPokedexNumber, finish,
-                    page, pageSize,
-                    secret, type, sort
-                ).requiredBody().withoutUnreliablePrintedTotal()
-            }
-        }
+        // Core v0.3.0 filters every criterion and sorts (relevance|name_asc) itself; since P2A26E1-191 it ignores
+        // the leading zeros of a numeric collector number ("025" finds "25"). Only the printed number is sent,
+        // without the total that may follow it ("025/165").
         return coreV1Response {
-            val identity = server.currentIdentity()
-            // Only the printed forms of the number are asked ("025" and "25"), every other criterion is
-            // filtered by Core: no complete catalogue read for a number search.
-            val candidates = printedNumberForms(number).flatMap { form ->
-                readCatalogPages(isCurrent = {
-                    server.currentIdentity() == identity
-                }) { next ->
-                    remote.cards(
-                        name, setId, rarity, supertype, form, nationalPokedexNumber,
-                        finish, next, PAGE_SIZE, secret, type
-                    ).requiredBody().withoutUnreliablePrintedTotal()
-                }
-            }.distinctBy { it.id }
-            val filtered = candidates.filter { card -> sameCollectorNumber(number, card.number) }
-            val matches = if (sort == "name_asc") {
-                filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
-            } else {
-                filtered
-            }
-            CatalogPageDto(
-                matches.drop((page - 1) * pageSize).take(pageSize),
-                page,
-                pageSize,
-                matches.size
-            )
+            remote.cards(
+                name, setId, rarity, supertype,
+                printedNumberOf(
+                    number
+                ),
+                nationalPokedexNumber, finish,
+                page, pageSize,
+                secret, type, sort
+            ).requiredBody().withoutUnreliablePrintedTotal()
         }
     }
 
@@ -253,8 +228,8 @@ class CoreV1CatalogApi(
                     ).requiredBody().withoutUnreliablePrintedTotal()
                 }
             }
-            // Core main compares the number as stored: "025" and "25" are both asked for.
-            for (number in printedNumberForms(body.collectorNumber)) {
+            // Core normalizes the leading zeros of the number (P2A26E1-191): one read is enough.
+            printedNumberOf(body.collectorNumber)?.let { number ->
                 cards += readCatalogPages({ server.currentIdentity() == identity }) { page ->
                     remote.cards(
                         number = number,

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +81,11 @@ import ca.cstjean.pokeledger.ui.inventory.InventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.InventoryViewModel
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryRoute
 import ca.cstjean.pokeledger.ui.inventory.SetInventoryViewModel
+import ca.cstjean.pokeledger.ui.more.AccountPreferencesViewModel
+import ca.cstjean.pokeledger.ui.more.AppLanguage
+import ca.cstjean.pokeledger.ui.more.AppLanguages
+import ca.cstjean.pokeledger.ui.more.DeleteAccountRoute
+import ca.cstjean.pokeledger.ui.more.DeleteAccountViewModel
 import ca.cstjean.pokeledger.ui.more.MoreActions
 import ca.cstjean.pokeledger.ui.more.MoreScreen
 import ca.cstjean.pokeledger.ui.profile.AvatarEditor
@@ -177,6 +183,13 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
     val theme =
         hiltViewModel<ThemeViewModel>(requireNotNull(LocalActivity.current as? ComponentActivity))
     val profile = hiltViewModel<ProfileViewModel>(key = "profile-$session-$profileVisit")
+    val preferences = hiltViewModel<AccountPreferencesViewModel>(key = "preferences-$session")
+    val deleteAccount = hiltViewModel<DeleteAccountViewModel>(key = "delete-account-$session")
+    var deleteAccountOpen by rememberSaveable { mutableStateOf(false) }
+    if (deleteAccountOpen) {
+        DeleteAccountRoute(deleteAccount, onDismiss = { deleteAccountOpen = false })
+    }
+    AccountPreferencesEffect(preferences, theme)
     val trades = hiltViewModel<TradesViewModel>(key = "trades-$session")
     val addFriend = hiltViewModel<AddFriendViewModel>(key = "add-friend-$session")
 
@@ -486,7 +499,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     MainTab.MORE -> when {
                         themeOpen -> ThemeRoute(
                             viewModel = theme,
-                            onBack = { themeOpen = false }
+                            onBack = { themeOpen = false },
+                            onApplied = preferences::saveTheme
                         )
 
                         valuationOpen -> ValuationRoute(
@@ -552,6 +566,8 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                                     onOpenHistory = { historyOpen = true },
                                     onOpenValuation = { valuationOpen = true },
                                     onOpenTheme = { themeOpen = true },
+                                    onLanguageChosen = preferences::saveLanguage,
+                                    onDeleteAccount = { deleteAccountOpen = true },
                                     onOpenStatistics = {
                                         toolsVisit++
                                         statisticsOpen = true
@@ -570,6 +586,29 @@ fun PrivateNavigation(user: SessionUser, onSignOut: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * At sign-in, the theme and the language kept on the account replace the phone's, once per session. The
+ * language changes only when it differs: applying it recreates the activity.
+ */
+@Composable
+private fun AccountPreferencesEffect(
+    preferences: AccountPreferencesViewModel,
+    theme: ThemeViewModel
+) {
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val toApply by preferences.toApply.collectAsStateWithLifecycle()
+    LaunchedEffect(toApply) {
+        val account = toApply ?: return@LaunchedEffect
+        preferences.applied()
+        theme.adopt(account.themeKey, account.dark)
+        val language = AppLanguage.fromTag(account.languageTag)
+        if (activity != null && language != AppLanguages.current(context)) {
+            AppLanguages.choose(activity, language)
         }
     }
 }
