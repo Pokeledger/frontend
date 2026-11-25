@@ -34,6 +34,7 @@ import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileTags
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -42,6 +43,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowLooper
+
+private const val SEARCH_PAUSE_MILLIS = 400L
 
 /** Real routes and ViewModels: account privacy, server failures and mutations, without network or delays. */
 @RunWith(AndroidJUnit4::class)
@@ -210,6 +214,9 @@ class TradeFlowsTest {
             inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
             vm.changeQuery("unknown")
         }
+        // The search waits for the typing to pause before asking the server.
+        ShadowLooper.idleMainLooper(SEARCH_PAUSE_MILLIS, TimeUnit.MILLISECONDS)
+        compose.waitForIdle()
         assertNotNull(vm.state.value.loadFailure)
     }
 

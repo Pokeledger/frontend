@@ -249,7 +249,7 @@ class CardDetailScreenTest {
         }
         composeRule.onNodeWithTag(CardDetailTags.COPIES).performScrollTo()
         composeRule.onNodeWithTag(CardDetailTags.remove("p1")).performScrollTo().performClick()
-        composeRule.onNodeWithText("Retirer cette possession?").assertIsDisplayed()
+        composeRule.onNodeWithText("Retirer cette possession ?").assertIsDisplayed()
         composeRule.onNodeWithTag(CardDetailTags.REMOVE_CANCEL).performClick()
         composeRule.onNodeWithText("1 (Holo ×1)").performScrollTo().assertIsDisplayed()
         assertEquals(emptyList<String>(), inventory.removals)

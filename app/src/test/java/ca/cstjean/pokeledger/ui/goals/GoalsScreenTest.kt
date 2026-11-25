@@ -296,7 +296,7 @@ class GoalsScreenTest {
         )
 
         composeRule.onNodeWithTag(GoalsTags.DELETE_DIALOG).assertIsDisplayed()
-        composeRule.onNodeWithText("Supprimer cet objectif?").assertIsDisplayed()
+        composeRule.onNodeWithText("Supprimer cet objectif ?").assertIsDisplayed()
         composeRule.onNodeWithText(
             "« Ma wishlist » sera supprimé. Votre inventaire et vos autres objectifs ne changent pas."
         ).assertIsDisplayed()
@@ -383,7 +383,7 @@ class GoalsScreenTest {
         composeRule.onNodeWithTag(GoalsTags.percent("g7"), useUnmergedTree = true)
             .assertTextEquals("50 %")
         composeRule.onNodeWithTag(GoalsTags.secret("g7"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 1 sur 1 · 0 exemplaire manquant")
+            .assertTextEquals("Cartes secrètes : 1 sur 1 · manque 0")
         composeRule.onNodeWithTag(GoalsTags.secret("g1")).assertDoesNotExist()
     }
 
@@ -406,7 +406,7 @@ class GoalsScreenTest {
         composeRule.onNodeWithTag(GoalsTags.copies("g8"), useUnmergedTree = true)
             .assertTextEquals("0 sur 1 exemplaire · manque 1")
         composeRule.onNodeWithTag(GoalsTags.secret("g8"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 0 sur 1 · 1 exemplaire manquant")
+            .assertTextEquals("Cartes secrètes : 0 sur 1 · manque 1")
     }
 
     @Test

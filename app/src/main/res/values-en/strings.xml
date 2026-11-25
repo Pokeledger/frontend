@@ -403,8 +403,8 @@
         <item quantity="other">%1$d of %2$d copies · %3$d missing</item>
     </plurals>
     <plurals name="goals_secret_progress">
-        <item quantity="one">Secret cards: %1$d of %2$d · %3$d copy missing</item>
-        <item quantity="other">Secret cards: %1$d of %2$d · %3$d copies missing</item>
+        <item quantity="one">Secret cards: %1$d of %2$d · %3$d missing</item>
+        <item quantity="other">Secret cards: %1$d of %2$d · %3$d missing</item>
     </plurals>
     <string name="goals_percent">%1$d%%</string>
     <string name="goals_percent_none">—</string>
@@ -434,6 +434,10 @@
     <string name="goal_editor_loading">Loading the goal…</string>
     <string name="goal_editor_not_found">This goal no longer exists. Go back to the list.</string>
     <string name="goal_editor_back">Back to goals</string>
+    <string name="goal_editor_leave_title">Discard your changes?</string>
+    <string name="goal_editor_leave_message">Your changes to this goal are not saved.</string>
+    <string name="goal_editor_leave_keep">Keep editing</string>
+    <string name="goal_editor_leave_confirm">Discard</string>
     <string name="goal_name_label">Name</string>
     <string name="goal_name_error_required">Give the goal a name.</string>
     <string name="goal_name_error_too_long">The name must be 100 characters or fewer.</string>

@@ -65,7 +65,7 @@ class GoalsScreenFrenchTest {
             .assertTextEquals("0 sur 1 exemplaire · manque 1")
         // Zero missing is singular in French.
         composeRule.onNodeWithTag(GoalsTags.secret("d"), useUnmergedTree = true)
-            .assertTextEquals("Cartes secrètes : 1 sur 2 · 0 exemplaire manquant")
+            .assertTextEquals("Cartes secrètes : 1 sur 2 · manque 0")
         composeRule.onNodeWithTag(GoalsTags.copies("e"), useUnmergedTree = true)
             .assertTextEquals("4 sur 7 exemplaires · manque 3")
     }

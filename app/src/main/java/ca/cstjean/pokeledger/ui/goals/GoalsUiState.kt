@@ -82,7 +82,11 @@ data class GoalEditorUiState(
     /** Set once the server confirmed the save: the screen then hands over to the list. */
     val saved: Boolean = false,
     /** Counts the saves refused by the local checks: the screen then goes to the first field to fix. */
-    val refusedSaves: Int = 0
+    val refusedSaves: Int = 0,
+    /** The user changed something in the form since it opened: leaving then asks first. */
+    val hasChanges: Boolean = false,
+    /** « ‹ » or back was pressed with changes not saved: the screen asks whether to discard them. */
+    val askLeave: Boolean = false
 ) {
     val isEditing: Boolean get() = goalId != null
 
@@ -90,9 +94,13 @@ data class GoalEditorUiState(
 
     val secretTargets: List<EditorTarget> get() = targets.filter { it.isSecret }
 
-    /** Only secrets of this goal's extension are mandatory; other chosen cards remain removable. */
-    fun isAutomaticSecret(target: EditorTarget): Boolean =
-        kind == GoalKind.SET && setId != null && target.isSecret && target.card.setId == setId
+    /**
+     * The cards of this goal's extension, base and secret alike, belong to an extension goal and cannot be
+     * removed (decision of the PO, 25 novembre 2026); other chosen cards, even secrets of another
+     * extension, remain removable.
+     */
+    fun isLocked(target: EditorTarget): Boolean =
+        kind == GoalKind.SET && setId != null && target.card.setId == setId
 }
 
 /** The steps of the goal editor (mock-up D): one decision per screen. */

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -55,12 +56,16 @@ import ca.cstjean.pokeledger.ui.catalogue.CatalogueViewModel
 import ca.cstjean.pokeledger.ui.common.BackPill
 import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.CardTextField
+import ca.cstjean.pokeledger.ui.common.DangerPill
 import ca.cstjean.pokeledger.ui.common.ErrorBanner
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 
 object GoalEditorTags {
     const val BACK = "goal_back"
+    const val LEAVE_DIALOG = "goal_leave_dialog"
+    const val LEAVE_DISCARD = "goal_leave_discard"
+    const val LEAVE_KEEP = "goal_leave_keep"
     const val SET_SEARCH = "goal_set_search"
     const val LOADING = "goal_loading"
     const val NOT_FOUND = "goal_not_found"
@@ -124,6 +129,10 @@ data class GoalEditorActions(
     val onPriorityChange: (String, Priority) -> Unit = { _, _ -> },
     val onRemove: (String) -> Unit = {},
     val onSave: () -> Unit = {},
+    /** « Continuer » when leaving with changes not saved: the form stays. */
+    val onKeepEditing: () -> Unit = {},
+    /** « Abandonner » when leaving with changes not saved: the form closes without saving. */
+    val onDiscard: () -> Unit = {},
     /** « Suivant » of the « Nom » step: checks the name and the extension, true when they are valid. */
     val onCheckDetails: () -> Boolean = { true }
 )
@@ -144,7 +153,9 @@ fun GoalEditorRoute(
     LaunchedEffect(Unit) { viewModel.start(goalId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onSaved() }
-    BackHandler(enabled = !state.isSaving, onBack = onClose)
+    // Changes not saved are never dropped silently: leaving then asks first.
+    val leave = { if (viewModel.requestClose()) onClose() }
+    BackHandler(enabled = !state.isSaving, onBack = leave)
     GoalEditorScreen(
         state = state,
         catalogue = { goal ->
@@ -166,7 +177,12 @@ fun GoalEditorRoute(
             )
         },
         actions = GoalEditorActions(
-            onBack = onClose,
+            onBack = leave,
+            onKeepEditing = viewModel::keepEditing,
+            onDiscard = {
+                viewModel.discardChanges()
+                onClose()
+            },
             onRetryLoad = viewModel::retryLoad,
             onNameChange = viewModel::onNameChange,
             onSelectKind = viewModel::selectKind,
@@ -196,6 +212,7 @@ fun GoalEditorScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     // Kept here, not in the wizard: it outlives the catalogue opened by « Ajouter des cartes ».
     val memory = rememberWizardMemory(startAt, state.refusedSaves)
+    if (state.askLeave) LeaveDialog(actions)
     if (picking) {
         GoalCardPicker(state, actions, catalogue, onClose = {
             picking = false
@@ -251,6 +268,33 @@ fun GoalEditorScreen(
             }
         }
     }
+}
+
+/** Leaving the form with changes not saved asks first, like the placement of a binder. */
+@Composable
+private fun LeaveDialog(actions: GoalEditorActions) {
+    AlertDialog(
+        onDismissRequest = actions.onKeepEditing,
+        modifier = Modifier.testTag(GoalEditorTags.LEAVE_DIALOG),
+        title = { Text(stringResource(R.string.goal_editor_leave_title)) },
+        text = { Text(stringResource(R.string.goal_editor_leave_message)) },
+        confirmButton = {
+            DangerPill(
+                onClick = actions.onDiscard,
+                modifier = Modifier.testTag(GoalEditorTags.LEAVE_DISCARD)
+            ) {
+                Text(stringResource(R.string.goal_editor_leave_confirm))
+            }
+        },
+        dismissButton = {
+            SecondaryPill(
+                onClick = actions.onKeepEditing,
+                modifier = Modifier.testTag(GoalEditorTags.LEAVE_KEEP)
+            ) {
+                Text(stringResource(R.string.goal_editor_leave_keep))
+            }
+        }
+    )
 }
 
 @Composable
