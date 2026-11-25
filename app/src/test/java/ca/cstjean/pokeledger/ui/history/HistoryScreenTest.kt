@@ -134,6 +134,15 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun aScannedAcquisition_saysSo_andAnOtherOneDoesNot() {
+        show(loaded(movement(1, scanned = true), movement(2)))
+
+        composeRule.onNodeWithTag(HistoryTags.scanned(1)).assertIsDisplayed()
+        composeRule.onNodeWithText("Scannée").assertIsDisplayed()
+        composeRule.onNodeWithTag(HistoryTags.scanned(2)).assertDoesNotExist()
+    }
+
+    @Test
     fun anAcquisition_showsItsDate_type_card_finishAndVariation() {
         val event = movement(1, delta = 2)
         show(loaded(event))

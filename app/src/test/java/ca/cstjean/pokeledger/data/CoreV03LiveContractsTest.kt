@@ -9,6 +9,8 @@ import ca.cstjean.pokeledger.data.binders.remote.CoreBinderRoutes
 import ca.cstjean.pokeledger.data.binders.remote.CoreItemLink
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.common.ApiCaller
+import ca.cstjean.pokeledger.data.history.remote.HistoryApi
+import ca.cstjean.pokeledger.data.history.toDomain
 import ca.cstjean.pokeledger.data.inventory.remote.AddItemRequestDto
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
 import ca.cstjean.pokeledger.data.preferences.AccountPreferencesRepositoryImpl
@@ -20,19 +22,15 @@ import ca.cstjean.pokeledger.data.trades.remote.ExpectedRevisionDto
 import ca.cstjean.pokeledger.data.trades.remote.TradesApi
 import ca.cstjean.pokeledger.di.NetworkModule
 import ca.cstjean.pokeledger.domain.auth.DeleteAccountResult
+import ca.cstjean.pokeledger.domain.history.CardMovement
 import ca.cstjean.pokeledger.domain.preferences.AccountPreferences
 import ca.cstjean.pokeledger.domain.preferences.DarkModeChange
 import ca.cstjean.pokeledger.domain.preferences.LanguageChange
 import ca.cstjean.pokeledger.domain.preferences.PreferencesChange
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -97,13 +95,9 @@ class CoreV03LiveContractsTest {
         val inventory = core.create<InventoryApi>()
         val item =
             inventory.addItem(AddItemRequestDto(card.id, "holo", 2, scanned = true)).body()!!
-        val events = client(owner.token).newCall(
-            Request.Builder().url("${coreUrl}history/events?type=acquisition&limit=5").build()
-        ).execute().use { json.parseToJsonElement(it.body.string()) }
-        assertTrue(
-            events.jsonObject.getValue("items").jsonArray.first().jsonObject
-                .getValue("scanned").jsonPrimitive.boolean
-        )
+        val acquisition = core.create<HistoryApi>().events(limit = 5, type = "acquisition")
+            .body()!!.toDomain().events.first() as CardMovement
+        assertTrue(acquisition.scanned)
 
         // P2A26E1-187/188: v2 writes with the revision, and every binder listed for a card.
         val binders = core.create<CoreBinderRoutes>()

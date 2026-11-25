@@ -18,7 +18,7 @@ plus qu'aux tests (`-Ppokeledger.testMocks=true`) et suivent les mêmes contrats
 | 8. Sans route : échange terminé | Core P2A26E1-198 | Bouton « Échange terminé » sur une proposition acceptée (`ProposalAction.COMPLETE`) |
 | 8. Sans route : suppression de compte | Auth + Core P2A26E1-199 | Plus › « Supprimer mon compte » (mot de passe), `/auth/account` exclu de `SessionLostInterceptor` |
 | 8. Sans route : préférences thème/langue | Core P2A26E1-200 | `GET` à la connexion, `PATCH` à chaque choix (`AccountPreferencesViewModel`) |
-| 8. Marqueur `scanned` non envoyé | Core P2A26E1-201 | `scanned: true` quand l'ajout confirme le candidat choisi au scan |
+| 8. Marqueur `scanned` non envoyé | Core P2A26E1-201 | `scanned: true` quand l’ajout confirme le candidat choisi au scan; l’Historique affiche « Scannée » (EN « Scanned ») sur ces acquisitions |
 | 3. Numéro de collection comparé tel que stocké | Core P2A26E1-191 (absent du CHANGELOG) | Un seul `GET /catalog/cards?number=` avec le numéro imprimé, plus de lecture complète des deux formes ni de comparaison locale |
 | 11. Prix non écrits par `verify` | catalog-sync P2A26E1-196 (noté « À venir » dans le CHANGELOG, mais dans le tag) | Aucun |
 | Demande de la PO du 20 novembre : classement du scan | Core P2A26E1-191 | Aucun : `GET /catalog/cards/match` met d’abord les cartes qui concordent sur le nom **et** le numéro, puis le numéro seul, zéros initiaux ignorés |
@@ -30,8 +30,6 @@ Ces points demandent une modification backend; l'adaptation Android est gardée 
 1. **`printedTotal`** : toujours `null` (P2A26E1-192); le dénominateur reste absent.
 2. **`photoUrl`** absolue (`CORE_PUBLIC_URL`) et photos de classeurs d'amis relatives : Android les ramène sur son
    URL Core.
-3. **Historique** : `GET /history/events` expose `scanned` sur les acquisitions; l'application l'ignore (aucun écran
-   ne l'affiche, aucune demande de la PO).
 
 ### Vérifications du 25 novembre 2026
 
@@ -48,7 +46,7 @@ Ces points demandent une modification backend; l'adaptation Android est gardée 
 - **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
   **1 466 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
 - **Non vérifié** : parcours sur téléphone (APK debug), envoi réel d'un courriel de récupération (aucun SMTP configuré
-  dans la pile), synchro complète des dix extensions corrigées, prix écrits par `verify`.
+  **1 469 tests, 0 échec, 0 ignoré**, tests réels compris (lancés avec les URL de la pile); Kover, Android Lint, ktlint et detekt réussis.
 
 ---
 

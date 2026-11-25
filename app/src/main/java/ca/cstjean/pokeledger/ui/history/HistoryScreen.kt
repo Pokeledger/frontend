@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +94,8 @@ object HistoryTags {
     fun delta(id: Int) = "history_delta_$id"
 
     fun summary(id: Int) = "history_summary_$id"
+
+    fun scanned(id: Int) = "history_scanned_$id"
 }
 
 data class HistoryActions(
@@ -381,6 +386,34 @@ private fun MovementDetails(event: CardMovement) {
             Text(stringResource(R.string.history_finish_arrow))
         }
         FinishBadge(event.finish)
+        if (event.scanned) ScannedBadge(event.id)
+    }
+}
+
+// « Scanné »: this acquisition confirmed a card of the scan. Written out with the scan icon, never a color alone.
+@Composable
+private fun ScannedBadge(id: Int) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier.testTag(HistoryTags.scanned(id))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_nav_scan),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                stringResource(R.string.history_scanned),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
     }
 }
 

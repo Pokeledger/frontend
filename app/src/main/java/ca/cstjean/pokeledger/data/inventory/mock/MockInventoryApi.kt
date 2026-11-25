@@ -249,7 +249,7 @@ class MockInventoryApi(
             body.quantity <= 0 -> responses.invalid("quantity", "NOT_POSITIVE")
             finish == null -> responses.invalid("finish", "INVALID")
             body.finish !in card.availableFinishes -> responses.invalid("finish", "NOT_AVAILABLE")
-            else -> accumulate(card, finish, body.quantity)
+            else -> accumulate(card, finish, body.quantity, body.scanned)
         }
     }
 
@@ -257,7 +257,8 @@ class MockInventoryApi(
     private fun MockUserData.accumulate(
         card: CatalogCardDto,
         finish: Finish,
-        quantity: Int
+        quantity: Int,
+        scanned: Boolean = false
     ): Response<PossessionDto> {
         val index = possessions.indexOfFirst {
             it.cardId == card.id && it.finish == finish.apiValue
@@ -266,11 +267,13 @@ class MockInventoryApi(
             val created =
                 StoredPossession(UUID.randomUUID().toString(), card.id, finish.apiValue, quantity)
             possessions += created
-            record(ACQUISITION, card.id, finish.apiValue, quantity)
+            record(ACQUISITION, card.id, finish.apiValue, quantity, scanned = scanned)
             Response.success(HTTP_CREATED, dtoOf(created, card))
         } else {
             addTo(index, quantity, card).also {
-                if (it.isSuccessful) record(ACQUISITION, card.id, finish.apiValue, quantity)
+                if (it.isSuccessful) {
+                    record(ACQUISITION, card.id, finish.apiValue, quantity, scanned = scanned)
+                }
             }
         }
     }

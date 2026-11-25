@@ -556,6 +556,7 @@
     <string name="history_empty_title">No events</string>
     <string name="history_empty_message">Your acquisitions, removals, corrections and imports will appear here as soon as your collection changes.</string>
     <string name="history_type_acquisition">Acquisition</string>
+    <string name="history_scanned">Scanned</string>
     <string name="history_type_removal">Removal</string>
     <string name="history_type_correction">Correction</string>
     <string name="history_type_import">Import</string>

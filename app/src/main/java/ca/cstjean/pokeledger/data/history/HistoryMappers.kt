@@ -58,7 +58,9 @@ private fun HistoryEventDto.toMovement(
             card = HistoryCard(movedCard.id, movedCard.name, movedCard.setName, movedCard.number),
             finish = newFinish,
             previousFinish = previousFinish?.let(Finish::fromApi),
-            quantityDelta = delta
+            quantityDelta = delta,
+            // Absent (old events, other types) is not scanned: nothing is guessed.
+            scanned = kind == MovementKind.ACQUISITION && scanned == true
         )
     }
 }

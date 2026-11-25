@@ -20,7 +20,10 @@ data class ImportSummaryDto(
     val unrecognized: Int
 )
 
-/** One event; the fields that apply depend on [type] (`import` has a [summary], the others a [card]). */
+/**
+ * One event; the fields that apply depend on [type] (`import` has a [summary], the others a [card]). [scanned] is
+ * only sent on an acquisition (Core v0.3.0, P2A26E1-201): true when that addition confirmed a scan candidate.
+ */
 @Serializable
 data class HistoryEventDto(
     val id: Int,
@@ -30,7 +33,8 @@ data class HistoryEventDto(
     val finish: String? = null,
     val previousFinish: String? = null,
     val quantityDelta: Int? = null,
-    val summary: ImportSummaryDto? = null
+    val summary: ImportSummaryDto? = null,
+    val scanned: Boolean? = null
 )
 
 @Serializable
