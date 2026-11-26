@@ -108,7 +108,15 @@ lu par l'app. Les causes sont côté backend :
    détail les cartes nouvelles ou modifiées, donc leurs prix `market`. Une mise à jour des prix chez Cardex est ainsi
    reprise par la synchro quotidienne. La piste « Core demande l'actualisation des cartes possédées » (P2A26E1-211) a
    été abandonnée : la vue `collection.owned_cards` de Core `v0.3.2` est créée puis supprimée (aucun changement d'API
-   pour l'app). **Non vérifié sur la pile de test**, encore en catalog-sync `v0.3.0` et Core `v0.3.1`.
+   pour l'app). **Vérifié le 26 novembre sur la pile de test** mise à jour en catalog-sync `v0.3.1` et Core `v0.3.2`
+   (migrations `card_list_fingerprint`, puis vue créée et supprimée; Core répond `200` sur `/health/live`) :
+   - première `incremental` après la migration : `completed` en 1 h 08, 21 421 fiches relues, empreintes écrites
+     pour toutes les cartes, prix inchangés (9 011 cartes, 9 possessions sur 84);
+   - deuxième `incremental` : `completed` en 49 s, 199 extensions sautées, aucune fiche relue;
+   - changement simulé sur une carte possédée (`me6-6` : empreinte faussée et prix supprimé) : la `incremental`
+     suivante (`completed`, 51 s) ne relit que cette carte (`cardsRefetched` 1, 198 extensions sautées) et réécrit son
+     prix (`normal` 0,08 USD, daté du 22 novembre). Un vrai changement de prix chez Cardex n'a pas été observé
+     pendant le test (aucun publié dans l'intervalle).
 3. **Cardex ne fournit pas de prix utilisable pour une grande partie des cartes** (limite désormais inscrite dans les
    CHANGELOG de Core `v0.3.2` et catalog-sync `v0.3.1` : 11 810 cartes sur 21 421 sans prix TCGplayer, 57 extensions
    sans aucun prix; une seconde source, TCGdex, a été évaluée et n'est pas retenue). Relevé sur les 44 cartes catalogue
