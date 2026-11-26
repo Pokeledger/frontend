@@ -1,28 +1,33 @@
 package ca.cstjean.pokeledger.ui.trades
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
@@ -34,6 +39,7 @@ import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.ProfileAvatar
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SearchPill
 
@@ -69,23 +75,22 @@ private fun TradesScreen(
         if (!embedded) {
             ScreenTitle(stringResource(R.string.trades_title), action = newOffer)
         }
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth().padding(
-                horizontal = 16.dp
-            ).testTag(TradeTags.SECTION)
+        // Chips under the tabs of Social: a second row of big buttons made the screen hard to read.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag(TradeTags.SECTION),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TradesSection.entries.forEachIndexed { index, section ->
-                SegmentedButton(
+            TradesSection.entries.forEach { section ->
+                FilterChip(
                     selected = state.section == section,
                     onClick = { viewModel.select(section) },
-                    shape = SegmentedButtonDefaults.itemShape(index, TradesSection.entries.size),
-                    modifier = Modifier.testTag("${TradeTags.SECTION}_${section.name.lowercase()}"),
-                    // No check mark: the filled segment already says which one is chosen, and the label keeps
-                    // its room (« Propositions » on one line).
-                    icon = {}
-                ) {
-                    PillLabel(stringResource(section.label()))
-                }
+                    label = { Text(stringResource(section.label())) },
+                    modifier = Modifier.testTag("${TradeTags.SECTION}_${section.name.lowercase()}")
+                )
             }
         }
         when (state.section) {
@@ -102,7 +107,7 @@ private fun OffersSection(
     viewModel: TradesViewModel,
     actions: TradesActions
 ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
         SearchPill(
             value = state.query,
             onValueChange = viewModel::changeQuery,
@@ -198,7 +203,7 @@ private fun ProposalsSection(
     actions: TradesActions
 ) {
     Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Direction.entries.forEach { direction ->
@@ -235,7 +240,11 @@ private fun ProposalsSection(
             TradeTags.EMPTY
         )
 
-        else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             items(list.items, key = { it.id }) { proposal ->
                 ProposalLine(proposal, incoming = state.direction == Direction.INCOMING) {
                     actions.onOpenProposal(proposal.id)
@@ -246,34 +255,45 @@ private fun ProposalsSection(
     }
 }
 
+/** A proposal in a list: a card with the other person, what is asked and the state as a coloured label. */
 @Composable
 private fun ProposalLine(proposal: TradeProposal, incoming: Boolean, onClick: () -> Unit) {
-    Column(
+    val other = if (incoming) proposal.requester else proposal.owner
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("${TradeTags.PROPOSAL}_${proposal.id}")
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(
-                    if (incoming) R.string.proposal_from else R.string.proposal_to,
-                    if (incoming) proposal.requester.username else proposal.owner.username
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                stringResource(proposalStatusLabel(proposal.status)),
-                style = MaterialTheme.typography.labelLarge
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ProfileAvatar(other.displayName, other.avatarUrl, size = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(
+                        if (incoming) R.string.proposal_from else R.string.proposal_to,
+                        other.username
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    proposalSummary(proposal),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            ProposalStatusChip(proposal.status)
         }
-        Text(
-            stringResource(R.string.proposal_quantity, proposal.quantity),
-            style = MaterialTheme.typography.bodySmall
-        )
     }
 }
 

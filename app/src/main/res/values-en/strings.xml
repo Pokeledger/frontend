@@ -918,4 +918,12 @@
     <string name="social_relationship_checking">Checking the friendship status…</string>
     <string name="social_relationship_unknown">The friendship status could not be checked right now.</string>
     <string name="social_demo">Social profiles and binders: local demonstration.</string>
+    <plurals name="proposal_asked">
+        <item quantity="one">%d copy requested</item>
+        <item quantity="other">%d copies requested</item>
+    </plurals>
+    <plurals name="proposal_given">
+        <item quantity="one">%d card in return</item>
+        <item quantity="other">%d cards in return</item>
+    </plurals>
 </resources>

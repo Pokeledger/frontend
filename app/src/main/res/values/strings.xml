@@ -942,4 +942,14 @@
     <string name="social_relationship_checking">Vérification du lien d’amitié…</string>
     <string name="social_relationship_unknown">Impossible de vérifier le lien d’amitié pour le moment.</string>
     <string name="social_demo">Profils et classeurs sociaux : démonstration locale.</string>
+    <plurals name="proposal_asked">
+        <item quantity="one">%d exemplaire demandé</item>
+        <item quantity="many">%d exemplaires demandés</item>
+        <item quantity="other">%d exemplaires demandés</item>
+    </plurals>
+    <plurals name="proposal_given">
+        <item quantity="one">%d carte en échange</item>
+        <item quantity="many">%d cartes en échange</item>
+        <item quantity="other">%d cartes en échange</item>
+    </plurals>
 </resources>

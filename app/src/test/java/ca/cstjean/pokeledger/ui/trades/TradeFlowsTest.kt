@@ -289,7 +289,7 @@ class TradeFlowsTest {
         act { vm.open("proposal") }
         // The requester too: one confirmation is enough (N3.10).
         assertEquals(listOf(ProposalAction.COMPLETE, ProposalAction.CANCEL), vm.state.value.actions)
-        compose.onNodeWithTag(TradeTags.COMPLETE).performClick()
+        compose.onNodeWithTag(TradeTags.COMPLETE).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(ProposalAction.COMPLETE, vm.state.value.confirm)
         act { vm.perform(ProposalAction.COMPLETE) }

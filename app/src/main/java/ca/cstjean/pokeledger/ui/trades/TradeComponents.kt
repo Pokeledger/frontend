@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
@@ -31,6 +32,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.ProfileAvatar
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -125,16 +127,32 @@ fun OfferLine(
                     offer.quantity
                 )
             )
-            Text(
-                if (isOwn) stringResource(R.string.offer_mine) else profileLine(offer.owner),
-                style = MaterialTheme.typography.bodySmall
-            )
+            OwnerLine(offer.owner, isOwn)
         }
     }
 }
 
 @Composable
 private fun finishText(offer: TradeOffer) = stringResource(finishLabel(offer.finish))
+
+// Who offers it: their small photo and « @pseudo », or « Mon offre ». The visibility is not repeated on each line.
+@Composable
+private fun OwnerLine(owner: PublicProfile, isOwn: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 2.dp)
+    ) {
+        if (!isOwn) ProfileAvatar(owner.displayName, owner.avatarUrl, size = 20.dp)
+        Text(
+            if (isOwn) stringResource(R.string.offer_mine) else "@${owner.username}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 /** « Voir plus » under a paginated list, or the failure of its next page with a retry. */
 @Composable
