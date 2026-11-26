@@ -46,8 +46,28 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
   l'app = 165) : **3 tests, 0 ignoré, 0 échec**.
 - **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
   **1 475 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
-- **Non vérifié** : parcours sur téléphone. Le téléphone branché en USB (Galaxy S9, Android 10, API 29) est sous le
-  `minSdk` 31 de l'app : l'APK ne s'y installe pas.
+- **Parcours sur téléphone** (Galaxy S9 SM-G960W en USB, Android 10 / API 29, pile v0.3.1 par `adb reverse`) : l'APK
+  officiel ne s'installe pas (`minSdk` 31). Test fait avec un APK debug construit localement en `minSdk 29`, **non
+  commité** (Android Lint ne signale aucun `NewApi` à ce niveau). Réussis : inscription, connexion, déconnexion et
+  reconnexion; catalogue (totaux imprimés comptés : McDonald's 2024 13/15, Jungle 51/64, Team Rocket 55/82, Legendary
+  Collection 74/110, McDonald's 2023 6/15); ajout, modification (correction), retrait; photo depuis la galerie (chemin
+  relatif affiché); doubles; classeur créé, carte ajoutée (« Déjà dans ce classeur »), tri Lignée, carte retirée;
+  objectif d'extension (1 sur 64); historique (badge « Scannée » sur l'acquisition marquée par l'API, absent sur l'ajout
+  manuel; correction, retrait, import); statistiques; valeur; export puis import CSV avec aperçu; profil public et
+  message de contact; demande d'ami reçue et acceptée; offre publiée, proposition reçue, acceptée puis « Terminée »;
+  thème Noctali sombre et langue (EN puis FR) enregistrés sur Core et rétablis à la reconnexion; caméra du scan
+  (lecture lancée, « Aucun texte lisible » sans carte); mot de passe oublié (réponse neutre); suppression du compte
+  refusée avec un mauvais mot de passe puis acceptée (connexion ensuite refusée par Auth, purge Core faite).
+- **Non vérifié sur téléphone** : reconnaissance d'une vraie carte au scan (il faut une carte physique devant la
+  caméra), fin de la réinitialisation du mot de passe (aucun SMTP dans la pile), classeurs d'un ami (le second compte
+  n'en avait pas).
+- **Constats du parcours** : (1) l'historique (« Jungle · n° 51 ») et la valeur (« Eevee · Jungle · 51 ») n'affichent pas
+  le total imprimé, contrairement aux autres écrans; (2) une rareté « None » (texte brut du fournisseur) est affichée
+  pour le Pikachu McDonald's 2023; (3) une proposition reçue d'un ami propose encore « Ajouter en ami »; (4) sur le S9,
+  après la fenêtre Samsung Pass de la connexion, la barre de navigation est restée à la hauteur du clavier jusqu'au
+  redémarrage de l'app (Android 10, hors versions prises en charge; non reproduit sur Android 12+); (5) sur cet
+  écran, « Appliquer le thème » n'est visible qu'après défilement.
+
 
 
 ## Historique — backend v0.3.0
