@@ -36,7 +36,12 @@ interface SessionStore {
 }
 
 /** Why the user was brought back to the sign-in screen without asking for it. */
-enum class SignOutReason { SESSION_LOST }
+enum class SignOutReason {
+    SESSION_LOST,
+
+    /** The user deleted the account. */
+    ACCOUNT_DELETED
+}
 
 sealed interface SessionState {
     data object Restoring : SessionState

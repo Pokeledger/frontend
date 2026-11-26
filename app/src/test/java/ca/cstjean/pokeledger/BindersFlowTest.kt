@@ -140,7 +140,7 @@ class BindersFlowTest {
         waitForTag(TradeTags.QUANTITY)
         activityRule.onNodeWithTag(TradeTags.QUANTITY).performTextClearance()
         activityRule.onNodeWithTag(TradeTags.QUANTITY).performTextInput("2")
-        activityRule.onNodeWithText("Choisir dans mon inventaire").performScrollTo().performClick()
+        activityRule.onNodeWithTag(TradeTags.PICK_CARDS).performScrollTo().performClick()
         waitForTag(InventoryTags.card(EEVEE))
         activityRule.onNodeWithTag(InventoryTags.card(EEVEE)).performScrollTo().performClick()
         waitForTag("proposal_add_card")
@@ -150,13 +150,13 @@ class BindersFlowTest {
             }
         }
         activityRule.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
-        waitForText("Retirer cette carte")
+        waitForText("Retirer")
         activityRule.onNodeWithTag(TradeTags.OPEN_PROFILE).performScrollTo().performClick()
         waitForText("Ondine")
         activityRule.onNodeWithTag(BACK_TAG).performClick()
         waitForTag(TradeTags.QUANTITY)
-        activityRule.onNodeWithTag(TradeTags.QUANTITY).assertTextEquals("Quantité", "2")
-        activityRule.onNodeWithText("Retirer cette carte").assertExists()
+        activityRule.onNodeWithTag(TradeTags.QUANTITY).assertTextEquals("Exemplaires demandés", "2")
+        waitForText("Retirer")
     }
 
     @Test

@@ -11,9 +11,8 @@ import retrofit2.http.Query
 
 /**
  * Android binder surface (docs/api/binders-contract.md), also implemented by the mock.
- * CoreV1BindersApi translates it to the released routes and numeric ids of main/v0.1.0, and simulates on this
- * phone what main does not keep yet (colour, revision, one entry per card). The annotations describe the target
- * contract, not main's wire routes.
+ * CoreV1BindersApi translates it to Core v0.3.0 (binders v2, numeric possession ids). The annotations describe
+ * the Android contract, not Core's wire routes.
  */
 interface BindersApi {
     /** By name then id; `possessionIds` only lists those of [cardId] when it is given. */
@@ -45,20 +44,23 @@ interface BindersApi {
     @DELETE("binders/{binderId}")
     suspend fun deleteBinder(@Path("binderId") id: String): Response<DeletedBinderDto>
 
-    /** One entry per card; `409 CARD_ALREADY_IN_BINDER` even in another finish. */
+    /**
+     * One entry per card: `409 CARD_ALREADY_IN_BINDER` in another finish, `409 ALREADY_IN_BINDER` for the same
+     * possession. Answers the binder in the personal order.
+     */
     @POST("binders/{binderId}/items")
     suspend fun addItem(
         @Path("binderId") id: String,
         @Body body: AddBinderItemDto
-    ): Response<BinderEntryDto>
+    ): Response<BinderDto>
 
-    /** By possession id (never the entry id); answers the id of the entry removed. */
+    /** By possession id (never the entry id); answers the binder in the personal order. */
     @DELETE("binders/{binderId}/items/{itemId}")
     suspend fun removeItem(
         @Path("binderId") id: String,
         @Path("itemId") itemId: String,
         @Query("expectedRevision") expectedRevision: Int
-    ): Response<RemovedEntryDto>
+    ): Response<BinderDto>
 
     /** The whole personal order at once; `400 INVALID_ORDER`, `409 REVISION_CONFLICT`. */
     @PUT("binders/{binderId}/order")

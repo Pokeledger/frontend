@@ -5,6 +5,7 @@ import ca.cstjean.pokeledger.data.auth.remote.AuthApi
 import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.di.NetworkModule
+import ca.cstjean.pokeledger.domain.auth.DeleteAccountResult
 import ca.cstjean.pokeledger.domain.auth.LoginForm
 import ca.cstjean.pokeledger.domain.auth.LoginResult
 import ca.cstjean.pokeledger.domain.auth.RefreshResult
@@ -71,6 +72,31 @@ class AuthSessionRepositoryTest {
                 .body(body)
                 .build()
         )
+    }
+
+    @Test
+    fun deleteAccount_sendsThePasswordWithTheSession() = runTest {
+        enqueue(204)
+
+        assertEquals(DeleteAccountResult.Deleted, repository().deleteAccount("tok", "secret"))
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/auth/account", request.url.encodedPath)
+        assertEquals("Bearer tok", request.headers["Authorization"])
+        assertEquals("""{"password":"secret"}""", request.body!!.utf8())
+    }
+
+    @Test
+    fun deleteAccount_tellsAWrongPasswordFromALostSession() = runTest {
+        enqueue(401, """{"statusCode":401,"code":"INVALID_CREDENTIALS","message":"x"}""")
+        assertEquals(DeleteAccountResult.WrongPassword, repository().deleteAccount("tok", "bad"))
+        enqueue(401, """{"statusCode":401,"code":"UNAUTHORIZED","message":"x"}""")
+        assertEquals(DeleteAccountResult.SessionLost, repository().deleteAccount("tok", "pw"))
+        enqueue(429, """{"statusCode":429,"code":"TOO_MANY_REQUESTS","message":"x"}""")
+        assertEquals(DeleteAccountResult.TooManyRequests, repository().deleteAccount("tok", "pw"))
+        enqueue(500, "")
+        assertEquals(DeleteAccountResult.ServerError, repository().deleteAccount("tok", "pw"))
     }
 
     @Test

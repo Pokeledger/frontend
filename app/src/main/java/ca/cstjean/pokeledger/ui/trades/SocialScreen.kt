@@ -11,9 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +49,7 @@ import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SearchPill
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.StatusChip
+import ca.cstjean.pokeledger.ui.common.UnderlineTabs
 import ca.cstjean.pokeledger.ui.profile.AvatarEditor
 import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
@@ -102,35 +100,16 @@ fun SocialHome(
     }
 }
 
-/** Échanges, Amis, Rechercher: one segmented row, the chosen one filled with the field colour. */
+/** Échanges, Amis, Rechercher: underlined tabs, like the sections of Collection. */
 @Composable
 private fun SocialSections(section: Int, onSection: (Int) -> Unit) {
     val labels = listOf(R.string.trades_title, R.string.friends_title, R.string.social_search)
-    val colors = SegmentedButtonDefaults.colors(
-        activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-        activeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        activeBorderColor = MaterialTheme.colorScheme.secondary,
-        inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        inactiveContentColor = MaterialTheme.colorScheme.onSurface,
-        inactiveBorderColor = MaterialTheme.colorScheme.secondary
+    UnderlineTabs(
+        labels = labels.map { stringResource(it) },
+        selected = section,
+        onSelect = onSection,
+        tagOf = { "social_section_$it" }
     )
-    SingleChoiceSegmentedButtonRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)
-    ) {
-        labels.forEachIndexed { index, label ->
-            SegmentedButton(
-                selected = section == index,
-                onClick = { onSection(index) },
-                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                colors = colors,
-                // The fill marks the chosen section; without the check mark the label keeps its room.
-                icon = {},
-                modifier = Modifier.testTag("social_section_$index")
-            ) {
-                PillLabel(stringResource(label))
-            }
-        }
-    }
 }
 
 /** Photo, display name and « @pseudo »: the same line everywhere a person is listed. */
@@ -320,7 +299,7 @@ fun SharedBinders(
             state.unavailable -> ErrorBanner(stringResource(R.string.public_profile_missing))
             state.loading -> LoadingLine(stringResource(R.string.trades_loading), "shared_loading")
             state.failed -> ErrorBanner(stringResource(R.string.social_error))
-            state.total == 0 -> HintText(stringResource(R.string.social_empty_binders))
+            state.total == 0 -> EmptyLine(stringResource(R.string.social_empty_binders))
         }
         val count = if (selected == null) state.binders.size else state.entries.size
         Row(

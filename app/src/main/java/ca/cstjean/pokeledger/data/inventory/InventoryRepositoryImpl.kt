@@ -149,8 +149,13 @@ class InventoryRepositoryImpl @Inject constructor(
         cards = OwnedCard.group(items.mapNotNull { it.toDomain() })
     )
 
-    override suspend fun add(cardId: String, finish: Finish, quantity: Int): AddResult {
-        val request = AddItemRequestDto(cardId, finish.apiValue, quantity)
+    override suspend fun add(
+        cardId: String,
+        finish: Finish,
+        quantity: Int,
+        scanned: Boolean
+    ): AddResult {
+        val request = AddItemRequestDto(cardId, finish.apiValue, quantity, scanned)
         return when (val outcome = changing { api.addItem(request) }) {
             is ApiOutcome.Success ->
                 outcome.body.toDomain()?.let { AddResult.Success(it) }

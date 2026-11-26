@@ -12,11 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +45,7 @@ import ca.cstjean.pokeledger.ui.common.FilterChipMenu
 import ca.cstjean.pokeledger.ui.common.FilterOption
 import ca.cstjean.pokeledger.ui.common.PillButton
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
+import ca.cstjean.pokeledger.ui.common.UnderlineTabs
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 /** The tabs of the Collection screen, in their order. */
@@ -245,44 +242,24 @@ fun InventoryScreen(
 
 @Composable
 private fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -> Unit) {
-    PrimaryTabRow(
-        selectedTabIndex = selected.ordinal,
-        containerColor = MaterialTheme.colorScheme.background,
-        indicator = {
-            TabRowDefaults.PrimaryIndicator(
-                modifier = Modifier.tabIndicatorOffset(selected.ordinal, matchContentSize = false),
-                color = MaterialTheme.colorScheme.primary,
-                width = 96.dp
-            )
-        },
-        divider = {}
-    ) {
-        CollectionTab.entries.forEach { entry ->
-            val (label, tag) = when (entry) {
-                CollectionTab.INVENTORY ->
-                    R.string.collection_tab_inventory to InventoryTags.TAB_INVENTORY
+    val tabs = CollectionTab.entries.map { entry ->
+        when (entry) {
+            CollectionTab.INVENTORY ->
+                R.string.collection_tab_inventory to InventoryTags.TAB_INVENTORY
 
-                CollectionTab.DUPLICATES ->
-                    R.string.collection_tab_duplicates to InventoryTags.TAB_DUPLICATES
+            CollectionTab.DUPLICATES ->
+                R.string.collection_tab_duplicates to InventoryTags.TAB_DUPLICATES
 
-                CollectionTab.BINDERS ->
-                    R.string.collection_tab_binders to InventoryTags.TAB_BINDERS
-            }
-            Tab(
-                selected = entry == selected,
-                onClick = { onSelect(entry) },
-                selectedContentColor = MaterialTheme.colorScheme.onBackground,
-                unselectedContentColor = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.testTag(tag),
-                text = {
-                    Text(
-                        text = stringResource(label),
-                        fontWeight = if (entry == selected) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
-            )
+            CollectionTab.BINDERS ->
+                R.string.collection_tab_binders to InventoryTags.TAB_BINDERS
         }
     }
+    UnderlineTabs(
+        labels = tabs.map { stringResource(it.first) },
+        selected = selected.ordinal,
+        onSelect = { onSelect(CollectionTab.entries[it]) },
+        tagOf = { tabs[it].second }
+    )
 }
 
 @Composable

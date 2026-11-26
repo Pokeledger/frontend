@@ -106,6 +106,7 @@ des numéros de page, tout ce qui arrive entre deux lectures décalerait les pag
 | `finish` | texte | Finition de la possession touchée. Pour une correction de finition : la finition **obtenue**. Absent pour `import` |
 | `previousFinish` | texte | Correction de finition seulement : la finition quittée |
 | `quantityDelta` | entier | Variation signée : positive pour une acquisition, négative pour un retrait, signée pour une correction (une correction de finition porte la quantité déplacée, positive). Absente pour `import` |
+| `scanned` | booléen | Seulement sur une `acquisition` (Core v0.3.0, P2A26E1-201) : `true` si cet ajout confirmait un candidat du scan. Absent = non scanné (événements antérieurs). L’écran affiche un badge « Scannée » avec l’icône du scan |
 | `summary` | objet | `import` seulement : `copiesAdded` (exemplaires ajoutés, entier 64 bits), `cardsCreated` (possessions créées), `cardsUpdated` (possessions existantes augmentées), `unrecognized` (lignes non reconnues, ignorées) |
 
 ### Erreurs

@@ -104,6 +104,26 @@ class SocialViewModelTest {
     }
 
     @Test
+    fun tradeFriendButton_readsTheLinkOnce_andKeepsItUnknownOnFailure() = runTest(dispatcher) {
+        social.person = Person(trades.other, true, "friend")
+        val vm = AddFriendViewModel(trades, social)
+        assertTrue(vm.state.value.readsLinks)
+        vm.check(trades.other)
+        vm.check(trades.other)
+        advanceUntilIdle()
+        assertEquals(mapOf(trades.other.id to "friend"), vm.state.value.relationships)
+        assertEquals(1, social.searches)
+
+        social.failed = true
+        val stranger = trades.other.copy(id = "stranger", username = "stranger")
+        vm.check(stranger)
+        advanceUntilIdle()
+        assertEquals(null, vm.state.value.relationships.getValue("stranger"))
+        // Without a search, every person is offered the button, as before.
+        assertFalse(AddFriendViewModel(trades).state.value.readsLinks)
+    }
+
+    @Test
     fun publicProfileLoadsRelationshipAndSurvivesLookupFailure() = runTest(dispatcher) {
         social.person = Person(trades.other, true, "friend")
         val vm = PublicProfileViewModel(trades, trades, social)
@@ -183,7 +203,9 @@ class SocialViewModelTest {
         var failed = false
         var person: Person? = null
         var failure: RequestFailure? = null
+        var searches = 0
         override suspend fun search(username: String, page: Int): SocialResult<SocialPage<Person>> {
+            searches++
             delay(500)
             val refused = when {
                 failed -> SocialResult.Failure()

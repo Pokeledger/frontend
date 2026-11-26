@@ -54,7 +54,10 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         is SessionState.SignedOut -> {
             // After the private screens have left the composition.
             LaunchedEffect(Unit) { viewModel.endPrivateScreens() }
-            SignedOutFlow(sessionLost = current.reason == SignOutReason.SESSION_LOST)
+            SignedOutFlow(
+                sessionLost = current.reason == SignOutReason.SESSION_LOST,
+                accountDeleted = current.reason == SignOutReason.ACCOUNT_DELETED
+            )
         }
 
         is SessionState.SignedIn -> PrivateViewModels(
@@ -116,7 +119,7 @@ private fun RestoringScreen() {
 }
 
 @Composable
-private fun SignedOutFlow(sessionLost: Boolean) {
+private fun SignedOutFlow(sessionLost: Boolean, accountDeleted: Boolean) {
     var screen by rememberSaveable { mutableStateOf(PublicScreen.LOGIN) }
     // Email of the account just created, to prefill the sign-in form.
     var createdEmail by rememberSaveable { mutableStateOf("") }
@@ -128,6 +131,7 @@ private fun SignedOutFlow(sessionLost: Boolean) {
     when (screen) {
         PublicScreen.LOGIN -> LoginRoute(
             sessionLost = sessionLost,
+            accountDeleted = accountDeleted,
             prefilledIdentifier = createdEmail,
             onForgotPassword = {
                 recoveryVisit = UUID.randomUUID().toString()

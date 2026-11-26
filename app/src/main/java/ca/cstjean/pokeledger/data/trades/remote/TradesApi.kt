@@ -10,9 +10,9 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Friends and trades on Core (docs/api/trades-contract.md). None of these routes is on Core
- * main: MockTradesApi answers while `pokeledger.mock.trades` is on. The annotations do not prove a route exists.
- * Completing a trade (`/complete`) has no validated route and is deliberately absent.
+ * Friends and trades on Core (docs/api/trades-contract.md), MockTradesApi while `pokeledger.mock.trades` is on.
+ * A proposal moves by `POST /trade-proposals/{id}/{action}`: `accept`, `reject`, `cancel` and, since Core v0.3.0,
+ * `complete` (N3.10, P2A26E1-198), always with the revision read.
  */
 @Suppress("TooManyFunctions") // One function per route of the contract.
 interface TradesApi {

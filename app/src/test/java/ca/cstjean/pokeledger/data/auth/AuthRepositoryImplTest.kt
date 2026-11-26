@@ -3,6 +3,7 @@ package ca.cstjean.pokeledger.data.auth
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.DeleteAccountRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RefreshResponseDto
@@ -169,6 +170,11 @@ class AuthRepositoryImplTest {
         override suspend fun refresh(bearer: String): Response<RefreshResponseDto> = throw failure
 
         override suspend fun logout(bearer: String): Response<Unit> = throw failure
+
+        override suspend fun deleteAccount(
+            bearer: String,
+            body: DeleteAccountRequestDto
+        ): Response<Unit> = throw failure
     }
 
     @Test

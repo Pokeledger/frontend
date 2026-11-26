@@ -37,6 +37,7 @@ sealed interface HistoryEvent {
 /**
  * An acquisition, a removal or a correction of one possession. [quantityDelta] is signed. For a correction of
  * the finish, [finish] is the one obtained, [previousFinish] the one left and [quantityDelta] the quantity moved.
+ * [scanned] is true only for an acquisition the server says confirmed a scan candidate.
  */
 data class CardMovement(
     override val id: Int,
@@ -45,7 +46,8 @@ data class CardMovement(
     val card: HistoryCard,
     val finish: Finish,
     val previousFinish: Finish?,
-    val quantityDelta: Int
+    val quantityDelta: Int,
+    val scanned: Boolean = false
 ) : HistoryEvent
 
 /** A confirmed import: a single event for the whole batch. */

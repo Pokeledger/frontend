@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
-import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
@@ -31,6 +31,7 @@ import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
+import ca.cstjean.pokeledger.ui.common.ProfileAvatar
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
@@ -74,19 +75,6 @@ fun offerStatusLabel(status: OfferStatus): Int = when (status) {
     OfferStatus.UNAVAILABLE -> R.string.offer_status_unavailable
 }
 
-@Composable
-fun profileLine(profile: PublicProfile): String = stringResource(
-    R.string.trade_profile_line,
-    profile.username,
-    stringResource(
-        if (profile.visibility == ProfileVisibility.PUBLIC) {
-            R.string.profile_visibility_public
-        } else {
-            R.string.profile_visibility_private
-        }
-    )
-)
-
 /** An offer in a list: picture, card, finish, copies offered and owner. */
 @Composable
 fun OfferLine(
@@ -125,16 +113,32 @@ fun OfferLine(
                     offer.quantity
                 )
             )
-            Text(
-                if (isOwn) stringResource(R.string.offer_mine) else profileLine(offer.owner),
-                style = MaterialTheme.typography.bodySmall
-            )
+            OwnerLine(offer.owner, isOwn)
         }
     }
 }
 
 @Composable
 private fun finishText(offer: TradeOffer) = stringResource(finishLabel(offer.finish))
+
+// Who offers it: their small photo and « @pseudo », or « Mon offre ». The visibility is not repeated on each line.
+@Composable
+private fun OwnerLine(owner: PublicProfile, isOwn: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 2.dp)
+    ) {
+        if (!isOwn) ProfileAvatar(owner.displayName, owner.avatarUrl, size = 20.dp)
+        Text(
+            if (isOwn) stringResource(R.string.offer_mine) else "@${owner.username}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 /** « Voir plus » under a paginated list, or the failure of its next page with a retry. */
 @Composable
@@ -202,8 +206,10 @@ object TradeTags {
     const val ACCEPT = "trades_accept"
     const val REJECT = "trades_reject"
     const val CANCEL = "trades_cancel"
+    const val COMPLETE = "trades_complete"
     const val CONTACT = "trades_contact"
     const val ADD_FRIEND = "trades_add_friend"
+    const val FRIEND_LINK = "trades_friend_link"
     const val OPEN_PROFILE = "trades_open_profile"
     const val CONFIRM = "trades_confirm"
     const val PROBLEM = "trades_problem"
@@ -211,4 +217,11 @@ object TradeTags {
     const val RECIPIENT = "friends_recipient"
     const val SEND = "friends_send"
     const val POSSESSION = "trades_possession"
+    const val PICK_CARDS = "trades_pick_cards"
+    const val PICK_HEADER = "trades_pick_header"
+    const val CHOSEN_CARD = "trades_chosen_card"
+    const val CHOSEN_LESS = "trades_chosen_less"
+    const val CHOSEN_MORE = "trades_chosen_more"
+    const val CHOSEN_COPIES = "trades_chosen_copies"
+    const val REMOVE_CARD = "trades_remove_card"
 }

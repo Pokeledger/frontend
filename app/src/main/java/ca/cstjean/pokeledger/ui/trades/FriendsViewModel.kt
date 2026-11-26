@@ -283,17 +283,49 @@ class PublicProfileViewModel @Inject constructor(
 data class AddFriendUiState(
     val sentTo: Set<String> = emptySet(),
     val busyFor: String? = null,
-    val problem: TradeProblem? = null
+    val problem: TradeProblem? = null,
+    /** Whether links are read before offering the button; without, every person is offered it. */
+    val readsLinks: Boolean = false,
+    /** `none`, `friend`, `incoming`, `outgoing` by profile id; null when it could not be read. */
+    val relationships: Map<String, String?> = emptyMap()
 )
 
 /**
  * « Ajouter en ami » next to the owner of an offer or the other participant of a proposal: the request is
- * sent to that profile id, even when the profile itself is private (its id was shown by the trade).
+ * sent to that profile id, even when the profile itself is private (its id was shown by the trade). The link
+ * with that person is read first ([check], like on a public profile): a friend, or someone with a request
+ * on the way, is shown as such instead of the button.
  */
 @HiltViewModel
-class AddFriendViewModel @Inject constructor(private val trades: TradeRepository) : ViewModel() {
-    private val mutableState = MutableStateFlow(AddFriendUiState())
+class AddFriendViewModel @Inject constructor(
+    private val trades: TradeRepository,
+    private val social: SocialRepository? = null
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(AddFriendUiState(readsLinks = social != null))
     val state: StateFlow<AddFriendUiState> = mutableState.asStateFlow()
+    private val checking = mutableSetOf<String>()
+
+    /** Reads the link with [profile] once (the search by pseudo gives it); it stays unknown when it cannot. */
+    fun check(profile: PublicProfile) {
+        val lookup = social ?: return
+        if (profile.id in mutableState.value.relationships || !checking.add(profile.id)) return
+        viewModelScope.launch {
+            val relation = when (val result = lookup.search(profile.username, 1)) {
+                is SocialResult.Success -> result.value.items.firstOrNull {
+                    it.profile.id == profile.id
+                }?.relationship ?: "none"
+
+                is SocialResult.Failure -> null
+            }
+            checking.remove(profile.id)
+            mutableState.update {
+                it.copy(
+                    relationships =
+                        it.relationships + (profile.id to relation)
+                )
+            }
+        }
+    }
 
     fun send(profileId: String) {
         if (mutableState.value.busyFor != null) return

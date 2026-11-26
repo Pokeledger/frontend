@@ -15,7 +15,11 @@ data class StoredProfile(
     val contactMessage: String? = null,
     val revision: Int = 0,
     val displayName: String = username,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    // Display preferences of the account (`/profiles/me/preferences`), with Core's defaults.
+    val theme: String = "eevee",
+    val darkMode: String = "system",
+    val language: String = "system"
 )
 
 @Serializable

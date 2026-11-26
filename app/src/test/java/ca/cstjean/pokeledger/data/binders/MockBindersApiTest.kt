@@ -52,7 +52,7 @@ class MockBindersApiTest {
     private suspend fun place(binderId: String, possessionId: String): String {
         val response = api.addItem(binderId, AddBinderItemDto(possessionId, rev(binderId)))
         assertEquals(201, response.code())
-        return response.body()!!.id
+        return response.body()!!.entries.single { it.possession.id == possessionId }.id
     }
 
     // The revision the binder has now (0 when it is unknown): every change sends it.
@@ -209,7 +209,7 @@ class MockBindersApiTest {
         val again = api.addItem(created.id, AddBinderItemDto(possession, rev(created.id)))
 
         assertEquals(201, first.code())
-        assertEquals(1, first.body()!!.position)
+        assertEquals(1, first.body()!!.entries.single().position)
         assertEquals(409, again.code())
         assertEquals("CARD_ALREADY_IN_BINDER", errorCode(again))
         assertEquals(1, binder(created.id).entries.size)

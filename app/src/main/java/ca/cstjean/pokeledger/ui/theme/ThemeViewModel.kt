@@ -35,4 +35,10 @@ class ThemeViewModel internal constructor(
         _choice.value = choice
         viewModelScope.launch(writeDispatcher) { _saveFailed.value = !store.write(choice) }
     }
+
+    /** Takes the theme kept on the account at sign-in; an unknown key keeps Évoli, like the phone's file. */
+    fun adopt(themeKey: String, dark: Boolean?) {
+        val choice = ThemeChoice(AppTheme.fromKey(themeKey), dark)
+        if (choice != _choice.value) apply(choice)
+    }
 }

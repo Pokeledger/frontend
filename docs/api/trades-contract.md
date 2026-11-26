@@ -4,8 +4,14 @@
 
 Suit la tâche **N3** du plan commun du 13 novembre 2026. **Aucune de ces routes n'existe sur Core main**
 (`25d1572`) : elles sont simulées par `MockTradesApi` tant que `pokeledger.mock.trades` vaut `true` (défaut debug).
-Le Retrofit réel (`TradesApi`) vise le même contrat sur l'URL de Core. N3.10 (échange physique, `/complete`) n'a
-aucune route validée : aucun bouton, aucune transition `completed`, aucune modification de stock.
+Le Retrofit réel (`TradesApi`) vise le même contrat sur l'URL de Core.
+
+**N3.10, échange terminé (Core v0.3.0, P2A26E1-198)** : `POST /trade-proposals/{id}/complete`, corps
+`{ "expectedRevision": n }`, fait passer une proposition `accepted` à `completed` (final). Les **deux participants**
+peuvent confirmer, une seule confirmation suffit. Aucune quantité n'est modifiée; le contact n'est plus lisible
+(`403`). Android affiche « Échange terminé » (EN « Trade completed ») sur une proposition acceptée, avec confirmation,
+à côté de l'annulation. `409 REVISION_CONFLICT` ou `INVALID_TRANSITION` : la proposition est relue; si elle est déjà
+`completed` (l'autre participant a confirmé), aucune erreur n'est affichée. Mock : même règle dans `MockTradesApi`.
 
 ## Décisions de la PO (13 novembre 2026)
 

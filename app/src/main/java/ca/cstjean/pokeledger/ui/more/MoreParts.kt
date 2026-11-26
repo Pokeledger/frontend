@@ -26,6 +26,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -67,9 +68,9 @@ internal fun AdminBadge() {
     }
 }
 
-/** Système, Français or English, kept on this phone only. */
+/** Système, Français or English, kept on this phone and, through [onChosen], on the account. */
 @Composable
-internal fun LanguageChoice() {
+internal fun LanguageChoice(onChosen: (AppLanguage) -> Unit = {}) {
     val activity = LocalActivity.current
     val context = LocalContext.current
     val current = remember { AppLanguages.current(context) }
@@ -91,7 +92,12 @@ internal fun LanguageChoice() {
             AppLanguage.entries.forEachIndexed { index, language ->
                 SegmentedButton(
                     selected = language == current,
-                    onClick = { activity?.let { AppLanguages.choose(it, language) } },
+                    onClick = {
+                        activity?.let {
+                            onChosen(language)
+                            AppLanguages.choose(it, language)
+                        }
+                    },
                     shape = SegmentedButtonDefaults.itemShape(index, AppLanguage.entries.size),
                     modifier = Modifier.testTag("${MoreTags.LANGUAGE}_${language.name.lowercase()}")
                 ) {
@@ -99,6 +105,21 @@ internal fun LanguageChoice() {
                 }
             }
         }
+    }
+}
+
+/** Under « Se déconnecter », plain text in the error colour; the dialog asks for the password before anything. */
+@Composable
+internal fun DeleteAccountEntry(onDeleteAccount: () -> Unit) {
+    TextButton(
+        onClick = onDeleteAccount,
+        modifier = Modifier.fillMaxWidth().testTag(MoreTags.DELETE_ACCOUNT)
+    ) {
+        Text(
+            stringResource(R.string.delete_account_entry),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 

@@ -4,11 +4,13 @@ import android.util.Log
 import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.DeleteAccountRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.domain.auth.Account
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
+import ca.cstjean.pokeledger.domain.auth.DeleteAccountResult
 import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.LoginForm
 import ca.cstjean.pokeledger.domain.auth.LoginResult
@@ -30,6 +32,7 @@ import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /** Maps the Auth service contract to domain results. */
+@Suppress("TooManyFunctions") // One function per Auth route, plus the shared error handling.
 class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private val json: Json) :
     AuthRepository {
 
@@ -65,6 +68,28 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
     override suspend fun logout(token: String) {
         guarded("sign-out", Unit, Unit) { api.logout("Bearer $token") }
     }
+
+    override suspend fun deleteAccount(token: String, password: String): DeleteAccountResult =
+        guarded(
+            "account deletion",
+            DeleteAccountResult.NetworkError,
+            DeleteAccountResult.ServerError
+        ) {
+            val response = api.deleteAccount("Bearer $token", DeleteAccountRequestDto(password))
+            when {
+                response.isSuccessful -> DeleteAccountResult.Deleted
+
+                // The two 401 differ by their code: only UNAUTHORIZED means a lost session.
+                response.code() == HTTP_UNAUTHORIZED -> when (json.errorCodeOf(response)) {
+                    INVALID_CREDENTIALS -> DeleteAccountResult.WrongPassword
+                    else -> DeleteAccountResult.SessionLost
+                }
+
+                response.code() == HTTP_TOO_MANY_REQUESTS -> DeleteAccountResult.TooManyRequests
+
+                else -> DeleteAccountResult.ServerError
+            }
+        }
 
     /**
      * Runs one call and turns every failure into [onNetwork] or [onServer], so no exception reaches
@@ -138,8 +163,14 @@ class AuthRepositoryImpl @Inject constructor(private val api: AuthApi, private v
 
     private companion object {
         const val TAG = "AuthRepository"
+        const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
 
         // Missing from java.net.HttpURLConnection.
         const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }
+
+/** The `code` of an error answer, or null when it cannot be read. */
+private fun Json.errorCodeOf(response: Response<*>): String? = runCatching {
+    decodeFromString<ApiErrorDto>(response.errorBody()?.string().orEmpty()).code
+}.getOrNull()

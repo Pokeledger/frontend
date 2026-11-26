@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.data.inventory.remote
 
-import ca.cstjean.pokeledger.data.catalog.remote.withoutUnreliablePrintedTotal
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockIdentity
 import ca.cstjean.pokeledger.data.common.mock.MockResponses
@@ -202,7 +201,7 @@ class CoreV1InventoryApi(
         if (server.currentIdentity() != identity) {
             throw CancellationException("Session changed")
         }
-        val items = received.map { it.copy(card = it.card.withoutUnreliablePrintedTotal()) }
+        val items = received
         if (!usesSimulation && !forMock) return items
         return server.asUser(identity, persist = false) { data ->
             val previousById = data.possessions.associateBy { it.id }

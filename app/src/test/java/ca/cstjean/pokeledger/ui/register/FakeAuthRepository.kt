@@ -1,6 +1,7 @@
 package ca.cstjean.pokeledger.ui.register
 
 import ca.cstjean.pokeledger.domain.auth.AuthRepository
+import ca.cstjean.pokeledger.domain.auth.DeleteAccountResult
 import ca.cstjean.pokeledger.domain.auth.LoginForm
 import ca.cstjean.pokeledger.domain.auth.LoginResult
 import ca.cstjean.pokeledger.domain.auth.RefreshResult
@@ -52,5 +53,14 @@ class FakeAuthRepository : AuthRepository {
     override suspend fun logout(token: String) {
         loggedOut += token
         logoutFailure?.let { throw it }
+    }
+
+    /** Answer of [deleteAccount]; the tokens and passwords it was given are in [deletions]. */
+    var deleteResult: DeleteAccountResult = DeleteAccountResult.Deleted
+    val deletions = mutableListOf<Pair<String, String>>()
+
+    override suspend fun deleteAccount(token: String, password: String): DeleteAccountResult {
+        deletions += token to password
+        return deleteResult
     }
 }

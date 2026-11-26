@@ -32,6 +32,7 @@ import ca.cstjean.pokeledger.domain.valuation.MissingPriceReason
 import ca.cstjean.pokeledger.domain.valuation.ValuedPossession
 import ca.cstjean.pokeledger.ui.common.FinishBadge
 import ca.cstjean.pokeledger.ui.common.finishLabel
+import ca.cstjean.pokeledger.ui.common.printedNumber
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -70,12 +71,13 @@ internal fun ValuationRow(
             .testTag(ValuationTags.row(item.id))
     ) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val details = metadata(item)
         LineLayout {
             FinishBadge(item.finish, compact = true)
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(item.name) }
-                    metadata(item)?.let {
+                    details?.let {
                         withStyle(SpanStyle(color = muted)) { append(" · $it") }
                     }
                 },
@@ -155,8 +157,14 @@ private const val CHEVRON = 4
 private const val LINE_PARTS = 5
 private const val LINE_GAP = 8
 
-private fun metadata(item: ValuedPossession): String? =
-    listOfNotNull(item.setName, item.number).joinToString(" · ").ifBlank { null }
+// « Jungle · 51/64 »: with the printed total the app counts once it is known.
+@Composable
+private fun metadata(item: ValuedPossession): String? = listOfNotNull(
+    item.setName,
+    printedNumber(item.setName, item.number)
+).joinToString(" · ").ifBlank {
+    null
+}
 
 // The subtotal; without a price, the reason in words, never a zero.
 @Composable

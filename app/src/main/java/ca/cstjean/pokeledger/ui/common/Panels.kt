@@ -102,13 +102,23 @@ fun readableFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
-/** A small state label (« Ami », « En attente »): dark text on the field colour. */
+/** What a [StatusChip] says at a glance; the words always say it too, never the colour alone. */
+enum class ChipTone { NEUTRAL, WAITING, POSITIVE, NEGATIVE }
+
+/** A small state label (« Ami », « En attente »): dark text on a colour that follows its [tone]. */
 @Composable
-fun StatusChip(text: String, modifier: Modifier = Modifier) {
+fun StatusChip(text: String, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.NEUTRAL) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) = when (tone) {
+        ChipTone.NEUTRAL -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        ChipTone.WAITING -> scheme.primaryContainer to scheme.onPrimaryContainer
+        ChipTone.POSITIVE -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        ChipTone.NEGATIVE -> scheme.errorContainer to scheme.onErrorContainer
+    }
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = container,
+        contentColor = content,
         modifier = modifier
     ) {
         Text(

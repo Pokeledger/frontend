@@ -187,5 +187,8 @@ interface TradeRepository {
 
     suspend fun cancel(proposal: TradeProposal): TradeResult<TradeProposal>
 
+    /** Marks an accepted trade done in person (either participant); no inventory changes. */
+    suspend fun complete(proposal: TradeProposal): TradeResult<TradeProposal>
+
     suspend fun contact(proposalId: String): TradeResult<List<TradeContact>>
 }

@@ -396,7 +396,7 @@ fun CardLine(
 @Composable
 fun cardReference(card: CatalogCard): String {
     val set = card.setName ?: stringResource(R.string.card_no_set)
-    return listOfNotNull(set, card.collectorNumber).joinToString(" · ")
+    return listOfNotNull(set, printedCollectorNumber(card)).joinToString(" · ")
 }
 
 /** Progress bar of a goal, accent on the field colour. */

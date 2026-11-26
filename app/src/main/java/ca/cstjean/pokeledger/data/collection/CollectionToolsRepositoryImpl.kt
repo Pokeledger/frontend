@@ -10,6 +10,7 @@ import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.common.ApiOutcome
 import ca.cstjean.pokeledger.data.goals.remote.GoalProgressDto
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.knownRarity
 import ca.cstjean.pokeledger.domain.collection.CollectionStatistics
 import ca.cstjean.pokeledger.domain.collection.CollectionToolsRepository
 import ca.cstjean.pokeledger.domain.collection.ImportConfirmResult
@@ -173,7 +174,10 @@ private fun CollectionStatisticsDto.toDomain() = CollectionStatistics(
     distinctCards = distinctCards,
     references = references,
     duplicates = duplicates,
-    byRarity = byRarity.map { RarityStatistic(it.rarity, it.copies, it.distinctCards) },
+    // The provider's « None » is no rarity: counted with the unknown ones, on one line.
+    byRarity = byRarity.groupBy { knownRarity(it.rarity) }.map { (rarity, lines) ->
+        RarityStatistic(rarity, lines.sumOf { it.copies }, lines.sumOf { it.distinctCards })
+    },
     sets = sets.map {
         SetStatistic(it.setId, it.setName, it.base.toDomain(), it.secret?.toDomain())
     }

@@ -35,7 +35,7 @@ backend BE-07), P2A26E1-28 « Consulter son inventaire et ses doubles » (RU08),
 | Parcourir ou chercher le catalogue | `GET /cards?name=eevee&page=1&pageSize=10` | `200` avec une page de cartes |
 | Ouvrir une fiche | `GET /cards/{cardId}` | `200` avec la carte, `404 CARD_NOT_FOUND` |
 | Lister les extensions | `GET /sets` | `200` avec toutes les extensions |
-| Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
+| Ajouter (catalogue) | `POST /collection/items` avec `cardId`, `finish`, `quantity` et, si l’ajout confirme un candidat du scan, `scanned: true` (Core v0.3.0, P2A26E1-201; absent sinon, lu `false`) | `201` (nouvelle possession) ou `200` (cumulée), avec le **total** |
 | Carte absente du catalogue | Aucun ajout | Création hors catalogue supprimée |
 | Voir l'inventaire | `GET /collection/items?page=1` (filtres et ordre facultatifs) | `200` avec une page de possessions |
 | Voir l'inventaire par extension | `GET /collection/sets?page=1` (mêmes filtres de recherche) | `200` avec une page d'extensions, chacune avec ses premières cartes |
@@ -93,7 +93,7 @@ route actuelle de Core, à valider :
 | Champ | Règles |
 | --- | --- |
 | `id` | Identifiant opaque du fournisseur, comme `catalog.cards.id` (`sv3pt5-133`). L'application n'en déduit rien |
-| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi. `printedTotal` peut être `null` : l'application affiche alors le numéro seul. Core (`develop`, P2A26E1-192) le renvoie toujours `null` faute de source fiable hors secrètes |
+| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi. `printedTotal` peut être `null` : l'application affiche alors le numéro seul. Core (v0.3.1, P2A26E1-192 et 208) le renvoie toujours `null` faute de source fiable hors secrètes; l'application compte alors elle-même le total imprimé de l'extension (`PrintedTotalRepository`, voir `docs/integration/backend-integration.md`) |
 | `setId`, `setName` | Extension officielle; `null` pour une carte locale (jamais dans un set officiel) |
 | `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |

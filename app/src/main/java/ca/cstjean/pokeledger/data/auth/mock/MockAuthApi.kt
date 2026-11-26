@@ -4,6 +4,7 @@ import ca.cstjean.pokeledger.data.auth.remote.AccountDto
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.auth.remote.ApiFieldErrorDto
 import ca.cstjean.pokeledger.data.auth.remote.AuthApi
+import ca.cstjean.pokeledger.data.auth.remote.DeleteAccountRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginRequestDto
 import ca.cstjean.pokeledger.data.auth.remote.LoginResponseDto
 import ca.cstjean.pokeledger.data.auth.remote.RefreshResponseDto
@@ -140,6 +141,34 @@ class MockAuthApi(
         delay(latencyMillis)
         server.transaction { it.sessions.remove(bearer.removePrefix(BEARER_PREFIX)) }
         return Response.success(HTTP_NO_CONTENT, Unit)
+    }
+
+    override suspend fun deleteAccount(
+        bearer: String,
+        body: DeleteAccountRequestDto
+    ): Response<Unit> {
+        delay(latencyMillis)
+        return server.transaction { state ->
+            val token = bearer.removePrefix(BEARER_PREFIX)
+            val account = state.sessions[token]?.let { id ->
+                state.accounts.firstOrNull {
+                    it.id ==
+                        id
+                }
+            }
+            when {
+                account == null -> error(UNAUTHORIZED)
+
+                !account.checks(body.password) -> error(INVALID_CREDENTIALS)
+
+                else -> {
+                    // Auth's part: the account and every one of its sessions.
+                    state.accounts.removeAll { it.id == account.id }
+                    state.sessions.values.removeAll { it == account.id }
+                    Response.success(HTTP_NO_CONTENT, Unit)
+                }
+            }
+        }
     }
 
     private fun sessionOf(account: MockAccount, token: String) = LoginResponseDto(

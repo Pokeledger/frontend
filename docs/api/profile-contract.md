@@ -66,9 +66,19 @@ Les profils sont gardés dans l'état social partagé du serveur simulé (`MockS
 
 ## Préférences d'affichage du compte (P2A26E1-200)
 
-Implémenté dans Core (`develop`, PR #71 de `pokeledger-core-api`) ; branchement Android en attente de la
-validation de la PO (proposition publiée dans le ticket). Android garde aujourd'hui ces réglages en local seulement
-(`PreferencesThemeStore`, `AppLanguage`).
+Livré dans Core **v0.3.0** et **branché** dans Android (`PreferencesApi`, `AccountPreferencesRepositoryImpl`,
+`AccountPreferencesViewModel`). Le thème reste aussi gardé sur le téléphone (`PreferencesThemeStore`, premier
+affichage sans réseau) et la langue par `AppLanguages`. Comportement d'Android :
+
+- à la connexion (une fois par session), `GET` : les valeurs du compte remplacent celles du téléphone; la langue
+  n'est appliquée (recréation de l'activité) que si elle diffère;
+- chaque thème appliqué (Plus › Thème) et chaque langue choisie (Plus › Langue) part en `PATCH` avec les seuls
+  champs changés;
+- un choix fait pendant la lecture de connexion l'emporte : la valeur lue n'est pas appliquée;
+- un `PATCH` en échec (hors ligne) garde le choix sur le téléphone et le renvoie avec le choix suivant; pas de
+  nouvel essai automatique au retour du réseau.
+
+Mock : `MockPreferencesApi` (avec `pokeledger.mock.profile`), mêmes défauts et mêmes refus.
 
 ```typescript
 type Preferences = {

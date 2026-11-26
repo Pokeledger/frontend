@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.data.catalog
 
-import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.auth.remote.ApiErrorDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
@@ -8,18 +7,16 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.knownRarity
 import java.time.LocalDate
 
 // Missing categories stay unknown; unknown finishes are ignored.
-// Core v0.2.0 still sends the set total, secret cards included, as `printedTotal` on every card it returns
-// (goals, offers, friends' binders, import...): with the real catalogue it is never shown. The simulated
-// catalogue keeps real printed totals.
-internal fun CatalogCardDto.toDomain(
-    trustPrintedTotal: Boolean = BuildConfig.MOCK_CATALOG
-): CatalogCard {
+// Core v0.3.1 sends no printed total (P2A26E1-208, `printedTotal` null): the screens then add the one the app
+// counts itself (domain/catalog/PrintedTotalRepository.kt). A total Core sends is shown as it is.
+internal fun CatalogCardDto.toDomain(): CatalogCard {
     val finishes = availableFinishes.mapNotNull(Finish::fromApi).distinct()
     val printed = number?.takeIf { it.isNotBlank() }
-    val total = printedTotal.takeIf { trustPrintedTotal }
+    val total = printedTotal
     return CatalogCard(
         id = id,
         name = name,
@@ -31,7 +28,7 @@ internal fun CatalogCardDto.toDomain(
         },
         setName = setName,
         category = CardCategory.fromApi(supertype) ?: CardCategory.UNKNOWN,
-        rarity = rarity,
+        rarity = knownRarity(rarity),
         // RM-INV-03: without price keys the provider names no finish, so the three are offered.
         availableFinishes = finishes.ifEmpty { Finish.entries },
         isLocal = isLocal,
