@@ -86,7 +86,8 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
 
 Beaucoup de lignes de « Valeur de la collection » affichent « prix inconnu ». L'app n'est pas en cause : elle affiche
 ce que `GET /collection/valuation` renvoie, et une carte reçoit son prix dès que `catalog.card_prices` en a un, sans
-changement Android. Les causes sont côté backend (catalog-sync `v0.3.0`) :
+changement Android. Core `v0.3.2` et catalog-sync `v0.3.1` (26 novembre) ne changent aucune route ni aucun format
+lu par l'app. Les causes sont côté backend :
 
 1. **Les prix ne sont chargés que par une synchro `full`.** La synchro lit chaque carte en détail
    (`iterateDetailedCardsBySet`, puis `findCard`) et écrit le prix `market` TCGplayer de chaque finition. La synchro
@@ -97,13 +98,20 @@ changement Android. Les causes sont côté backend (catalog-sync `v0.3.0`) :
    avec prix sur 141, et ses possessions de 0 à 7 sur 25. Un `full` de tout le catalogue, lancé le 26 novembre comme
    le fait Core pour `POST /admin/catalog/sync` (`enqueueManualCatalogSync`), finit en `completed` en 57 minutes
    (200 extensions, 0 échec) : **9 011 cartes sur 21 435 ont un prix** (42 %, contre 193), et 8 des 44 cartes
-   catalogue possédées (9 possessions sur 84). **À faire à chaque déploiement** où catalog-sync `v0.3.0`
-   arrive sur un catalogue déjà synchronisé : lancer une fois `POST /admin/catalog/sync` avec `{"mode":"full"}`.
-2. **Ensuite, les prix ne sont plus actualisés.** Après ce `full`, la synchro `incremental` continue de sauter les
-   extensions inchangées, et Core ne demande une vérification (qui actualise un prix de plus de 24 h) que pour une
-   carte absente de sa base. Les prix restent donc figés à la date du dernier `full`. Correction à demander : un `full`
-   planifié (par exemple chaque semaine) dans catalog-sync, ou une demande d'actualisation des cartes possédées par Core.
-3. **Cardex ne fournit pas de prix utilisable pour une grande partie des cartes.** Relevé sur les 44 cartes catalogue
+   catalogue possédées (9 possessions sur 84). Avec catalog-sync `v0.3.0` déployé sur un catalogue déjà
+   synchronisé, il faut lancer une fois `POST /admin/catalog/sync` avec `{"mode":"full"}`; avec `v0.3.1`, la
+   première synchro `incremental` après sa migration relit toutes les fiches (voir le point 2).
+2. **En `v0.3.0`, les prix n'étaient plus actualisés** : la synchro `incremental` sautait les extensions dont le
+   nombre de cartes n'avait pas changé, et Core ne demande une vérification que pour une carte absente de sa base.
+   **Corrigé par catalog-sync `v0.3.1`** (P2A26E1-212, 26 novembre) : l'`incremental` compare l'empreinte de chaque
+   carte de la liste (dont `tcgplayerLowPrice` et `pricesUpdatedAt`) à `catalog.cards.list_fingerprint` et relit en
+   détail les cartes nouvelles ou modifiées, donc leurs prix `market`. Une mise à jour des prix chez Cardex est ainsi
+   reprise par la synchro quotidienne. La piste « Core demande l'actualisation des cartes possédées » (P2A26E1-211) a
+   été abandonnée : la vue `collection.owned_cards` de Core `v0.3.2` est créée puis supprimée (aucun changement d'API
+   pour l'app). **Non vérifié sur la pile de test**, encore en catalog-sync `v0.3.0` et Core `v0.3.1`.
+3. **Cardex ne fournit pas de prix utilisable pour une grande partie des cartes** (limite désormais inscrite dans les
+   CHANGELOG de Core `v0.3.2` et catalog-sync `v0.3.1` : 11 810 cartes sur 21 421 sans prix TCGplayer, 57 extensions
+   sans aucun prix; une seconde source, TCGdex, a été évaluée et n'est pas retenue). Relevé sur les 44 cartes catalogue
    possédées de la pile : 10 ont un prix et une date; 8 ont un prix `market` mais `pricesUpdatedAt: null` (par exemple
    toute l'extension « 151 » `sv3pt5`, `swsh7`, `dp2`), que catalog-sync écarte volontairement (« jamais daté au
    jugé »); 24 n'ont aucun prix TCGplayer (beaucoup de `me6` et de `base2`); 2 sont des cartes de test absentes de
