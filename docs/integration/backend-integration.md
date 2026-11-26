@@ -82,6 +82,34 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
   le S9 (Android 10) : la correction n'y est **pas encore revérifiée**, ce téléphone n'étant plus branché. CI locale :
   1 482 tests, 0 échec, 3 ignorés.
 
+### Limite connue : prix inconnus — 26 novembre 2026
+
+Beaucoup de lignes de « Valeur de la collection » affichent « prix inconnu ». L'app n'est pas en cause : elle affiche
+ce que `GET /collection/valuation` renvoie, et une carte reçoit son prix dès que `catalog.card_prices` en a un, sans
+changement Android. Les causes sont côté backend (catalog-sync `v0.3.0`) :
+
+1. **Les prix ne sont chargés que par une synchro `full`.** La synchro lit chaque carte en détail
+   (`iterateDetailedCardsBySet`, puis `findCard`) et écrit le prix `market` TCGplayer de chaque finition. La synchro
+   quotidienne est `incremental` (`catalog-scheduler.ts`) et saute toute extension dont le total est déjà enregistré
+   (`catalog-sync.service.ts`), même si ses prix n'ont jamais été chargés. Sur la pile de test, le seul `full` (13
+   novembre) avait fini en `partial` : 193 cartes du catalogue sur 21 435 avaient un prix, et 0 possession sur 44.
+   Preuve : le code de synchro `v0.3.0`, lancé en `full` sur la seule extension `me6`, la fait passer de 0 à 20 cartes
+   avec prix sur 141, et ses possessions de 0 à 7 sur 25. Un `full` de tout le catalogue, lancé le 26 novembre comme
+   le fait Core pour `POST /admin/catalog/sync` (`enqueueManualCatalogSync`), finit en `completed` en 57 minutes
+   (200 extensions, 0 échec) : **9 011 cartes sur 21 435 ont un prix** (42 %, contre 193), et 8 des 44 cartes
+   catalogue possédées (9 possessions sur 84). **À faire à chaque déploiement** où catalog-sync `v0.3.0`
+   arrive sur un catalogue déjà synchronisé : lancer une fois `POST /admin/catalog/sync` avec `{"mode":"full"}`.
+2. **Ensuite, les prix ne sont plus actualisés.** Après ce `full`, la synchro `incremental` continue de sauter les
+   extensions inchangées, et Core ne demande une vérification (qui actualise un prix de plus de 24 h) que pour une
+   carte absente de sa base. Les prix restent donc figés à la date du dernier `full`. Correction à demander : un `full`
+   planifié (par exemple chaque semaine) dans catalog-sync, ou une demande d'actualisation des cartes possédées par Core.
+3. **Cardex ne fournit pas de prix utilisable pour une grande partie des cartes.** Relevé sur les 44 cartes catalogue
+   possédées de la pile : 10 ont un prix et une date; 8 ont un prix `market` mais `pricesUpdatedAt: null` (par exemple
+   toute l'extension « 151 » `sv3pt5`, `swsh7`, `dp2`), que catalog-sync écarte volontairement (« jamais daté au
+   jugé »); 24 n'ont aucun prix TCGplayer (beaucoup de `me6` et de `base2`); 2 sont des cartes de test absentes de
+   Cardex. Même après un `full`, ces 34 cartes restent en « prix inconnu », ce qui est l'affichage honnête attendu.
+   Accepter un prix sans date de référence serait une décision de catalog-sync, contraire à sa règle actuelle.
+
 
 
 ## Historique — backend v0.3.0
