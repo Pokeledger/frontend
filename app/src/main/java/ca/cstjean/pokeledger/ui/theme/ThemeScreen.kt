@@ -83,8 +83,10 @@ fun ThemeScreen(
             onBack = onBack,
             backTag = ThemeTags.BACK
         )
+        // The choices scroll; the save message and « Appliquer le thème » stay below them, always in sight
+        // (a small phone hid the button under the grid).
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -115,20 +117,33 @@ fun ThemeScreen(
                     }
                 }
             }
-            if (saveFailed) {
-                Text(
-                    text = stringResource(R.string.theme_save_failed),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(ThemeTags.SAVE_FAILED)
-                )
-            }
-            Button(
-                onClick = { onApply(ThemeChoice(selected, dark)) },
-                enabled = !applied,
-                modifier = Modifier.fillMaxWidth().testTag(ThemeTags.APPLY)
-            ) {
-                Text(stringResource(R.string.theme_apply))
-            }
+        }
+        ApplyBar(saveFailed = saveFailed, enabled = !applied) {
+            onApply(ThemeChoice(selected, dark))
+        }
+    }
+}
+
+// Under the choices, outside their scroll: the save message and « Appliquer le thème ».
+@Composable
+private fun ApplyBar(saveFailed: Boolean, enabled: Boolean, onApply: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (saveFailed) {
+            Text(
+                text = stringResource(R.string.theme_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag(ThemeTags.SAVE_FAILED)
+            )
+        }
+        Button(
+            onClick = onApply,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().testTag(ThemeTags.APPLY)
+        ) {
+            Text(stringResource(R.string.theme_apply))
         }
     }
 }

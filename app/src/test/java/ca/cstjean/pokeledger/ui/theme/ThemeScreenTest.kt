@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.theme
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -7,7 +8,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,13 +43,22 @@ class ThemeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-notnight")
+    fun onASmallPhone_applyIsInSightWithoutScrolling() {
+        show(saveFailed = true)
+
+        rule.onNodeWithTag(ThemeTags.APPLY).assertIsDisplayed()
+        rule.onNodeWithTag(ThemeTags.SAVE_FAILED).assertIsDisplayed()
+    }
+
+    @Test
     fun apply_sendsTheChosenThemeAndMode() {
         var applied: ThemeChoice? = null
         show(onApply = { applied = it })
 
         rule.onNodeWithTag(ThemeTags.option(AppTheme.VAPOREON)).performClick()
         rule.onNodeWithTag(ThemeTags.DARK).performClick()
-        rule.onNodeWithTag(ThemeTags.APPLY).performScrollTo().performClick()
+        rule.onNodeWithTag(ThemeTags.APPLY).performClick()
 
         assertEquals(ThemeChoice(AppTheme.VAPOREON, true), applied)
     }

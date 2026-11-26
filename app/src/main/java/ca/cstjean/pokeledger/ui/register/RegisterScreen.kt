@@ -59,6 +59,7 @@ import ca.cstjean.pokeledger.domain.auth.FieldError
 import ca.cstjean.pokeledger.domain.auth.RegistrationField
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
+import ca.cstjean.pokeledger.ui.common.closeKeyboardThen
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 object RegisterTags {
@@ -102,7 +103,7 @@ fun RegisterRoute(
             onPasswordChange = viewModel::onPasswordChange,
             onPasswordConfirmationChange = viewModel::onPasswordConfirmationChange,
             onTogglePasswordVisibility = viewModel::onTogglePasswordVisibility,
-            onSubmit = viewModel::submit,
+            onSubmit = closeKeyboardThen(viewModel::submit),
             onContinue = { onRegistered(it.email) },
             onSignIn = onSignIn
         )

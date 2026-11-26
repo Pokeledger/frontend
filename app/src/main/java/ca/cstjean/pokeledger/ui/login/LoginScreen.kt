@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
+import ca.cstjean.pokeledger.ui.common.closeKeyboardThen
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 
 private val PASSWORD_KEYBOARD =
@@ -110,7 +111,7 @@ fun LoginRoute(
             onIdentifierChange = viewModel::onIdentifierChange,
             onPasswordChange = viewModel::onPasswordChange,
             onTogglePasswordVisibility = viewModel::onTogglePasswordVisibility,
-            onSubmit = viewModel::submit,
+            onSubmit = closeKeyboardThen(viewModel::submit),
             onForgotPassword = onForgotPassword,
             onCreateAccount = onCreateAccount
         )

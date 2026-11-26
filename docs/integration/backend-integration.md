@@ -75,6 +75,12 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
   `minSdk` 31), en lecture seule sur le compte déjà connecté : « Prismatic Evolutions · No. 75/131 », valeur
   « Mysterious Treasures · 69/123 », Pikachu McDonald's 2023 en rareté « Unknown », offre d'un compte à demande
   reçue en « Request received ». CI locale : 1 480 tests, 0 échec, 3 ignorés (tests réels sans URL).
+- **Constats 4 et 5 corrigés** : la connexion et l'inscription ferment le clavier et retirent le focus avant
+  d'envoyer le formulaire (`closeKeyboardThen`), pour que l'écran suivant ne reste pas réduit au-dessus d'un clavier
+  encore ouvert pendant la proposition de Samsung Pass; « Appliquer le thème » et le message d'échec sont épinglés sous
+  la grille, hors du défilement (vérifié sur le S25, test Robolectric en 360 × 640 dp). Le constat 4 n'a été vu que sur
+  le S9 (Android 10) : la correction n'y est **pas encore revérifiée**, ce téléphone n'étant plus branché. CI locale :
+  1 482 tests, 0 échec, 3 ignorés.
 
 
 
