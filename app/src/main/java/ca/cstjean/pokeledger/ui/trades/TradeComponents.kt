@@ -217,4 +217,11 @@ object TradeTags {
     const val RECIPIENT = "friends_recipient"
     const val SEND = "friends_send"
     const val POSSESSION = "trades_possession"
+    const val PICK_CARDS = "trades_pick_cards"
+    const val PICK_HEADER = "trades_pick_header"
+    const val CHOSEN_CARD = "trades_chosen_card"
+    const val CHOSEN_LESS = "trades_chosen_less"
+    const val CHOSEN_MORE = "trades_chosen_more"
+    const val CHOSEN_COPIES = "trades_chosen_copies"
+    const val REMOVE_CARD = "trades_remove_card"
 }

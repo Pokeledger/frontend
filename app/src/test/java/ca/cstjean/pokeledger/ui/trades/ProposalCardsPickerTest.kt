@@ -2,10 +2,11 @@ package ca.cstjean.pokeledger.ui.trades
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,7 +64,7 @@ class ProposalCardsPickerTest {
                 }
             }
         }
-        compose.onNodeWithText("Choisir dans mon inventaire").performClick()
+        compose.onNodeWithTag(TradeTags.PICK_CARDS).performClick()
         compose.onNodeWithTag(CardDetailTags.ADD).assertDoesNotExist()
         compose.onNodeWithTag(CardDetailTags.BINDER).assertDoesNotExist()
         compose.onNodeWithTag(CardDetailTags.photo(holo.id)).assertDoesNotExist()
@@ -71,12 +72,34 @@ class ProposalCardsPickerTest {
         compose.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
         assertFalse(model.state.value.open)
         assertEquals(listOf(ProposalItem(holo.id, 1)), model.state.value.items)
-        compose.onNodeWithText("Choisir dans mon inventaire").performClick()
+        compose.onNodeWithTag(TradeTags.PICK_CARDS).performClick()
         compose.onNodeWithTag(
             CardDetailTags.viewFinish(Finish.NORMAL)
         ).performScrollTo().performClick()
         compose.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
         assertEquals(2, model.state.value.items.size)
+    }
+
+    @Test
+    fun aChosenCard_givesOneToWhatIsOwned_withMinusAndPlus_andCanBeRemoved() {
+        model.select(holo)
+        compose.setContent { PokeLedgerTheme { Column { ProposalCardsPicker(model, true) } } }
+        val less = "${TradeTags.CHOSEN_LESS}_${holo.id}"
+        val more = "${TradeTags.CHOSEN_MORE}_${holo.id}"
+
+        compose.onNodeWithTag("${TradeTags.CHOSEN_CARD}_${holo.id}").assertIsDisplayed()
+        compose.onNodeWithTag(less).assertIsNotEnabled()
+        compose.onNodeWithTag(more).performClick()
+        compose.onNodeWithTag(more).performClick()
+        compose.onNodeWithTag("${TradeTags.CHOSEN_COPIES}_${holo.id}").assertTextEquals("3")
+        compose.onNodeWithTag(more).assertIsNotEnabled()
+        assertEquals(listOf(ProposalItem(holo.id, 3)), model.state.value.items)
+        compose.onNodeWithTag(less).performClick()
+        assertEquals(listOf(ProposalItem(holo.id, 2)), model.state.value.items)
+
+        compose.onNodeWithTag("${TradeTags.REMOVE_CARD}_${holo.id}").performClick()
+        assertTrue(model.state.value.items.isEmpty())
+        compose.onNodeWithTag(TradeTags.PICK_CARDS).assertIsDisplayed()
     }
 
     @Test
@@ -132,7 +155,7 @@ class ProposalCardsPickerTest {
                 }
             }
         }
-        compose.onNodeWithText("Choisir dans mon inventaire").performClick()
+        compose.onNodeWithTag(TradeTags.PICK_CARDS).performClick()
         compose.onNodeWithTag(
             InventoryTags.ADD
         ).assertDoesNotExist()
@@ -144,7 +167,7 @@ class ProposalCardsPickerTest {
         ).performClick()
         compose.onNodeWithTag("proposal_add_card").performScrollTo().performClick()
         assertEquals(listOf(ProposalItem(holo.id, 1)), model.state.value.items)
-        compose.onNodeWithText("Choisir dans mon inventaire").performClick()
+        compose.onNodeWithTag(TradeTags.PICK_CARDS).performClick()
         compose.onNodeWithTag(
             InventoryTags.card(holo.card.id)
         ).performClick()

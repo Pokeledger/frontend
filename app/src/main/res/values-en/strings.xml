@@ -884,9 +884,9 @@
     <string name="photo_crop_up">Move up</string>
     <string name="photo_crop_down">Move down</string>
     <string name="photo_crop_save">Use this crop</string>
-    <string name="proposal_choose_inventory_cards">Choose from my inventory</string>
+    <string name="proposal_choose_inventory_cards">Add a card from my inventory</string>
     <string name="proposal_available">Available: %1$d</string>
-    <string name="proposal_remove_card">Remove this card</string>
+    <string name="proposal_remove_card">Remove</string>
     <string name="proposal_cards_in_return">Cards offered in return</string>
     <string name="proposal_add_card">Add to proposal</string>
     <string name="social_title">Social</string>
@@ -927,4 +927,12 @@
     </plurals>
     <string name="offer_edit_section">Edit my offer</string>
     <string name="offer_propose_section">Propose a trade</string>
+    <string name="proposal_pick_title">Cards to give in return</string>
+    <string name="proposal_pick_hint">Tap a card, choose its finish, then “Add to proposal”. Your inventory does not change.</string>
+    <string name="proposal_cards_optional">Optional: add cards from your inventory to give in return.</string>
+    <string name="proposal_of_available">of %1$d</string>
+    <plurals name="proposal_picked">
+        <item quantity="one">%d card chosen</item>
+        <item quantity="other">%d cards chosen</item>
+    </plurals>
 </resources>

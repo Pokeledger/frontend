@@ -245,13 +245,15 @@ private fun ProposePanel(
 ) {
     TradePanel {
         PanelTitle(R.string.offer_propose_section)
+        // « Exemplaires demandés »: the copies of this offer, not the cards given (they have their own counts).
         QuantityField(
             state.quantity,
             viewModel::changeQuantity,
-            enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN
+            enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN,
+            label = R.string.proposal_quantity_label
         )
-        HintText(stringResource(R.string.offer_propose_explanation))
         ProposalCardsPicker(picker, enabled = !state.isBusy)
+        HintText(stringResource(R.string.offer_propose_explanation))
         val picked by picker.state.collectAsStateWithLifecycle()
         PrimaryPill(
             enabled = !state.isBusy && picked.valid && offer.status == OfferStatus.ACTIVE,
@@ -309,11 +311,16 @@ private fun OfferFeedback(state: OfferUiState) {
 }
 
 @Composable
-fun QuantityField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
+fun QuantityField(
+    value: String,
+    onChange: (String) -> Unit,
+    enabled: Boolean,
+    @StringRes label: Int = R.string.trades_quantity
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(stringResource(R.string.trades_quantity)) },
+        label = { Text(stringResource(label)) },
         singleLine = true,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

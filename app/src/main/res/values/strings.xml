@@ -907,9 +907,9 @@
     <string name="photo_crop_up">Déplacer vers le haut</string>
     <string name="photo_crop_down">Déplacer vers le bas</string>
     <string name="photo_crop_save">Utiliser ce cadrage</string>
-    <string name="proposal_choose_inventory_cards">Choisir dans mon inventaire</string>
+    <string name="proposal_choose_inventory_cards">Ajouter une carte de mon inventaire</string>
     <string name="proposal_available">Disponible : %1$d</string>
-    <string name="proposal_remove_card">Retirer cette carte</string>
+    <string name="proposal_remove_card">Retirer</string>
     <string name="proposal_cards_in_return">Cartes proposées en échange</string>
     <string name="proposal_add_card">Ajouter à la proposition</string>
     <string name="social_title">Social</string>
@@ -953,4 +953,13 @@
     </plurals>
     <string name="offer_edit_section">Modifier mon offre</string>
     <string name="offer_propose_section">Proposer un échange</string>
+    <string name="proposal_pick_title">Cartes à donner en échange</string>
+    <string name="proposal_pick_hint">Touchez une carte, choisissez sa finition, puis « Ajouter à la proposition ». Votre inventaire ne change pas.</string>
+    <string name="proposal_cards_optional">Facultatif : ajoutez des cartes de votre inventaire à donner en échange.</string>
+    <string name="proposal_of_available">sur %1$d</string>
+    <plurals name="proposal_picked">
+        <item quantity="one">%d carte choisie</item>
+        <item quantity="many">%d cartes choisies</item>
+        <item quantity="other">%d cartes choisies</item>
+    </plurals>
 </resources>
