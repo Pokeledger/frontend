@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.cstjean.pokeledger.R
+import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.TradeOffer
 import ca.cstjean.pokeledger.ui.common.BusyButton
@@ -40,6 +41,7 @@ import ca.cstjean.pokeledger.ui.common.PillLabel
 import ca.cstjean.pokeledger.ui.common.PrimaryPill
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
+import ca.cstjean.pokeledger.ui.common.StatusChip
 import ca.cstjean.pokeledger.ui.common.cardReference
 import ca.cstjean.pokeledger.ui.common.finishLabel
 
@@ -147,7 +149,7 @@ private fun OfferContent(
                     onClick = { actions.onOpenProfile(offer.owner.id) },
                     modifier = Modifier.testTag(TradeTags.OPEN_PROFILE)
                 ) { Text(stringResource(R.string.trade_open_profile)) }
-                AddFriendButton(offer.owner.id, friend, addFriend)
+                AddFriendButton(offer.owner, friend, addFriend)
             }
         }
         Text(stringResource(R.string.offer_redacted), style = MaterialTheme.typography.bodySmall)
@@ -243,12 +245,26 @@ fun QuantityField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
 
 @Composable
 fun AddFriendButton(
-    profileId: String,
+    profile: PublicProfile,
     state: AddFriendUiState,
     viewModel: AddFriendViewModel,
     modifier: Modifier = Modifier
 ) {
+    val profileId = profile.id
+    LaunchedEffect(profileId) { viewModel.check(profile) }
     val sent = profileId in state.sentTo
+    val relationship = if (state.readsLinks) state.relationships[profileId] else "none"
+    if (!sent && relationship != "none") {
+        // Already linked: the link, not a request that would be refused. Unknown (or being read): nothing.
+        val label = when (relationship) {
+            "friend" -> R.string.social_friend
+            "incoming" -> R.string.social_received
+            "outgoing" -> R.string.friends_request_sent
+            else -> null
+        }
+        label?.let { StatusChip(stringResource(it), modifier.testTag(TradeTags.FRIEND_LINK)) }
+        return
+    }
     Column(modifier) {
         SecondaryPill(
             onClick = { viewModel.send(profileId) },

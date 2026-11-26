@@ -58,6 +58,7 @@ import ca.cstjean.pokeledger.ui.common.InfoPanel
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.ScreenTitle
 import ca.cstjean.pokeledger.ui.common.SecondaryPill
+import ca.cstjean.pokeledger.ui.common.printedNumber
 import ca.cstjean.pokeledger.ui.common.requestFailureMessage
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import java.time.Instant
@@ -459,11 +460,16 @@ private fun ImportDetails(event: ImportEvent) {
     }
 }
 
-// « 151 · 133 »: the extension and the number printed on the card, whichever the server gave.
+// « 151 · 133/165 »: the extension and the number printed on the card, whichever the server gave, with the
+// printed total the app counts once it is known.
 @Composable
 private fun cardLine(card: HistoryCard): String? = when {
     card.setName != null && card.number != null ->
-        stringResource(R.string.history_card_line, card.setName, card.number)
+        stringResource(
+            R.string.history_card_line,
+            card.setName,
+            printedNumber(card.setName, card.number) ?: card.number
+        )
 
     card.setName != null -> card.setName
 

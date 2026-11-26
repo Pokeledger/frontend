@@ -133,7 +133,7 @@ private fun ProposalContent(
                     PillLabel(stringResource(R.string.proposal_open_offer))
                 }
             }
-            AddFriendButton(other.id, friend, addFriend, Modifier.weight(1f))
+            AddFriendButton(other, friend, addFriend, Modifier.weight(1f))
         }
         Text(
             stringResource(R.string.proposal_no_stock_change),

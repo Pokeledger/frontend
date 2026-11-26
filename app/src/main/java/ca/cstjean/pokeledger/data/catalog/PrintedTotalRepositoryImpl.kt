@@ -41,7 +41,11 @@ class PrintedTotalRepositoryImpl internal constructor(
     private val started = mutableSetOf<String>()
     private val permits = Semaphore(PARALLEL_SETS)
 
+    private val knownByName = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val startedNames = mutableSetOf<String>()
+
     override val totals: StateFlow<Map<String, Int>> = known.asStateFlow()
+    override val totalsByName: StateFlow<Map<String, Int>> = knownByName.asStateFlow()
 
     override fun request(card: CatalogCard) {
         val setId = card.setId?.takeIf { card.wantsPrintedTotal() } ?: return
@@ -56,6 +60,31 @@ class PrintedTotalRepositoryImpl internal constructor(
                 synchronized(started) { started.remove(setId) }
             }
         }
+    }
+
+    override fun requestByName(setName: String) {
+        if (!wantsPrintedTotal(setName, "1")) return
+        val first = synchronized(startedNames) { startedNames.add(setName) }
+        if (!first) return
+        scope.launch {
+            val total = permits.withPermit {
+                runCatching {
+                    setIdNamed(setName)?.let { setId -> known.value[setId] ?: count(setId) }
+                }.getOrNull()
+            }
+            if (total != null && total > 0) {
+                knownByName.update { it + (setName to total) }
+            } else {
+                synchronized(startedNames) { startedNames.remove(setName) }
+            }
+        }
+    }
+
+    /** The id of the only extension named exactly [name]; none, or several, is no id. */
+    private suspend fun setIdNamed(name: String): String? {
+        val response = catalog.sets(name, null)
+        val sets = response.body()?.items?.takeIf { response.isSuccessful } ?: return null
+        return sets.filter { it.name == name }.singleOrNull()?.id
     }
 
     private suspend fun count(setId: String): Int? = coroutineScope {
@@ -76,6 +105,7 @@ class PrintedTotalRepositoryImpl internal constructor(
         )
         return response.body()?.total?.takeIf { response.isSuccessful }
     }
+
     private companion object {
         const val PARALLEL_SETS = 3
     }

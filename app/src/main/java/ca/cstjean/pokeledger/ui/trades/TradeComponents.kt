@@ -205,6 +205,7 @@ object TradeTags {
     const val COMPLETE = "trades_complete"
     const val CONTACT = "trades_contact"
     const val ADD_FRIEND = "trades_add_friend"
+    const val FRIEND_LINK = "trades_friend_link"
     const val OPEN_PROFILE = "trades_open_profile"
     const val CONFIRM = "trades_confirm"
     const val PROBLEM = "trades_problem"

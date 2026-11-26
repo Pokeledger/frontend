@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.data.catalog
 
+import ca.cstjean.pokeledger.data.catalog.remote.CardSetDto
 import ca.cstjean.pokeledger.data.catalog.remote.CardSetListDto
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogCardDto
@@ -9,7 +10,9 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
 import ca.cstjean.pokeledger.domain.catalog.collectorNumberWith
+import ca.cstjean.pokeledger.domain.catalog.printedNumberWith
 import ca.cstjean.pokeledger.domain.catalog.wantsPrintedTotal
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -19,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PrintedTotalRepositoryImplTest {
     private data class Count(val setId: String?, val rarity: String?, val secret: Boolean?)
 
@@ -26,6 +30,7 @@ class PrintedTotalRepositoryImplTest {
     private class FakeCatalog(private val totals: Map<Pair<String, String?>, Int>) : CatalogApi {
         val reads = mutableListOf<Count>()
         var failing = false
+        var sets: List<CardSetDto> = emptyList()
 
         override suspend fun cards(
             name: String?,
@@ -49,7 +54,7 @@ class PrintedTotalRepositoryImplTest {
 
         override suspend fun card(cardId: String): Response<CatalogCardDto> = error("unused")
         override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> =
-            error("unused")
+            Response.success(CardSetListDto(sets.filter { it.name.contains(name.orEmpty(), true) }))
         override suspend fun pokemon(
             name: String?,
             nationalPokedexNumber: Int?
@@ -149,5 +154,34 @@ class PrintedTotalRepositoryImplTest {
         assertEquals("133/165", card().collectorNumberWith(mapOf("sv3pt5" to 165)))
         assertEquals("205/165", card("205").collectorNumberWith(mapOf("sv3pt5" to 165)))
         assertEquals("TG05", card("TG05").collectorNumberWith(mapOf("sv3pt5" to 165)))
+    }
+
+    @Test
+    fun byName_theOnlyExtensionWithThatExactName_givesItsTotal() = runTest {
+        val catalog = FakeCatalog(
+            mapOf(
+                ("base2" to null) to 64,
+                ("x1" to null) to 10,
+                ("x2" to null) to 12
+            )
+        )
+        catalog.sets = listOf(
+            CardSetDto("base2", "Jungle"),
+            CardSetDto("jungle-tg", "Jungle Trainer Gallery"),
+            CardSetDto("x1", "Twin"),
+            CardSetDto("x2", "Twin")
+        )
+        val totals = PrintedTotalRepositoryImpl(catalog, this)
+
+        totals.requestByName("Jungle")
+        totals.requestByName("Twin")
+        totals.requestByName("SV Black Star Promos")
+        advanceUntilIdle()
+
+        // « Jungle Trainer Gallery » contains the name but is not it; two « Twin » give no total.
+        assertEquals(mapOf("Jungle" to 64), totals.totalsByName.value)
+        assertEquals("51/64", printedNumberWith("Jungle", "51", totals.totalsByName.value))
+        assertEquals("51", printedNumberWith("Twin", "51", totals.totalsByName.value))
+        assertEquals("TG05", printedNumberWith("Jungle", "TG05", totals.totalsByName.value))
     }
 }

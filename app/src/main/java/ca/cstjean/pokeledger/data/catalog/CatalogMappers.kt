@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.knownRarity
 import java.time.LocalDate
 
 // Missing categories stay unknown; unknown finishes are ignored.
@@ -27,7 +28,7 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         },
         setName = setName,
         category = CardCategory.fromApi(supertype) ?: CardCategory.UNKNOWN,
-        rarity = rarity,
+        rarity = knownRarity(rarity),
         // RM-INV-03: without price keys the provider names no finish, so the three are offered.
         availableFinishes = finishes.ifEmpty { Finish.entries },
         isLocal = isLocal,

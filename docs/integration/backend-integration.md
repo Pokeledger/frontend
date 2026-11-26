@@ -67,6 +67,14 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
   après la fenêtre Samsung Pass de la connexion, la barre de navigation est restée à la hauteur du clavier jusqu'au
   redémarrage de l'app (Android 10, hors versions prises en charge; non reproduit sur Android 12+); (5) sur cet
   écran, « Appliquer le thème » n'est visible qu'après défilement.
+- **Constats 1 à 3 corrigés** (même branche) : l'historique et la valeur, qui n'ont que le nom d'extension, résolvent
+  l'extension par son nom exact (`GET /sets?name=`, une seule correspondance exacte, sinon numéro seul) et affichent le
+  total compté (« Jungle · n° 51/64 »); « None » du fournisseur est une rareté inconnue (fiche, résumé, statistiques où
+  elle rejoint la ligne « Rareté inconnue »); « Ajouter en ami » lit d'abord le lien (comme le profil public) et
+  affiche « Ami », « Demande reçue » ou « Demande envoyée » le cas échéant. Vérifié sur le Galaxy S25 (APK officiel,
+  `minSdk` 31), en lecture seule sur le compte déjà connecté : « Prismatic Evolutions · No. 75/131 », valeur
+  « Mysterious Treasures · 69/123 », Pikachu McDonald's 2023 en rareté « Unknown », offre d'un compte à demande
+  reçue en « Request received ». CI locale : 1 480 tests, 0 échec, 3 ignorés (tests réels sans URL).
 
 
 

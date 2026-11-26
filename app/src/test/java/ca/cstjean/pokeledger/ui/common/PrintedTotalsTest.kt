@@ -30,6 +30,28 @@ class PrintedTotalsTest {
         override fun request(card: CatalogCard) {
             requested += card.setId
         }
+
+        val knownByName = MutableStateFlow<Map<String, Int>>(emptyMap())
+        val requestedNames = mutableListOf<String>()
+        override val totalsByName: StateFlow<Map<String, Int>> = knownByName
+        override fun requestByName(setName: String) {
+            requestedNames += setName
+        }
+    }
+
+    @Test
+    fun aNumberWithOnlyItsExtensionName_getsTheTotalOnceCounted() {
+        val totals = FakeTotals()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalPrintedTotals provides totals) {
+                Text(printedNumber("Jungle", "51").orEmpty())
+            }
+        }
+        composeRule.onNodeWithText("51").assertExists()
+        assertEquals(listOf("Jungle"), totals.requestedNames)
+
+        totals.knownByName.value = mapOf("Jungle" to 64)
+        composeRule.onNodeWithText("51/64").assertExists()
     }
 
     private val eevee = CatalogCard(
