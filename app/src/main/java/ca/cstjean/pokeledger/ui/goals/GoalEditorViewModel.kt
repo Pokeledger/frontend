@@ -85,12 +85,15 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         }
     )
 
-    fun onNameChange(value: String) =
-        mutableState.update { it.copy(name = value, nameError = null, saveFailure = null) }
+    fun onNameChange(value: String) = mutableState.update {
+        it.copy(name = value, nameError = null, saveFailure = null, hasChanges = true)
+    }
 
     fun selectKind(kind: GoalKind) {
         if (mutableState.value.isEditing) return
-        mutableState.update { it.copy(kind = kind, setError = null, saveFailure = null) }
+        mutableState.update {
+            it.copy(kind = kind, setError = null, saveFailure = null, hasChanges = true)
+        }
         if (kind == GoalKind.SET) loadSetsIfNeeded()
     }
 
@@ -99,12 +102,14 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
             setId = id,
             setName = state.sets.firstOrNull { it.id == id }?.name,
             setError = null,
-            saveFailure = null
+            saveFailure = null,
+            hasChanges = true
         )
     }
 
-    fun selectDefaultPriority(priority: Priority) =
-        mutableState.update { it.copy(defaultPriority = priority, saveFailure = null) }
+    fun selectDefaultPriority(priority: Priority) = mutableState.update {
+        it.copy(defaultPriority = priority, saveFailure = null, hasChanges = true)
+    }
 
     private fun loadSetsIfNeeded() {
         val current = mutableState.value
@@ -138,7 +143,8 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
                     targets =
                         state.targets + EditorTarget(card = card, isSecret = card.isSecret == true),
                     duplicate = null,
-                    saveFailure = null
+                    saveFailure = null,
+                    hasChanges = true
                 )
             }
         }
@@ -151,19 +157,39 @@ class GoalEditorViewModel @Inject constructor(private val goals: GoalRepository)
         editTarget(cardId) { copy(priority = priority, error = null) }
 
     fun removeTarget(cardId: String) = mutableState.update { state ->
+        val kept = state.targets.filterNot {
+            it.card.id == cardId && !state.isLocked(it)
+        }
         state.copy(
-            targets = state.targets.filterNot {
-                it.card.id == cardId && !state.isAutomaticSecret(it)
-            },
-            saveFailure = null
+            targets = kept,
+            saveFailure = null,
+            hasChanges = state.hasChanges || kept.size != state.targets.size
         )
     }
+
+    /**
+     * « ‹ » or back: true when the form may close now. With changes not saved, it asks first (the
+     * screen shows the question) and answers false; nothing closes while a save is running.
+     */
+    fun requestClose(): Boolean {
+        val current = mutableState.value
+        val closes = !current.isSaving && (!current.hasChanges || current.saved)
+        if (!closes && !current.isSaving) mutableState.update { it.copy(askLeave = true) }
+        return closes
+    }
+
+    /** « Continuer » in the question: the form stays as it was. */
+    fun keepEditing() = mutableState.update { it.copy(askLeave = false) }
+
+    /** « Abandonner » in the question: the changes are dropped and the form may close. */
+    fun discardChanges() = mutableState.update { it.copy(askLeave = false, hasChanges = false) }
 
     private fun editTarget(cardId: String, change: EditorTarget.() -> EditorTarget) =
         mutableState.update { state ->
             state.copy(
                 targets = state.targets.map { if (it.card.id == cardId) it.change() else it },
-                saveFailure = null
+                saveFailure = null,
+                hasChanges = true
             )
         }
 

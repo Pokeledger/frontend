@@ -2,6 +2,8 @@ package ca.cstjean.pokeledger.ui.addcard
 
 import androidx.lifecycle.SavedStateHandle
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.inventory.AddResult
+import ca.cstjean.pokeledger.domain.inventory.Possession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -50,6 +52,46 @@ class AddCardStartTest {
         assertEquals(Finish.NORMAL, state.finish)
         assertEquals("1", state.quantityText)
         assertTrue(inventory.additions.isEmpty())
+    }
+
+    @Test
+    fun addingTheCandidateOfTheScan_declaresAScannedAcquisition() = runTest {
+        inventory.addResult = AddResult.Success(Possession("p1", eevee, Finish.NORMAL, 1))
+        val viewModel = viewModel()
+        viewModel.start(eevee, "", fromScan = true)
+        advanceUntilIdle()
+
+        viewModel.confirm()
+        advanceUntilIdle()
+
+        assertTrue(inventory.additions.single().scanned)
+    }
+
+    @Test
+    fun aCardFoundBySearchingAfterTheScan_isNotAScannedAcquisition() = runTest {
+        inventory.addResult = AddResult.Success(Possession("p1", eevee, Finish.NORMAL, 1))
+        val viewModel = viewModel()
+        viewModel.start(null, "Eevee", fromScan = true)
+        advanceUntilIdle()
+
+        viewModel.selectCard(eevee)
+        viewModel.confirm()
+        advanceUntilIdle()
+
+        assertFalse(inventory.additions.single().scanned)
+    }
+
+    @Test
+    fun aCardOpenedOutsideTheScan_isNotAScannedAcquisition() = runTest {
+        inventory.addResult = AddResult.Success(Possession("p1", eevee, Finish.NORMAL, 1))
+        val viewModel = viewModel()
+        viewModel.start(eevee, "")
+        advanceUntilIdle()
+
+        viewModel.confirm()
+        advanceUntilIdle()
+
+        assertFalse(inventory.additions.single().scanned)
     }
 
     @Test

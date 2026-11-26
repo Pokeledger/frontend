@@ -53,10 +53,3 @@ data class BinderOrderRequestDto(val entryIds: List<String>, val expectedRevisio
 
 @Serializable
 data class DeletedBinderDto(val id: String)
-
-@Serializable
-data class RemovedEntryDto(val id: String)
-
-/** Body of main's `PUT /binders/{id}` (rename only): the colour is not kept by main. */
-@Serializable
-data class BinderNameRequestDto(val name: String)

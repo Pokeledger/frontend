@@ -1,5 +1,26 @@
 # Versions de PokeLedger Android
 
+## 1.0.0 — 26 novembre 2026
+
+Version préparée depuis `develop` pour intégration dans `main`.
+
+### Nouveautés
+
+- Branchement sur le backend v0.3.x (Core `v0.3.1`, vérifié avec Core `v0.3.2` et catalog-sync `v0.3.1`) : classeurs v2 avec révisions, échange physique terminé, préférences du compte (thème, mode sombre, langue) gardées sur Core, suppression du compte, marqueur « Scannée » par acquisition dans l’historique, photos en chemin relatif.
+- Total imprimé (« 133/165 ») calculé par l’application tant que Core ne le fournit pas : cartes non secrètes de l’extension, moins les raretés de voûte brillante; vérifié sur 20 extensions réelles et affiché aussi dans l’historique et la valeur.
+- Écran de valeur de la collection synthétisé (P2A26E1-205); revalidation des objectifs, libellés et recherche (P2A26E1-204).
+- Social, offres et propositions plus lisibles : onglets soulignés, propositions en cartes avec avatar et statut, choix des cartes données en échange avec miniature, finition et quantité.
+- Connexion, inscription et mot de passe oublié refaits sur un cadre commun : logo, une carte, champs identiques, un seul bouton principal, actions secondaires en liens et étapes de la récupération indiquées.
+- Corrections du parcours sur téléphone : rareté « None » du fournisseur affichée comme inconnue, « Ajouter en ami » qui reconnaît un ami ou une demande en cours, clavier fermé avant la connexion, bouton « Appliquer le thème » toujours visible.
+
+### Limites de cette version
+
+Beaucoup de cartes restent en « prix inconnu » : environ 55 % des cartes n’ont aucun prix TCGplayer chez Cardex, et les autres n’ont un prix qu’après une synchronisation du catalogue (voir la limite des prix dans [le bilan d’intégration](docs/integration/backend-integration.md)). Le total imprimé reste calculé côté Android en attendant un vrai `printedTotal` de Core.
+
+Le parcours du mot de passe oublié est vérifié de bout en bout par l’API avec un serveur de courriel local; la pile d’infra n’envoie pas encore de courriel. Le scan d’une vraie carte, les classeurs d’un ami et les nouveaux écrans de compte sur téléphone restent à vérifier. Aucune modification backend n’accompagne cette release.
+
+Les URL HTTPS de production ne sont pas encore configurées : cette release du code ne publie aucun APK signé de production. Les garde-fous du build release restent actifs.
+
 ## 0.3.0 — 20 novembre 2026
 
 Version préparée depuis `develop` pour intégration dans `main`.

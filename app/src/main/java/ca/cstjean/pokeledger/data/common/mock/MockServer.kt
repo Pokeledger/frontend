@@ -125,7 +125,8 @@ data class StoredHistoryEvent(
     val finish: String? = null,
     val previousFinish: String? = null,
     val quantityDelta: Int? = null,
-    val summary: ImportSummaryDto? = null
+    val summary: ImportSummaryDto? = null,
+    val scanned: Boolean? = null
 )
 
 /** What one account owns on the simulated server. */
@@ -159,7 +160,8 @@ data class MockUserData(
         finish: String,
         quantityDelta: Int,
         previousFinish: String? = null,
-        at: Long = System.currentTimeMillis()
+        at: Long = System.currentTimeMillis(),
+        scanned: Boolean? = null
     ) {
         history += StoredHistoryEvent(
             id = nextEventId(),
@@ -168,7 +170,8 @@ data class MockUserData(
             cardId = cardId,
             finish = finish,
             previousFinish = previousFinish,
-            quantityDelta = quantityDelta
+            quantityDelta = quantityDelta,
+            scanned = scanned
         )
     }
 

@@ -22,6 +22,39 @@ class SessionManagerTest {
     private val day = TimeUnit.DAYS.toMillis(1)
 
     @Test
+    fun deleteAccount_forgetsTheSessionAndSaysWhy() = runTest {
+        manager.start(testSession())
+
+        assertEquals(DeleteAccountResult.Deleted, manager.deleteAccount("secret"))
+
+        assertEquals(listOf("token-1" to "secret"), repository.deletions)
+        assertEquals(SessionState.SignedOut(SignOutReason.ACCOUNT_DELETED), manager.state.value)
+        assertNull(manager.token)
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun deleteAccount_withAWrongPassword_keepsTheSession() = runTest {
+        manager.start(testSession())
+        repository.deleteResult = DeleteAccountResult.WrongPassword
+
+        assertEquals(DeleteAccountResult.WrongPassword, manager.deleteAccount("bad"))
+
+        assertEquals(SessionState.SignedIn(testUser), manager.state.value)
+        assertEquals("token-1", manager.token)
+    }
+
+    @Test
+    fun deleteAccount_onALostSession_signsOutAsLost() = runTest {
+        manager.start(testSession())
+        repository.deleteResult = DeleteAccountResult.SessionLost
+
+        manager.deleteAccount("pw")
+
+        assertEquals(SessionState.SignedOut(SignOutReason.SESSION_LOST), manager.state.value)
+    }
+
+    @Test
     fun beforeRestore_theSessionIsBeingRead() {
         assertEquals(SessionState.Restoring, manager.state.value)
     }

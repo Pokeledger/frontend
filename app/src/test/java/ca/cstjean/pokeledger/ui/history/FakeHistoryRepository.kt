@@ -25,7 +25,8 @@ fun movement(
     finish: Finish = Finish.HOLO,
     previousFinish: Finish? = null,
     setName: String? = "151",
-    number: String? = "133"
+    number: String? = "133",
+    scanned: Boolean = false
 ): HistoryEvent = CardMovement(
     id = id,
     occurredAt = BASE.minusSeconds(id * 60L),
@@ -33,7 +34,8 @@ fun movement(
     card = HistoryCard("c$id", name, setName, number),
     finish = finish,
     previousFinish = previousFinish,
-    quantityDelta = delta
+    quantityDelta = delta,
+    scanned = scanned
 )
 
 fun importEvent(id: Int, summary: ImportSummary = ImportSummary(214, 160, 40, 3)): HistoryEvent =

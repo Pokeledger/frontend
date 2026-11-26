@@ -15,6 +15,7 @@ import ca.cstjean.pokeledger.data.history.remote.HistoryPageDto
 import ca.cstjean.pokeledger.data.inventory.mock.MockInventoryApi.Companion.cardOf
 import ca.cstjean.pokeledger.domain.history.HistoryOrder
 import ca.cstjean.pokeledger.domain.history.HistoryType
+import ca.cstjean.pokeledger.domain.history.MovementKind
 import java.io.IOException
 import java.time.Instant
 import java.util.Base64
@@ -95,7 +96,9 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
                 card = HistoryCardDto(card.id, card.name, card.setName, card.number),
                 finish = event.finish,
                 previousFinish = event.previousFinish,
-                quantityDelta = event.quantityDelta
+                quantityDelta = event.quantityDelta,
+                // Like Core: `scanned` only on an acquisition, false when it was not recorded.
+                scanned = (event.scanned == true).takeIf { event.type == ACQUISITION_TYPE }
             )
         }
     }
@@ -153,3 +156,5 @@ class MockHistoryApi(json: Json, private val server: MockServer, private val lat
         }
     }
 }
+
+private val ACQUISITION_TYPE = MovementKind.ACQUISITION.apiValue

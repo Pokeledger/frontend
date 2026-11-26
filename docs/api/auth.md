@@ -201,6 +201,42 @@ En-tête : `Authorization: Bearer <token>`.
 | --- | --- | --- |
 | `401` | `UNAUTHORIZED` | l'en-tête `Authorization` est absent ou malformé |
 
+### `DELETE /auth/account` (P2A26E1-199)
+
+Supprime le compte connecté, **tout de suite et sans retour** : compte, **toutes** ses sessions (tous les appareils)
+et, dans la minute qui suit côté Core, toutes ses données (profil, possessions et photos, classeurs, objectifs,
+historique, amis, offres et propositions d'échange, cartes locales). Le courriel et le pseudo redeviennent libres.
+Livré dans Auth **v0.3.0** et Core **v0.3.0** (purge des données chaque minute), et **branché** dans Android :
+Plus › « Supprimer mon compte » ouvre une confirmation qui demande le mot de passe actuel.
+
+Effet sur les **autres** utilisateurs : la purge supprime toutes les propositions d'échange où le compte participe,
+**même acceptées**, donc aussi chez l'autre participant ; ses amitiés et demandes d'ami disparaissent des listes des
+autres. Point signalé à la PO par Core.
+
+En-tête : `Authorization: Bearer <token>`. Corps : `{ "password": "<mot de passe actuel>" }` (Retrofit :
+`@HTTP(method = "DELETE", path = "auth/account", hasBody = true)`).
+
+`204 No Content` : effacer la session locale et revenir à l'écran de connexion.
+
+| Statut | `code` | Quand |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | `password` absent ou vide (`errors` : `password` `REQUIRED`) |
+| `401` | `INVALID_CREDENTIALS` | mauvais mot de passe : **rien n'est supprimé**, la session reste valide ; afficher l'erreur sur le champ |
+| `401` | `UNAUTHORIZED` | session absente, expirée, ou compte déjà supprimé (requête rejouée) : retour à la connexion |
+| `429` | `TOO_MANY_REQUESTS` | même limite que la connexion |
+
+Attention : les deux `401` se distinguent par `code`. Seul `UNAUTHORIZED` veut dire « session perdue ».
+
+Ordre des contrôles d'Auth : forme de l'en-tête (`401 UNAUTHORIZED`), puis corps (`400`), puis session et mot de
+passe (`401`). Un token bien formé mais expiré, envoyé sans mot de passe, reçoit donc `400` et non `401`. Le
+futur écran devrait refuser un champ vide avant l'envoi pour ne jamais tomber dans ce cas.
+
+**Côté Android** : `SessionLostInterceptor` ignore les `401` de `/auth/account` comme ceux de `/auth/login`.
+`AuthRepositoryImpl.deleteAccount` lit `code` : `INVALID_CREDENTIALS` → « Mot de passe incorrect. Rien n'a été
+supprimé. » (la session reste), `UNAUTHORIZED` → session perdue. Un champ vide est refusé avant l'envoi. Après `204`,
+`SessionManager.deleteAccount` efface la session et l'écran de connexion affiche « Votre compte a été supprimé, avec
+toutes ses données. » Mock : `MockAuthApi.deleteAccount` (compte et sessions).
+
 ### Appeler Core
 
 Même en-tête : `Authorization: Bearer <token>`. Core répond `401 UNAUTHORIZED` si la session n'est plus
@@ -376,8 +412,9 @@ Section propre au frontend : ce que l'application Android fait déjà de ce cont
 | `POST /auth/refresh` | À chaque ouverture de l'application, au plus une fois par jour (point 4, horloge du téléphone, utilisée seulement pour espacer les appels). `200` : l'`expiresAt` est mis à jour. `401` : session perdue. Pas de réponse ou réponse inattendue : le token est gardé |
 | `POST /auth/logout` | L'application efface d'abord le token (écran de connexion immédiat), puis prévient le serveur; un échec est ignoré |
 | Stockage du token | Dans un seul enregistrement chiffré (AES-256-GCM) dont la clé reste dans le Keystore Android (`EncryptedSessionStore`). Une donnée illisible est effacée : l'utilisateur se reconnecte |
-| Intercepteurs | `BearerInterceptor` (ajoute le token s'il n'y a pas déjà un `Authorization`) puis `SessionLostInterceptor` (`401` avec token, hors `/auth/login` : session perdue, sans nouvel essai). Un `403` ne déconnecte pas |
+| Intercepteurs | `BearerInterceptor` (ajoute le token s'il n'y a pas déjà un `Authorization`) puis `SessionLostInterceptor` (`401` avec token, hors `/auth/login` et `/auth/account` : session perdue, sans nouvel essai). Un `403` ne déconnecte pas |
 | Écart avec les extraits de ce contrat | `refresh` et `logout` reçoivent le token en paramètre (`@Header("Authorization")`) au lieu de le prendre à l'intercepteur : un renouvellement ou une déconnexion qui se termine après une nouvelle connexion ne touche ainsi jamais la nouvelle session. Sur le réseau, la requête est identique |
 | Après l'inscription (point 3) | Pas de token à l'inscription : « Continuer » ouvre l'écran de connexion avec le courriel prérempli |
 | Session perdue | Écran de connexion avec le message « Votre session a expiré ou n'est plus valide. Connectez-vous de nouveau pour continuer. » |
+| `DELETE /auth/account` (P2A26E1-199) | Branché (Auth v0.3.0) : Plus › « Supprimer mon compte », mot de passe actuel obligatoire. `/auth/account` est exclu de `SessionLostInterceptor`; `204` efface le token et ouvre l'écran de connexion avec un message |
 | Récupération du mot de passe | Le lien « Mot de passe oublié? » mène à un écran provisoire; la récupération elle-même est dans P2A26E1-130 |

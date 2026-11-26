@@ -273,6 +273,17 @@ class MockHistoryApiTest {
     }
 
     @Test
+    fun eachAcquisition_keepsItsOwnScanMarker_likeCore() = runTest {
+        test.signIn(MockSeed.ADMIN_ID)
+
+        inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 1, scanned = true))
+        inventory.addItem(AddItemRequestDto("sv3pt5-133", "holo", 2))
+
+        // Newest first: the manual addition, then the scanned one.
+        assertEquals(listOf(false, true), newestFirst().map { it.scanned })
+    }
+
+    @Test
     fun aRefusedOperation_writesNoEvent() = runTest {
         test.signIn(MockSeed.ADMIN_ID)
 

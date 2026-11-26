@@ -11,20 +11,27 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.cstjean.pokeledger.domain.catalog.PrintedTotalRepository
 import ca.cstjean.pokeledger.ui.AppRoot
+import ca.cstjean.pokeledger.ui.common.LocalPrintedTotals
 import ca.cstjean.pokeledger.ui.more.AppLanguages
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
 import ca.cstjean.pokeledger.ui.theme.ThemeChoice
 import ca.cstjean.pokeledger.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val themeViewModel: ThemeViewModel by viewModels()
+
+    // Printed totals the app counts itself while Core has none (P2A26E1-208).
+    @Inject lateinit var printedTotals: PrintedTotalRepository
 
     // The language chosen in Plus › Langue (Android 12; later the system applies it).
     override fun attachBaseContext(newBase: Context) {
@@ -53,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             PokeLedgerTheme(appTheme = choice.theme, darkTheme = dark) {
-                AppRoot()
+                CompositionLocalProvider(LocalPrintedTotals provides printedTotals) { AppRoot() }
             }
         }
     }

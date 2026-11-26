@@ -46,3 +46,7 @@ data class ApiErrorDto(
 
 @Serializable
 data class ApiFieldErrorDto(val field: String, val code: String)
+
+/** Body of `DELETE /auth/account`: the current password confirms the deletion. */
+@Serializable
+data class DeleteAccountRequestDto(val password: String)

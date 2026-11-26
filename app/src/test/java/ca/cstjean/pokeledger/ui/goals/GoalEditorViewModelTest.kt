@@ -97,6 +97,61 @@ class GoalEditorViewModelTest {
     }
 
     @Test
+    fun leavingAnUntouchedForm_closesAtOnce() = runTest(dispatcher) {
+        val viewModel = edited()
+
+        assertTrue(viewModel.requestClose())
+        assertFalse(viewModel.state.value.askLeave)
+    }
+
+    @Test
+    fun leavingWithChanges_asksFirst_thenKeepsOrDiscardsThem() = runTest(dispatcher) {
+        val viewModel = edited()
+        viewModel.onQuantityChange("eevee", "3")
+
+        assertFalse(viewModel.requestClose())
+        assertTrue(viewModel.state.value.askLeave)
+
+        viewModel.keepEditing()
+        assertFalse(viewModel.state.value.askLeave)
+        val eeveeTarget = viewModel.state.value.targets.first { it.card.id == "eevee" }
+        assertEquals("3", eeveeTarget.quantityText)
+
+        assertFalse(viewModel.requestClose())
+        viewModel.discardChanges()
+        assertFalse(viewModel.state.value.askLeave)
+        assertTrue(viewModel.requestClose())
+    }
+
+    @Test
+    fun everyUserChange_countsAsAChange() = runTest(dispatcher) {
+        val changes: List<GoalEditorViewModel.() -> Unit> = listOf(
+            { onNameChange("Autre") },
+            { onPriorityChange("eevee", Priority.HIGH) },
+            { onQuantityChange("eevee", "4") },
+            { removeTarget("eevee") },
+            { addCard(pikachu) },
+            { selectDefaultPriority(Priority.HIGH) }
+        )
+        changes.forEach { change ->
+            val viewModel = edited()
+            viewModel.change()
+            assertTrue(viewModel.state.value.hasChanges)
+        }
+    }
+
+    @Test
+    fun noRemovalOrARefusedDuplicate_isNotAChange() = runTest(dispatcher) {
+        val viewModel = edited()
+
+        viewModel.removeTarget("unknown") // Not in the goal: nothing removed.
+        viewModel.addCard(eevee) // Already wanted: refused.
+
+        assertFalse(viewModel.state.value.hasChanges)
+        assertTrue(viewModel.requestClose())
+    }
+
+    @Test
     fun startingTwice_hasNoEffect() = runTest(dispatcher) {
         val viewModel = created()
         viewModel.onNameChange("typed")
@@ -155,6 +210,22 @@ class GoalEditorViewModelTest {
         viewModel.selectKind(GoalKind.CUSTOM)
         viewModel.removeTarget(own.id)
         assertTrue(viewModel.state.value.targets.isEmpty())
+    }
+
+    @Test
+    fun baseCardsOfTheChosenExtensionCannotBeRemoved() = runTest(dispatcher) {
+        val viewModel = created()
+        viewModel.selectKind(GoalKind.SET)
+        viewModel.selectSet("151")
+        val base = eevee.copy(setId = "151", isSecret = false)
+        val other = pikachu.copy(setId = "other", isSecret = false)
+        viewModel.addCard(base)
+        viewModel.addCard(other)
+
+        viewModel.removeTarget(base.id)
+        viewModel.removeTarget(other.id)
+
+        assertEquals(listOf(base), viewModel.state.value.targets.map { it.card })
     }
 
     @Test

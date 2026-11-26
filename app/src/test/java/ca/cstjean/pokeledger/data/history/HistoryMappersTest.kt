@@ -33,6 +33,15 @@ class HistoryMappersTest {
     }
 
     @Test
+    fun theScanMarker_isKeptOnAnAcquisitionOnly_andAbsentMeansNotScanned() {
+        assertEquals(true, (movement().copy(scanned = true).toDomain() as CardMovement).scanned)
+        assertEquals(false, (movement().toDomain() as CardMovement).scanned)
+        assertEquals(false, (movement().copy(scanned = false).toDomain() as CardMovement).scanned)
+        val removal = movement(type = "removal", delta = -1).copy(scanned = true)
+        assertEquals(false, (removal.toDomain() as CardMovement).scanned)
+    }
+
+    @Test
     fun anUnknownType_aMissingField_orAnUnreadableDate_isSkipped() {
         assertNull(movement(type = "restoration").toDomain())
         assertNull(movement(card = null).toDomain())

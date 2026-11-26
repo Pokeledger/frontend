@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
 
-/** The language of the app: the phone's, or French or English whatever the phone says. Local only. */
+/** The language of the app: the phone's, or French or English whatever the phone says. Kept on the account too. */
 enum class AppLanguage(val tag: String?) {
     SYSTEM(null),
     FRENCH("fr"),
@@ -21,7 +21,8 @@ enum class AppLanguage(val tag: String?) {
 }
 
 /**
- * Keeps the language chosen in Plus › Langue, without any API (the choice belongs to the phone). From Android 13
+ * Applies the language chosen in Plus › Langue on this phone (AccountPreferencesViewModel keeps it on the
+ * account). From Android 13
  * the system keeps it (`LocaleManager`, also shown in the phone's per-app language settings); before, a private
  * preference is applied to the activity's context and the activity is recreated.
  */

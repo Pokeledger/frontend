@@ -26,7 +26,9 @@ import ca.cstjean.pokeledger.domain.trades.OfferQuery
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.ProposalItem
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
+import ca.cstjean.pokeledger.domain.trades.TradeProposal
 import ca.cstjean.pokeledger.domain.trades.TradeRefusal
+import ca.cstjean.pokeledger.domain.trades.TradeRepository
 import ca.cstjean.pokeledger.domain.trades.TradeResult
 import ca.cstjean.pokeledger.ui.addcard.FakeInventoryRepository
 import ca.cstjean.pokeledger.ui.addcard.card
@@ -34,6 +36,7 @@ import ca.cstjean.pokeledger.ui.profile.ProfileRoute
 import ca.cstjean.pokeledger.ui.profile.ProfileTags
 import ca.cstjean.pokeledger.ui.profile.ProfileViewModel
 import ca.cstjean.pokeledger.ui.theme.PokeLedgerTheme
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -42,6 +45,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowLooper
+
+private const val SEARCH_PAUSE_MILLIS = 400L
 
 /** Real routes and ViewModels: account privacy, server failures and mutations, without network or delays. */
 @RunWith(AndroidJUnit4::class)
@@ -210,6 +216,9 @@ class TradeFlowsTest {
             inventory.listResult = InventoryResult.Failed(RequestFailure.NETWORK)
             vm.changeQuery("unknown")
         }
+        // The search waits for the typing to pause before asking the server.
+        ShadowLooper.idleMainLooper(SEARCH_PAUSE_MILLIS, TimeUnit.MILLISECONDS)
+        compose.waitForIdle()
         assertNotNull(vm.state.value.loadFailure)
     }
 
@@ -271,6 +280,42 @@ class TradeFlowsTest {
         assertEquals(OfferOutcome.WITHDRAWN, vm.state.value.outcome)
         // The status shown follows the withdrawal (seen "Active" under "Offer withdrawn" on the phone).
         assertEquals(OfferStatus.WITHDRAWN, vm.state.value.offer?.status)
+    }
+
+    @Test fun anAcceptedTradeCanBeMarkedCompletedByEitherParticipant() {
+        api.currentProposal = api.currentProposal.copy(status = ProposalStatus.ACCEPTED)
+        val vm = ProposalViewModel(api, api)
+        show { ProposalRoute(vm, friend, {}, {}) }
+        act { vm.open("proposal") }
+        // The requester too: one confirmation is enough (N3.10).
+        assertEquals(listOf(ProposalAction.COMPLETE, ProposalAction.CANCEL), vm.state.value.actions)
+        compose.onNodeWithTag(TradeTags.COMPLETE).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(ProposalAction.COMPLETE, vm.state.value.confirm)
+        act { vm.perform(ProposalAction.COMPLETE) }
+        assertEquals(ProposalStatus.COMPLETED, vm.state.value.proposal?.status)
+        assertTrue(vm.state.value.actions.isEmpty())
+        assertNull(vm.state.value.contact)
+        assertNull(vm.state.value.actionProblem)
+    }
+
+    @Test fun aTradeTheOtherParticipantCompletedFirstIsShownDoneWithoutError() {
+        api.currentProposal = api.currentProposal.copy(status = ProposalStatus.ACCEPTED)
+        val late = object : TradeRepository by api {
+            override suspend fun complete(proposal: TradeProposal): TradeResult<TradeProposal> {
+                api.currentProposal = proposal.copy(
+                    status = ProposalStatus.COMPLETED,
+                    revision = proposal.revision + 1
+                )
+                return TradeResult.Refused(TradeRefusal.REVISION_CONFLICT)
+            }
+        }
+        val vm = ProposalViewModel(late, api)
+        show { ProposalRoute(vm, friend, {}, {}) }
+        act { vm.open("proposal") }
+        act { vm.perform(ProposalAction.COMPLETE) }
+        assertEquals(ProposalStatus.COMPLETED, vm.state.value.proposal?.status)
+        assertNull(vm.state.value.actionProblem)
     }
 
     @Test fun acceptedProposalShowsContactAndCancellationRemovesIt() {

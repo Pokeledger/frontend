@@ -14,6 +14,7 @@ import ca.cstjean.pokeledger.domain.trades.TradeResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,7 +62,8 @@ class NewOfferViewModel @Inject constructor(
         mutableState.update {
             it.copy(query = value, possessions = emptyList(), page = 0, total = 0)
         }
-        load(page = 1)
+        // One request once the typing pauses, not one per key; the old results are gone at once.
+        load(page = 1, debounce = true)
     }
 
     fun loadMore() {
@@ -69,12 +71,13 @@ class NewOfferViewModel @Inject constructor(
         if (!current.isLoading) load(current.requestedPage ?: (current.page + 1))
     }
 
-    private fun load(page: Int) {
+    private fun load(page: Int, debounce: Boolean = false) {
         job?.cancel()
         mutableState.update {
             it.copy(isLoading = true, loadFailure = null, requestedPage = page)
         }
         job = viewModelScope.launch {
+            if (debounce) delay(SEARCH_DEBOUNCE_MILLIS)
             val filter = InventoryFilter(text = mutableState.value.query)
             when (val result = inventory.list(page, filter, PAGE_SIZE)) {
                 is InventoryResult.Success -> mutableState.update { current ->
@@ -140,6 +143,7 @@ class NewOfferViewModel @Inject constructor(
 
     private companion object {
         const val PAGE_SIZE = 20
+        const val SEARCH_DEBOUNCE_MILLIS = 300L
         const val MAX_DIGITS = 6
     }
 }

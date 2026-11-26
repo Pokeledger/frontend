@@ -63,3 +63,41 @@ Les profils sont gardés dans l'état social partagé du serveur simulé (`MockS
 | `profileoffline@pokeledger.test` | lecture et sauvegarde : erreur réseau |
 | `profileservererror@pokeledger.test` | lecture et sauvegarde : erreur serveur |
 | `profilerefused@pokeledger.test` | lecture normale, sauvegarde refusée `400` |
+
+## Préférences d'affichage du compte (P2A26E1-200)
+
+Livré dans Core **v0.3.0** et **branché** dans Android (`PreferencesApi`, `AccountPreferencesRepositoryImpl`,
+`AccountPreferencesViewModel`). Le thème reste aussi gardé sur le téléphone (`PreferencesThemeStore`, premier
+affichage sans réseau) et la langue par `AppLanguages`. Comportement d'Android :
+
+- à la connexion (une fois par session), `GET` : les valeurs du compte remplacent celles du téléphone; la langue
+  n'est appliquée (recréation de l'activité) que si elle diffère;
+- chaque thème appliqué (Plus › Thème) et chaque langue choisie (Plus › Langue) part en `PATCH` avec les seuls
+  champs changés;
+- un choix fait pendant la lecture de connexion l'emporte : la valeur lue n'est pas appliquée;
+- un `PATCH` en échec (hors ligne) garde le choix sur le téléphone et le renvoie avec le choix suivant; pas de
+  nouvel essai automatique au retour du réseau.
+
+Mock : `MockPreferencesApi` (avec `pokeledger.mock.profile`), mêmes défauts et mêmes refus.
+
+```typescript
+type Preferences = {
+  theme: "eevee"|"vaporeon"|"jolteon"|"flareon"|"espeon"|"umbreon"|"leafeon"|"glaceon"|"sylveon"; // AppTheme.key
+  darkMode: "system"|"light"|"dark";   // ThemeChoice.dark : null → "system", false → "light", true → "dark"
+  language: "system"|"fr"|"en";        // AppLanguage : SYSTEM → "system", FRENCH → "fr", ENGLISH → "en"
+};
+```
+
+| Méthode | Route | Corps | Réponse |
+| --- | --- | --- | --- |
+| `GET` | `/profiles/me/preferences` | — | `200 Preferences` ; défauts `eevee`, `system`, `system` si rien n'est enregistré |
+| `PATCH` | `/profiles/me/preferences` | `Partial<Preferences>` | `200 Preferences` ; seuls les champs envoyés changent |
+
+Un `PATCH {}` ne change rien et renvoie `200` avec les valeurs actuelles.
+
+Erreurs : `400 VALIDATION_FAILED` (`UNKNOWN_FIELD` ou `INVALID_VALUE` par champ ; corps qui n'est pas un objet
+JSON : `INVALID_VALUE` sur le champ `body`), `401`. Pas de `revision` : le
+dernier écrit gagne (réglage d'affichage). Un client qui n'appelle pas ces routes n'est pas touché.
+
+Priorité proposée : à la connexion, Android lit `GET` et applique la valeur du compte (elle remplace le local) ;
+ensuite, chaque changement local est envoyé par `PATCH`. Hors ligne, garder le local et renvoyer au retour du réseau.

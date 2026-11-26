@@ -40,8 +40,14 @@ class SessionLostInterceptor(private val onSessionLost: (token: String) -> Unit)
         val request = chain.request()
         val response = chain.proceed(request)
         val token = request.header(Header.AUTHORIZATION)?.removePrefix(Header.BEARER_PREFIX)
-        val isLogin = request.url.encodedPath.endsWith("/auth/login")
-        if (response.code == HTTP_UNAUTHORIZED && token != null && !isLogin) onSessionLost(token)
+        // On these routes a 401 can be a refused password: the caller reads `code` itself.
+        val path = request.url.encodedPath
+        val readsItsOwn401 = path.endsWith("/auth/login") || path.endsWith("/auth/account")
+        if (response.code == HTTP_UNAUTHORIZED && token != null &&
+            !readsItsOwn401
+        ) {
+            onSessionLost(token)
+        }
         return response
     }
 }

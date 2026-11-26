@@ -3,6 +3,9 @@ package ca.cstjean.pokeledger.di
 import ca.cstjean.pokeledger.BuildConfig
 import ca.cstjean.pokeledger.data.inventory.remote.CoreV1InventoryApi
 import ca.cstjean.pokeledger.data.inventory.remote.InventoryApi
+import ca.cstjean.pokeledger.data.preferences.AccountPreferencesRepositoryImpl
+import ca.cstjean.pokeledger.data.preferences.mock.MockPreferencesApi
+import ca.cstjean.pokeledger.data.preferences.remote.PreferencesApi
 import ca.cstjean.pokeledger.data.profile.ProfileRepositoryImpl
 import ca.cstjean.pokeledger.data.profile.SocialRepositoryImpl
 import ca.cstjean.pokeledger.data.profile.mock.MockProfileApi
@@ -12,6 +15,7 @@ import ca.cstjean.pokeledger.data.profile.remote.SocialApi
 import ca.cstjean.pokeledger.data.trades.TradeRepositoryImpl
 import ca.cstjean.pokeledger.data.trades.mock.MockTradesApi
 import ca.cstjean.pokeledger.data.trades.remote.TradesApi
+import ca.cstjean.pokeledger.domain.preferences.AccountPreferencesRepository
 import ca.cstjean.pokeledger.domain.profile.ProfileRepository
 import ca.cstjean.pokeledger.domain.profile.SocialRepository
 import ca.cstjean.pokeledger.domain.trades.TradeRepository
@@ -47,6 +51,14 @@ object SocialModule {
         mock: Provider<MockProfileApi>
     ): ProfileApi = if (BuildConfig.MOCK_PROFILE) mock.get() else retrofit.get().create()
 
+    /** Display preferences of the account, simulated with the profile (`pokeledger.mock.profile`). */
+    @Provides
+    @Singleton
+    fun preferencesApi(
+        @CoreService retrofit: Provider<Retrofit>,
+        mock: Provider<MockPreferencesApi>
+    ): PreferencesApi = if (BuildConfig.MOCK_PROFILE) mock.get() else retrofit.get().create()
+
     /** With the inventory on Core, the simulated trades first read the real stock of the account. */
     @Provides
     @Singleton
@@ -77,4 +89,9 @@ interface SocialBindings {
 
     @Binds
     fun tradeRepository(impl: TradeRepositoryImpl): TradeRepository
+
+    @Binds
+    fun accountPreferencesRepository(
+        impl: AccountPreferencesRepositoryImpl
+    ): AccountPreferencesRepository
 }

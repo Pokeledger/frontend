@@ -321,7 +321,7 @@
     <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
-    <string name="register_sign_in">Already have an account? Sign in</string>
+    <string name="register_sign_in">Sign in</string>
 
     <!-- Sign-in (P2A26E1-68). -->
     <string name="login_title">Sign in</string>
@@ -333,7 +333,11 @@
     <string name="login_submitting">Signing in…</string>
     <string name="login_forgot_password">Forgot your password?</string>
     <string name="login_no_account">No account yet?</string>
+    <string name="login_subtitle">Welcome back! Sign in to get to your collection.</string>
+    <string name="register_have_account">Already have an account?</string>
+    <string name="forgot_step">Step %1$d of %2$d</string>
     <string name="login_create_account">Create an account</string>
+    <string name="login_account_deleted">Your account was deleted, with all its data.</string>
     <string name="login_session_lost">Your session has expired or is no longer valid. Sign in again to continue.</string>
     <string name="login_error_required">This field is required.</string>
     <string name="login_error_invalid_credentials">Incorrect email, username or password.</string>
@@ -353,7 +357,7 @@
     <string name="forgot_reset">Change password</string>
     <string name="forgot_submitting">Sending…</string>
     <string name="forgot_resend">Request a new code</string>
-    <string name="forgot_change_email">Change email</string>
+    <string name="forgot_change_email">Change</string>
     <string name="forgot_invalid_code">Incorrect or unusable code. Check the email and code, or request a new code.</string>
     <string name="forgot_expired_code">This code has expired. Request a new code.</string>
     <string name="forgot_refused">Recovery was refused. Check your input or try again later.</string>
@@ -403,8 +407,8 @@
         <item quantity="other">%1$d of %2$d copies · %3$d missing</item>
     </plurals>
     <plurals name="goals_secret_progress">
-        <item quantity="one">Secret cards: %1$d of %2$d · %3$d copy missing</item>
-        <item quantity="other">Secret cards: %1$d of %2$d · %3$d copies missing</item>
+        <item quantity="one">Secret cards: %1$d of %2$d · %3$d missing</item>
+        <item quantity="other">Secret cards: %1$d of %2$d · %3$d missing</item>
     </plurals>
     <string name="goals_percent">%1$d%%</string>
     <string name="goals_percent_none">—</string>
@@ -434,6 +438,10 @@
     <string name="goal_editor_loading">Loading the goal…</string>
     <string name="goal_editor_not_found">This goal no longer exists. Go back to the list.</string>
     <string name="goal_editor_back">Back to goals</string>
+    <string name="goal_editor_leave_title">Discard your changes?</string>
+    <string name="goal_editor_leave_message">Your changes to this goal are not saved.</string>
+    <string name="goal_editor_leave_keep">Keep editing</string>
+    <string name="goal_editor_leave_confirm">Discard</string>
     <string name="goal_name_label">Name</string>
     <string name="goal_name_error_required">Give the goal a name.</string>
     <string name="goal_name_error_too_long">The name must be 100 characters or fewer.</string>
@@ -551,6 +559,7 @@
     <string name="history_empty_title">No events</string>
     <string name="history_empty_message">Your acquisitions, removals, corrections and imports will appear here as soon as your collection changes.</string>
     <string name="history_type_acquisition">Acquisition</string>
+    <string name="history_scanned">Scanned</string>
     <string name="history_type_removal">Removal</string>
     <string name="history_type_correction">Correction</string>
     <string name="history_type_import">Import</string>
@@ -643,7 +652,6 @@
     <string name="trades_proposals_empty_title">No proposals</string>
     <string name="trades_proposals_empty">Proposals made on offers show here, for their two participants only.</string>
     <string name="trades_quantity">Quantity</string>
-    <string name="trade_profile_line">%1$s · %2$s</string>
     <string name="trade_open_profile">View profile</string>
     <string name="trade_error_invalid">Check the quantity or the ID typed.</string>
     <string name="trade_error_not_found">Not found, or not visible to your account.</string>
@@ -709,6 +717,9 @@
     <string name="proposal_reject_text">The other participant will see it was declined. Your offer stays active.</string>
     <string name="proposal_cancel_title">Cancel this proposal?</string>
     <string name="proposal_cancel_text">If it was accepted, the contact messages will no longer be visible. No inventory is changed.</string>
+    <string name="proposal_complete">Trade completed</string>
+    <string name="proposal_complete_title">Confirm the trade is completed?</string>
+    <string name="proposal_complete_text">The proposal becomes “Completed” for both of you, and the contact messages are no longer visible. Update your inventory yourself: it is not changed.</string>
     <string name="proposal_contact_title">Contact</string>
     <string name="proposal_contact_explanation">Visible to both participants while the proposal stays accepted.</string>
     <string name="proposal_contact_none">No contact message given.</string>
@@ -841,6 +852,18 @@
     <string name="statistics_secret">Secret</string>
     <string name="statistics_progress">%1$s: %2$d of %3$d</string>
     <!-- More, layout -->
+    <string name="delete_account_entry">Delete my account</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_text">Your account and all its data (collection, photos, binders, goals, history, friends, trade offers and proposals, even accepted ones) are deleted right away and for good, on all your devices. Enter your password to confirm.</string>
+    <string name="delete_account_password">Current password</string>
+    <string name="delete_account_confirm">Delete for good</string>
+    <string name="delete_account_deleting">Deleting…</string>
+    <string name="delete_account_keep">Keep my account</string>
+    <string name="delete_account_empty_password">Enter your password.</string>
+    <string name="delete_account_wrong_password">Wrong password. Nothing was deleted.</string>
+    <string name="delete_account_too_many">Too many tries. Try again in a few minutes.</string>
+    <string name="delete_account_network">Cannot reach the server. Nothing was deleted.</string>
+    <string name="delete_account_server">The server could not delete the account. Try again later.</string>
     <string name="more_section_account">Account</string>
     <string name="more_section_collection">Collection</string>
     <string name="more_section_preferences">Preferences</string>
@@ -864,9 +887,9 @@
     <string name="photo_crop_up">Move up</string>
     <string name="photo_crop_down">Move down</string>
     <string name="photo_crop_save">Use this crop</string>
-    <string name="proposal_choose_inventory_cards">Choose from my inventory</string>
+    <string name="proposal_choose_inventory_cards">Add a card from my inventory</string>
     <string name="proposal_available">Available: %1$d</string>
-    <string name="proposal_remove_card">Remove this card</string>
+    <string name="proposal_remove_card">Remove</string>
     <string name="proposal_cards_in_return">Cards offered in return</string>
     <string name="proposal_add_card">Add to proposal</string>
     <string name="social_title">Social</string>
@@ -897,4 +920,22 @@
     <string name="social_relationship_checking">Checking the friendship status…</string>
     <string name="social_relationship_unknown">The friendship status could not be checked right now.</string>
     <string name="social_demo">Social profiles and binders: local demonstration.</string>
+    <plurals name="proposal_asked">
+        <item quantity="one">%d copy requested</item>
+        <item quantity="other">%d copies requested</item>
+    </plurals>
+    <plurals name="proposal_given">
+        <item quantity="one">%d card in return</item>
+        <item quantity="other">%d cards in return</item>
+    </plurals>
+    <string name="offer_edit_section">Edit my offer</string>
+    <string name="offer_propose_section">Propose a trade</string>
+    <string name="proposal_pick_title">Cards to give in return</string>
+    <string name="proposal_pick_hint">Tap a card, choose its finish, then “Add to proposal”. Your inventory does not change.</string>
+    <string name="proposal_cards_optional">Optional: add cards from your inventory to give in return.</string>
+    <string name="proposal_of_available">of %1$d</string>
+    <plurals name="proposal_picked">
+        <item quantity="one">%d card chosen</item>
+        <item quantity="other">%d cards chosen</item>
+    </plurals>
 </resources>

@@ -39,23 +39,12 @@ class PrivatePhotoInterceptor(coreBaseUrl: String, private val token: () -> Stri
         url.startsWith("https://") || url.toHttpUrlOrNull()?.let(::isPrivatePhoto) == true
 
     /**
-     * The photo URL Core gave, as this app reaches Core. Core answers a copy's photo as an absolute URL built
-     * with its own `CORE_PUBLIC_URL` (often another host than the one the phone uses), and a photo in a
-     * friend's binder as a path relative to Core. Both are moved onto [coreBaseUrl], query kept; any other URL
-     * is returned unchanged, so the session still never leaves for another host.
+     * The photo URL Core gave, as this app reaches Core. Since Core v0.3.1 (P2A26E1-207) a copy's photo, like a
+     * photo in a friend's binder, is a path relative to Core: it is resolved on [coreBaseUrl], query kept. An
+     * absolute URL is returned unchanged, so the session never leaves for another host.
      */
-    fun onCore(url: String): String {
-        val absolute = url.toHttpUrlOrNull()
-        val relative = when {
-            absolute == null -> url
-
-            corePath(absolute) != null -> null
-
-            else -> PRIVATE_ROUTE.find(absolute.encodedPath)?.value?.removePrefix("/")
-                ?.plus(absolute.encodedQuery?.let { "?$it" }.orEmpty())
-        }
-        return relative?.let { core?.resolve(it)?.toString() } ?: url
-    }
+    fun onCore(url: String): String =
+        if (url.toHttpUrlOrNull() != null) url else core?.resolve(url)?.toString() ?: url
 
     /** The path of [url] under the base URL of Core, or null when [url] is not on Core. */
     private fun corePath(url: HttpUrl): String? {
@@ -70,6 +59,5 @@ class PrivatePhotoInterceptor(coreBaseUrl: String, private val token: () -> Stri
         val PHOTO_PATH = Regex("""/collection/items/[^/]+/photo""")
         val SHARED_PHOTO_PATH = Regex("""/profiles/[^/]+/binders/[^/]+/entries/[^/]+/photo""")
         val AVATAR_PATH = Regex("""/profiles/avatars/[^/]+""")
-        val PRIVATE_ROUTE = Regex("(${PHOTO_PATH.pattern}|${SHARED_PHOTO_PATH.pattern})$")
     }
 }

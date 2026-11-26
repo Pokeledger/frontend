@@ -89,13 +89,30 @@ class SessionManager(
         if (forget(token)) persistNow()
     }
 
-    private fun forget(token: String): Boolean = synchronized(lock) {
-        val same = current?.session?.token == token
-        if (same) {
-            current = null
-            mutableState.value = SessionState.SignedOut(SignOutReason.SESSION_LOST)
+    private fun forget(token: String, reason: SignOutReason = SignOutReason.SESSION_LOST): Boolean =
+        synchronized(lock) {
+            val same = current?.session?.token == token
+            if (same) {
+                current = null
+                mutableState.value = SessionState.SignedOut(reason)
+            }
+            same
         }
-        same
+
+    /**
+     * Deletes the account of the session, confirmed by its [password]. Once deleted, or when the server no longer
+     * knows the session, the device forgets it; a wrong password leaves everything as it is.
+     */
+    suspend fun deleteAccount(password: String): DeleteAccountResult {
+        val token = token ?: return DeleteAccountResult.SessionLost
+        val result = repository.deleteAccount(token, password)
+        val forgotten = when (result) {
+            DeleteAccountResult.Deleted -> forget(token, SignOutReason.ACCOUNT_DELETED)
+            DeleteAccountResult.SessionLost -> forget(token)
+            else -> false
+        }
+        if (forgotten) persist()
+        return result
     }
 
     /**

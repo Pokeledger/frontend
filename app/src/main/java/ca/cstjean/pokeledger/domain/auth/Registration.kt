@@ -91,4 +91,24 @@ interface AuthRepository {
 
     /** Closes the session on the server. Best effort: the caller erases the token whatever happens. */
     suspend fun logout(token: String)
+
+    /** Deletes the account of [token] for good, confirmed by its [password] (RM-ACC-11). */
+    suspend fun deleteAccount(token: String, password: String): DeleteAccountResult
+}
+
+sealed interface DeleteAccountResult {
+    /** The account, all its sessions and (within a minute, on Core) all its data are gone. */
+    data object Deleted : DeleteAccountResult
+
+    /** Wrong password: nothing is deleted and the session stays. */
+    data object WrongPassword : DeleteAccountResult
+
+    /** The session is no longer valid (or the account was already deleted). */
+    data object SessionLost : DeleteAccountResult
+
+    data object TooManyRequests : DeleteAccountResult
+
+    data object NetworkError : DeleteAccountResult
+
+    data object ServerError : DeleteAccountResult
 }

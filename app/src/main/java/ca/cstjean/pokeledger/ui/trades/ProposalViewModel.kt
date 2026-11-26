@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ProposalAction { ACCEPT, REJECT, CANCEL }
+enum class ProposalAction { ACCEPT, REJECT, CANCEL, COMPLETE }
 
 data class ProposalUiState(
     val proposal: TradeProposal? = null,
@@ -43,7 +43,7 @@ data class ProposalUiState(
                 listOf(ProposalAction.CANCEL)
             }
 
-            ProposalStatus.ACCEPTED -> listOf(ProposalAction.CANCEL)
+            ProposalStatus.ACCEPTED -> listOf(ProposalAction.COMPLETE, ProposalAction.CANCEL)
 
             else -> emptyList()
         }
@@ -51,8 +51,8 @@ data class ProposalUiState(
 
 /**
  * One proposal, seen by its participants: accept or refuse (owner), cancel (requester while pending,
- * either participant once accepted). The contact is read from the server only when accepted, and forgotten as
- * soon as the server withholds it.
+ * either participant once accepted), mark the trade done in person (either participant once accepted). The
+ * contact is read from the server only when accepted, and forgotten as soon as the server withholds it.
  */
 @HiltViewModel
 class ProposalViewModel @Inject constructor(
@@ -120,10 +120,20 @@ class ProposalViewModel @Inject constructor(
                 ProposalAction.ACCEPT -> trades.accept(proposal)
                 ProposalAction.REJECT -> trades.reject(proposal)
                 ProposalAction.CANCEL -> trades.cancel(proposal)
+                ProposalAction.COMPLETE -> trades.complete(proposal)
             }
             mutableState.update { it.copy(busy = null, actionProblem = result.problem()) }
             // Success or refusal (conflict, offer unavailable): what the server holds now is shown.
-            if (result is TradeResult.Success) show(result.value) else read(proposal.id)
+            if (result is TradeResult.Success) {
+                show(result.value)
+            } else {
+                read(proposal.id)
+                // The other participant confirmed first: the trade is done, which is what was asked.
+                val done = mutableState.value.proposal?.status == ProposalStatus.COMPLETED
+                if (action == ProposalAction.COMPLETE && done) {
+                    mutableState.update { it.copy(actionProblem = null) }
+                }
+            }
         }
     }
 }

@@ -5,8 +5,17 @@ import kotlinx.serialization.Serializable
 
 // JSON shapes of the inventory contract (docs/api/inventory.md).
 
+/**
+ * [scanned] is true when the addition confirms a candidate of `GET /catalog/cards/match` (P2A26E1-201); its
+ * default is not sent, which Core reads as `false`.
+ */
 @Serializable
-data class AddItemRequestDto(val cardId: String, val finish: String, val quantity: Int)
+data class AddItemRequestDto(
+    val cardId: String,
+    val finish: String,
+    val quantity: Int,
+    val scanned: Boolean = false
+)
 
 @Serializable
 data class ChangeFinishRequestDto(val finish: String, val quantity: Int? = null)

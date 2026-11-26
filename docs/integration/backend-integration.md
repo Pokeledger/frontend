@@ -1,6 +1,200 @@
-# Intégration Android — backend v0.2.0-preview
+# Intégration Android — backend v0.3.1
 
-## Intégration v0.2.0-preview — 19 novembre 2026
+## Intégration v0.3.1 — 25 novembre 2026
+
+Core et infra passent au tag **`v0.3.1`** (Auth et catalog-sync restent en `v0.3.0`, aucune nouvelle release).
+
+| Écart v0.3.0 | Livré par v0.3.1 | Changement Android |
+| --- | --- | --- |
+| 2. `photoUrl` absolue construite avec `CORE_PUBLIC_URL` | Core P2A26E1-207 : chemin relatif sans `/` initial (`collection/items/{id}/photo?v=…`); infra retire `CORE_PUBLIC_URL` | `PrivatePhotoInterceptor.onCore` ne réécrit plus d'URL absolue d'un autre hôte : il résout seulement un chemin relatif sur l'URL Core de l'app (photos personnelles et photos des classeurs d'amis). Une URL absolue hors Core reste telle quelle et n'est acceptée que si elle est en `https://` (jamais de session envoyée ailleurs) |
+| 1. `printedTotal` toujours `null` | **Non corrigé** : Core P2A26E1-208 garde `printedTotal: null` « tant qu'aucune source fiable n'est disponible » et retire le total de l'extension du classement du scan | Android calcule le total imprimé lui-même (voir plus bas). Les filtres qui forçaient `printedTotal = null` (`withoutUnreliablePrintedTotal`, `trustPrintedTotal`, copie des extensions) sont retirés : Core ne renvoie plus de faux total, et un vrai total qu'il renverrait un jour serait affiché tel quel |
+| — | Core P2A26E1-210 : `429 TOO_MANY_REQUESTS` (+ `Retry-After`) au-delà de 30 vérifications Cardex par minute et par compte (ajout d'une carte absente de la base, ajout local, recherche précise) | Aucun : `ApiCaller` traduit déjà tout `429` en `RequestFailure.TOO_MANY_REQUESTS` (« Trop de requêtes, réessayez plus tard ») |
+| — | Core : recherche précise (`setId` + `name` + `number`, page 1, sans résultat) vérifiée chez Cardex; panne = `503` | Aucun : `503` est déjà une erreur serveur réessayable |
+
+### Total imprimé calculé par l'app
+
+Core ne donne pas le total imprimé (le « 165 » de « 133/165 »). L'app le compte une fois par extension
+(`PrintedTotalRepositoryImpl`, `domain/catalog/PrintedTotalRepository.kt`), avec la recherche du catalogue de Core, qui répond un
+`total` même pour une carte par page :
+
+- total imprimé = cartes de l'extension avec `secret=false`, moins celles des raretés de voûte brillante
+  `Shiny Rare` et `Shiny Ultra Rare` (numérotées après le total imprimé mais non marquées secrètes par catalog-sync);
+- seulement pour une carte du catalogue d'une extension qui n'est pas une extension de promos, dont le numéro est
+  composé de chiffres seulement et ne porte pas déjà de total (`TG05`, `SV12`, `SWSH001` restent tels quels);
+- trois petites lectures par extension, trois extensions à la fois au plus, gardées pour la durée de l'app; un
+  échec n'est pas gardé (nouvel essai à la prochaine carte), un compte nul n'est pas un total;
+- l'affichage (`printedCollectorNumber`, utilisé par `CardSummary` et `cardReference`) montre « 133 » puis « 133/165 »
+  dès que le total est connu.
+
+Vérification sur le catalogue réel de la pile, contre le total imprimé connu de 20 extensions (Base, Jungle, Evolving
+Skies, Fusion Strike, Brilliant Stars, Lost Origin, Silver Tempest, Crown Zenith, Scarlet & Violet, Paldea Evolved,
+Obsidian Flames, 151, Paradox Rift, Paldean Fates, Temporal Forces, Twilight Masquerade, Shrouded Fable, Stellar Crown,
+Surging Sparks, Prismatic Evolutions) : **20 sur 20** avec la règle ci-dessus (Paldean Fates donnait 223 au lieu de 91
+sans le retrait des raretés de voûte). Limite connue : la règle dépend de la classification des raretés secrètes de
+catalog-sync (`secret-rarities.ts`); une extension dont une rareté hors liste est numérotée après le total imprimé
+afficherait un total trop grand. La demande backend reste : stocker un vrai total imprimé depuis une source vérifiée et
+le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
+
+### Vérifications v0.3.1 du 25 novembre 2026
+
+- **Pile `pokeledger-frontend-v030` mise à jour sur place** : Core reconstruit depuis l'archive du tag `v0.3.1`,
+  `docker-compose.yml` de l'infra `v0.3.1` (plus de `CORE_PUBLIC_URL`, retiré aussi du `.env` de la pile); Auth et
+  catalog-sync restent en `v0.3.0`. Aucune migration dans Core v0.3.1.
+- **Tests réels** contre cette pile : `CoreV1LiveIntegrationTest`, `CoreV02LiveContractsTest` (la `photoUrl` d'une photo
+  envoyée est le chemin relatif `collection/items/{id}/photo?v=…`, résolu sur l'URL Core de l'app) et
+  `CoreV03LiveContractsTest` (en plus : `printedTotal` `null` renvoyé par Core, et total imprimé de « 151 » compté par
+  l'app = 165) : **3 tests, 0 ignoré, 0 échec**.
+- **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 475 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
+- **Parcours sur téléphone** (Galaxy S9 SM-G960W en USB, Android 10 / API 29, pile v0.3.1 par `adb reverse`) : l'APK
+  officiel ne s'installe pas (`minSdk` 31). Test fait avec un APK debug construit localement en `minSdk 29`, **non
+  commité** (Android Lint ne signale aucun `NewApi` à ce niveau). Réussis : inscription, connexion, déconnexion et
+  reconnexion; catalogue (totaux imprimés comptés : McDonald's 2024 13/15, Jungle 51/64, Team Rocket 55/82, Legendary
+  Collection 74/110, McDonald's 2023 6/15); ajout, modification (correction), retrait; photo depuis la galerie (chemin
+  relatif affiché); doubles; classeur créé, carte ajoutée (« Déjà dans ce classeur »), tri Lignée, carte retirée;
+  objectif d'extension (1 sur 64); historique (badge « Scannée » sur l'acquisition marquée par l'API, absent sur l'ajout
+  manuel; correction, retrait, import); statistiques; valeur; export puis import CSV avec aperçu; profil public et
+  message de contact; demande d'ami reçue et acceptée; offre publiée, proposition reçue, acceptée puis « Terminée »;
+  thème Noctali sombre et langue (EN puis FR) enregistrés sur Core et rétablis à la reconnexion; caméra du scan
+  (lecture lancée, « Aucun texte lisible » sans carte); mot de passe oublié (réponse neutre); suppression du compte
+  refusée avec un mauvais mot de passe puis acceptée (connexion ensuite refusée par Auth, purge Core faite).
+- **Non vérifié sur téléphone** : reconnaissance d'une vraie carte au scan (il faut une carte physique devant la
+  caméra), fin de la réinitialisation du mot de passe (aucun SMTP dans la pile), classeurs d'un ami (le second compte
+  n'en avait pas).
+- **Constats du parcours** : (1) l'historique (« Jungle · n° 51 ») et la valeur (« Eevee · Jungle · 51 ») n'affichent pas
+  le total imprimé, contrairement aux autres écrans; (2) une rareté « None » (texte brut du fournisseur) est affichée
+  pour le Pikachu McDonald's 2023; (3) une proposition reçue d'un ami propose encore « Ajouter en ami »; (4) sur le S9,
+  après la fenêtre Samsung Pass de la connexion, la barre de navigation est restée à la hauteur du clavier jusqu'au
+  redémarrage de l'app (Android 10, hors versions prises en charge; non reproduit sur Android 12+); (5) sur cet
+  écran, « Appliquer le thème » n'est visible qu'après défilement.
+- **Constats 1 à 3 corrigés** (même branche) : l'historique et la valeur, qui n'ont que le nom d'extension, résolvent
+  l'extension par son nom exact (`GET /sets?name=`, une seule correspondance exacte, sinon numéro seul) et affichent le
+  total compté (« Jungle · n° 51/64 »); « None » du fournisseur est une rareté inconnue (fiche, résumé, statistiques où
+  elle rejoint la ligne « Rareté inconnue »); « Ajouter en ami » lit d'abord le lien (comme le profil public) et
+  affiche « Ami », « Demande reçue » ou « Demande envoyée » le cas échéant. Vérifié sur le Galaxy S25 (APK officiel,
+  `minSdk` 31), en lecture seule sur le compte déjà connecté : « Prismatic Evolutions · No. 75/131 », valeur
+  « Mysterious Treasures · 69/123 », Pikachu McDonald's 2023 en rareté « Unknown », offre d'un compte à demande
+  reçue en « Request received ». CI locale : 1 480 tests, 0 échec, 3 ignorés (tests réels sans URL).
+- **Constats 4 et 5 corrigés** : la connexion et l'inscription ferment le clavier et retirent le focus avant
+  d'envoyer le formulaire (`closeKeyboardThen`), pour que l'écran suivant ne reste pas réduit au-dessus d'un clavier
+  encore ouvert pendant la proposition de Samsung Pass; « Appliquer le thème » et le message d'échec sont épinglés sous
+  la grille, hors du défilement (vérifié sur le S25, test Robolectric en 360 × 640 dp). Le constat 4 n'a été vu que sur
+  le S9 (Android 10) : la correction n'y est **pas encore revérifiée**, ce téléphone n'étant plus branché. CI locale :
+  1 482 tests, 0 échec, 3 ignorés.
+
+### Mot de passe oublié avec Mailpit — 26 novembre 2026
+
+La pile de test n'avait aucun envoi de courriel : `AUTH_MAIL_TRANSPORT` vide, Auth journalisait
+`MailNotConfiguredError (NOT_CONFIGURED)` et rien ne partait, malgré la réponse neutre. Ajout local (hors dépôts) d'un
+`docker-compose.override.yml` dans le dossier d'infra de la pile : un conteneur Mailpit (SMTP `1025`, interface
+http://localhost:8025, liés à `127.0.0.1`) et, pour Auth, `AUTH_MAIL_TRANSPORT=smtp`, `AUTH_SMTP_HOST=mailpit`,
+`AUTH_SMTP_PORT=1025`, `AUTH_SMTP_SECURITY=none`, comme le README d'Auth `v0.3.0` le prévoit en développement.
+Vérifié par l'API avec un compte jetable : `forgot-password` répond `202` pour le compte et pour une adresse
+inconnue (un seul courriel reçu, « Votre code de récupération PokeLedger », code valable 15 minutes et à usage
+unique); `reset-password` avec le code `204`; connexion refusée (`401`) avec l'ancien mot de passe, acceptée (`200`)
+avec le nouveau; code réutilisé refusé (`400`). Le parcours dans l'app sur téléphone reste à faire.
+
+### Limite connue : prix inconnus — 26 novembre 2026
+
+Beaucoup de lignes de « Valeur de la collection » affichent « prix inconnu ». L'app n'est pas en cause : elle affiche
+ce que `GET /collection/valuation` renvoie, et une carte reçoit son prix dès que `catalog.card_prices` en a un, sans
+changement Android. Core `v0.3.2` et catalog-sync `v0.3.1` (26 novembre) ne changent aucune route ni aucun format
+lu par l'app. Les causes sont côté backend :
+
+1. **Les prix ne sont chargés que par une synchro `full`.** La synchro lit chaque carte en détail
+   (`iterateDetailedCardsBySet`, puis `findCard`) et écrit le prix `market` TCGplayer de chaque finition. La synchro
+   quotidienne est `incremental` (`catalog-scheduler.ts`) et saute toute extension dont le total est déjà enregistré
+   (`catalog-sync.service.ts`), même si ses prix n'ont jamais été chargés. Sur la pile de test, le seul `full` (13
+   novembre) avait fini en `partial` : 193 cartes du catalogue sur 21 435 avaient un prix, et 0 possession sur 44.
+   Preuve : le code de synchro `v0.3.0`, lancé en `full` sur la seule extension `me6`, la fait passer de 0 à 20 cartes
+   avec prix sur 141, et ses possessions de 0 à 7 sur 25. Un `full` de tout le catalogue, lancé le 26 novembre comme
+   le fait Core pour `POST /admin/catalog/sync` (`enqueueManualCatalogSync`), finit en `completed` en 57 minutes
+   (200 extensions, 0 échec) : **9 011 cartes sur 21 435 ont un prix** (42 %, contre 193), et 8 des 44 cartes
+   catalogue possédées (9 possessions sur 84). Avec catalog-sync `v0.3.0` déployé sur un catalogue déjà
+   synchronisé, il faut lancer une fois `POST /admin/catalog/sync` avec `{"mode":"full"}`; avec `v0.3.1`, la
+   première synchro `incremental` après sa migration relit toutes les fiches (voir le point 2).
+2. **En `v0.3.0`, les prix n'étaient plus actualisés** : la synchro `incremental` sautait les extensions dont le
+   nombre de cartes n'avait pas changé, et Core ne demande une vérification que pour une carte absente de sa base.
+   **Corrigé par catalog-sync `v0.3.1`** (P2A26E1-212, 26 novembre) : l'`incremental` compare l'empreinte de chaque
+   carte de la liste (dont `tcgplayerLowPrice` et `pricesUpdatedAt`) à `catalog.cards.list_fingerprint` et relit en
+   détail les cartes nouvelles ou modifiées, donc leurs prix `market`. Une mise à jour des prix chez Cardex est ainsi
+   reprise par la synchro quotidienne. La piste « Core demande l'actualisation des cartes possédées » (P2A26E1-211) a
+   été abandonnée : la vue `collection.owned_cards` de Core `v0.3.2` est créée puis supprimée (aucun changement d'API
+   pour l'app). **Vérifié le 26 novembre sur la pile de test** mise à jour en catalog-sync `v0.3.1` et Core `v0.3.2`
+   (migrations `card_list_fingerprint`, puis vue créée et supprimée; Core répond `200` sur `/health/live`) :
+   - première `incremental` après la migration : `completed` en 1 h 08, 21 421 fiches relues, empreintes écrites
+     pour toutes les cartes, prix inchangés (9 011 cartes, 9 possessions sur 84);
+   - deuxième `incremental` : `completed` en 49 s, 199 extensions sautées, aucune fiche relue;
+   - changement simulé sur une carte possédée (`me6-6` : empreinte faussée et prix supprimé) : la `incremental`
+     suivante (`completed`, 51 s) ne relit que cette carte (`cardsRefetched` 1, 198 extensions sautées) et réécrit son
+     prix (`normal` 0,08 USD, daté du 22 novembre). Un vrai changement de prix chez Cardex n'a pas été observé
+     pendant le test (aucun publié dans l'intervalle).
+3. **Cardex ne fournit pas de prix utilisable pour une grande partie des cartes** (limite désormais inscrite dans les
+   CHANGELOG de Core `v0.3.2` et catalog-sync `v0.3.1` : 11 810 cartes sur 21 421 sans prix TCGplayer, 57 extensions
+   sans aucun prix; une seconde source, TCGdex, a été évaluée et n'est pas retenue). Relevé sur les 44 cartes catalogue
+   possédées de la pile : 10 ont un prix et une date; 8 ont un prix `market` mais `pricesUpdatedAt: null` (par exemple
+   toute l'extension « 151 » `sv3pt5`, `swsh7`, `dp2`), que catalog-sync écarte volontairement (« jamais daté au
+   jugé »); 24 n'ont aucun prix TCGplayer (beaucoup de `me6` et de `base2`); 2 sont des cartes de test absentes de
+   Cardex. Même après un `full`, ces 34 cartes restent en « prix inconnu », ce qui est l'affichage honnête attendu.
+   Accepter un prix sans date de référence serait une décision de catalog-sync, contraire à sa règle actuelle.
+
+
+
+## Historique — backend v0.3.0
+
+### Intégration v0.3.0 — 25 novembre 2026
+
+Branche `claude/sync-releases-features-522157`, basée sur `develop` (`e9070d6`). Les services sont pris aux
+releases du 25 novembre : Auth, Core, catalog-sync et infra au tag **`v0.3.0`**, admin au tag `v0.3.1` (hors
+périmètre de l'app). En debug, tous les interrupteurs `pokeledger.mock.*` restent à `false`. Les mocks ne servent
+plus qu'aux tests (`-Ppokeledger.testMocks=true`) et suivent les mêmes contrats.
+
+| Écart v0.2.0 (liste plus bas) | Corrigé par | Changement Android |
+| --- | --- | --- |
+| 1. Écritures de classeurs sans `expectedRevision`, réponses v0.1.0 | Core P2A26E1-187 | `CoreV1BindersApi` envoie la révision à `PUT /binders/{id}`, `POST /binders/{id}/items` (corps) et `DELETE /binders/{id}/items/{itemId}?expectedRevision=`, avec l'en-tête v2. Les relectures avant écriture sont supprimées : Core compare la révision dans la transaction. `addItem`/`removeItem` renvoient le détail du classeur. Lier la même possession deux fois : Core renvoie le classeur inchangé, Android en fait `409 ALREADY_IN_BINDER` sans autre requête |
+| 1. (suite) `cover: false` dans le détail v2 | Core P2A26E1-189 | Aucun (la valeur est lue) |
+| 9. `GET /binders?cardId=` incomplet | Core P2A26E1-188 | Une seule lecture, plus de fusion |
+| 10. Tri Lignée (boucle Évoli) | Core P2A26E1-190 | Aucun (tri serveur) |
+| 5. SMTP absent de l'infra | Infra P2A26E1-194 | Aucun; l'envoi réel exige des identifiants SMTP dans `.env` |
+| 7. Dix extensions refusées (`incomplete_set`) | catalog-sync P2A26E1-197 | Aucun; demande une nouvelle synchro complète |
+| 8. Sans route : échange terminé | Core P2A26E1-198 | Bouton « Échange terminé » sur une proposition acceptée (`ProposalAction.COMPLETE`) |
+| 8. Sans route : suppression de compte | Auth + Core P2A26E1-199 | Plus › « Supprimer mon compte » (mot de passe), `/auth/account` exclu de `SessionLostInterceptor` |
+| 8. Sans route : préférences thème/langue | Core P2A26E1-200 | `GET` à la connexion, `PATCH` à chaque choix (`AccountPreferencesViewModel`) |
+| 8. Marqueur `scanned` non envoyé | Core P2A26E1-201 | `scanned: true` quand l’ajout confirme le candidat choisi au scan; l’Historique affiche « Scannée » (EN « Scanned ») sur ces acquisitions |
+| 3. Numéro de collection comparé tel que stocké | Core P2A26E1-191 (absent du CHANGELOG) | Un seul `GET /catalog/cards?number=` avec le numéro imprimé, plus de lecture complète des deux formes ni de comparaison locale |
+| 11. Prix non écrits par `verify` | catalog-sync P2A26E1-196 (noté « À venir » dans le CHANGELOG, mais dans le tag) | Aucun |
+| Demande de la PO du 20 novembre : classement du scan | Core P2A26E1-191 | Aucun : `GET /catalog/cards/match` met d’abord les cartes qui concordent sur le nom **et** le numéro, puis le numéro seul, zéros initiaux ignorés |
+
+### Écarts backend encore ouverts après v0.3.0
+
+État au 25 novembre 2026, avant v0.3.1 (voir la section v0.3.1 plus haut pour la suite).
+
+1. **`printedTotal`** : toujours `null` (P2A26E1-192); le dénominateur reste absent.
+2. **`photoUrl`** absolue (`CORE_PUBLIC_URL`) et photos de classeurs d'amis relatives : Android les ramène sur son
+   URL Core.
+
+### Vérifications du 25 novembre 2026
+
+- **Pile isolée `pokeledger-frontend-v030`** (Core `http://localhost:13000/`, Auth `http://localhost:13001/`), construite
+  depuis les archives des tags `v0.3.0` (Auth, Core, catalog-sync, infra), sur une **copie** du volume de la pile v0.2.0
+  migrée par les migrations 0.3.0; l'ancienne pile et son volume ne sont pas modifiés. Auth et catalog-sync se lancent
+  avec les profils Compose `auth` et `workers` de l'infra v0.3.0.
+- **Tests réels** contre cette pile (`POKELEDGER_LIVE_CORE_URL`, `POKELEDGER_LIVE_AUTH_URL`) : `CoreV1LiveIntegrationTest`
+  (classeurs v2 par l'adaptateur, dont révision et doublon), `CoreV02LiveContractsTest` et le nouveau
+  `CoreV03LiveContractsTest` (numéro `00…` trouvé, `scanned` dans l'historique, `?cardId=` sur tous les classeurs, `409`
+  d'une révision périmée, préférences par défaut puis partielles, échange accepté puis terminé par le demandeur et
+  `409` au second `complete`, suppression refusée avec un mauvais mot de passe puis acceptée, session perdue et
+  connexion refusée ensuite) : **3 tests, 0 ignoré, 0 échec**. Les deux comptes de test sont supprimés à la fin.
+- **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 466 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
+- **Non vérifié** : parcours sur téléphone (APK debug), envoi réel d'un courriel de récupération (aucun SMTP configuré
+  **1 469 tests, 0 échec, 0 ignoré**, tests réels compris (lancés avec les URL de la pile); Kover, Android Lint, ktlint et detekt réussis.
+
+---
+
+## Historique — backend v0.2.0-preview
+
+### Intégration v0.2.0-preview — 19 novembre 2026
 
 Branche `feature/P2A26E1-153-brancher-backend-0.2.0`. Les quatre services sont pris au tag `v0.2.0-preview` de
 `main` : Auth `76ee1b4`, Core `7cafe46`, catalog-sync `e2de54a`, infra `c1a24e6`. En debug, **tous les
@@ -47,7 +241,10 @@ Chaque point demande une modification backend; les adaptations Android correspon
    Android relit la révision (lecture v2) juste avant d’écrire : la fenêtre de perte de mise à jour est réduite, pas fermée.
    Lier deux fois la même possession est accepté sans changement par Core; le contrat refuse (`ALREADY_IN_BINDER`) et
    Android le fait à partir de la même relecture. Le détail v2 envoie toujours `cover: false` dans ses possessions.
-2. **`printedTotal`** (cartes et `GET /sets`) vaut encore `catalog.sets.total`, secrètes comprises : toujours masqué.
+2. **`printedTotal`** (cartes et `GET /sets`) : depuis P2A26E1-192 (Core PR #69, `develop`), Core renvoie toujours
+   `null`, faute de source fiable pour le total imprimé hors secrètes. `GET /sets` ajoute `total`, le total général
+   du fournisseur (secrètes comprises), que l'application n'affiche pas. Le dénominateur reste donc absent; il reste
+   à stocker et renvoyer un vrai total imprimé (voir « Numéros imprimés et scan »).
 3. **Numéro de collection** comparé tel que stocké : « 1 » ne trouve pas « 001 ». Android demande seulement la forme
    tapée et la forme sans zéros initiaux. Une normalisation côté Core est attendue.
 4. **`photoUrl`** est une URL absolue construite avec `CORE_PUBLIC_URL` (défaut de l’infra :
@@ -71,6 +268,121 @@ Chaque point demande une modification backend; les adaptations Android correspon
 11. **Prix** : `POST /catalog/verify` d’une carte déjà présente répond `found` sans interroger Cardex, donc sans écrire
     `catalog.card_prices`; seule une synchro les écrit. Le CHANGELOG annonce une écriture « par la synchro et par
     `verify` ».
+
+### Revalidation sur le Galaxy — 25 novembre 2026 (P2A26E1-185, P2A26E1-186)
+
+Revalidation des correctifs des 19 et 20 novembre, dont plusieurs n'avaient été vérifiés qu'en JVM.
+La validation n'a d'abord demandé aucun changement de code. Les écarts qu'elle a relevés sont corrigés plus bas,
+dans « Corrections du 25 novembre ».
+
+**Versions vérifiées.** APK debug **0.3.0** (`versionCode 3`), commit `e0e6478` (fusion de `codex/release-0.3.0`),
+construit avec `-Ppokeledger.authBaseUrl=http://localhost:13001/` et `-Ppokeledger.coreBaseUrl=http://localhost:13000/`.
+Backend : pile isolée `pokeledger-frontend-v020`, construite sur **`v0.2.0-preview`** (dernier tag d'Auth, de Core et
+de catalog-sync au 25 novembre), jointe par `adb reverse`. Téléphone : Galaxy S25 Ultra (SM-S938W, Android 17).
+Compte : le compte de test existant, plus un compte de test neuf créé pour la pagination des offres.
+
+**Suites.** `testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true` :
+**1 420 tests, 0 échec, 0 erreur, 2 ignorés** (les tests HTTP réels sans URL); ktlint, detekt, Android Lint et
+Kover réussis (`BUILD SUCCESSFUL`).
+
+**Méthode.** Pour provoquer des pannes, des réponses lentes ou une page incohérente sans toucher au backend, le
+téléphone passait par un proxy local de test placé devant Core (`adb reverse tcp:13000 tcp:13100`). Une seule
+vérification (statistiques) a utilisé une pause du conteneur Core. Les écritures ont été contrôlées par requêtes SQL
+en lecture sur la base de la pile.
+
+| Critère | Langue | Résultat |
+| --- | --- | --- |
+| Objectif existant : secrètes du set ajoutées, à part du % principal | EN, FR | ✅ « delta reign » : 0 %, base 0/104, secrètes 0/37 dans leur propre rangée. À l'enregistrement, les 37 secrètes sont persistées (141 cibles en base, 104 avant). |
+| Cibles explicites conservées | EN | ✅ Heracross passé à quantité 2 et priorité Haute : relu `me6-1:2:high` après l'enregistrement, sans être écrasé par la projection. |
+| Secrète d'un autre set retirable, secrète du set protégée | EN | ✅ Pikachu `bw1-115` (Rare Secret) : « Remove » présent avant et après persistance, puis retrait enregistré (secrètes 38 → 37). Une secrète du set (Zinnia's Trust) n'a pas de « Remove ». |
+| Nouvel objectif | FR | ✅ Classic Collection (`me55c`) : le `POST /goals` envoie 30 cibles, dont les 3 secrètes; affichage 0/27 et secrètes 0/3. |
+| Reprise d'un détail en erreur | EN | ✅ `GET /goals/4` en 503 : les anciennes cartes restent affichées, avec un avertissement et « Try again ». La reprise relit seulement `GET /goals/4`, sans relire la liste. |
+| Pagination incohérente rejetée | EN | ✅ Une carte en double dans la page 1 des secrètes : la lecture s'arrête et l'erreur s'affiche, sans progression inventée. |
+| Statistiques après erreur | EN | ✅ Les anciens totaux disparaissent au changement de filtre. L'erreur s'affiche avec « Try again »; la reprise garde le filtre « Common ». Changer d'onglet ferme Statistiques. |
+| Classeurs : écritures, placement, confirmation de sortie | FR, EN | ✅ Ajouts et retraits confirmés en base, `PUT /binders/13/order` 200. La barre du bas demande une confirmation : « Continuer » garde le placement, « Discard » laisse l'ordre en base inchangé. |
+| Réponses tardives entre classeurs | FR | ✅ Pendant un retrait ralenti de 6 s, la boîte « Retrait… » reste modale et bloque le retour. L'autre classeur ouvert ensuite ne reçoit ni message ni contenu étranger. |
+| Brouillon d'offre conservé | FR | ✅ Mewtwo ajouté à la proposition, puis « Voir le profil » et retour : le brouillon est intact. |
+| Pagination et reprise des offres | FR, EN | ✅ 25 offres (23 créées pour le test) : « Voir la suite » / « Show more » vers la page 2 en 503, puis « Réessayer » / « Try again » relit **page=2**. |
+| Recherche de possession (nouvelle offre) | FR | ✅ Avec des réponses ralenties, passer de « Abra » à « Bulb » vide aussitôt les résultats; seuls ceux de « Bulb » s'affichent. |
+| Formulaire de publication sur écran court | FR | ✅ `wm size 1080x1150` : « Publier l'offre » est atteignable en défilant. |
+| Reprise du tri du catalogue (écran court) | FR | ✅ `GET /sets?sort=release_date_desc` en 503 : les extensions A → Z restent affichées avec l'erreur. « Réessayer » relit avec le tri choisi. |
+| Photo et orientations EXIF | FR | ✅ JPEG de test en orientation 2 (miroir) et 5 (transposée) choisis dans la galerie : le recadrage et la photo enregistrée sont à l'endroit. |
+| Callback OCR tardif | FR | ✅ Lecture lancée puis écran quitté aussitôt : au retour, aucun résultat ni message, et aucun appel `match`. Témoin sans interruption : « Aucun texte lisible… ». |
+| Boutons et libellés | FR, EN | ✅ « Voir le profil » / « View profile » et « Ajouter en ami » / « Add as friend » sur une même ligne; « See my goals » centré sur toute la largeur. Les libellés tiennent sur une ligne. |
+
+**Écarts relevés pendant la validation** (non bloquants, aucun ne touche le backend). Les quatre premiers sont
+corrigés plus bas :
+
+1. **Objectifs :** quitter l'éditeur avec la flèche Retour abandonne les changements sans confirmation. La
+   confirmation existe seulement pour le placement d'un classeur.
+2. **Objectifs :** une carte de **base** d'un objectif d'extension propose « Remove ». Un toucher dans la zone de
+   l'ancien bouton, après la fermeture du clavier, a retiré Heracross sans confirmation (non enregistré).
+3. **Libellés FR :**
+   - Il manque l'espace avant « ? » dans « Abandonner le placement? » et « Retirer du classeur? ».
+   - La forme varie entre « manque 105 » (base) et « 37 exemplaires manquants » (secrètes).
+4. **Recherche de possession :** une requête part à chaque touche, sans délai d'attente. Les réponses périmées sont
+   bien écartées.
+5. **Statistiques :** quand Core ne répond pas du tout (conteneur en pause), l'erreur n'apparaît qu'au délai d'appel,
+   environ 60 s. Une erreur HTTP s'affiche tout de suite. **Non modifié** : les délais d'OkHttp
+   (`NetworkModule`, 15 s de connexion, 45 s de lecture, 60 s par appel) valent pour toute l'app, y compris l'envoi
+   de photos et l'import. Les raccourcir pour cet écran toucherait ces envois.
+
+**Corrections du 25 novembre (Android seulement).**
+
+1. **Sortie de l'éditeur d'objectif :** avec des changements non enregistrés, « ‹ » ou le retour système demande
+   « Abandonner les modifications ? » (« Discard your changes? »). « Continuer » garde le formulaire; « Abandonner »
+   le ferme sans enregistrer. Sans changement, la sortie reste immédiate. Une suppression refusée ou un doublon
+   refusé ne comptent pas comme des changements. Code : `GoalEditorViewModel.requestClose`, `GoalEditorScreen`.
+2. **Cartes de base d'un objectif d'extension :** décision de la PO du 25 novembre, elles ne peuvent pas être
+   retirées. Désormais, **toute carte de l'extension de l'objectif**, de base ou secrète, n'a pas de bouton de
+   retrait, et le ViewModel refuse aussi son retrait (`GoalEditorUiState.isLocked`). Les cartes d'autres
+   extensions restent retirables, y compris les secrètes.
+3. **Libellés FR :**
+   - une espace précède désormais « ? » dans les onze titres et questions qui l'oubliaient, comme le reste de l'app;
+   - les secrètes suivent la forme de la base : « Cartes secrètes : 0 sur 37 · manque 37 » (EN : « · 37 missing »).
+4. **Recherche de possession :** les résultats précédents s'effacent toujours à la première touche, mais la requête
+   n'est envoyée qu'après une pause de 300 ms, la même que les autres recherches de l'app
+   (`NewOfferViewModel`, `SEARCH_DEBOUNCE_MILLIS`).
+
+Validation des corrections :
+- **Suite complète** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 428 tests, 0 échec, 2 ignorés**; ktlint, detekt, Android Lint et Kover réussis. Rejouée sur la branche de
+  la PR, basée sur `develop` (`fc2b6d9`) : **1 440 tests, 0 échec, 2 ignorés**, mêmes analyses réussies.
+- **Nouveaux tests :**
+  - sortie avec ou sans changements, puis « Continuer » et « Abandonner » (ViewModel et écran);
+  - cartes de base verrouillées, alors que les cartes d'une autre extension restent retirables (ViewModel et écran);
+  - une seule requête pour une saisie rapide de possession.
+- **Tests ajustés aux nouveaux libellés :** titres de dialogue avec « ? », et forme des secrètes.
+
+APK reconstruit et réinstallé sur le Galaxy, vérifié en français :
+- les progressions affichent « manque 37 » et « manque 3 »;
+- Heracross n'a plus « Retirer »;
+- une modification puis « ‹ » ouvre la question; « Continuer » reste dans le formulaire;
+- un retour système redemande, puis « Abandonner » ferme : la base garde `2 | high`;
+- sans modification, la sortie est immédiate;
+- le titre du classeur affiche « Retirer du classeur ? »;
+- la recherche « Bulb » trouve Bulbasaur.
+
+Preuves : `fixes-full.log`, `fixes-targeted.log`, `fixes-install.log` et les captures `f01` à `f04`.
+
+**Non vérifié :**
+- Lecture OCR d'une vraie carte, et photo EXIF prise par la caméra plutôt que par la galerie.
+- Pagination des amis, des demandes et de la recherche par pseudo : la base ne compte que 17 profils, et Auth limite
+  les inscriptions à 10 par heure. Ces cas sont couverts par les tests JVM.
+- Un backend plus récent que `v0.2.0-preview` : aucun tag n'existe.
+
+**Données de test laissées dans la pile isolée :**
+- Compte `qa_reval_a9b572` et ses 23 offres.
+- Objectif « QA reval classic » et classeur « QA reval B ».
+- Pour le compte de test existant :
+  - Abra et Bulbasaur dans « eevee »;
+  - photo de test sur Abra;
+  - Heracross à quantité 2 et priorité Haute dans « delta reign ».
+
+**Preuves** (non versionnées) dans `build/integration-evidence/2026-11-25/` :
+- `full-suite.log`, `assemble.log` et `install.log`;
+- 42 captures dans `captures/`, préfixées par domaine et par langue. Elles ne montrent que des comptes de test;
+- dans `outils/`, le proxy de pannes, le script d'amorçage des offres et le pilote ADB.
 
 ### Parcours sur téléphone — 19 novembre 2026
 
@@ -492,6 +804,20 @@ la stocker et la retourner dans `printedTotal`; ne pas remplacer `total`, néces
 et à la pagination. Android masque temporairement ce dénominateur dans l'adaptation Core, sans table
 locale de valeurs inventées. Le numéro de collection reste visible. Le matcher compare le dénominateur
 seulement quand il est fiable; avec Core actuel il classe nom + numéro avant le nom seul.
+
+Mise à jour du 24 novembre 2026 (P2A26E1-192, Core PR #69 fusionnée dans `develop`) : Core ne renvoie plus
+`catalog.sets.total` comme `printedTotal`. Le champ vaut `null` sur toutes les cartes (catalogue, correspondances
+du scan, possessions, classeurs, objectifs) et sur `GET /sets`. `GET /sets` ajoute `total` (total général du
+fournisseur, secrètes comprises), par exemple `{"id":"sv1","total":258,"printedTotal":null}`. Côté Android :
+
+- aucun changement de comportement : le dénominateur était déjà masqué, et `null` donne le même affichage
+  (numéro seul, sans `/total`);
+- `total` est ignoré (`ignoreUnknownKeys`) : `CardSetDto` ne le lit pas et ne doit pas l'afficher comme total imprimé;
+- l'adaptation qui force `printedTotal = null` (`CoreV1PrintedTotal.kt`, `CoreV1CatalogApi.kt`, `trustPrintedTotal` dans `CatalogMappers.kt`) devient redondante
+  avec ce Core, mais reste utile tant qu'un Core antérieur (`main`, v0.2.0) peut encore être joint. À retirer quand
+  Core renverra un vrai total imprimé, pas avant;
+- demande backend inchangée : stocker un total imprimé hors secrètes depuis une source vérifiée et le renvoyer
+  dans `printedTotal`.
 
 Le scan n'extrait plus le Pokédex : nom partiel et/ou numéro XX/XX suffisent. Les requêtes Core ciblent
 les mots lisibles et le numéro avant `/`, avec pagination complète des seuls candidats et cache de
