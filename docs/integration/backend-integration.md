@@ -82,6 +82,18 @@ le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
   le S9 (Android 10) : la correction n'y est **pas encore revérifiée**, ce téléphone n'étant plus branché. CI locale :
   1 482 tests, 0 échec, 3 ignorés.
 
+### Mot de passe oublié avec Mailpit — 26 novembre 2026
+
+La pile de test n'avait aucun envoi de courriel : `AUTH_MAIL_TRANSPORT` vide, Auth journalisait
+`MailNotConfiguredError (NOT_CONFIGURED)` et rien ne partait, malgré la réponse neutre. Ajout local (hors dépôts) d'un
+`docker-compose.override.yml` dans le dossier d'infra de la pile : un conteneur Mailpit (SMTP `1025`, interface
+http://localhost:8025, liés à `127.0.0.1`) et, pour Auth, `AUTH_MAIL_TRANSPORT=smtp`, `AUTH_SMTP_HOST=mailpit`,
+`AUTH_SMTP_PORT=1025`, `AUTH_SMTP_SECURITY=none`, comme le README d'Auth `v0.3.0` le prévoit en développement.
+Vérifié par l'API avec un compte jetable : `forgot-password` répond `202` pour le compte et pour une adresse
+inconnue (un seul courriel reçu, « Votre code de récupération PokeLedger », code valable 15 minutes et à usage
+unique); `reset-password` avec le code `204`; connexion refusée (`401`) avec l'ancien mot de passe, acceptée (`200`)
+avec le nouveau; code réutilisé refusé (`400`). Le parcours dans l'app sur téléphone reste à faire.
+
 ### Limite connue : prix inconnus — 26 novembre 2026
 
 Beaucoup de lignes de « Valeur de la collection » affichent « prix inconnu ». L'app n'est pas en cause : elle affiche
