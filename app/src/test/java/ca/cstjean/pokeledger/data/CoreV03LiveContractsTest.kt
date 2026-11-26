@@ -7,7 +7,9 @@ import ca.cstjean.pokeledger.data.auth.remote.RegisterRequestDto
 import ca.cstjean.pokeledger.data.binders.remote.CoreBinderCreate
 import ca.cstjean.pokeledger.data.binders.remote.CoreBinderRoutes
 import ca.cstjean.pokeledger.data.binders.remote.CoreItemLink
+import ca.cstjean.pokeledger.data.catalog.PrintedTotalRepositoryImpl
 import ca.cstjean.pokeledger.data.catalog.remote.CatalogApi
+import ca.cstjean.pokeledger.data.catalog.toDomain
 import ca.cstjean.pokeledger.data.common.ApiCaller
 import ca.cstjean.pokeledger.data.history.remote.HistoryApi
 import ca.cstjean.pokeledger.data.history.toDomain
@@ -28,6 +30,7 @@ import ca.cstjean.pokeledger.domain.preferences.DarkModeChange
 import ca.cstjean.pokeledger.domain.preferences.LanguageChange
 import ca.cstjean.pokeledger.domain.preferences.PreferencesChange
 import java.util.UUID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -90,6 +93,15 @@ class CoreV03LiveContractsTest {
             .cards(number = "00$printed", setId = card.setId, page = 1, pageSize = 50)
             .body()!!.items
         assertTrue(padded.any { it.id == card.id })
+
+        // P2A26E1-208: Core gives no printed total; the app counts it (151 is printed « /165 »).
+        assertEquals(null, card.printedTotal)
+        val set151 = catalog.sets("151", null).body()!!.items.single { it.name == "151" }
+        val printedTotals = PrintedTotalRepositoryImpl(catalog, this)
+        printedTotals.request(
+            card.toDomain().copy(setId = set151.id, setName = "151", collectorNumber = "133")
+        )
+        assertEquals(165, printedTotals.totals.first { set151.id in it }[set151.id])
 
         // P2A26E1-201: the scanned marker of this acquisition.
         val inventory = core.create<InventoryApi>()

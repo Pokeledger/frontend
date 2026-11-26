@@ -14,8 +14,8 @@ import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 
 /**
- * Core v0.2.0-preview catalogue: cards, extensions, Pokémon and scan matches are read from Core. What stays here:
- * the unreliable printed total is hidden, the collector number is normalized, and the simulated scan ranking
+ * Core catalogue: cards, extensions, Pokémon and scan matches are read from Core. What stays here: the
+ * collector number is normalized, and the simulated scan ranking
  * (`pokeledger.mock.scan`) and the simulated goals still use the short-lived complete read.
  */
 class CoreV1CatalogApi(
@@ -64,12 +64,12 @@ class CoreV1CatalogApi(
                 nationalPokedexNumber, finish,
                 page, pageSize,
                 secret, type, sort
-            ).requiredBody().withoutUnreliablePrintedTotal()
+            ).requiredBody()
         }
     }
 
     override suspend fun card(cardId: String): Response<CatalogCardDto> = coreV1Response {
-        remote.card(cardId).requiredBody().withoutUnreliablePrintedTotal()
+        remote.card(cardId).requiredBody()
     }
 
     suspend fun allCards(rememberForMocks: Boolean = false): List<CatalogCardDto> =
@@ -89,7 +89,7 @@ class CoreV1CatalogApi(
                 remote.cards(
                     page = page,
                     pageSize = PAGE_SIZE
-                ).requiredBody().withoutUnreliablePrintedTotal()
+                ).requiredBody()
             }
             snapshot = Snapshot(identity, cards, nanoTime(), version)
             if (rememberForMocks) {
@@ -119,7 +119,7 @@ class CoreV1CatalogApi(
                         setId = setId,
                         page = page,
                         pageSize = PAGE_SIZE
-                    ).requiredBody().withoutUnreliablePrintedTotal()
+                    ).requiredBody()
                 }
             }
             found
@@ -128,7 +128,7 @@ class CoreV1CatalogApi(
         for (window in (cardIds - foundIds).chunked(GOAL_READS)) {
             cards += kotlinx.coroutines.coroutineScope {
                 window.map { id ->
-                    async { remote.card(id).requiredBody().withoutUnreliablePrintedTotal() }
+                    async { remote.card(id).requiredBody() }
                 }.awaitAll()
             }
         }
@@ -140,13 +140,9 @@ class CoreV1CatalogApi(
         return cards.distinctBy { it.id }
     }
 
-    // Core v0.2.0 lists the extensions itself (with those without card) and the species names. Its
-    // `printedTotal` is still the set total including the secrets: it is hidden, like on the cards.
+    // Core lists the extensions itself (with those without card) and the species names.
     override suspend fun sets(name: String?, sort: String?): Response<CardSetListDto> =
-        coreV1Response {
-            val sets = remote.sets(name?.trim()?.ifEmpty { null }, sort).requiredBody()
-            CardSetListDto(sets.items.map { it.copy(printedTotal = null) })
-        }
+        coreV1Response { remote.sets(name?.trim()?.ifEmpty { null }, sort).requiredBody() }
 
     override suspend fun pokemon(
         name: String?,
@@ -199,7 +195,7 @@ class CoreV1CatalogApi(
         }
         return coreV1Response {
             remote.matchCards(wanted, number, dex, page, pageSize)
-                .requiredBody().withoutUnreliablePrintedTotal()
+                .requiredBody()
         }
     }
 
@@ -225,7 +221,7 @@ class CoreV1CatalogApi(
                         nationalPokedexNumber = dex,
                         page = page,
                         pageSize = PAGE_SIZE
-                    ).requiredBody().withoutUnreliablePrintedTotal()
+                    ).requiredBody()
                 }
             }
             // Core normalizes the leading zeros of the number (P2A26E1-191): one read is enough.
@@ -235,7 +231,7 @@ class CoreV1CatalogApi(
                         number = number,
                         page = page,
                         pageSize = PAGE_SIZE
-                    ).requiredBody().withoutUnreliablePrintedTotal()
+                    ).requiredBody()
                 }
             }
             val complete = cards.distinctBy { it.id }

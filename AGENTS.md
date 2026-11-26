@@ -64,6 +64,12 @@ Mettre à jour ce fichier dans la même PR qu'une décision qui le contredit.
   Contrat proposé, scénarios et tests dans [`docs/api/valuation-contract.md`](docs/api/valuation-contract.md);
   `GET /collection/valuation` n'est pas livré par main/v0.1.0.
 
+- **Intégration v0.3.1 (25 novembre 2026)** : Core et infra `v0.3.1`, Auth et catalog-sync `v0.3.0`. `photoUrl` est
+  un chemin relatif résolu sur l'URL Core de l'app (plus de `CORE_PUBLIC_URL`). Core ne donne toujours pas de total
+  imprimé : l'app le compte par extension (`PrintedTotalRepository`, non secrètes moins les raretés de voûte brillante,
+  hors promos et numéros non numériques) et l'affiche après le numéro dès qu'il est connu. Détail et vérification :
+  [`docs/integration/backend-integration.md`](docs/integration/backend-integration.md). Cette entrée remplace les
+  suivantes là où elles diffèrent, dont le passage « Core origin/main expose actuellement `set.total` ».
 - **Intégration v0.2.0-preview (19 novembre 2026)** : Auth, Core, catalog-sync et infra au tag `v0.2.0-preview`.
   En debug, tous les `pokeledger.mock.*` valent `false` : récupération, scan, photos et couverture, export, import et
   statistiques, valeur, objectifs, historique, profil, amis et échanges sont réels; extensions, Pokémon, rayons et

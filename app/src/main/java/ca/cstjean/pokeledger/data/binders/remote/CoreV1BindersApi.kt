@@ -1,6 +1,5 @@
 package ca.cstjean.pokeledger.data.binders.remote
 
-import ca.cstjean.pokeledger.data.catalog.remote.withoutUnreliablePrintedTotal
 import ca.cstjean.pokeledger.data.common.coreV1Response
 import ca.cstjean.pokeledger.data.common.mock.MockServer
 import ca.cstjean.pokeledger.data.common.requiredBody
@@ -110,7 +109,7 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
         scopedResponse { remote.list(cardId, name).requiredBody() }
 
     override suspend fun getBinder(id: String, sort: String): Response<BinderDto> =
-        scopedResponse { remote.detail(id, sort).requiredBody().withoutUnreliablePrintedTotals() }
+        scopedResponse { remote.detail(id, sort).requiredBody() }
 
     override suspend fun createBinder(body: CreateBinderDto): Response<BinderSummaryDto> =
         scopedResponse {
@@ -142,7 +141,7 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
             ) {
                 refusal(HTTP_CONFLICT, "ALREADY_IN_BINDER")
             }
-            binder.withoutUnreliablePrintedTotals()
+            binder
         }
 
     override suspend fun removeItem(
@@ -155,11 +154,11 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
             id,
             possession,
             expectedRevision
-        ).requiredBody().withoutUnreliablePrintedTotals()
+        ).requiredBody()
     }
 
     override suspend fun reorder(id: String, body: BinderOrderRequestDto): Response<BinderDto> =
-        scopedResponse { remote.order(id, body).requiredBody().withoutUnreliablePrintedTotals() }
+        scopedResponse { remote.order(id, body).requiredBody() }
 
     private suspend fun <T> scopedResponse(block: suspend () -> T): Response<T> {
         val identity = server.currentIdentity()
@@ -182,10 +181,3 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
 
 private fun BinderDto.toSummary() =
     BinderSummaryDto(id, name, entries.size, emptyList(), color, revision)
-
-private fun BinderDto.withoutUnreliablePrintedTotals(): BinderDto = copy(
-    entries = entries.map { entry ->
-        val card = entry.possession.card.withoutUnreliablePrintedTotal()
-        entry.copy(possession = entry.possession.copy(card = card))
-    }
-)

@@ -135,7 +135,7 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun extensionsComeFromCoreWithTheirDatesButWithoutTheUnreliablePrintedTotal() = runTest {
+    fun extensionsComeFromCoreWithTheirDates() = runTest {
         http.enqueue(
             200,
             """{"items":[{"id":"sv3pt5","name":"151","printedTotal":207,""" +
@@ -146,7 +146,6 @@ class CoreV1AdaptersTest {
         val result = catalog.sets(" 151 ", "name_asc").body()!!.items
         assertEquals(listOf("sv3pt5", "empty"), result.map { it.id })
         assertEquals("2023-09-22", result.first().releaseDate)
-        assertTrue(result.all { it.printedTotal == null })
         val request = http.server.takeRequest()
         assertEquals("/sets", request.url.encodedPath)
         assertEquals("151", request.url.queryParameter("name"))
@@ -202,7 +201,6 @@ class CoreV1AdaptersTest {
         val result = inventory.listSets(2, 10, sort = "cards").body()!!
         assertEquals(12, result.total)
         assertEquals(listOf("sv3pt5", null), result.items.map { it.setId })
-        assertNull(result.items.first().items.single().card.printedTotal)
         val request = http.server.takeRequest()
         assertEquals("/collection/sets", request.url.encodedPath)
         assertEquals("2", request.url.queryParameter("page"))
@@ -256,7 +254,6 @@ class CoreV1AdaptersTest {
         assertEquals("3", result.entries.single().id)
         assertEquals(1, result.entries.single().position)
         assertEquals(1, result.coverage!!.known)
-        assertNull(result.entries.single().possession.card.printedTotal)
         val request = http.server.takeRequest()
         assertEquals("/binders/7", request.url.encodedPath)
         assertEquals("lineage", request.url.queryParameter("sort"))
@@ -294,7 +291,6 @@ class CoreV1AdaptersTest {
         http.enqueue(201, binder(revision = 3))
         val result = binders.addItem("7", AddBinderItemDto("12", 2)).body()!!
         assertEquals("Eevee", result.entries.single().possession.card.name)
-        assertNull(result.entries.single().possession.card.printedTotal)
         val post = http.server.takeRequest()
         assertEquals("POST", post.method)
         assertEquals("""{"itemId":12,"expectedRevision":2}""", post.body!!.utf8())
@@ -524,36 +520,20 @@ class CoreV1AdaptersTest {
     }
 
     @Test
-    fun numberOnlyScan_asksThePrintedNumberOnce_andDoesNotInventAPrintedDenominator() = runTest {
+    fun numberOnlyScan_asksThePrintedNumberOnce() = runTest {
         http.enqueue(200, page(card, 1))
         val response =
             catalog.matchCards(collectorNumber = "0133/165", page = 1, pageSize = 10).body()!!
         assertEquals(1, response.total)
-        assertEquals(null, response.items.single().printedTotal)
         // Core ignores the leading zeros (P2A26E1-191): one read.
         assertEquals("0133", http.server.takeRequest().url.queryParameter("number"))
         assertEquals(1, http.server.requestCount)
     }
 
     @Test
-    fun cardsFromEveryCoreRoute_neverShowTheSetTotalAsPrinted() {
-        // Goals, offers, friends' binders and import read cards outside these adapters (seen "51/64" on the
-        // phone): the mapper itself ignores Core's total, and keeps the simulated catalogue's.
+    fun aPrintedTotalSentByCore_isShownAfterTheNumber_andNoneLeavesTheNumberAlone() {
         val dto = http.json.decodeFromString<CatalogCardDto>(card)
-        assertEquals("133", dto.toDomain(trustPrintedTotal = false).collectorNumber)
-        assertEquals("133/165", dto.toDomain(trustPrintedTotal = true).collectorNumber)
-    }
-
-    @Test
-    fun coreTotals_areNotPresentedAsPrintedCardNumbers() = runTest {
-        http.enqueue(200, card)
-        assertEquals(null, catalog.card("c1").body()!!.printedTotal)
-        http.enqueue(200, page(card, 1))
-        assertEquals(
-            null,
-            catalog.cards(page = 1, pageSize = 100).body()!!.items.single().printedTotal
-        )
-        http.enqueue(200, page(item(), 1))
-        assertEquals(null, inventory.listItems(1, 100).body()!!.items.single().card.printedTotal)
+        assertEquals("133/165", dto.copy(printedTotal = 165).toDomain().collectorNumber)
+        assertEquals("133", dto.copy(printedTotal = null).toDomain().collectorNumber)
     }
 }

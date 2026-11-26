@@ -25,12 +25,12 @@ import ca.cstjean.pokeledger.di.NetworkModule
 import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -105,7 +105,12 @@ class CoreV02LiveContractsTest {
                     png.toRequestBody("image/png".toMediaType())
                 )
             ).body()!!
-            assertNotNull(photoUrlOf(photo.photoUrl, coreUrl))
+            // Core v0.3.1 (P2A26E1-207): a relative path, resolved on the Core this app uses.
+            assertTrue(photo.photoUrl!!.startsWith("collection/items/${item.id}/photo?v="))
+            assertEquals(
+                "$coreUrl${photo.photoUrl}".toHttpUrl().toString(),
+                photoUrlOf(photo.photoUrl, coreUrl)
+            )
             assertTrue(inventory.setCover(item.id).body()!!.cover)
             assertTrue(inventory.exportInventory().body()!!.string().contains(card.id))
 

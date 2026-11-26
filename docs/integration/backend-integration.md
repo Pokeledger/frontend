@@ -1,6 +1,58 @@
-# Intégration Android — backend v0.3.0
+# Intégration Android — backend v0.3.1
 
-## Intégration v0.3.0 — 25 novembre 2026
+## Intégration v0.3.1 — 25 novembre 2026
+
+Core et infra passent au tag **`v0.3.1`** (Auth et catalog-sync restent en `v0.3.0`, aucune nouvelle release).
+
+| Écart v0.3.0 | Livré par v0.3.1 | Changement Android |
+| --- | --- | --- |
+| 2. `photoUrl` absolue construite avec `CORE_PUBLIC_URL` | Core P2A26E1-207 : chemin relatif sans `/` initial (`collection/items/{id}/photo?v=…`); infra retire `CORE_PUBLIC_URL` | `PrivatePhotoInterceptor.onCore` ne réécrit plus d'URL absolue d'un autre hôte : il résout seulement un chemin relatif sur l'URL Core de l'app (photos personnelles et photos des classeurs d'amis). Une URL absolue hors Core reste telle quelle et n'est acceptée que si elle est en `https://` (jamais de session envoyée ailleurs) |
+| 1. `printedTotal` toujours `null` | **Non corrigé** : Core P2A26E1-208 garde `printedTotal: null` « tant qu'aucune source fiable n'est disponible » et retire le total de l'extension du classement du scan | Android calcule le total imprimé lui-même (voir plus bas). Les filtres qui forçaient `printedTotal = null` (`withoutUnreliablePrintedTotal`, `trustPrintedTotal`, copie des extensions) sont retirés : Core ne renvoie plus de faux total, et un vrai total qu'il renverrait un jour serait affiché tel quel |
+| — | Core P2A26E1-210 : `429 TOO_MANY_REQUESTS` (+ `Retry-After`) au-delà de 30 vérifications Cardex par minute et par compte (ajout d'une carte absente de la base, ajout local, recherche précise) | Aucun : `ApiCaller` traduit déjà tout `429` en `RequestFailure.TOO_MANY_REQUESTS` (« Trop de requêtes, réessayez plus tard ») |
+| — | Core : recherche précise (`setId` + `name` + `number`, page 1, sans résultat) vérifiée chez Cardex; panne = `503` | Aucun : `503` est déjà une erreur serveur réessayable |
+
+### Total imprimé calculé par l'app
+
+Core ne donne pas le total imprimé (le « 165 » de « 133/165 »). L'app le compte une fois par extension
+(`PrintedTotalRepositoryImpl`, `domain/catalog/PrintedTotalRepository.kt`), avec la recherche du catalogue de Core, qui répond un
+`total` même pour une carte par page :
+
+- total imprimé = cartes de l'extension avec `secret=false`, moins celles des raretés de voûte brillante
+  `Shiny Rare` et `Shiny Ultra Rare` (numérotées après le total imprimé mais non marquées secrètes par catalog-sync);
+- seulement pour une carte du catalogue d'une extension qui n'est pas une extension de promos, dont le numéro est
+  composé de chiffres seulement et ne porte pas déjà de total (`TG05`, `SV12`, `SWSH001` restent tels quels);
+- trois petites lectures par extension, trois extensions à la fois au plus, gardées pour la durée de l'app; un
+  échec n'est pas gardé (nouvel essai à la prochaine carte), un compte nul n'est pas un total;
+- l'affichage (`printedCollectorNumber`, utilisé par `CardSummary` et `cardReference`) montre « 133 » puis « 133/165 »
+  dès que le total est connu.
+
+Vérification sur le catalogue réel de la pile, contre le total imprimé connu de 20 extensions (Base, Jungle, Evolving
+Skies, Fusion Strike, Brilliant Stars, Lost Origin, Silver Tempest, Crown Zenith, Scarlet & Violet, Paldea Evolved,
+Obsidian Flames, 151, Paradox Rift, Paldean Fates, Temporal Forces, Twilight Masquerade, Shrouded Fable, Stellar Crown,
+Surging Sparks, Prismatic Evolutions) : **20 sur 20** avec la règle ci-dessus (Paldean Fates donnait 223 au lieu de 91
+sans le retrait des raretés de voûte). Limite connue : la règle dépend de la classification des raretés secrètes de
+catalog-sync (`secret-rarities.ts`); une extension dont une rareté hors liste est numérotée après le total imprimé
+afficherait un total trop grand. La demande backend reste : stocker un vrai total imprimé depuis une source vérifiée et
+le renvoyer dans `printedTotal`, ce qui rendra ce calcul inutile.
+
+### Vérifications v0.3.1 du 25 novembre 2026
+
+- **Pile `pokeledger-frontend-v030` mise à jour sur place** : Core reconstruit depuis l'archive du tag `v0.3.1`,
+  `docker-compose.yml` de l'infra `v0.3.1` (plus de `CORE_PUBLIC_URL`, retiré aussi du `.env` de la pile); Auth et
+  catalog-sync restent en `v0.3.0`. Aucune migration dans Core v0.3.1.
+- **Tests réels** contre cette pile : `CoreV1LiveIntegrationTest`, `CoreV02LiveContractsTest` (la `photoUrl` d'une photo
+  envoyée est le chemin relatif `collection/items/{id}/photo?v=…`, résolu sur l'URL Core de l'app) et
+  `CoreV03LiveContractsTest` (en plus : `printedTotal` `null` renvoyé par Core, et total imprimé de « 151 » compté par
+  l'app = 165) : **3 tests, 0 ignoré, 0 échec**.
+- **Suite JVM en mode CI** (`testDebugUnitTest koverVerifyDebug lintDebug ktlintCheck detekt -Ppokeledger.testMocks=true`) :
+  **1 475 tests, 0 échec, 3 ignorés** (les tests réels sans URL); Kover, Android Lint, ktlint et detekt réussis.
+- **Non vérifié** : parcours sur téléphone. Le téléphone branché en USB (Galaxy S9, Android 10, API 29) est sous le
+  `minSdk` 31 de l'app : l'APK ne s'y installe pas.
+
+
+## Historique — backend v0.3.0
+
+### Intégration v0.3.0 — 25 novembre 2026
 
 Branche `claude/sync-releases-features-522157`, basée sur `develop` (`e9070d6`). Les services sont pris aux
 releases du 25 novembre : Auth, Core, catalog-sync et infra au tag **`v0.3.0`**, admin au tag `v0.3.1` (hors
@@ -25,7 +77,7 @@ plus qu'aux tests (`-Ppokeledger.testMocks=true`) et suivent les mêmes contrats
 
 ### Écarts backend encore ouverts après v0.3.0
 
-Ces points demandent une modification backend; l'adaptation Android est gardée tant qu'ils ne sont pas livrés.
+État au 25 novembre 2026, avant v0.3.1 (voir la section v0.3.1 plus haut pour la suite).
 
 1. **`printedTotal`** : toujours `null` (P2A26E1-192); le dénominateur reste absent.
 2. **`photoUrl`** absolue (`CORE_PUBLIC_URL`) et photos de classeurs d'amis relatives : Android les ramène sur son

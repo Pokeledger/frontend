@@ -93,7 +93,7 @@ route actuelle de Core, à valider :
 | Champ | Règles |
 | --- | --- |
 | `id` | Identifiant opaque du fournisseur, comme `catalog.cards.id` (`sv3pt5-133`). L'application n'en déduit rien |
-| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi. `printedTotal` peut être `null` : l'application affiche alors le numéro seul. Core (`develop`, P2A26E1-192) le renvoie toujours `null` faute de source fiable hors secrètes |
+| `number`, `printedTotal` | Numéro imprimé et taille du set imprimée après lui : l'application affiche `133/165`. Distincts du numéro Pokédex. Une carte locale garde le numéro saisi. `printedTotal` peut être `null` : l'application affiche alors le numéro seul. Core (v0.3.1, P2A26E1-192 et 208) le renvoie toujours `null` faute de source fiable hors secrètes; l'application compte alors elle-même le total imprimé de l'extension (`PrintedTotalRepository`, voir `docs/integration/backend-integration.md`) |
 | `setId`, `setName` | Extension officielle; `null` pour une carte locale (jamais dans un set officiel) |
 | `supertype` | `Pokémon`, `Trainer` ou `Energy`, lu sans égard à la casse ni à l'accent. Inconnu : Pokémon |
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
