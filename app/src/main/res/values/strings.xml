@@ -666,7 +666,6 @@
     <string name="trades_proposals_empty_title">Aucune proposition</string>
     <string name="trades_proposals_empty">Les propositions faites sur des offres apparaissent ici, pour leurs deux participants seulement.</string>
     <string name="trades_quantity">Quantité</string>
-    <string name="trade_profile_line">%1$s · %2$s</string>
     <string name="trade_open_profile">Voir le profil</string>
     <string name="trade_error_invalid">Vérifiez la quantité ou l’identifiant saisi.</string>
     <string name="trade_error_not_found">Introuvable ou non visible pour votre compte.</string>
@@ -952,4 +951,6 @@
         <item quantity="many">%d cartes en échange</item>
         <item quantity="other">%d cartes en échange</item>
     </plurals>
+    <string name="offer_edit_section">Modifier mon offre</string>
+    <string name="offer_propose_section">Proposer un échange</string>
 </resources>

@@ -649,7 +649,6 @@
     <string name="trades_proposals_empty_title">No proposals</string>
     <string name="trades_proposals_empty">Proposals made on offers show here, for their two participants only.</string>
     <string name="trades_quantity">Quantity</string>
-    <string name="trade_profile_line">%1$s · %2$s</string>
     <string name="trade_open_profile">View profile</string>
     <string name="trade_error_invalid">Check the quantity or the ID typed.</string>
     <string name="trade_error_not_found">Not found, or not visible to your account.</string>
@@ -926,4 +925,6 @@
         <item quantity="one">%d card in return</item>
         <item quantity="other">%d cards in return</item>
     </plurals>
+    <string name="offer_edit_section">Edit my offer</string>
+    <string name="offer_propose_section">Propose a trade</string>
 </resources>

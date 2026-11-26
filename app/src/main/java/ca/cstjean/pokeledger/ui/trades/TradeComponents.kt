@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.cstjean.pokeledger.R
-import ca.cstjean.pokeledger.domain.profile.ProfileVisibility
 import ca.cstjean.pokeledger.domain.profile.PublicProfile
 import ca.cstjean.pokeledger.domain.trades.OfferStatus
 import ca.cstjean.pokeledger.domain.trades.ProposalStatus
@@ -75,19 +74,6 @@ fun offerStatusLabel(status: OfferStatus): Int = when (status) {
     OfferStatus.WITHDRAWN -> R.string.offer_status_withdrawn
     OfferStatus.UNAVAILABLE -> R.string.offer_status_unavailable
 }
-
-@Composable
-fun profileLine(profile: PublicProfile): String = stringResource(
-    R.string.trade_profile_line,
-    profile.username,
-    stringResource(
-        if (profile.visibility == ProfileVisibility.PUBLIC) {
-            R.string.profile_visibility_public
-        } else {
-            R.string.profile_visibility_private
-        }
-    )
-)
 
 /** An offer in a list: picture, card, finish, copies offered and owner. */
 @Composable

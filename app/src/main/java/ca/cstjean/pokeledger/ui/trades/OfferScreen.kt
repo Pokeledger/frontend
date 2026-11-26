@@ -1,5 +1,6 @@
 package ca.cstjean.pokeledger.ui.trades
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,7 +37,8 @@ import ca.cstjean.pokeledger.ui.common.BusyButton
 import ca.cstjean.pokeledger.ui.common.BusyLabel
 import ca.cstjean.pokeledger.ui.common.CardImage
 import ca.cstjean.pokeledger.ui.common.DangerPill
-import ca.cstjean.pokeledger.ui.common.DetailRow
+import ca.cstjean.pokeledger.ui.common.FinishBadge
+import ca.cstjean.pokeledger.ui.common.HintText
 import ca.cstjean.pokeledger.ui.common.LinkButton
 import ca.cstjean.pokeledger.ui.common.LoadingLine
 import ca.cstjean.pokeledger.ui.common.PillLabel
@@ -104,7 +108,7 @@ fun OfferRoute(
 }
 
 @Composable
-@Suppress("LongParameterList", "LongMethod") // The offer and the two ways to act on it.
+@Suppress("LongParameterList") // The offer and the two ways to act on it.
 private fun OfferContent(
     offer: TradeOffer,
     state: OfferUiState,
@@ -115,83 +119,157 @@ private fun OfferContent(
     picker: ProposalCardsViewModel
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        OfferHeader(offer, state.isOwn, actions) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryPill(
+                    onClick = { actions.onOpenProfile(offer.owner.id) },
+                    modifier = Modifier.weight(1f).testTag(TradeTags.OPEN_PROFILE)
+                ) { PillLabel(stringResource(R.string.trade_open_profile)) }
+                AddFriendButton(offer.owner, friend, addFriend, Modifier.weight(1f))
+            }
+        }
+        HintText(stringResource(R.string.offer_redacted))
+        if (state.isOwn) {
+            OwnOfferPanel(offer, state, viewModel)
+        } else {
+            ProposePanel(offer, state, viewModel, picker)
+        }
+        OfferFeedback(state)
+    }
+}
+
+/**
+ * The top of an offer, as on a proposal: the card (picture, name, extension and number, finish and copies
+ * offered, state), then who offers it with [ownerActions] under them.
+ */
+@Composable
+private fun OfferHeader(
+    offer: TradeOffer,
+    isOwn: Boolean,
+    actions: OfferActions,
+    ownerActions: @Composable () -> Unit
+) {
+    TradePanel {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             CardImage(
                 offer.card.imageUrl,
                 offer.card.name,
-                Modifier.width(120.dp),
+                Modifier.width(96.dp),
                 finish = offer.finish
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(offer.card.name, style = MaterialTheme.typography.titleLarge)
-                Text(cardReference(offer.card), style = MaterialTheme.typography.bodySmall)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    offer.card.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    cardReference(offer.card),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FinishBadge(
+                    offer.finish,
+                    text = stringResource(
+                        R.string.offer_quantity_badge,
+                        stringResource(finishLabel(offer.finish)),
+                        offer.quantity
+                    )
+                )
+                OfferStatusChip(offer.status)
                 LinkButton(
                     stringResource(R.string.offer_open_card),
                     onClick = { actions.onOpenCard(offer.card) }
                 )
             }
         }
-        DetailRow(stringResource(R.string.offer_finish), stringResource(finishLabel(offer.finish)))
-        DetailRow(stringResource(R.string.offer_quantity), offer.quantity.toString())
-        DetailRow(
-            stringResource(R.string.offer_status),
-            stringResource(offerStatusLabel(offer.status))
-        )
-        if (state.isOwn) {
-            DetailRow(stringResource(R.string.offer_owner), stringResource(R.string.offer_mine))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (isOwn) {
+            Text(
+                stringResource(R.string.offer_mine),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         } else {
-            DetailRow(stringResource(R.string.offer_owner), profileLine(offer.owner))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryPill(
-                    onClick = { actions.onOpenProfile(offer.owner.id) },
-                    modifier = Modifier.testTag(TradeTags.OPEN_PROFILE)
-                ) { Text(stringResource(R.string.trade_open_profile)) }
-                AddFriendButton(offer.owner, friend, addFriend)
-            }
+            Text(
+                stringResource(R.string.offer_owner),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ProfileIdentity(offer.owner, avatarSize = 40.dp)
+            ownerActions()
         }
-        Text(stringResource(R.string.offer_redacted), style = MaterialTheme.typography.bodySmall)
-        // A withdrawn offer is read only: nothing to save or withdraw any more. An unavailable one is still
-        // corrected by its owner.
-        val active = offer.status == OfferStatus.ACTIVE
+    }
+}
+
+// The owner changes the copies offered or withdraws the offer. A withdrawn offer is read only; an unavailable
+// one is still corrected by its owner.
+@Composable
+private fun OwnOfferPanel(offer: TradeOffer, state: OfferUiState, viewModel: OfferViewModel) {
+    TradePanel {
+        PanelTitle(R.string.offer_edit_section)
         QuantityField(
             state.quantity,
             viewModel::changeQuantity,
             enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN
         )
-        if (state.isOwn) {
-            BusyButton(
-                text = stringResource(R.string.offer_save_quantity),
-                busyText = stringResource(R.string.trades_busy),
-                busy = state.isBusy,
-                onClick = viewModel::saveQuantity,
-                enabled = offer.status != OfferStatus.WITHDRAWN,
-                modifier = Modifier.testTag(TradeTags.SAVE)
-            )
-            DangerPill(
-                onClick = viewModel::askWithdraw,
-                enabled = !state.isBusy && active,
-                modifier = Modifier.fillMaxWidth().testTag(TradeTags.WITHDRAW)
-            ) { PillLabel(stringResource(R.string.offer_withdraw)) }
-        } else {
-            Text(
-                stringResource(R.string.offer_propose_explanation),
-                style = MaterialTheme.typography.bodySmall
-            )
-            ProposalCardsPicker(picker, enabled = !state.isBusy)
-            val picked by picker.state.collectAsStateWithLifecycle()
-            PrimaryPill(
-                enabled = !state.isBusy && picked.valid && offer.status == OfferStatus.ACTIVE,
-                onClick = { viewModel.propose(picked.items) },
-                modifier = Modifier.fillMaxWidth().testTag(TradeTags.PROPOSE)
-            ) {
-                BusyLabel(stringResource(R.string.offer_propose), busy = state.isBusy)
-            }
-        }
-        OfferFeedback(state)
+        BusyButton(
+            text = stringResource(R.string.offer_save_quantity),
+            busyText = stringResource(R.string.trades_busy),
+            busy = state.isBusy,
+            onClick = viewModel::saveQuantity,
+            enabled = offer.status != OfferStatus.WITHDRAWN,
+            modifier = Modifier.testTag(TradeTags.SAVE)
+        )
+        DangerPill(
+            onClick = viewModel::askWithdraw,
+            enabled = !state.isBusy && offer.status == OfferStatus.ACTIVE,
+            modifier = Modifier.fillMaxWidth().testTag(TradeTags.WITHDRAW)
+        ) { PillLabel(stringResource(R.string.offer_withdraw)) }
     }
+}
+
+// Someone else's offer: how many copies, the cards given in return, then « Proposer un échange ».
+@Composable
+private fun ProposePanel(
+    offer: TradeOffer,
+    state: OfferUiState,
+    viewModel: OfferViewModel,
+    picker: ProposalCardsViewModel
+) {
+    TradePanel {
+        PanelTitle(R.string.offer_propose_section)
+        QuantityField(
+            state.quantity,
+            viewModel::changeQuantity,
+            enabled = !state.isBusy && offer.status != OfferStatus.WITHDRAWN
+        )
+        HintText(stringResource(R.string.offer_propose_explanation))
+        ProposalCardsPicker(picker, enabled = !state.isBusy)
+        val picked by picker.state.collectAsStateWithLifecycle()
+        PrimaryPill(
+            enabled = !state.isBusy && picked.valid && offer.status == OfferStatus.ACTIVE,
+            onClick = { viewModel.propose(picked.items) },
+            modifier = Modifier.fillMaxWidth().testTag(TradeTags.PROPOSE)
+        ) {
+            BusyLabel(stringResource(R.string.offer_propose), busy = state.isBusy)
+        }
+    }
+}
+
+@Composable
+private fun PanelTitle(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold
+    )
 }
 
 /**

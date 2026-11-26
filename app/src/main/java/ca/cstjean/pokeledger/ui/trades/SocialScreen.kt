@@ -299,7 +299,7 @@ fun SharedBinders(
             state.unavailable -> ErrorBanner(stringResource(R.string.public_profile_missing))
             state.loading -> LoadingLine(stringResource(R.string.trades_loading), "shared_loading")
             state.failed -> ErrorBanner(stringResource(R.string.social_error))
-            state.total == 0 -> HintText(stringResource(R.string.social_empty_binders))
+            state.total == 0 -> EmptyLine(stringResource(R.string.social_empty_binders))
         }
         val count = if (selected == null) state.binders.size else state.entries.size
         Row(

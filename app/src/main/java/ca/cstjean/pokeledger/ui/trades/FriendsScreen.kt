@@ -191,7 +191,7 @@ private fun FriendList(
 
 /** An empty list: a quiet line in a panel, so the section still reads as one block. */
 @Composable
-private fun EmptyLine(text: String) {
+internal fun EmptyLine(text: String) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
