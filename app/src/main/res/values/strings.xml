@@ -327,7 +327,7 @@
     <string name="add_error_overflow">Le total dépasserait la quantité maximale possible.</string>
 
     <!-- Ajout : carte hors catalogue. Argument : %1$d = nombre maximal de caractères. -->
-    <string name="register_sign_in">Vous avez déjà un compte ? Se connecter</string>
+    <string name="register_sign_in">Se connecter</string>
 
     <!-- Connexion (P2A26E1-68). -->
     <string name="login_title">Se connecter</string>
@@ -339,6 +339,9 @@
     <string name="login_submitting">Connexion…</string>
     <string name="login_forgot_password">Mot de passe oublié ?</string>
     <string name="login_no_account">Pas encore de compte ?</string>
+    <string name="login_subtitle">Content de vous revoir ! Connectez-vous pour retrouver votre collection.</string>
+    <string name="register_have_account">Vous avez déjà un compte ?</string>
+    <string name="forgot_step">Étape %1$d sur %2$d</string>
     <string name="login_create_account">Créer un compte</string>
     <string name="login_account_deleted">Votre compte a été supprimé, avec toutes ses données.</string>
     <string name="login_session_lost">Votre session a expiré ou n\'est plus valide. Connectez-vous de nouveau pour continuer.</string>
@@ -360,7 +363,7 @@
     <string name="forgot_reset">Changer le mot de passe</string>
     <string name="forgot_submitting">Envoi en cours…</string>
     <string name="forgot_resend">Demander un nouveau code</string>
-    <string name="forgot_change_email">Changer de courriel</string>
+    <string name="forgot_change_email">Modifier</string>
     <string name="forgot_invalid_code">Code incorrect ou inutilisable. Vérifiez le courriel et le code, ou demandez un nouveau code.</string>
     <string name="forgot_expired_code">Ce code a expiré. Demandez un nouveau code.</string>
     <string name="forgot_refused">La récupération a été refusée. Vérifiez votre saisie ou réessayez plus tard.</string>

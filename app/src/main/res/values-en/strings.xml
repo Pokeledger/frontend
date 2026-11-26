@@ -321,7 +321,7 @@
     <string name="add_error_overflow">The total would exceed the maximum quantity.</string>
 
     <!-- Adding: card not in the catalog. Argument: %1$d = maximum number of characters. -->
-    <string name="register_sign_in">Already have an account? Sign in</string>
+    <string name="register_sign_in">Sign in</string>
 
     <!-- Sign-in (P2A26E1-68). -->
     <string name="login_title">Sign in</string>
@@ -333,6 +333,9 @@
     <string name="login_submitting">Signing in…</string>
     <string name="login_forgot_password">Forgot your password?</string>
     <string name="login_no_account">No account yet?</string>
+    <string name="login_subtitle">Welcome back! Sign in to get to your collection.</string>
+    <string name="register_have_account">Already have an account?</string>
+    <string name="forgot_step">Step %1$d of %2$d</string>
     <string name="login_create_account">Create an account</string>
     <string name="login_account_deleted">Your account was deleted, with all its data.</string>
     <string name="login_session_lost">Your session has expired or is no longer valid. Sign in again to continue.</string>
@@ -354,7 +357,7 @@
     <string name="forgot_reset">Change password</string>
     <string name="forgot_submitting">Sending…</string>
     <string name="forgot_resend">Request a new code</string>
-    <string name="forgot_change_email">Change email</string>
+    <string name="forgot_change_email">Change</string>
     <string name="forgot_invalid_code">Incorrect or unusable code. Check the email and code, or request a new code.</string>
     <string name="forgot_expired_code">This code has expired. Request a new code.</string>
     <string name="forgot_refused">Recovery was refused. Check your input or try again later.</string>

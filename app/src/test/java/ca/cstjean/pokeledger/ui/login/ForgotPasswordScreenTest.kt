@@ -180,7 +180,8 @@ class ForgotPasswordScreenTest {
         compose.onNodeWithTag(ForgotPasswordTags.CONFIRMATION)
             .performScrollTo().performTextReplacement("NewPassword25")
         enter(ForgotPasswordTags.CODE, "123456")
-        compose.onNodeWithTag(ForgotPasswordTags.CODE).performImeAction()
+        // The code comes first; the keyboard sends the form from the last field, the confirmation.
+        compose.onNodeWithTag(ForgotPasswordTags.CONFIRMATION).performImeAction()
         compose.runOnIdle {
             assertEquals(1, repository.resets.size)
             repository.reset.complete(RecoveryResult.Success)
