@@ -53,7 +53,7 @@ private fun ValuedPossessionDto.toDomain(digits: Int, at: Instant): ValuedPosses
     val reference = price?.let {
         val date = instant(it.referencedAt)
         if (it.source.isBlank() || date > at) invalidValuation()
-        ReferencePrice(money(it.amount, digits), it.source, date)
+        ReferencePrice(money(it.amount, digits), it.source, date, it.referencedAtIsReadDate)
     }
     return ValuedPossession(id, cardId, name, setName, number, kind, quantity, reference, missing)
 }

@@ -46,6 +46,15 @@ class ValuationMappersTest {
     }
 
     @Test
+    fun aReadDateIsKept_andIsFalseWhenTheServerDoesNotSendIt() {
+        val read = snapshot.copy(
+            items = listOf(item.copy(price = price.copy(referencedAtIsReadDate = true)))
+        ).toDomain()
+        assertTrue(read.items.first().price!!.isReadDate)
+        assertFalse(snapshot.toDomain().items.first().price!!.isReadDate)
+    }
+
+    @Test
     fun emptyUnknownAndZeroAreThreeDifferentValidStates() {
         val empty = snapshot.copy(total = null, items = emptyList()).toDomain()
         assertTrue(empty.items.isEmpty())

@@ -5,7 +5,13 @@ import ca.cstjean.pokeledger.domain.common.RequestFailure
 import java.math.BigDecimal
 import java.time.Instant
 
-data class ReferencePrice(val amount: BigDecimal, val source: String, val referencedAt: Instant)
+/** [isReadDate]: the source gives no date, so [referencedAt] is when the server read the price. */
+data class ReferencePrice(
+    val amount: BigDecimal,
+    val source: String,
+    val referencedAt: Instant,
+    val isReadDate: Boolean = false
+)
 
 enum class MissingPriceReason {
     UNKNOWN,
