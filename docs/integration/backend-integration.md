@@ -32,6 +32,28 @@ cartes et au plus trois finitions par carte. Le fichier de 100 000 lignes répè
 la même limite de lignes et le même volume d'envoi. Les durées restent sous les délais de l'app (lecture 45 s,
 appel 60 s).
 
+### APK release sur l'émulateur — 3 décembre 2026
+
+`assembleRelease` (commit `9dc3bef`) : APK signé (schéma v2, certificat `CN=PokeLedger`, SHA-256
+`ce6c811f…57498`), `AUTH_BASE_URL=https://auth.pokeledger.trade/`, `CORE_BASE_URL=https://api.pokeledger.trade/`,
+les 14 interrupteurs `MOCK_*` à `false` (BuildConfig release). Installé sur l'émulateur Medium Phone API 36
+(Android 16). Le S25 garde son build debug : l'APK release, signé par une autre clé, ne s'installe pas
+par-dessus sans désinstaller, ce qui n'a pas été fait. **Le critère « téléphone réel » reste à vérifier.**
+
+| Parcours (compte de test sur la prod, supprimé ensuite) | Résultat |
+| --- | --- |
+| Connexion | Inventaire de la prod affiché |
+| Import de `import-100001.csv` (anglais, puis français) | Refus avant l'envoi : « The file is over the limit of 100,000 lines or 32 MiB. Split it into several files. » / « Le fichier dépasse la limite de 100 000 lignes ou de 32 Mio. Divisez-le en plusieurs fichiers. » |
+| Import de `import-100000.csv` | Aperçu en moins de 25 s (fichier choisi, lu, envoyé, 100 000 lignes affichées) : 100 000 lignes reconnues, 0 refusée; confirmation en moins de 7 s : 100 000 exemplaires ajoutés, 7 289 cartes créées, 3 augmentées |
+| Export depuis l'app puis réimport (aperçu seulement) | `pokeledger-inventory.csv` de 7 292 lignes; l'aperçu les reconnaît toutes, 0 refusée |
+| Ajouts simultanés : le sélecteur lit le classeur (révision 2), un « autre téléphone » (API) y ajoute Quaxly (révision 3), puis l'app ajoute Alakazam avec la révision 2 périmée | Ajout accepté; le classeur contient Fuecoco, Sprigatito, Quaxly et Alakazam (révision 4); la fiche, relue, affiche le classeur; onglet Classeur : « 4 cartes » |
+| Compte supprimé pendant que l'app est ouverte | Retour à la connexion avec « Votre session a expiré ou n'est plus valide » |
+
+Non vérifiés sur l'APK release : scan (caméra de l'émulateur), mot de passe oublié (pas d'envoi de courriel vers
+une adresse de test depuis la prod). L'émulateur sans fenêtre (`qemu-system-x86_64-headless`) s'est arrêté une
+fois pendant les essais (plantage de qemu dans le journal Windows, pas de l'app); relancé, la session et la langue
+choisie étaient conservées.
+
 ## Intégration v0.3.1 — 25 novembre 2026
 
 Core et infra passent au tag **`v0.3.1`** (Auth et catalog-sync restent en `v0.3.0`, aucune nouvelle release).
