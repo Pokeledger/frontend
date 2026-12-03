@@ -222,8 +222,9 @@ class BinderRepositoryImplTest {
         assertEquals("2", body.getValue("expectedRevision").jsonPrimitive.content)
         http.enqueueError(409, "CARD_ALREADY_IN_BINDER")
         assertEquals(AddToBinderResult.AlreadyIn, repository.add("b1", "p1", 2))
+        // Core v0.3.3 never answers REVISION_CONFLICT to an add (P2A26E1-216): any other 409 is a server error.
         http.enqueueError(409, "REVISION_CONFLICT")
-        assertEquals(AddToBinderResult.Conflict, repository.add("b1", "p1", 2))
+        assertEquals(AddToBinderResult.Failed(RequestFailure.SERVER), repository.add("b1", "p1", 2))
 
         http.enqueueError(409, "ALREADY_IN_BINDER")
         assertEquals(AddToBinderResult.AlreadyIn, repository.add("b1", "p1", 2))

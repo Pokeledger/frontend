@@ -280,10 +280,18 @@ class CoreV1AdaptersTest {
         http.enqueueError(409, "REVISION_CONFLICT")
         assertEquals(409, binders.removeItem("7", "12", 2).code())
         http.enqueueError(409, "REVISION_CONFLICT")
-        assertEquals(409, binders.addItem("7", AddBinderItemDto("12", 2)).code())
-        http.enqueueError(409, "REVISION_CONFLICT")
         assertEquals(409, binders.updateBinder("7", UpdateBinderDto("A", null, 2)).code())
-        assertEquals(3, http.server.requestCount)
+        assertEquals(2, http.server.requestCount)
+    }
+
+    // Core v0.3.3 (P2A26E1-216): the revision of an add is not compared. Another phone added a card from
+    // revision 2 (now 3); this add, sent with 2, answers revision 4 and both cards are in the binder.
+    @Test
+    fun anAddFromAStaleRevision_isKept_withTheOtherPhonesCard() = runTest {
+        http.enqueue(201, binder(revision = 4))
+        val result = binders.addItem("7", AddBinderItemDto("12", 2))
+        assertTrue(result.isSuccessful)
+        assertEquals(4, result.body()!!.revision)
     }
 
     @Test

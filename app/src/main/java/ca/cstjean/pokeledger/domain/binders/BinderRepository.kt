@@ -48,9 +48,6 @@ sealed interface AddToBinderResult {
      */
     data object AlreadyIn : AddToBinderResult
 
-    /** `409 REVISION_CONFLICT`: the binder changed meanwhile; read it again. */
-    data object Conflict : AddToBinderResult
-
     /** The possession is not (any more) one of this account's: nothing changed. */
     data object PossessionNotFound : AddToBinderResult
 
@@ -107,7 +104,8 @@ interface BinderRepository {
 
     /**
      * Places a possession in a binder (one per card, whatever the finish); its quantity is not touched
-     * (RM-BND-03). [revision] is the binder's as read.
+     * (RM-BND-03). [revision] is the binder's as read: Core v0.3.3 (P2A26E1-216) no longer compares it, so an
+     * add made from another phone meanwhile never refuses this one; both cards are kept. Read the binder again.
      */
     suspend fun add(binderId: String, possessionId: String, revision: Int): AddToBinderResult
 

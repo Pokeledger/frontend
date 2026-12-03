@@ -780,7 +780,7 @@
     <string name="import_open">Import</string>
     <string name="import_title">Import a CSV</string>
     <string name="import_close">Close</string>
-    <string name="import_explanation">CSV file, 1 MiB and 10,000 lines at most. Compatible formats: PokeLedger export and CollectHolo or Collectr style files (columns product_name, set_name, collector_number, printing_variance, quantity). Cards are found by ID, or by exact set, number and name. Prices, condition and languages other than English are not imported. A preview comes first: nothing is added before “Confirm import”.</string>
+    <string name="import_explanation">CSV file, 32 MiB and 100,000 lines at most. Compatible formats: PokeLedger export and CollectHolo or Collectr style files (columns product_name, set_name, collector_number, printing_variance, quantity). Cards are found by ID, or by exact set, number and name. Prices, condition and languages other than English are not imported. A preview comes first: nothing is added before “Confirm import”.</string>
     <string name="import_choose">Choose a file</string>
     <string name="import_choose_other">Choose another file</string>
     <string name="import_file">File: %1$s</string>
@@ -821,7 +821,7 @@
     <string name="import_reason_ambiguous">several cards match: none is chosen</string>
     <string name="import_reason_unsupported">variant, language, game, grading or sealed product not supported</string>
     <string name="import_reason_other">refused by the server</string>
-    <string name="import_problem_too_large">The file is over 1 MiB or 10,000 lines.</string>
+    <string name="import_problem_too_large">The file is over the limit of 100,000 lines or 32 MiB. Split it into several files.</string>
     <string name="import_problem_unsupported">This file format is not accepted.</string>
     <string name="import_problem_invalid">The file cannot be read: check the CSV header.</string>
     <string name="import_problem_stale">Your inventory changed since the preview. Preview again before confirming.</string>

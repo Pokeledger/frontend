@@ -127,18 +127,55 @@ interface CollectionToolsRepository {
     suspend fun statistics(setId: String?, rarity: String?, finish: Finish?): StatisticsResult
 }
 
-/** Limits chosen by the PO for the file, checked before it is sent. */
+/**
+ * Limits of Core for the file (v0.3.3, P2A26E1-215: an export of 100 000 cards is imported again), checked
+ * before it is sent. Beyond either one, Core answers `413 IMPORT_TOO_LARGE`.
+ */
 object ImportLimits {
-    const val MAX_BYTES = 1024 * 1024
-    const val MAX_LINES = 10_000
+    const val MAX_BYTES = 32 * 1024 * 1024
+    const val MAX_LINES = 100_000
     const val FORMAT = "pokeledger_csv_v1"
 
-    /** Lines of data (the header excluded) are counted; an empty last line is not a line. */
-    fun isTooLarge(content: ByteArray): Boolean {
-        if (content.size > MAX_BYTES) return true
-        val lines = content.toString(Charsets.UTF_8).lineSequence().drop(1).count {
-            it.isNotBlank()
+    /**
+     * Lines of data (the header excluded) are counted; a blank line is not a line. The bytes are scanned as
+     * they are: a 32 MiB file is never copied into a String.
+     */
+    fun isTooLarge(content: ByteArray): Boolean =
+        content.size > MAX_BYTES || dataLines(content) > MAX_LINES
+
+    /** Non-blank lines after the first one; `\n`, `\r\n` and `\r` all end a line, as in [lineSequence]. */
+    internal fun dataLines(content: ByteArray): Int {
+        var lines = 0
+        var header = true
+        var blank = true
+        var index = 0
+        while (index < content.size) {
+            val byte = content[index]
+            if (byte == LF || byte == CR) {
+                if (header) {
+                    header = false
+                } else if (!blank) {
+                    lines++
+                }
+                blank = true
+                if (byte == CR && index + 1 < content.size && content[index + 1] == LF) index++
+            } else if (blank && !byte.isAsciiBlank()) {
+                blank = false
+            }
+            index++
         }
-        return lines > MAX_LINES
+        if (!header && !blank) lines++
+        return lines
     }
+
+    // Bytes of a multi-byte UTF-8 character are negative, so never blank: a line made only of Unicode
+    // spaces (no-break space, for example) counts as data, unlike isBlank(). A CSV never has one.
+    private fun Byte.isAsciiBlank() = this == SPACE || this == TAB || this == VT || this == FF
+
+    private const val LF: Byte = 0x0A
+    private const val CR: Byte = 0x0D
+    private const val SPACE: Byte = 0x20
+    private const val TAB: Byte = 0x09
+    private const val VT: Byte = 0x0B
+    private const val FF: Byte = 0x0C
 }

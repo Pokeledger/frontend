@@ -8,7 +8,7 @@ Suit la tâche **N2** du plan commun du 13 novembre 2026. **Aucune de ces routes
 
 | Point ouvert | Décision appliquée |
 | --- | --- |
-| Limites du fichier | 1 Mio et 10 000 lignes de données, vérifiées sur le téléphone avant l'envoi (et par le mock : `413 IMPORT_TOO_LARGE`) |
+| Limites du fichier | **32 Mio et 100 000 lignes de données** depuis Core v0.3.3 (P2A26E1-215, P2A26E1-221 ; avant : 1 Mio et 10 000). Vérifiées sur le téléphone avant l'envoi (`ImportLimits`, lignes comptées sur les octets sans copie en texte), par Core et par le mock : `413 IMPORT_TOO_LARGE` au-delà, message « Le fichier dépasse la limite de 100 000 lignes ou de 32 Mio. Divisez-le en plusieurs fichiers. » (FR/EN) |
 | Point d'entrée de l'import | Bouton « Importer » à côté d'« Exporter » (Collection › Inventaire) |
 | Écran des statistiques | Plus › Statistiques, sans graphique |
 
