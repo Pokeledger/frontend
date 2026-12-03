@@ -135,7 +135,9 @@ class CoreV1BindersApi(private val remote: CoreBinderRoutes, private val server:
             val itemId = body.itemId.toIntOrNull() ?: refusal(HTTP_NOT_FOUND, "ITEM_NOT_FOUND")
             val binder = remote.add(id, CoreItemLink(itemId, body.expectedRevision)).requiredBody()
             // Core answers the same possession linked again with the binder unchanged (same revision); the
-            // contract refuses it (RM-BND-04). The answer itself says so: no extra read, no race window.
+            // contract refuses it (RM-BND-04). The answer itself says so: no extra read, no race window. Core
+            // v0.3.3 no longer compares the revision of an add (P2A26E1-216): if another phone changed the binder
+            // meanwhile, the answer has a later revision and counts as added, the possession being in either way.
             if (binder.revision ==
                 body.expectedRevision
             ) {

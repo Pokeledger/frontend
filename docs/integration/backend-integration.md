@@ -1,4 +1,36 @@
-# Intégration Android — backend v0.3.1
+# Intégration Android — backend v0.3.3 (serveur de production)
+
+## Intégration v0.3.3 et serveur de production — 3 décembre 2026 (P2A26E1-221)
+
+Le serveur OVH (infra **v0.4.0**) sert Auth **v0.3.1**, Core **v0.3.3**, catalog-sync **v0.3.2** et admin
+**v0.3.2** (fichier `DEPLOYED_VERSIONS` du serveur, 3 décembre 2026, 11 h 48 UTC), en HTTPS seulement :
+`https://auth.pokeledger.trade/` et `https://api.pokeledger.trade/`.
+
+| Retour client (rencontres 4 et 5) | Backend | Changement Android |
+| --- | --- | --- |
+| Un export de plus de 10 000 lignes ne se réimportait pas | Core P2A26E1-215 : 100 000 lignes et 32 Mio, `413 IMPORT_TOO_LARGE` au-delà | `ImportLimits` passe à 100 000 lignes et 32 Mio; les lignes sont comptées sur les octets (plus de copie du fichier en texte); message FR/EN qui donne les deux limites; mock et tests alignés |
+| Deux ajouts simultanés au même classeur : le second était perdu (`409 REVISION_CONFLICT`) | Core P2A26E1-216 : l'ajout ne compare plus la révision; les deux cartes sont gardées | Plus de `Conflict` pour l'ajout; les classeurs de la carte sont relus après chaque ajout, même en échec; mock aligné |
+| APK de production | Infra P2A26E1-218/219 : serveur OVH en HTTPS | URL de release vers le serveur de production; APK release signé obligatoirement (`checkReleaseSigning`, clé hors dépôt); mocks forcés à `false` en release (inchangé) |
+
+### Vérifications sur le serveur de production — 3 décembre 2026
+
+Requêtes HTTPS sur `api.pokeledger.trade` et `auth.pokeledger.trade`, avec deux comptes de test jetables
+(supprimés ensuite par `DELETE /auth/account`; Core purge leurs données dans la minute). Caddy n'impose aucune
+limite de taille de corps (Caddyfile du serveur lu le 3 décembre).
+
+| Vérification | Résultat |
+| --- | --- |
+| Aperçu d'un CSV de **100 001** lignes (2,35 Mo) | `413 IMPORT_TOO_LARGE`, « CSV must contain at most 100000 data rows », en 1,1 s |
+| Aperçu d'un CSV de **100 000** lignes (2,35 Mo, colonnes de l'export de Core) | `201` en 12,2 s : 100 000 lignes valides, 100 000 exemplaires à ajouter |
+| Confirmation de cet aperçu | `200` en 3,5 s : 100 000 exemplaires ajoutés, 7 292 possessions créées |
+| Export après l'import | `200` en 0,6 s : 7 292 lignes, 100 000 exemplaires (les lignes d'une même carte et finition sont fusionnées) |
+| Deux ajouts simultanés de cartes différentes au même classeur, tous deux depuis la révision 0 | Les deux `201` (révisions 1 et 2); le classeur relu contient les deux possessions, révision 2 |
+| Renommage depuis la révision 0 périmée | `409 REVISION_CONFLICT` (inchangé pour `PUT`) |
+
+Un export réel de 100 000 **possessions** n'est pas possible sur la prod : le catalogue compte environ 21 000
+cartes et au plus trois finitions par carte. Le fichier de 100 000 lignes répète donc des cartes, ce qui exerce
+la même limite de lignes et le même volume d'envoi. Les durées restent sous les délais de l'app (lecture 45 s,
+appel 60 s).
 
 ## Intégration v0.3.1 — 25 novembre 2026
 

@@ -26,9 +26,6 @@ sealed interface PlaceError {
 
     data object BinderGone : PlaceError
 
-    /** The binder changed meanwhile (another phone): read again before placing. */
-    data object Conflict : PlaceError
-
     data class Request(val failure: RequestFailure) : PlaceError
 }
 
@@ -166,7 +163,6 @@ class CardBindersViewModel @Inject constructor(private val repository: BinderRep
                 AddToBinderResult.AlreadyIn -> PlaceError.AlreadyIn
                 AddToBinderResult.PossessionNotFound -> PlaceError.PossessionGone
                 AddToBinderResult.BinderNotFound -> PlaceError.BinderGone
-                AddToBinderResult.Conflict -> PlaceError.Conflict
                 is AddToBinderResult.Failed -> PlaceError.Request(result.failure)
             }
             // Nothing left to add: every other binder already holds this card (or there is a single binder).
@@ -181,11 +177,10 @@ class CardBindersViewModel @Inject constructor(private val repository: BinderRep
                     closeRequested = nothingLeft
                 )
             }
-            // Whatever the answer, the server knows best which binders hold what.
-            if (result !is AddToBinderResult.Failed) {
-                load(cardId)
-                mutableState.value.query.takeIf { it.isNotBlank() }?.let(::search)
-            }
+            // Whatever the answer, the server knows best which binders hold what: a failed request may have been
+            // applied (lost answer), and another phone may have added a card meanwhile (P2A26E1-216).
+            load(cardId)
+            mutableState.value.query.takeIf { it.isNotBlank() }?.let(::search)
         }
     }
 

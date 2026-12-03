@@ -167,9 +167,8 @@ class MockBindersApi(json: Json, private val server: MockServer, private val lat
                     "ITEM_NOT_FOUND"
                 )
 
-                body.expectedRevision != binder.revision -> conflict()
-
-                // One entry per card, even in another finish.
+                // As in Core v0.3.3 (P2A26E1-216), the revision of an add is not compared: simultaneous
+                // adds of different cards are all kept. One entry per card, even in another finish.
                 data.possessionIdsIn(binder).any { data.cardIdOf(it) == possession.card.id } ->
                     responses.error(MockResponses.HTTP_CONFLICT, "CARD_ALREADY_IN_BINDER")
 

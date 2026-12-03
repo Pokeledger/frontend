@@ -71,8 +71,8 @@ réglage personnel, mettez la même clé dans `local.properties` (non versionné
 | --- | --- | --- |
 | `pokeledger.authBaseUrl` | `http://10.0.2.2:3001/` | URL du service Auth en debug (`10.0.2.2` = machine hôte vue depuis l'émulateur) |
 | `pokeledger.coreBaseUrl` | `http://10.0.2.2:3000/` | URL du Core API en debug (catalogue et inventaire) |
-| `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.invalid/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
-| `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.invalid/` | URL du Core API en release, `https://` obligatoire |
+| `pokeledger.release.authBaseUrl` | `https://auth.pokeledger.trade/` | URL du service Auth en release, `https://` obligatoire (le build échoue sinon) |
+| `pokeledger.release.coreBaseUrl` | `https://api.pokeledger.trade/` | URL du Core API en release, `https://` obligatoire |
 | `pokeledger.mock.auth` | `false` | `true` : le service Auth est simulé. Pris en compte en debug seulement; le code du mock est compilé en release mais jamais utilisé |
 | `pokeledger.mock.recovery` | `false` | `true` : le mot de passe oublié est simulé (code `123456`), indépendamment d'Auth. Réel : `POST /auth/forgot-password` et `/auth/reset-password` d'Auth v0.2.0 (envoi du courriel par SMTP) |
 | `pokeledger.mock.catalog` | `false` | `true` : le catalogue (Core : cartes, fiche, extensions, Pokémon) est simulé. Même règle que `mock.auth` |
@@ -96,11 +96,34 @@ une URL `http://` doit viser `10.0.2.2`, `localhost` ou `127.0.0.1`, les seuls h
 autorise le HTTP en clair : une IP du réseau local (`http://192.168.x.x`) fait échouer le build. Sur un
 téléphone, utilisez `adb reverse` et `localhost`.
 
-Aucun serveur n'est encore déployé : les URL de release utilisent le domaine réservé `.invalid`. La
-tâche `checkReleaseUrls` s'exécute avant l'empaquetage d'un APK ou d'un bundle release
-(`assembleRelease`, `bundleRelease`, et donc aussi `build`). Elle refuse de construire tant qu'une de ces
-URL n'est pas remplacée par celle du serveur déployé. `check`, `lint`, les tests, la compilation release
-et toutes les tâches debug ne sont pas concernés.
+Les URL de release visent le serveur de production (OVH, infra v0.4.0, P2A26E1-219) :
+`https://auth.pokeledger.trade/` et `https://api.pokeledger.trade/`. La tâche `checkReleaseUrls`
+s'exécute avant l'empaquetage d'un APK ou d'un bundle release (`assembleRelease`, `bundleRelease`, et
+donc aussi `build`) et refuse une URL sans `https://` ou restée sur le domaine réservé `.invalid`.
+`check`, `lint`, les tests, la compilation release et toutes les tâches debug ne sont pas concernés.
+
+Un build **debug** peut aussi parler au serveur de production : mettre ces deux URL dans
+`local.properties` (`pokeledger.authBaseUrl=https://auth.pokeledger.trade/` et
+`pokeledger.coreBaseUrl=https://api.pokeledger.trade/`). Ce sont des données réelles : utiliser un compte
+de test.
+
+### APK release signé (P2A26E1-221)
+
+Un APK ou un bundle release est toujours signé : la tâche `checkReleaseSigning` arrête l'empaquetage s'il
+manque un réglage. La clé et ses mots de passe ne sont **jamais** dans le dépôt (`*.jks` et
+`local.properties` sont ignorés par Git). Chaque valeur vient de `local.properties` ou d'une variable
+d'environnement :
+
+| Propriété (`local.properties`) | Variable d'environnement | Rôle |
+| --- | --- | --- |
+| `pokeledger.release.storeFile` | `POKELEDGER_RELEASE_STORE_FILE` | Chemin du keystore (relatif à la racine du dépôt ou absolu) |
+| `pokeledger.release.storePassword` | `POKELEDGER_RELEASE_STORE_PASSWORD` | Mot de passe du keystore |
+| `pokeledger.release.keyAlias` | `POKELEDGER_RELEASE_KEY_ALIAS` | Alias de la clé |
+| `pokeledger.release.keyPassword` | `POKELEDGER_RELEASE_KEY_PASSWORD` | Mot de passe de la clé |
+
+Puis `./gradlew assembleRelease` produit `app/build/outputs/apk/release/app-release.apk`, signé, sans
+aucun mock (tous les interrupteurs sont forcés à `false` en release). La même clé doit servir à toutes les
+versions : un APK signé par une autre clé ne s'installe pas par-dessus.
 
 - Le HTTP en clair n'est autorisé qu'en debug et seulement vers `10.0.2.2`, `localhost` et `127.0.0.1`.
   La release exige HTTPS et utilise toujours les vrais services, quels que soient les interrupteurs.

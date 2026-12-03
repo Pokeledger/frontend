@@ -148,7 +148,7 @@ class CardBindersViewModelTest {
     }
 
     @Test
-    fun aNetworkFailure_keepsTheStateAsItWas_andAllowsANewAttempt() = runTest(dispatcher) {
+    fun aNetworkFailure_isReported_andTheBindersAreReadAgain() = runTest(dispatcher) {
         val viewModel = loaded()
         repository.addResult = AddToBinderResult.Failed(RequestFailure.NETWORK)
         val reads = repository.listCards.size
@@ -158,7 +158,8 @@ class CardBindersViewModelTest {
 
         assertEquals(PlaceError.Request(RequestFailure.NETWORK), viewModel.state.value.placeError)
         assertEquals(listOf(family, trade), viewModel.state.value.binders)
-        assertEquals(reads, repository.listCards.size)
+        // A lost answer may have been applied (P2A26E1-221): the server is asked which binders hold the card.
+        assertEquals(reads + 1, repository.listCards.size)
 
         repository.addResult = AddToBinderResult.Added
         viewModel.place(trade, holo)

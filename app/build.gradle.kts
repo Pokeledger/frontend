@@ -110,6 +110,34 @@ fun releaseUrlProblem(name: String, url: String): String? = runCatching {
 
 val releaseUrlProblems = releaseUrls.mapNotNull { (name, url) -> releaseUrlProblem(name, url) }
 
+// Release signing (P2A26E1-221): the keystore and its passwords never enter the repository. Each value
+// comes from local.properties (not versioned) or from an environment variable (CI, for example).
+val releaseSigningSources = mapOf(
+    "pokeledger.release.storeFile" to "POKELEDGER_RELEASE_STORE_FILE",
+    "pokeledger.release.storePassword" to "POKELEDGER_RELEASE_STORE_PASSWORD",
+    "pokeledger.release.keyAlias" to "POKELEDGER_RELEASE_KEY_ALIAS",
+    "pokeledger.release.keyPassword" to "POKELEDGER_RELEASE_KEY_PASSWORD"
+)
+val releaseSigning = releaseSigningSources.mapValues { (name, env) ->
+    localProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(env).orNull?.takeIf { it.isNotBlank() }
+}
+
+// A relative keystore path is read from the root of the repository.
+val releaseStoreFile =
+    releaseSigning.getValue("pokeledger.release.storeFile")?.let(rootProject::file)
+
+// Only names are reported, never a value.
+val missingSigning = releaseSigningSources.filterKeys {
+    releaseSigning[it] == null
+}.map { (name, env) ->
+    "Missing $name (local.properties) or $env to sign the release"
+}
+val missingStoreFile = releaseStoreFile?.takeUnless { it.isFile }?.let {
+    "pokeledger.release.storeFile is not a file"
+}
+val releaseSigningProblems = missingSigning + listOfNotNull(missingStoreFile)
+
 android {
     namespace = "ca.cstjean.pokeledger"
     compileSdk = 37
@@ -129,6 +157,17 @@ android {
         // phone, or the choice made in Plus › Langue (res/xml/locales_config.xml). The other
         // translations of the libraries are dropped.
         localeFilters += listOf("fr", "en")
+    }
+
+    signingConfigs {
+        if (releaseSigningProblems.isEmpty()) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseSigning.getValue("pokeledger.release.storePassword")
+                keyAlias = releaseSigning.getValue("pokeledger.release.keyAlias")
+                keyPassword = releaseSigning.getValue("pokeledger.release.keyPassword")
+            }
+        }
     }
 
     // Two deployments, as in the backend architecture: Auth (accounts, tokens) and Core (business).
@@ -179,6 +218,8 @@ android {
             buildConfigField("boolean", "MOCK_HISTORY", "false")
             buildConfigField("boolean", "MOCK_VALUATION", "false")
             buildConfigField("String", "VALUATION_SCENARIO", quoted("success"))
+            // Null without the signing settings: checkReleaseSigning then stops the packaging.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -226,8 +267,18 @@ val checkReleaseUrls = tasks.register("checkReleaseUrls") {
         check(problems.isEmpty()) { problems.joinToString("\n") }
     }
 }
-val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle")
-tasks.matching { it.name in releasePackagingTasks }.configureEach { dependsOn(checkReleaseUrls) }
+// A release APK or bundle is always signed (P2A26E1-221); same tasks as checkReleaseUrls.
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    val problems = releaseSigningProblems
+    inputs.property("problems", problems)
+    doLast {
+        check(problems.isEmpty()) { problems.joinToString("\n") }
+    }
+}
+val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle")
+tasks.matching { it.name in releasePackagingTasks }.configureEach {
+    dependsOn(checkReleaseUrls, checkReleaseSigning)
+}
 
 kover {
     currentProject {
