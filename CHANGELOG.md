@@ -1,5 +1,27 @@
 # Versions de PokeLedger Android
 
+## 1.1.0 — 4 décembre 2026
+
+Version préparée depuis `develop` pour intégration dans `main`. Alignée sur le serveur de production (Auth `v0.3.1`, Core `v0.3.4`, catalog-sync `v0.3.3`, infra `v0.4.1`).
+
+### Nouveautés
+
+- APK de production (P2A26E1-221) : le build release vise `https://auth.pokeledger.trade/` et `https://api.pokeledger.trade/` et doit être signé (`checkReleaseSigning`; clé et mots de passe hors dépôt, dans `local.properties` ou les variables `POKELEDGER_RELEASE_*`). Un build debug peut aussi viser la production depuis `local.properties`.
+- Import CSV jusqu’à 100 000 lignes et 32 Mio, les limites de Core `v0.3.3` (P2A26E1-215, P2A26E1-221) : lignes comptées sans copier le fichier en texte, refus clair en français et en anglais au-delà.
+- Ajouts simultanés dans un même classeur (P2A26E1-216, P2A26E1-221) : un ajout n’a plus de conflit de révision; les classeurs de la carte sont relus après chaque ajout, même en échec.
+- Valeur de la collection : un prix que la source ne date pas affiche « date du prix inconnue, lu le … » (Core `v0.3.4`, P2A26E1-222).
+
+### Corrections
+
+- « Normale » n’est plus proposée pour une carte dont la rareté n’existe qu’en holo (Rare Holo, secrète, ultra, illustration…) quand le serveur ne connaît pas ses finitions : une copie normale de ces cartes n’avait jamais de prix (P2A26E1-222).
+- `develop` reprend le numéro de version de `main` (la 1.0.0 n’y avait pas été reportée).
+
+### Limites de cette version
+
+- L’APK release n’a été vérifié que sur un émulateur (Android 16) avec la production : connexion, import de 100 000 lignes, export et réimport, ajout simultané en classeur. Le téléphone réel, le scan et le mot de passe oublié restent à vérifier avec l’APK release.
+- 76 cartes de la production avec une version normale déclarée (surtout des Rare Holo de l’ère EX) perdent aussi « Normale » dans l’app; la correction complète demande que Core distingue une finition inconnue.
+- Une partie des cartes reste en « prix inconnu »; la couverture dépend de la synchronisation complète de catalog-sync `v0.3.3`.
+
 ## 1.0.0 — 26 novembre 2026
 
 Version préparée depuis `develop` pour intégration dans `main`.
