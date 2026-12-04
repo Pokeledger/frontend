@@ -411,17 +411,29 @@ class MockBindersApiTest {
     }
 
     @Test
-    fun everyChange_needsTheCurrentRevision_andRaisesIt() = runTest {
+    fun twoPhonesAdding_fromTheSameRevision_bothKeepTheirCard() = runTest {
+        val created = create()
+        val eevee = own(EEVEE)
+        val vaporeon = own(VAPOREON)
+
+        // Both phones read revision 0, then add a different card (Core v0.3.3, P2A26E1-216).
+        val first = api.addItem(created.id, AddBinderItemDto(eevee, 0))
+        val second = api.addItem(created.id, AddBinderItemDto(vaporeon, 0))
+
+        assertEquals(201, first.code())
+        assertEquals(201, second.code())
+        assertEquals(2, second.body()!!.revision)
+        assertEquals(listOf(eevee, vaporeon), binder(created.id).entries.map { it.possession.id })
+    }
+
+    @Test
+    fun everyChange_butAnAdd_needsTheCurrentRevision_andRaisesIt() = runTest {
         val created = create()
         assertEquals(0, created.revision)
         val eevee = own(EEVEE)
 
         val stale = api.addItem(created.id, AddBinderItemDto(eevee, 7))
-        assertEquals(409, stale.code())
-        assertEquals("REVISION_CONFLICT", errorCode(stale))
-        assertTrue(binder(created.id).entries.isEmpty())
-
-        place(created.id, eevee)
+        assertEquals(201, stale.code())
         assertEquals(1, rev(created.id))
         assertEquals(409, api.updateBinder(created.id, UpdateBinderDto("X", null, 0)).code())
         val coloured = api.updateBinder(created.id, UpdateBinderDto("X", "#1565C0", 1)).body()!!

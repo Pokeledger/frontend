@@ -119,7 +119,6 @@ class BinderRepositoryImpl @Inject constructor(
 
         is ApiOutcome.Rejected -> when (outcome.error.code) {
             CODE_ALREADY_IN_BINDER, CODE_CARD_ALREADY_IN_BINDER -> AddToBinderResult.AlreadyIn
-            CODE_REVISION_CONFLICT -> AddToBinderResult.Conflict
             CODE_POSSESSION_NOT_FOUND, CODE_ITEM_NOT_FOUND -> AddToBinderResult.PossessionNotFound
             CODE_BINDER_NOT_FOUND -> AddToBinderResult.BinderNotFound
             else -> AddToBinderResult.Failed(RequestFailure.SERVER)

@@ -51,6 +51,5 @@ fun placeErrorMessage(error: PlaceError): Int = when (error) {
     PlaceError.AlreadyIn -> R.string.card_binder_error_already_in
     PlaceError.PossessionGone -> R.string.card_binder_error_possession_gone
     PlaceError.BinderGone -> R.string.card_binder_error_binder_gone
-    PlaceError.Conflict -> R.string.binder_error_conflict
     is PlaceError.Request -> requestFailureMessage(error.failure)
 }

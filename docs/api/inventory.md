@@ -99,7 +99,7 @@ route actuelle de Core, à valider :
 | `rarity` | Texte du fournisseur ou `null`. Le filtre de l'application propose une liste provisoire de raretés connues |
 | `nationalPokedexNumbers` | Numéros nationaux des espèces de la carte; vide pour Dresseur et Énergie |
 | `imageSmall` | URL **https** de l'image, ou `null`. Affichée dans le catalogue, l'inventaire, la fiche, les classeurs, les objectifs et les candidats du scan (P2A26E1-19, P2A26E1-147); un cadre neutre « Pas d'image » si absente, en `http://` ou en échec. Le catalogue simulé n'en donne **aucune** : le client ne veut pas de fausses images |
-| `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune |
+| `availableFinishes` | Finitions déduites des clés de prix de la carte (RM-INV-03); les trois si le fournisseur n'en donne aucune. **Côté app (P2A26E1-222)** : quand Core renvoie les trois finitions pour une rareté imprimée en holo seulement (`Rare Holo`, secrète, ultra, illustration…), l'app ne propose pas « Normale » (`FinishAvailability`) : Core ne distingue pas une finition inconnue (`has_normal` nul, proposée par A18) d'une finition connue, et une copie « Normale » de ces cartes n'a jamais de prix. Mesure sur la prod (4 décembre 2026) : 4 600 cartes concernées sans indication du fournisseur, 76 avec une version normale déclarée (surtout des Rare Holo de l'ère EX) qui perdent aussi « Normale » dans l'app. Correction complète côté backend : envoyer la disponibilité inconnue à part. |
 | `isLocal` | `true` pour une carte créée par l'utilisateur |
 
 | Statut | `code` | Quand |

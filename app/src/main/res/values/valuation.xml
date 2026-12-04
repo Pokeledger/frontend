@@ -13,6 +13,7 @@
     <string name="valuation_unit">Prix unitaire estimé : %1$s</string>
     <string name="valuation_subtotal">Sous-total estimé : %1$s</string>
     <string name="valuation_reference">Source : %1$s · référence du %2$s</string>
+    <string name="valuation_reference_read">Source : %1$s · date du prix inconnue, lu le %2$s</string>
     <string name="valuation_price_unknown">Prix inconnu · exclu du total</string>
     <string name="valuation_price_unavailable">Source indisponible · exclu du total</string>
     <string name="valuation_total_label">Total des prix connus</string>

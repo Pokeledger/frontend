@@ -34,4 +34,9 @@ data class ValuedPossessionDto(
 )
 
 @Serializable
-data class ReferencePriceDto(val amount: String, val source: String, val referencedAt: String)
+data class ReferencePriceDto(
+    val amount: String,
+    val source: String,
+    val referencedAt: String,
+    val referencedAtIsReadDate: Boolean = false
+)

@@ -797,7 +797,7 @@
     <string name="import_open">Importer</string>
     <string name="import_title">Importer un CSV</string>
     <string name="import_close">Fermer</string>
-    <string name="import_explanation">Fichier CSV, 1 Mio et 10 000 lignes au plus. Formats compatibles : export PokeLedger et fichiers de type CollectHolo ou Collectr (colonnes product_name, set_name, collector_number, printing_variance, quantity). Les cartes sont trouvées par identifiant, ou par extension, numéro et nom exacts. Prix, état et langues autres que l’anglais ne sont pas importés. Un aperçu est montré d’abord : rien n’est ajouté avant « Confirmer l’import ».</string>
+    <string name="import_explanation">Fichier CSV, 32 Mio et 100 000 lignes au plus. Formats compatibles : export PokeLedger et fichiers de type CollectHolo ou Collectr (colonnes product_name, set_name, collector_number, printing_variance, quantity). Les cartes sont trouvées par identifiant, ou par extension, numéro et nom exacts. Prix, état et langues autres que l’anglais ne sont pas importés. Un aperçu est montré d’abord : rien n’est ajouté avant « Confirmer l’import ».</string>
     <string name="import_choose">Choisir un fichier</string>
     <string name="import_choose_other">Choisir un autre fichier</string>
     <string name="import_file">Fichier : %1$s</string>
@@ -842,7 +842,7 @@
     <string name="import_reason_ambiguous">plusieurs cartes correspondent : aucune n’est choisie</string>
     <string name="import_reason_unsupported">variante, langue, jeu, gradation ou produit scellé non pris en charge</string>
     <string name="import_reason_other">refusée par le serveur</string>
-    <string name="import_problem_too_large">Le fichier dépasse 1 Mio ou 10 000 lignes.</string>
+    <string name="import_problem_too_large">Le fichier dépasse la limite de 100 000 lignes ou de 32 Mio. Divisez-le en plusieurs fichiers.</string>
     <string name="import_problem_unsupported">Ce format de fichier n’est pas accepté.</string>
     <string name="import_problem_invalid">Le fichier ne peut pas être lu : vérifiez l’en-tête du CSV.</string>
     <string name="import_problem_stale">Votre inventaire a changé depuis l’aperçu. Refaites l’aperçu avant de confirmer.</string>

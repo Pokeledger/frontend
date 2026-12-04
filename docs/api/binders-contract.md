@@ -10,6 +10,14 @@
 > révision); Android le traduit en `409 ALREADY_IN_BINDER`, sans relecture. `GET /binders?cardId=` liste tous les
 > classeurs (une seule lecture).
 >
+> **Core v0.3.3 (2 décembre 2026, P2A26E1-216 ; Android P2A26E1-221)** : `POST /binders/{id}/items` accepte encore
+> `expectedRevision` mais **ne le compare plus** : jamais de `409 REVISION_CONFLICT` sur un ajout. Deux téléphones qui
+> ajoutent chacun une carte différente au même classeur depuis la même révision gardent les deux cartes (révision +2).
+> Android envoie toujours la révision lue (Core la valide; l'adaptateur s'en sert pour reconnaître la même possession
+> liée de nouveau), n'a plus de résultat `Conflict` pour l'ajout et **relit toujours** les classeurs de la carte après
+> un ajout, même en échec (une réponse perdue a pu être appliquée). `PUT /binders/{id}`, `PUT /binders/{id}/order` et
+> `DELETE /binders/{id}/items/{itemId}` gardent `409 REVISION_CONFLICT`. Le mock (`MockBindersApi`) suit ce contrat.
+>
 > Historique, intégration main/v0.1.0 : ce document décrit la surface Android et ses propositions. Les routes réellement livrées, leurs écarts et les adaptateurs utilisés sont documentés dans [backend-integration.md](../integration/backend-integration.md). Ne pas déduire de ce contrat proposé qu’une route existe dans la release backend.
 
 Récits P2A26E1-31 « Gérer les classeurs virtuels » (RU09, EF06) et P2A26E1-34 « Associer une carte à
