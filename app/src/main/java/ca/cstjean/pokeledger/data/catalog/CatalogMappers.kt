@@ -7,6 +7,7 @@ import ca.cstjean.pokeledger.domain.catalog.CardCategory
 import ca.cstjean.pokeledger.domain.catalog.CardSet
 import ca.cstjean.pokeledger.domain.catalog.CatalogCard
 import ca.cstjean.pokeledger.domain.catalog.Finish
+import ca.cstjean.pokeledger.domain.catalog.FinishAvailability
 import ca.cstjean.pokeledger.domain.catalog.knownRarity
 import java.time.LocalDate
 
@@ -29,8 +30,9 @@ internal fun CatalogCardDto.toDomain(): CatalogCard {
         setName = setName,
         category = CardCategory.fromApi(supertype) ?: CardCategory.UNKNOWN,
         rarity = knownRarity(rarity),
-        // RM-INV-03: without price keys the provider names no finish, so the three are offered.
-        availableFinishes = finishes.ifEmpty { Finish.entries },
+        // RM-INV-03: without price keys the provider names no finish, so the three are offered; a holo-only
+        // rarity drops the unknown « Normale » (P2A26E1-222, FinishAvailability).
+        availableFinishes = FinishAvailability.offered(finishes, rarity),
         isLocal = isLocal,
         setId = setId,
         pokedexNumbers = nationalPokedexNumbers,
