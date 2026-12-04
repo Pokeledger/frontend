@@ -240,7 +240,11 @@ private fun RowDetails(item: ValuedPossession, currency: String) {
         )
         Text(
             stringResource(
-                R.string.valuation_reference,
+                if (price.isReadDate) {
+                    R.string.valuation_reference_read
+                } else {
+                    R.string.valuation_reference
+                },
                 price.source,
                 dateText(price.referencedAt)
             ),

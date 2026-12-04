@@ -89,6 +89,8 @@ fraîcheur de prix; une actualisation ne promet pas qu'un fournisseur publie un 
 - Les prix connus peuvent rester présents lors d'une panne partielle de la source. Une panne
   totale de la source peut renvoyer `200` avec toutes les lignes `source_unavailable` et `total: null`.
   Aucun instant de référence n'est inventé pour un prix absent.
+- `price.referencedAtIsReadDate` (facultatif, `false` par défaut) : `true` si la source ne date pas le prix;
+  `referencedAt` est alors la date de lecture, et l'app affiche « date du prix inconnue, lu le … ».
 - Erreurs : `401` session refusée (gestion de session existante), `403` refus d'accès,
   `429` limitation, `5xx` service défaillant, erreur réseau. Aucun de ces cas ne devient une
   collection vide. Une réponse incomplète/illisible/contradictoire est une erreur serveur.

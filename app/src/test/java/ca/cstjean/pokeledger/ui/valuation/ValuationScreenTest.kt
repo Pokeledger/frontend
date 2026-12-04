@@ -85,6 +85,15 @@ class ValuationScreenTest {
     }
 
     @Test
+    fun aPriceWithoutDate_saysItsDateIsTheReadDate() {
+        val read = known.copy(price = known.price!!.copy(isReadDate = true))
+        show(ValuationUiState(snapshot.copy(items = listOf(read)), isLoading = false))
+        compose.onNodeWithTag(ValuationTags.row("p1")).performClick()
+        compose.onNodeWithTag(ValuationTags.row("p1"))
+            .assertTextContains("date du prix inconnue, lu le", substring = true)
+    }
+
+    @Test
     fun anUnknownPrice_isSaid_neverZero_andUnfoldsWhyItIsExcluded() {
         show(ValuationUiState(snapshot, isLoading = false))
         compose.onNodeWithTag(ValuationTags.row("p2")).assertTextContains("Prix inconnu")
